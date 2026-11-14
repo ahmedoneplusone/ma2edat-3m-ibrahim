@@ -1,0 +1,1154 @@
+{
+ "designScreen": [
+  844,
+  390
+ ],
+ "pixelsPerDesignUnit": 4,
+ "sprites": [
+  {
+   "file": "Stations/station_foul_pot.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "قدرة الفول والكوز",
+   "playX": 724,
+   "playBottom": 300,
+   "playScale": 1.1
+  },
+  {
+   "file": "Stations/station_tahini.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "الطحينة",
+   "playX": 617,
+   "playBottom": 300,
+   "playScale": 0.58
+  },
+  {
+   "file": "Stations/station_shatta.png",
+   "designW": 64,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "الشطة بزيت",
+   "playX": 677,
+   "playBottom": 300,
+   "playScale": 0.66
+  },
+  {
+   "file": "Stations/station_salad.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "السلطة",
+   "playX": 554,
+   "playBottom": 300,
+   "playScale": 0.62
+  },
+  {
+   "file": "Stations/station_eggplant.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طشت البتنجان",
+   "playX": 435,
+   "playBottom": 300,
+   "playScale": 0.66
+  },
+  {
+   "file": "Stations/station_pickle.png",
+   "designW": 70,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "برطمان المخلل",
+   "playX": 503,
+   "playBottom": 300,
+   "playScale": 0.7
+  },
+  {
+   "file": "Stations/station_bread_basket.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "سبت العيش",
+   "playX": 746,
+   "playBottom": 382,
+   "playScale": 0.86
+  },
+  {
+   "file": "Stations/cutting_board_empty.png",
+   "designW": 100,
+   "designH": 60,
+   "pad": 10,
+   "scale": 4,
+   "label": "لوح التقطيع: فاضي",
+   "playX": 636,
+   "playBottom": 382,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/cutting_board_loaf.png",
+   "designW": 100,
+   "designH": 60,
+   "pad": 10,
+   "scale": 4,
+   "label": "لوح التقطيع: عليه رغيف",
+   "playX": 636,
+   "playBottom": 382,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/cutting_board_half.png",
+   "designW": 100,
+   "designH": 60,
+   "pad": 10,
+   "scale": 4,
+   "label": "لوح التقطيع: عليه نص رغيف",
+   "playX": 636,
+   "playBottom": 382,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/boil_pot_idle.png",
+   "designW": 76,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "حلّة السلق: فاضية",
+   "playX": 70,
+   "playBottom": 300,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/boil_pot_boiling.png",
+   "designW": 76,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "حلّة السلق: على النار",
+   "playX": 70,
+   "playBottom": 300,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/boil_pot_ready.png",
+   "designW": 76,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "حلّة السلق: البيض استوى",
+   "playX": 70,
+   "playBottom": 300,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/fry_pan_taameya_idle.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة الطعمية: فاضية",
+   "playX": 210,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/fry_pan_taameya_cooking.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة الطعمية: على النار أو استوت",
+   "playX": 210,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/fry_pan_taameya_burnt.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة الطعمية: اتحرقت",
+   "playX": 210,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/fry_pan_fries_idle.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة البطاطس: فاضية",
+   "playX": 354,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/fry_pan_fries_cooking.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة البطاطس: على النار أو استوت",
+   "playX": 354,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/fry_pan_fries_burnt.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "طاسة البطاطس: اتحرقت",
+   "playX": 354,
+   "playBottom": 300,
+   "playScale": 0.8
+  },
+  {
+   "file": "Stations/hold_plate_egg_0.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البيض: 0",
+   "playX": 10,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_egg_1.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البيض: 1",
+   "playX": 10,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_egg_2.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البيض: 2",
+   "playX": 10,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_taameya_0.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق الطعمية: 0",
+   "playX": 150,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_taameya_1.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق الطعمية: 1",
+   "playX": 150,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_taameya_2.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق الطعمية: 2",
+   "playX": 150,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_fries_0.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البطاطس: 0",
+   "playX": 294,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_fries_1.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البطاطس: 1",
+   "playX": 294,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/hold_plate_fries_2.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق البطاطس: 2",
+   "playX": 294,
+   "playBottom": 300,
+   "playScale": 0.9
+  },
+  {
+   "file": "Stations/prep_plate_empty.png",
+   "designW": 96,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق تحضير فاضي"
+  },
+  {
+   "file": "Stations/prep_plate_selected.png",
+   "designW": 96,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق التحضير المختار"
+  },
+  {
+   "file": "Stations/prep_plate_matched.png",
+   "designW": 96,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق تحضير عليه طلب مطابق"
+  },
+  {
+   "file": "Stations/prep_plate_locked.png",
+   "designW": 96,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "label": "طبق تحضير مقفول"
+  },
+  {
+   "file": "Stations/bin_basket.png",
+   "designW": 56,
+   "designH": 60,
+   "pad": 10,
+   "scale": 4,
+   "label": "سلة الغلط والمحروق",
+   "playX": 24,
+   "playBottom": 382,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/charity_box.png",
+   "designW": 70,
+   "designH": 62,
+   "pad": 10,
+   "scale": 4,
+   "label": "وجبات الخير",
+   "playX": 118,
+   "playBottom": 382,
+   "playScale": 1
+  },
+  {
+   "file": "Stations/station_zeit_har.png",
+   "designW": 44,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "زيت حار",
+   "later": "السيدة زينب"
+  },
+  {
+   "file": "Stations/station_kettle.png",
+   "designW": 84,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "label": "الشاي",
+   "later": "العتبة"
+  },
+  {
+   "file": "Food/half_plain.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": []
+  },
+  {
+   "file": "Food/half_foul.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul"
+   ]
+  },
+  {
+   "file": "Food/half_egg.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "egg"
+   ]
+  },
+  {
+   "file": "Food/half_foul_egg.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "egg"
+   ]
+  },
+  {
+   "file": "Food/half_taameya.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "taameya"
+   ]
+  },
+  {
+   "file": "Food/half_foul_taameya.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "taameya"
+   ]
+  },
+  {
+   "file": "Food/half_egg_taameya.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "egg",
+    "taameya"
+   ]
+  },
+  {
+   "file": "Food/half_foul_egg_taameya.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "egg",
+    "taameya"
+   ]
+  },
+  {
+   "file": "Food/half_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_foul_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_egg_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "egg",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_foul_egg_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "egg",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_taameya_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "taameya",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_foul_taameya_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "taameya",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_egg_taameya_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "egg",
+    "taameya",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/half_foul_egg_taameya_fries.png",
+   "designW": 64,
+   "designH": 46,
+   "pad": 10,
+   "scale": 4,
+   "fillings": [
+    "foul",
+    "egg",
+    "taameya",
+    "fries"
+   ]
+  },
+  {
+   "file": "Food/loaf.png",
+   "designW": 64,
+   "designH": 40,
+   "pad": 10,
+   "scale": 4
+  },
+  {
+   "file": "Food/food_foul.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_foul.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_foul_tahini.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_foul_tahini.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_foul_shatta.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_foul_shatta.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_taameya.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_taameya.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_eggplant.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_eggplant.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_pickle.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_pickle.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_salad.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_salad.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_eggs_1.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_eggs_1.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_eggs_2.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_eggs_2.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_eggs_3.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_eggs_3.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/food_eggs_4.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "drawn over a prep plate"
+  },
+  {
+   "file": "Food/dish_eggs_4.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "use": "on its own small plate: menu cards and order papers"
+  },
+  {
+   "file": "Food/dish_empty.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4
+  },
+  {
+   "file": "Dishes/icon_bread.png",
+   "designW": 24,
+   "designH": 24,
+   "pad": 2,
+   "scale": 8
+  },
+  {
+   "file": "Dishes/later_lemon_cumin.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "later": "السيدة زينب"
+  },
+  {
+   "file": "Dishes/later_green_onion.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "later": "السيدة زينب"
+  },
+  {
+   "file": "Dishes/later_cheese_tomato.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "later": "العتبة"
+  },
+  {
+   "file": "Dishes/later_tea.png",
+   "designW": 100,
+   "designH": 84,
+   "pad": 10,
+   "scale": 4,
+   "later": "العتبة"
+  },
+  {
+   "file": "Cart/foul_cart.png",
+   "designW": 340,
+   "designH": 270,
+   "pad": 6,
+   "scale": 4,
+   "label": "عربية عم إبراهيم كاملة"
+  },
+  {
+   "file": "Cart/wheel.png",
+   "designW": 80,
+   "designH": 80,
+   "pad": 4,
+   "scale": 4
+  },
+  {
+   "file": "Cart/sign_1.png",
+   "designW": 98,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "يا ولي النعم"
+  },
+  {
+   "file": "Cart/sign_2.png",
+   "designW": 112,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "صلّي على النبي"
+  },
+  {
+   "file": "Cart/sign_3.png",
+   "designW": 128,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "الصبر مفتاح الفرج"
+  },
+  {
+   "file": "Cart/sign_4.png",
+   "designW": 100,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "بالهنا والشفا"
+  },
+  {
+   "file": "Cart/sign_5.png",
+   "designW": 104,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "رزقي على الله"
+  },
+  {
+   "file": "Cart/sign_6.png",
+   "designW": 124,
+   "designH": 30,
+   "pad": 2,
+   "scale": 4,
+   "text": "مائدة عم إبراهيم"
+  },
+  {
+   "file": "UI/ticket_paper.png",
+   "designW": 52,
+   "designH": 168,
+   "pad": 2,
+   "scale": 4
+  },
+  {
+   "file": "UI/ticket_paper_guest.png",
+   "designW": 52,
+   "designH": 168,
+   "pad": 2,
+   "scale": 4
+  },
+  {
+   "file": "UI/count_badge.png",
+   "designW": 18,
+   "designH": 18,
+   "pad": 2,
+   "scale": 8
+  },
+  {
+   "file": "UI/timer_track.png",
+   "designW": 24,
+   "designH": 24,
+   "pad": 2,
+   "scale": 8
+  },
+  {
+   "file": "UI/timer_done.png",
+   "designW": 24,
+   "designH": 24,
+   "pad": 2,
+   "scale": 8
+  },
+  {
+   "file": "UI/icon_coin.png",
+   "viewBox": "0 0 20 20",
+   "pixels": 160
+  },
+  {
+   "file": "UI/icon_heart.png",
+   "viewBox": "0 0 24 24",
+   "pixels": 192
+  },
+  {
+   "file": "UI/icon_star.png",
+   "viewBox": "0 0 40 40",
+   "pixels": 240
+  },
+  {
+   "file": "UI/icon_star_empty.png",
+   "viewBox": "0 0 40 40",
+   "pixels": 240
+  },
+  {
+   "file": "UI/icon_hourglass.png",
+   "viewBox": "0 0 24 24",
+   "pixels": 192
+  },
+  {
+   "file": "UI/icon_pause.png",
+   "designW": 18,
+   "designH": 18,
+   "pad": 3,
+   "scale": 8
+  },
+  {
+   "file": "Backgrounds/play_wall.png",
+   "designW": 844,
+   "designH": 390,
+   "pad": 0,
+   "scale": 4,
+   "layer": "behind the customers"
+  },
+  {
+   "file": "Backgrounds/play_front.png",
+   "designW": 844,
+   "designH": 390,
+   "pad": 0,
+   "scale": 4,
+   "layer": "in front of the customers, behind the stations: the cart's top board, painted back board and zinc worktop"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_stand.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_walk.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_point.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_carry.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_cheer.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/AmIbrahim/am_ibrahim_avatar.png",
+   "source": "supplied character sheet"
+  },
+  {
+   "file": "Characters/Customers/customer_abla.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_anesa.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_bannouta.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_delivery.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_doctora.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_geddo.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_hagg.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_hagga.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_khala.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_mowazaf.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_mowazafa.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_omm.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_osta.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_saby.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_sitt.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_soghayar.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_taleb.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_taleba.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_telmeez.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_telmeeza.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_teta.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  }
+ ],
+ "prepPlates": {
+  "box": [
+   96,
+   70
+  ],
+  "top": 312,
+  "x": [
+   532,
+   434,
+   336
+  ],
+  "lockedX": 234,
+  "sandwichOffset": [
+   16,
+   8
+  ],
+  "foodOffset": [
+   8,
+   17.4
+  ],
+  "foodScale": 1.25,
+  "note": "x runs right to left: the first plate is the one beside the cutting board. A half loaf (Food/half_*) is placed at sandwichOffset; plate food (Food/food_*) at foodOffset, scaled by foodScale"
+ }
+}

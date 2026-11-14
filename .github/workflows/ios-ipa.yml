@@ -1,0 +1,99 @@
+name: iOS IPA (unsigned, manual)
+
+# Compiles the Xcode project that Unity exports on Windows (Maeda > Build > iOS Xcode project) into an
+# unsigned .ipa on a GitHub-hosted Mac. Install it on an iPhone with Sideloadly and your Apple ID.
+#
+# It runs ONLY when started by hand: Actions tab > "iOS IPA (unsigned, manual)" > Run workflow.
+# Nothing triggers it on push. Each run uses roughly 20-40 of the free macOS minutes.
+#
+# Input: a branch holding the Xcode project as xcode.tar.gz.part* (made from the Windows export).
+# Output: MaedetAmIbrahim.ipa as a run artifact and on a pre-release named ios-build-<build>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build number (reads the branch ios-xcode-<build>)
+        required: true
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Get the Xcode project
+        uses: actions/checkout@v4
+        with:
+          ref: ios-xcode-${{ inputs.build }}
+          path: dl
+          lfs: false
+
+      - name: Unpack
+        run: |
+          cat $(ls dl/xcode.tar.gz.part* | sort) > xcode.tar.gz
+          shasum -a 256 xcode.tar.gz
+          mkdir xcode
+          tar -xzf xcode.tar.gz -C xcode
+          rm -rf dl xcode.tar.gz
+          ls xcode
+
+      - name: Prepare (a Windows export loses executable bits)
+        working-directory: xcode
+        run: sh prepare_on_mac.sh
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Build without signing
+        working-directory: xcode
+        run: |
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build > build.log 2>&1 || { grep -E "error:|fatal" build.log | head -n 60; tail -n 80 build.log; exit 1; }
+          tail -n 5 build.log
+
+      - name: Package the .ipa
+        run: |
+          APP="$(find xcode/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
+          echo "App bundle: $APP"
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry MaedetAmIbrahim.ipa Payload
+          ls -la MaedetAmIbrahim.ipa
+          shasum -a 256 MaedetAmIbrahim.ipa
+
+      - name: Keep the .ipa as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaedetAmIbrahim-ipa
+          path: MaedetAmIbrahim.ipa
+          retention-days: 14
+
+      - name: Publish the .ipa on a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-build-${{ inputs.build }}"
+          gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --prerelease --target main \
+              --title "iOS build ${{ inputs.build }} (unsigned .ipa)" \
+              --notes "Unsigned .ipa built from branch ios-xcode-${{ inputs.build }}. Install it with Sideloadly and your Apple ID."
+          gh release upload "$TAG" MaedetAmIbrahim.ipa --clobber --repo "${{ github.repository }}"
+
+      - name: Keep the build log when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-build-log
+          path: xcode/build.log
+          retention-days: 7

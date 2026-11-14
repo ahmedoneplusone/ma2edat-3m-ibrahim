@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Maeda.EditorTools
+{
+    /// <summary>
+    /// Import settings for the art under Resources/Art, the same arrangement as Save the Dates: sprites at their
+    /// size on the 844 x 390 design screen (0.01 world units per design unit), no mipmaps, clamped, up to 4096 px
+    /// for the full-screen layers. Sizes and padding come from manifest.json beside the art.
+    ///
+    /// Pivots: a sprite drawn in a design box has its pivot on the box's bottom-left corner (the padding around
+    /// the box holds shadows and steam), so placing it at (playX, 390 - playBottom) design units puts it where the
+    /// play screen has it. Customers stand on their feet (bottom centre), the cook on his bottom centre, and
+    /// small icons are centred.
+    /// </summary>
+    public sealed class ArtImport : AssetPostprocessor
+    {
+        public const string Root = "Assets/_Game/Resources/Art/";
+        const float WorldPerDesignUnit = 0.01f;
+        /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
+        const float CookPixelsPerUnit = 2.45f;
+
+        [Serializable] class Entry { public string file; public float designW, designH, pad, scale, pixels; public string viewBox; }
+        [Serializable] class ManifestFile { public Entry[] sprites; }
+
+        static Dictionary<string, Entry> _manifest;
+
+        static Dictionary<string, Entry> Manifest()
+        {
+            if (_manifest != null) return _manifest;
+            _manifest = new Dictionary<string, Entry>();
+            string path = Root + "manifest.json";
+            if (!File.Exists(path)) return _manifest;
+            var parsed = JsonUtility.FromJson<ManifestFile>(File.ReadAllText(path));
+            if (parsed == null || parsed.sprites == null) return _manifest;
+            foreach (var e in parsed.sprites)
+                if (!string.IsNullOrEmpty(e.file)) _manifest[e.file] = e;
+            return _manifest;
+        }
+
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(Root) || !assetPath.EndsWith(".png")) return;
+            var ti = (TextureImporter)assetImporter;
+            string rel = assetPath.Substring(Root.Length);
+            Manifest().TryGetValue(rel, out var e);
+
+            float pxPerUnit = 4f;
+            var pivot = new Vector2(0.5f, 0.5f);
+            if (rel.StartsWith("Characters/AmIbrahim/"))
+            {
+                pxPerUnit = CookPixelsPerUnit;
+                pivot = new Vector2(0.5f, 0f);
+            }
+            else if (e != null && e.scale > 0 && e.designW > 0 && e.designH > 0)
+            {
+                pxPerUnit = e.scale;
+                if (rel.StartsWith("Characters/Customers/")) pivot = new Vector2(0.5f, 8f / e.designH);     // feet at y = 322 of 330
+                else pivot = new Vector2(e.pad / (e.designW + 2f * e.pad), e.pad / (e.designH + 2f * e.pad));
+            }
+            else if (e != null && e.pixels > 0 && !string.IsNullOrEmpty(e.viewBox))
+            {
+                string[] vb = e.viewBox.Split(' ');
+                if (vb.Length == 4 && float.TryParse(vb[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float vw) && vw > 0)
+                    pxPerUnit = e.pixels / vw;
+            }
+
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = true;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.filterMode = FilterMode.Bilinear;
+            ti.maxTextureSize = 4096;
+            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            ti.spritePixelsPerUnit = pxPerUnit / WorldPerDesignUnit;
+
+            var s = new TextureImporterSettings();
+            ti.ReadTextureSettings(s);
+            s.spriteMeshType = SpriteMeshType.FullRect;
+            s.spriteAlignment = (int)SpriteAlignment.Custom;
+            s.spriteGenerateFallbackPhysicsShape = false;
+            ti.SetTextureSettings(s);
+            ti.spritePivot = pivot;
+        }
+
+        [MenuItem("Maeda/Reimport Art", priority = 20)]
+        public static void ReimportArt()
+        {
+            _manifest = null;
+            AssetDatabase.ImportAsset(Root.TrimEnd('/'), ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+        }
+    }
+}
