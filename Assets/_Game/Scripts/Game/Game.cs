@@ -294,6 +294,7 @@ namespace Maeda
         {
             Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             var front = Box(_playRoot, "Backgrounds/play_front", 0f, H, 1f, OFront);
+            Box(_playRoot, "Backgrounds/play_rail", 0f, H, 1f, OCook - 2);   // the cart's back board: behind the cook, in front of the customers
             _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCook);
             CookPose("point");
 
@@ -348,11 +349,12 @@ namespace Maeda
             _cook.sprite = Art("Characters/AmIbrahim/am_ibrahim_" + pose);
             if (_cook.sprite == null) return;
             var b = _cook.sprite.bounds;
-            float k = pose == "cheer" ? 0.95f : 1f;
+            // he stands inside the cart: in front of its back board, a little nearer (bigger) than the customers,
+            // legs hidden by the worktop
+            float k = (pose == "cheer" ? 0.95f : 1f) * 1.12f;
             _cook.transform.localScale = new Vector3(-k, k, 1f);           // he faces the customers
-            // bottom of the art sits at design y 62 + the point pose's height, i.e. hidden behind the counter like the design
             var basePoint = Art("Characters/AmIbrahim/am_ibrahim_point");
-            float bottomY = 62f + (basePoint != null ? basePoint.bounds.size.y / U : 250f);
+            float bottomY = 284f;
             float cx = 680f + (basePoint != null ? basePoint.bounds.size.x / U / 2f : 97f);
             _cook.transform.localPosition = D(cx, bottomY) - new Vector3(-b.center.x * k, (b.center.y - b.extents.y) * k, 0f);
         }
@@ -782,6 +784,8 @@ namespace Maeda
             public string voice;
             public float pitch, phase, scale = 0.78f;
             public bool spoke;
+            public SpriteRenderer blink, talk;
+            public float nextBlink, blinkUntil, talkUntil;
             public SpriteRenderer emote;
             public string emoteKind = "";
             public float emoteUntil, emoteBorn;
@@ -820,6 +824,17 @@ namespace Maeda
             c.patienceMax = _def.patience > 0f ? _def.patience + 10f * (c.items.Count - 1) : 0f;
             c.patience = c.patienceMax;
             c.body = Spr(_playRoot, "Characters/Customers/customer_" + who, OCustomer + slot);
+            if (Faces.Offsets.TryGetValue(who, out var fo))
+            {
+                c.blink = Spr(c.body.transform, $"Characters/Customers/face_{who}_blink", OCustomer + slot);
+                c.blink.transform.localPosition = new Vector3(fo[0] * U, fo[1] * U, -0.01f);   // a hair closer to the camera than the body, same sorting order
+                c.blink.sortingOrder = c.body.sortingOrder;
+                c.blink.gameObject.SetActive(false);
+                c.talk = Spr(c.body.transform, $"Characters/Customers/face_{who}_talk", OCustomer + slot);
+                c.talk.transform.localPosition = new Vector3(fo[2] * U, fo[3] * U, -0.01f);
+                c.talk.gameObject.SetActive(false);
+            }
+            c.nextBlink = Time.time + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * 0.78f;
             c.targetX = SlotX[slot];
             c.x = -120f;
@@ -859,7 +874,7 @@ namespace Maeda
             float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 56f, 66f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] + 62f, 60f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -871,6 +886,21 @@ namespace Maeda
             c.emoteKind = kind;
             c.emoteBorn = Time.time;
             UpdateEmote(c);
+        }
+
+        void Talk(Customer c, float seconds) { c.talkUntil = Time.time + seconds; }
+
+        /// <summary>Blinks every few seconds; the mouth flaps while a voice line plays.</summary>
+        void FaceTick(Customer c)
+        {
+            if (c.blink == null) return;
+            float now = Time.time;
+            if (now >= c.nextBlink) { c.blinkUntil = now + 0.12f; c.nextBlink = now + Random.Range(2f, 4.5f); }
+            c.blink.gameObject.SetActive(now < c.blinkUntil);
+            bool open = now < c.talkUntil && Mathf.Repeat(now * 9f, 1f) < 0.55f;
+            c.talk.gameObject.SetActive(open);
+            c.blink.color = c.body.color;
+            c.talk.color = c.body.color;
         }
 
         void Arrived(Customer c)
@@ -890,7 +920,7 @@ namespace Maeda
                 tr.localPosition = home + new Vector3(0f, 0.9f * (1f - Fx.EaseOutBack(k)), 0f);
                 return k < 1f;
             });
-            Sound.Voice(c.voice, "order", c.pitch);
+            Sound.Voice(c.voice, "order", c.pitch); Talk(c, 0.9f);
             Emote(c, "dots", 1.6f);
             if (Random.value < 0.5f) Later(0.75f, () => Sound.Uncle("hader"));
             RefreshKitchen();
@@ -900,8 +930,9 @@ namespace Maeda
         {
             Clear(c.ticket);
             float x = TicketX[c.slot];
-            Box(c.ticket, "UI/ticket_paper", x, 214f, 1f, OTicket);
-            float cx = x + 26f;
+            // a speech bubble whose tail points at the customer (drawn 64 x 176 with 4 of padding)
+            Center(Spr(c.ticket, "UI/bubble", OTicket), x + 32f, 44f + 92f);
+            float cx = x + 32f;
             int shown = 0;
             for (int i = 0; i < c.items.Count; i++)
             {
@@ -924,7 +955,7 @@ namespace Maeda
             }
             if (c.patienceMax > 0f)
             {
-                c.patienceBar = MakeBar(c.ticket, x + 5f, 196f, 42f, 8f, OTicketItem);
+                c.patienceBar = MakeBar(c.ticket, x + 9f, 194f, 46f, 8f, OTicketItem);
                 float t = c.patience / c.patienceMax;
                 c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
             }
@@ -1059,7 +1090,7 @@ namespace Maeda
                 c.bubble = Spr(_playRoot, "Text/bubble", OBubble);
                 Center(c.bubble, c.x, 70f);
                 Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
-                Sound.Voice(c.voice, "happy", c.pitch);
+                Sound.Voice(c.voice, "happy", c.pitch); Talk(c, 0.8f);
                 if (Random.value < 0.65f) { float r = Random.value; Later(0.45f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
                 Haptics.Play(Haptics.Kind.Medium);
                 Cheer();
@@ -1068,7 +1099,7 @@ namespace Maeda
             else
             {
                 c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
-                Sound.Voice(c.voice, "angry", c.pitch * 0.95f);
+                Sound.Voice(c.voice, "angry", c.pitch * 0.95f); Talk(c, 0.9f);
                 Sound.Play("huff", 0.6f);
                 Haptics.Play(Haptics.Kind.Fail);
                 Later(0.5f, () => Sound.Uncle("maalesh"));
@@ -1090,6 +1121,7 @@ namespace Maeda
                     c.x = Mathf.Min(c.targetX, c.x + 520f * dt);
                     c.phase += dt * 14f;
                     float hop = Mathf.Abs(Mathf.Sin(c.phase)) * 6f;
+                    FaceTick(c);
                     c.body.transform.localPosition = D(c.x, 302f - hop);
                     if (c.x >= c.targetX) Arrived(c);
                     continue;
@@ -1102,19 +1134,21 @@ namespace Maeda
                 if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Time.time * 40f) * 1.2f;
                 c.body.transform.localPosition = D(c.x + shake, 302f);
                 UpdateEmote(c);
+                FaceTick(c);
                 if (c.patienceMax > 0f)
                 {
                     c.patience -= dt;
                     float t = c.patience / c.patienceMax;
                     c.patienceBar?.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
                     if (c.patience <= 0f) { _angry++; Leave(c, false); }
-                    else if (t < 0.45f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "wait", c.pitch); }
+                    else if (t < 0.45f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "wait", c.pitch); Talk(c, 0.8f); }
                 }
             }
             for (int i = _leaving.Count - 1; i >= 0; i--)
             {
                 var c = _leaving[i];
                 c.leaveT += dt;
+                FaceTick(c);
                 if (c.leaveT <= 0.7f && c.happy)
                 {
                     float j = Mathf.Sin(Mathf.Clamp01(c.leaveT / 0.35f) * Mathf.PI) * 14f;   // a happy little jump
@@ -1236,23 +1270,42 @@ namespace Maeda
         SpriteRenderer _clockChip, _coinChip;
         int _shownCoins = -1, _shownFed = -1;
 
+        // HUD pills: centre x of each pill; the icon pokes out of the right end, the value is centred in the rest
+        const float LevelX = 104f, FedX = 448f, ClockX = 594f, CoinX = 722f, HudY = 20f;
+        const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
+
         void BuildHud()
         {
-            // level label
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), 100f, 20f, 30f);
-            // pause
-            var pause = Spr(_hudRoot, "Text/chip", OHud);
-            Center(pause, 806f, 20f, 30f);
-            pause.transform.localScale = new Vector3(pause.transform.localScale.x * 0.38f, pause.transform.localScale.y, 1f);
-            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), 806f, 20f, 20f);
-            AddHit(Layer.Play, 780f, 0f, 60f, 44f, Pause, () => _mode == Mode.Playing, 5);
-            // coins, clock, fed
-            _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), 712f, 20f, 30f);
-            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), 750f, 20f, 18f);
-            _clockChip = Center(Spr(_hudRoot, "Text/chip", OHud), 586f, 20f, 30f);
-            Center(Spr(_hudRoot, "UI/icon_hourglass", OHud + 1), 626f, 20f, 18f);
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), 434f, 20f, 30f);
-            Center(Spr(_hudRoot, "Text/served", OHud + 1), 478f, 20f);
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), LevelX, 21f, 42f);
+            Center(Spr(_hudRoot, "Text/round_btn", OHud), 812f, 21f, 40f);
+            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), 812f, 20f, 18f);
+            AddHit(Layer.Play, 780f, 0f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), FedX, 21f, 42f);
+            Center(Spr(_hudRoot, "Food/half_foul", OHud + 1), FedX + WideBody / 2f - 6f, 19f, 24f);
+            _clockChip = Center(Spr(_hudRoot, "Text/chip", OHud), ClockX, 21f, 42f);
+            Center(Spr(_hudRoot, "UI/icon_hourglass", OHud + 1), ClockX + ChipBody / 2f - 4f, 20f, 26f);
+            _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, 21f, 42f);
+            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX + ChipBody / 2f - 4f, 20f, 26f);
+        }
+
+        /// <summary>Width in design units of everything drawn under a group.</summary>
+        static float GroupWidth(Transform g)
+        {
+            bool any = false;
+            Bounds b = default;
+            foreach (var r in g.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            return any ? b.size.x / U : 0f;
+        }
+
+        /// <summary>A number centred in the free part of a pill (left of its icon).</summary>
+        Transform PillNumber(string text, float pillX, float body, float icon)
+        {
+            float free = body - icon;
+            float cx = pillX - body / 2f + free / 2f + 2f;
+            return Number(_hudRoot, text, cx, HudY, OHud + 1, 18f);
         }
 
         Transform _levelNum;
@@ -1263,13 +1316,19 @@ namespace Maeda
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
             var word = Spr(_levelNum, "Text/level_word", OHud + 1);
-            Center(word, 122f, 22f, 26f);
-            Number(_levelNum, _level.ToString(), 52f, 21f, OHud + 1, 18f);
+            // «المرحلة ١٢»: word on the right, number on the left, the pair centred in the pill
+            Center(word, 0f, HudY + 1f, 26f);
+            float ww = WidthOf(word) - 6f;
+            var num = Number(_levelNum, _level.ToString(), 0f, HudY, OHud + 1, 18f);
+            float nw = GroupWidth(num);
+            float total = ww + 6f + nw;
+            Center(word, LevelX + total / 2f - ww / 2f, HudY + 1f, 26f);
+            num.localPosition += new Vector3((LevelX - total / 2f + nw / 2f) * U, 0f, 0f);
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
-            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 410f, 21f, OHud + 1, 18f);
+            _fedNum = PillNumber($"{Math.Min(_fed, _def.goal)}/{_def.goal}", FedX, WideBody, 22f);
             if (_coinNum != null) Kill(_coinNum.gameObject);
-            _coinNum = Number(_hudRoot, _coins.ToString(), 700f, 21f, OHud + 1, 18f);
+            _coinNum = PillNumber(_coins.ToString(), CoinX, ChipBody, 20f);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
             if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
             _shownCoins = _coins; _shownFed = _fed;
@@ -1285,7 +1344,7 @@ namespace Maeda
             if (s == _shownSeconds) return;
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
-            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 578f, 21f, OHud + 1, 18f);
+            _clockNum = PillNumber($"{s / 60}:{s % 60:00}", ClockX, ChipBody, 20f);
             bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
@@ -1300,7 +1359,7 @@ namespace Maeda
             if (_panel != null) Kill(_panel.gameObject);
             _panel = new GameObject("panel").transform;
             _panel.SetParent(_overlayRoot, false);
-            var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.55f), OOverlay);
+            var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.62f), OOverlay);
             dim.name = "dim";
             Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
             _panelBody = _panel;

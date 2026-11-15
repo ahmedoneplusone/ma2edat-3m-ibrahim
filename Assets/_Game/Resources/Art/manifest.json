@@ -933,7 +933,7 @@
    "designH": 390,
    "pad": 0,
    "scale": 4,
-   "layer": "in front of the customers, behind the stations: the cart's top board, painted back board and zinc worktop"
+   "layer": "canopy and worktop: in front of the cook and everything behind"
   },
   {
    "file": "Characters/AmIbrahim/am_ibrahim_stand.png",
@@ -1166,6 +1166,308 @@
    "pad": 10,
    "scale": 4,
    "sid": "boil_pot"
+  },
+  {
+   "file": "Characters/Customers/face_geddo_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 25.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_geddo_talk.png",
+   "designW": 26.0,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_hagg_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_hagg_talk.png",
+   "designW": 28.666666666666668,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_mowazaf_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 25.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_mowazaf_talk.png",
+   "designW": 26.0,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_osta_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 25.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_osta_talk.png",
+   "designW": 25.333333333333332,
+   "designH": 17.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_taleb_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 21.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_taleb_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_delivery_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 21.333333333333332,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_delivery_talk.png",
+   "designW": 34.0,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_teta_blink.png",
+   "designW": 60.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_teta_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_hagga_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_hagga_talk.png",
+   "designW": 28.666666666666668,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sitt_blink.png",
+   "designW": 62.0,
+   "designH": 23.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sitt_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_mowazafa_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_mowazafa_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_taleba_blink.png",
+   "designW": 67.33333333333333,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_taleba_talk.png",
+   "designW": 31.333333333333332,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_doctora_blink.png",
+   "designW": 61.333333333333336,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_doctora_talk.png",
+   "designW": 29.333333333333332,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_khala_blink.png",
+   "designW": 60.0,
+   "designH": 25.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_khala_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_omm_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_omm_talk.png",
+   "designW": 28.666666666666668,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_abla_blink.png",
+   "designW": 62.0,
+   "designH": 23.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_abla_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 19.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_anesa_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_anesa_talk.png",
+   "designW": 30.0,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_saby_blink.png",
+   "designW": 60.0,
+   "designH": 21.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_saby_talk.png",
+   "designW": 29.333333333333332,
+   "designH": 15.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_telmeez_blink.png",
+   "designW": 59.333333333333336,
+   "designH": 23.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_telmeez_talk.png",
+   "designW": 28.666666666666668,
+   "designH": 19.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_telmeeza_blink.png",
+   "designW": 63.333333333333336,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_telmeeza_talk.png",
+   "designW": 28.666666666666668,
+   "designH": 19.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_soghayar_blink.png",
+   "designW": 56.0,
+   "designH": 22.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_soghayar_talk.png",
+   "designW": 24.0,
+   "designH": 18.333333333333332,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_bannouta_blink.png",
+   "designW": 60.0,
+   "designH": 23.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_bannouta_talk.png",
+   "designW": 27.333333333333332,
+   "designH": 18.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Backgrounds/play_rail.png",
+   "designW": 844,
+   "designH": 390,
+   "pad": 0,
+   "scale": 4,
+   "layer": "the cart's back board: in front of the customers, behind the cook"
   }
  ],
  "prepPlates": {
