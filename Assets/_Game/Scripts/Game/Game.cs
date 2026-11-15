@@ -1471,14 +1471,13 @@ namespace Maeda
         {
             _mode = Mode.Intro;
             var p = OpenPanel();
-            // «المرحلة ٣» on the green header: word on the right, number on the left, the pair centred
-            var word = Center(Spr(p, "Text/level_word", OPanelItem), 0f, PanelTitleY + 1f, 40f);
-            float ww = WidthOf(word) * WordInk;                 // the word's picture is wider than its ink
-            var num = Number(p, _level.ToString(), 0f, PanelTitleY + 1f, OPanelItem, 40f, true);
-            float nw = GroupWidth(num);
-            float total = ww + 10f + nw;
-            Center(word, W / 2f + total / 2f - ww / 2f, PanelTitleY + 1f, 40f);
-            num.localPosition += new Vector3((W / 2f - total / 2f + nw / 2f) * U, 0f, 0f);
+            // «المرحلة الأولى» ... «المرحلة الرابعة والعشرون» on the green header, the level in words
+            var title = Spr(p, "Text/level_title_" + _level, OPanelItem);
+            if (title.sprite != null)
+            {
+                Center(title, W / 2f, PanelTitleY + 3f, 40f);
+                if (WidthOf(title) > 330f) Center(title, W / 2f, PanelTitleY + 3f, 40f * 330f / WidthOf(title));
+            }
             var hint = Spr(p, "Text/hint_" + _level, OPanelItem);
             if (hint.sprite != null)
             {
