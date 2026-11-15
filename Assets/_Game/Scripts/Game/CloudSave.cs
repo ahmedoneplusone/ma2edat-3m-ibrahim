@@ -20,7 +20,7 @@ namespace Maeda
     {
         public enum Rule { Max, Latest }
 
-        static readonly Dictionary<string, Rule> _keys = new Dictionary<string, Rule>();
+        internal static readonly Dictionary<string, Rule> _keys = new Dictionary<string, Rule>();
         const string StampKey = "maeda.cloud.stamp";     // unix seconds of the last local change
         const string CloudKey = "maeda_progress_v1";
 
@@ -29,7 +29,7 @@ namespace Maeda
 
         static bool _registered;
 
-        static void RegisterAll()
+        internal static void RegisterAll()
         {
             if (_registered) return;
             _registered = true;
@@ -61,7 +61,7 @@ namespace Maeda
 
         static long LocalStamp => long.TryParse(PlayerPrefs.GetString(StampKey, "0"), out long t) ? t : 0;
 
-        static string Pack()
+        internal static string Pack()
         {
             RegisterAll();
             var keys = new List<string>();
@@ -76,7 +76,7 @@ namespace Maeda
         }
 
         /// <summary>Folds a cloud snapshot into the local progress; true if anything local changed.</summary>
-        static bool Merge(string json)
+        internal static bool Merge(string json)
         {
             if (string.IsNullOrEmpty(json)) return false;
             Snap s;

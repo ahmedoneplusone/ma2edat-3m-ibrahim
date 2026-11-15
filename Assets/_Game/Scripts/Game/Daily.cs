@@ -15,12 +15,15 @@ namespace Maeda
         public static readonly int[] DayCoins = { 20, 30, 40, 50, 60, 80, 150 };
 
         static readonly DateTime Epoch = new DateTime(2026, 1, 1);
-        public static int Today => (int)(DateTime.Now.Date - Epoch).TotalDays;
+        /// <summary>Set by the self-tests to play with dates; null in the game.</summary>
+        internal static int? TodayOverride;
+        public static int Today => TodayOverride ?? (int)(DateTime.Now.Date - Epoch).TotalDays;
 
         static int Streak => PlayerPrefs.GetInt("maeda.daily.streak", 0);
         static int LastClaim => PlayerPrefs.GetInt("maeda.daily.last", -999);
 
-        public static bool GiftWaiting => LastClaim != Today;
+        /// <summary>A gift waits once a day; a clock set back to before the last gift gives nothing.</summary>
+        public static bool GiftWaiting => Today > LastClaim;
 
         /// <summary>Which of the 7 days today is (0-6): the next one if the streak holds, else back to day 1.</summary>
         public static int GiftDay

@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+namespace Maeda
+{
+    /// <summary>
+    /// Checks of the code that can lose a player's progress or coins: the cloud-save merge, the daily gift streak,
+    /// the daily tasks and the achievement counters. Run from the editor (Maeda > Debug > Self Tests, or
+    /// -executeMethod Maeda.EditorTools.Tests.CommandLine); the player's own saves are put back afterwards.
+    /// </summary>
+    public static class SelfTest
+    {
+        static StringBuilder _log;
+        static int _pass, _fail;
+
+        static void Check(string name, bool ok, string detail = "")
+        {
+            if (ok) _pass++; else _fail++;
+            _log.AppendLine($"{(ok ? "PASS" : "FAIL")}  {name}{(ok || detail == "" ? "" : "  -> " + detail)}");
+        }
+
+        static List<string> Keys()
+        {
+            CloudSave.RegisterAll();
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak" };
+            return k;
+        }
+
+        static void Wipe(List<string> keys) { foreach (var k in keys) PlayerPrefs.DeleteKey(k); }
+
+        /// <summary>Runs every check; returns the report (first line: "N passed, M failed").</summary>
+        public static string Run()
+        {
+            _log = new StringBuilder(); _pass = _fail = 0;
+            var keys = Keys();
+            var saved = new Dictionary<string, (bool has, int i, string s)>();
+            foreach (var k in keys) saved[k] = (PlayerPrefs.HasKey(k), PlayerPrefs.GetInt(k, 0), PlayerPrefs.GetString(k, ""));
+            try
+            {
+                Wipe(keys); CloudMerge();
+                Wipe(keys); DailyGift();
+                Wipe(keys); DailyTasks();
+                Wipe(keys); Lifetime();
+            }
+            catch (Exception e) { Check("no exception", false, e.ToString()); }
+            finally
+            {
+                Extras.TodayOverride = null;
+                Wipe(keys);
+                foreach (var kv in saved)
+                {
+                    if (!kv.Value.has) continue;
+                    if (kv.Key == "maeda.cloud.stamp") PlayerPrefs.SetString(kv.Key, kv.Value.s);
+                    else PlayerPrefs.SetInt(kv.Key, kv.Value.i);
+                }
+                PlayerPrefs.Save();
+            }
+            return $"{_pass} passed, {_fail} failed\n" + _log;
+        }
+
+        static string Snap(long t, params (string k, int v)[] kv)
+        {
+            var ks = new List<string>(); var vs = new List<int>();
+            foreach (var (k, v) in kv) { ks.Add(k); vs.Add(v); }
+            return "{\"t\":" + t + ",\"k\":[" + string.Join(",", ks.ConvertAll(x => "\"" + x + "\"")) + "],\"v\":[" + string.Join(",", vs) + "]}";
+        }
+
+        static void CloudMerge()
+        {
+            // local: level 5 open, 2 stars on level 3, 100 coins, saved at t=1000
+            PlayerPrefs.SetInt("maeda.unlocked", 5); PlayerPrefs.SetInt("maeda.stars.3", 2); PlayerPrefs.SetInt("maeda.coins", 100);
+            PlayerPrefs.SetString("maeda.cloud.stamp", "1000");
+            // cloud from an older phone: level 3 open, 3 stars on level 3, 40 coins, older
+            CloudSave.Merge(Snap(500, ("maeda.unlocked", 3), ("maeda.stars.3", 3), ("maeda.coins", 40)));
+            Check("merge keeps the further level", PlayerPrefs.GetInt("maeda.unlocked") == 5, PlayerPrefs.GetInt("maeda.unlocked").ToString());
+            Check("merge keeps the better stars", PlayerPrefs.GetInt("maeda.stars.3") == 3);
+            Check("older cloud does not overwrite coins", PlayerPrefs.GetInt("maeda.coins") == 100, PlayerPrefs.GetInt("maeda.coins").ToString());
+            // a newer cloud copy (played on another phone since)
+            CloudSave.Merge(Snap(2000, ("maeda.coins", 260), ("maeda.unlocked", 4)));
+            Check("newer cloud brings its coins", PlayerPrefs.GetInt("maeda.coins") == 260, PlayerPrefs.GetInt("maeda.coins").ToString());
+            Check("newer cloud never takes levels away", PlayerPrefs.GetInt("maeda.unlocked") == 5);
+            Check("broken cloud data is ignored", !CloudSave.Merge("{oops") && PlayerPrefs.GetInt("maeda.coins") == 260);
+            Check("unknown keys are ignored", !CloudSave.Merge(Snap(3000, ("evil.key", 9))) && !PlayerPrefs.HasKey("evil.key"));
+            // round trip: what we pack merges back to the same values
+            string packed = CloudSave.Pack();
+            PlayerPrefs.SetInt("maeda.coins", 0);
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(packed);
+            Check("pack then merge restores coins", PlayerPrefs.GetInt("maeda.coins") == 260, PlayerPrefs.GetInt("maeda.coins").ToString());
+        }
+
+        static void DailyGift()
+        {
+            Save.Coins = 0;
+            Extras.TodayOverride = 100;
+            Check("a new player has a gift waiting", Extras.GiftWaiting && Extras.GiftDay == 0);
+            int c1 = Extras.ClaimGift();
+            Check("day 1 pays " + Extras.DayCoins[0], c1 == Extras.DayCoins[0] && Save.Coins == c1);
+            Check("no second gift the same day", Extras.ClaimGift() == 0 && !Extras.GiftWaiting);
+            Extras.TodayOverride = 101;
+            Check("next day continues the streak", Extras.GiftDay == 1);
+            int c2 = Extras.ClaimGift();
+            Check("day 2 pays " + Extras.DayCoins[1], c2 == Extras.DayCoins[1]);
+            Extras.TodayOverride = 103;     // skipped day 102
+            Check("a missed day starts over at day 1", Extras.GiftDay == 0);
+            Extras.ClaimGift();
+            for (int d = 104; d <= 109; d++) { Extras.TodayOverride = d; Extras.ClaimGift(); }
+            Check("7 days in a row reach the big gift", PlayerPrefs.GetInt("maeda.daily.streak") == 7);
+            Extras.TodayOverride = 110;
+            Check("after day 7 the week starts again", Extras.GiftDay == 0, Extras.GiftDay.ToString());
+            Extras.TodayOverride = 99;      // the phone's clock was set back
+            Check("clock set back gives no gift", !Extras.GiftWaiting && Extras.ClaimGift() == 0);
+        }
+
+        static void DailyTasks()
+        {
+            Save.Coins = 0;
+            for (int day = 200; day < 260; day++)
+            {
+                Extras.TodayOverride = day;
+                var t = Extras.TodayTasks;
+                var stats = new HashSet<string>();
+                foreach (var x in t) stats.Add(x.stat);
+                if (t.Length != 3 || stats.Count != 3) { Check("3 different tasks every day", false, "day " + day); return; }
+            }
+            Check("3 different tasks every day (60 days)", true);
+            Extras.TodayOverride = 300;
+            var tasks = Extras.TodayTasks;
+            int i = 0;
+            var task = tasks[i];
+            Check("a new day's tasks start at 0", Extras.Progress(i) == 0 && !Extras.Claimable(i));
+            Extras.Report(task.stat, task.best ? task.goal : task.goal - 1);
+            Check("progress counts", Extras.Progress(i) == (task.best ? task.goal : task.goal - 1));
+            Extras.Report(task.stat, task.best ? 1 : 5);
+            Check("progress stops at the goal", Extras.Progress(i) == task.goal && Extras.Claimable(i));
+            int coins = Extras.ClaimTask(i);
+            Check("collecting pays once", coins == task.coins && Extras.ClaimTask(i) == 0 && Save.Coins == task.coins);
+            Extras.TodayOverride = 301;
+            var _ = Extras.TodayTasks;
+            Check("the next day resets progress", Extras.Progress(0) == 0 && !Extras.Claimed(0));
+        }
+
+        static void Lifetime()
+        {
+            Extras.TodayOverride = 400;
+            Extras.Report("serve", 3); Extras.Report("serve", 4);
+            Check("served customers add up", PlayerPrefs.GetInt("maeda.life.serve") == 7);
+            Extras.Report("combo", 4); Extras.Report("combo", 2);
+            Check("best combo is kept, not added", PlayerPrefs.GetInt("maeda.life.combo") == 4);
+            var a = Array.Find(Extras.Achievements, x => x.id == "combo_4");
+            Check("combo 4 achievement reached", Extras.AchDone(a) && Extras.AchClaimable(a));
+            Save.Coins = 0;
+            Check("achievement pays once", Extras.ClaimAch(a) == a.coins && Extras.ClaimAch(a) == 0 && Save.Coins == a.coins);
+        }
+    }
+}
