@@ -1383,7 +1383,7 @@ namespace Maeda
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, 98f);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
-            Later(1.1f, () => Sound.Uncle(stars == 3 ? "madad_long" : "madad", "aash"));
+            Later(1.1f, () => Sound.Uncle(stars == 3 ? "madad_long" : "madad"));
             Sound.Street(false);
             CookPose("cheer");
             var full = new List<SpriteRenderer>();

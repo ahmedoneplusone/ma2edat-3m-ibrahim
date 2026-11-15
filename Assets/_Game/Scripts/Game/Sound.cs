@@ -119,7 +119,7 @@ namespace Maeda
         }
 
         /// <summary>
-        /// One of عم إبراهيم's lines: hader, yalla, bilhana, ya_waly, ya_sater, maalesh, aash. His recorded takes live in
+        /// One of عم إبراهيم's lines: hader, yalla, bilhana, ya_waly, kol_elneam, ya_sater, maalesh, madad, madad_long. His recorded takes live in
         /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random). Until they
         /// exist, the made-up cook voice stands in.
         /// </summary>
