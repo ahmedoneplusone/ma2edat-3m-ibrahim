@@ -323,18 +323,18 @@ namespace Maeda
                 : cur.kind == Kind.Half && (cur.fills & Fill.Foul) == 0 ? Item.Half(cur.fills | Fill.Foul) : null);
 
             // prep row
-            _bin = Box(_playRoot, "Stations/bin_basket", 24f, 382f, 1f, OStation);
+            _bin = Box(_playRoot, "Stations/bin_basket", 18f, 382f, 0.85f, OStation);
             AddHit(Layer.Play, _bin, TapBin);
             _basket = Box(_playRoot, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
             AddHit(Layer.Play, _basket, TapBasket);
             // السيدة زينب's tea kettle, on the board between the bin and the plates
             // the later neighbourhoods' things, side by side on the board between the bin and the plates:
             // the tea kettle, the hot chili oil bottle (a foul topping, like tahini) and the cheese-with-tomato plate
-            _kettle = Box(_playRoot, "Stations/station_kettle", 78f, 382f, 0.7f, OStation);
+            _kettle = Box(_playRoot, "Stations/station_kettle", 70f, 382f, 0.62f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             _zeitStation = _stations.Count;
-            AddStation("Stations/station_zeit_har", 135f, 382f, 0.62f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
-            _cheese = Box(_playRoot, "Dishes/later_cheese_tomato", 160f, 386f, 0.58f, OStation);
+            AddStation("Stations/station_zeit_har", 128f, 382f, 0.62f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
+            _cheese = Box(_playRoot, "Dishes/later_cheese_tomato", 166f, 386f, 0.52f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
             _board = Box(_playRoot, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
             // the loaf sits on the left of the board, the knife on the right
@@ -1150,6 +1150,33 @@ namespace Maeda
             return true;
         }
 
+        static string WallOf(int hood) => hood == 2 ? "Backgrounds/play_wall_ataba" : hood == 1 ? "Backgrounds/play_wall_zeinab" : "Backgrounds/play_wall";
+
+        static Sprite _wash;
+        SpriteRenderer _playTint;
+
+        /// <summary>
+        /// The light of the neighbourhood's hour over the people, the cart and the worktop, which are drawn in daylight:
+        /// a warm dusk wash in السيدة زينب, a cool night blue in العتبة, nothing in الحسين. Order papers and the HUD sit
+        /// above it and stay bright.
+        /// </summary>
+        void HoodLight(Transform root, ref SpriteRenderer tint, int hood, int order)
+        {
+            if (_wash == null)
+                _wash = Sprite.Create(Texture2D.whiteTexture, new UnityEngine.Rect(0, 0, 4, 4), new Vector2(0f, 0f), 4f);
+            if (tint == null)
+            {
+                tint = new GameObject("hoodLight").AddComponent<SpriteRenderer>();
+                tint.transform.SetParent(root, false);
+                tint.sprite = _wash;
+                tint.transform.localPosition = new Vector3(-20f * U, -20f * U, 0f);
+                tint.transform.localScale = new Vector3((W + 40f) * U, (H + 40f) * U, 1f);
+            }
+            tint.sortingOrder = order;
+            tint.color = hood == 2 ? new Color(0.10f, 0.12f, 0.34f, 0.32f) : hood == 1 ? new Color(0.62f, 0.30f, 0.40f, 0.13f) : Color.clear;
+            tint.gameObject.SetActive(hood != 0);
+        }
+
         void TapCheese()
         {
             if (!_def.cheese) return;
@@ -1432,7 +1459,8 @@ namespace Maeda
             _clock = 0f;
             _nextSpawn = 0.6f;
             ResetKitchen();
-            _wall.sprite = Art(_def.hood == 2 ? "Backgrounds/play_wall_ataba" : _def.hood == 1 ? "Backgrounds/play_wall_zeinab" : "Backgrounds/play_wall");
+            _wall.sprite = Art(WallOf(_def.hood));
+            HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(_def.tea);
             _cheese.gameObject.SetActive(_def.cheese);
             _mapRoot.gameObject.SetActive(false);
@@ -1456,7 +1484,11 @@ namespace Maeda
             WatchMode();
             CloudSave.Tick();
             if (_mode != Mode.Playing) return;
-            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            Step(Mathf.Min(Time.deltaTime, 0.1f));
+        }
+
+        void Step(float dt)
+        {
             _clock += dt;
             _timeLeft -= dt;
             TickKitchen(dt);
@@ -1470,6 +1502,48 @@ namespace Maeda
             if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
             if (_endAt < 0f && _timeLeft <= 0f) { _timeLeft = 0f; Lose(); return; }
             RefreshClock();
+        }
+
+        // ---------------------------------------------------------------- balance bot
+
+        /// <summary>
+        /// Plays a level without drawing, faster than real time, to check it can be won: every <paramref name="reaction"/>
+        /// seconds the bot taps where the in-game hint arrow would point (the next useful step). Returns
+        /// "won stars timeLeft fed goal angry". Used by the editor's balance check, never in the game.
+        /// </summary>
+        public string Simulate(int level, float reaction, int seed)
+        {
+            Init();
+            Random.InitState(seed);
+            StartLevel(level);
+            ClosePanel();
+            _layer = Layer.Play;
+            _mode = Mode.Playing;
+            const float dt = 1f / 30f;
+            float next = reaction, limit = _def.time + 5f;
+            int stars = 0;
+            while (_clock < limit)
+            {
+                Fx.Step(dt);
+                Step(dt);
+                if (_mode == Mode.Won) { stars = Save.StarsOf(level); break; }
+                if (_mode != Mode.Playing) break;
+                next -= dt;
+                if (next > 0f) continue;
+                next = reaction * Random.Range(0.8f, 1.25f);
+                var t = NextHint();
+                if (t == null) continue;
+                var w = new Vector2(t.Value.x * U, (H - t.Value.y) * U);
+                Hit best = null;
+                foreach (var h in _hits)
+                {
+                    if (h.layer != Layer.Play || !h.active() || !h.rect().Contains(w)) continue;
+                    if (best == null || h.priority > best.priority) best = h;
+                }
+                best?.tap();
+            }
+            bool won = _mode == Mode.Won;
+            return $"{(won ? 1 : 0)} {stars} {Mathf.Max(0f, _timeLeft):0} {_fed} {_def.goal} {_angry}";
         }
 
         void Win()
@@ -1815,8 +1889,11 @@ namespace Maeda
 
             Sound.Music("menu");
             Sound.Street(false);
-            Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
+            // the street of the neighbourhood the board shows, in its own light (the board itself stays bright)
+            Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
+            SpriteRenderer mapTint = null;
+            HoodLight(_mapRoot, ref mapTint, _hood, OStation + 1);
             var cart = Box(_mapRoot, "Cart/foul_cart", 24f, 372f, 1f, OStation);
             // the cart rocks gently, the pot steams
             float rock = 0f, steam = 0f;

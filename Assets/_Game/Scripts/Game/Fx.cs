@@ -23,12 +23,23 @@ namespace Maeda
             }
         }
 
+        /// <summary>Removes an object, in play and in the editor (where Destroy is refused).</summary>
+        public static void Kill(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+        }
+
         /// <summary>Runs step(dt) every frame until it returns false.</summary>
         public static void Run(Func<float, bool> step) => I._adding.Add(step);
 
-        void Update()
+        void Update() => Tick(Mathf.Min(Time.unscaledDeltaTime, 0.05f));
+
+        /// <summary>Advances every running motion by dt (the balance bot calls this to run time faster than real).</summary>
+        public static void Step(float dt) => I.Tick(dt);
+
+        void Tick(float dt)
         {
-            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             _running.AddRange(_adding);
             _adding.Clear();
             for (int k = _running.Count - 1; k >= 0; k--)
@@ -102,7 +113,7 @@ namespace Maeda
                 p.y += Mathf.Sin(k * Mathf.PI) * lift;
                 tr.position = p;
                 tr.localScale = Vector3.Lerp(s0, s0 * endScale, k);
-                if (k >= 1f) { Destroy(tr.gameObject); done?.Invoke(); return false; }
+                if (k >= 1f) { Kill(tr.gameObject); done?.Invoke(); return false; }
                 return true;
             });
         }
@@ -122,7 +133,7 @@ namespace Maeda
                 tr.localPosition = p0 + new Vector3(0f, rise * EaseOut(k), 0f);
                 float a = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f;
                 foreach (var s in srs) if (s != null) { var c = s.color; c.a = a; s.color = c; }
-                if (k >= 1f) { Destroy(tr.gameObject); return false; }
+                if (k >= 1f) { Kill(tr.gameObject); return false; }
                 return true;
             });
         }
@@ -171,7 +182,7 @@ namespace Maeda
                     var c = color;
                     c.a = color.a * (k2 < 0.2f ? k2 / 0.2f : 1f - (k2 - 0.2f) / 0.8f);
                     sr.color = c;
-                    if (k2 >= 1f) { Destroy(go); return false; }
+                    if (k2 >= 1f) { Kill(go); return false; }
                     return true;
                 });
             }
@@ -203,7 +214,7 @@ namespace Maeda
                     go.transform.position += (Vector3)(v * dt);
                     go.transform.Rotate(0f, 0f, spin * dt);
                     if (t > 1.6f) { var c = sr.color; c.a = Mathf.Max(0f, 1f - (t - 1.6f) / 0.4f); sr.color = c; }
-                    if (t > 2f) { Destroy(go); return false; }
+                    if (t > 2f) { Kill(go); return false; }
                     return true;
                 });
             }
