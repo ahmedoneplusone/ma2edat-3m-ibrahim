@@ -928,6 +928,14 @@
    "layer": "behind the customers"
   },
   {
+   "file": "Backgrounds/map_ground.png",
+   "designW": 844,
+   "designH": 176,
+   "pad": 0,
+   "scale": 4,
+   "layer": "street floor under the map and market"
+  },
+  {
    "file": "Backgrounds/play_front.png",
    "designW": 844,
    "designH": 390,
