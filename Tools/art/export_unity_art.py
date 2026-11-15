@@ -112,7 +112,7 @@ def main():
         fill = tuple(k for i, k in enumerate(gw.FILLINGS) if mask >> i & 1)
         sprite("Food", "half_" + ("_".join(fill) if fill else "plain"), gw.half_loaf(fill), 64, 46, fillings=list(fill))
     sprite("Food", "loaf", gw.loaf(), 64, 40)
-    plates = [("foul", ("foul", 1, None)), ("foul_tahini", ("foul", 1, "tahini")), ("foul_shatta", ("foul", 1, "shatta")),
+    plates = [("foul", ("foul", 1, None)), ("foul_tahini", ("foul", 1, "tahini")), ("foul_shatta", ("foul", 1, "shatta")), ("foul_zeit", ("foul", 1, "zeit")),
               ("taameya", ("taameya", 1, None)), ("eggplant", ("eggplant", 1, None)), ("pickle", ("pickle", 1, None)),
               ("salad", ("salad", 1, None))] + [(f"eggs_{n}", ("eggs", n, None)) for n in range(1, 5)]
     for nm, (kind, n, top) in plates:

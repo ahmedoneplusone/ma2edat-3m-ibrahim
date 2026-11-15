@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace Maeda
 {
-    public enum Kind { None, Half, Dish, Bread, Tea }
+    public enum Kind { None, Half, Dish, Bread, Tea, Cheese }
     public enum DishKind { None, Foul, Taameya, Eggplant, Pickle, Salad, Eggs }
-    public enum Topping { None, Tahini, Shatta }
+    public enum Topping { None, Tahini, Shatta, Zeit }
 
     /// <summary>Sandwich fillings, as bit flags: the order they went in does not matter.</summary>
     public static class Fill
@@ -26,11 +26,13 @@ namespace Maeda
         public Topping top;          // Dish of foul
         public int bread;            // Bread: how many whole loaves
         public int tea;              // Tea: how many glasses
+        public int cheese;           // Cheese: how many plates of cheese with tomato
 
         public static Item Half(int fills) => new Item { kind = Kind.Half, fills = fills };
         public static Item MakeDish(DishKind d, int eggs = 0, Topping t = Topping.None) => new Item { kind = Kind.Dish, dish = d, eggs = eggs, top = t };
         public static Item Loaves(int n) => new Item { kind = Kind.Bread, bread = n };
         public static Item Teas(int n) => new Item { kind = Kind.Tea, tea = n };
+        public static Item Cheeses(int n) => new Item { kind = Kind.Cheese, cheese = n };
 
         public bool Same(Item o)
         {
@@ -41,6 +43,7 @@ namespace Maeda
                 case Kind.Dish: return dish == o.dish && top == o.top && (dish != DishKind.Eggs || eggs == o.eggs);
                 case Kind.Bread: return true;
                 case Kind.Tea: return true;
+                case Kind.Cheese: return true;
                 default: return true;
             }
         }
@@ -53,6 +56,7 @@ namespace Maeda
                 case Kind.Dish: return dish == DishKind.Eggs ? 2 * eggs : 4 + (top != Topping.None ? 1 : 0);
                 case Kind.Bread: return bread;
                 case Kind.Tea: return 2 * tea;
+                case Kind.Cheese: return 3 * cheese;
                 default: return 0;
             }
         }
@@ -71,7 +75,7 @@ namespace Maeda
         {
             switch (dish)
             {
-                case DishKind.Foul: return $"Food/{prefix}_foul" + (top == Topping.Tahini ? "_tahini" : top == Topping.Shatta ? "_shatta" : "");
+                case DishKind.Foul: return $"Food/{prefix}_foul" + (top == Topping.Tahini ? "_tahini" : top == Topping.Shatta ? "_shatta" : top == Topping.Zeit ? "_zeit" : "");
                 case DishKind.Taameya: return $"Food/{prefix}_taameya";
                 case DishKind.Eggplant: return $"Food/{prefix}_eggplant";
                 case DishKind.Pickle: return $"Food/{prefix}_pickle";
@@ -98,12 +102,14 @@ namespace Maeda
         public int plates;            // prep plates the level gives; the market adds more
         public bool eggs, taameya, bin, dishes, wholeBread, eggDish, fries, eggplantPickle, tahini, shatta, salad;
         public bool tea;              // السيدة زينب: glasses of tea from the kettle
+        public bool zeit;             // السيدة زينب from its 5th level: hot chili oil on foul
+        public bool cheese;           // العتبة: plates of cheese with tomato
         public int hood;              // 0 = حي الحسين, 1 = السيدة زينب
 
         /// <summary>Levels in one neighbourhood.</summary>
         public const int Count = 24;
-        public const int Hoods = 2;
-        /// <summary>Every level in the game, over all neighbourhoods: 1-24 حي الحسين, 25-48 السيدة زينب.</summary>
+        public const int Hoods = 3;
+        /// <summary>Every level in the game, over all neighbourhoods: 1-24 حي الحسين, 25-48 السيدة زينب, 49-72 العتبة.</summary>
         public const int Total = Count * Hoods;
 
         public static int HoodOf(int n) => (Mathf.Clamp(n, 1, Total) - 1) / Count;
@@ -117,10 +123,24 @@ namespace Maeda
             {
                 // السيدة زينب: everything from al-Hussein is open from the start, tea comes in, and it gets busier.
                 // n stays 23 inside the order rules (all foods, no first-time special orders).
-                int m = n - Count;
+                int hood = (n - 1) / Count;
+                int m = n - hood * Count;
                 var z = Get(23);
-                z.hood = 1;
+                z.hood = hood;
                 z.tea = true;
+                z.zeit = hood >= 2 || m >= 5;
+                z.cheese = hood >= 2;
+                if (hood >= 2)
+                {
+                    // العتبة: everything at once, busier and less patient
+                    z.rush = m == 6 || m == 12 || m == 18 || m == 24;
+                    z.goal = 11 + m / 2 + (z.rush ? 3 : 0);
+                    z.patience = Mathf.Max(24f, 42f - m * 0.8f) * (z.rush ? 0.85f : 1f);
+                    z.time = z.goal * Mathf.Max(17f, 26f - m * 0.4f) + 25f;
+                    z.spawnGap = z.rush ? 0.9f : Mathf.Max(1.1f, 2.8f - m * 0.07f);
+                    z.plates = 3;
+                    return z;
+                }
                 z.rush = m == 8 || m == 16 || m == 24;
                 z.goal = 9 + m / 2 + (z.rush ? 3 : 0);
                 z.patience = Mathf.Max(26f, 46f - m * 0.8f) * (z.rush ? 0.85f : 1f);
@@ -193,7 +213,8 @@ namespace Maeda
             var top = Topping.None;
             if (kind == DishKind.Foul)
             {
-                if (shatta && Chance(0.4f)) top = Topping.Shatta;
+                if (zeit && Chance(0.35f)) top = Topping.Zeit;
+                else if (shatta && Chance(0.4f)) top = Topping.Shatta;
                 else if (tahini && Chance(0.5f)) top = Topping.Tahini;
                 if (n == 17 && Chance(0.5f)) top = Topping.Tahini;
                 if (n == 18 && Chance(0.5f)) top = Topping.Shatta;
@@ -224,10 +245,15 @@ namespace Maeda
                 if (items.Count >= 3) items.RemoveAt(items.Count - 1);
                 items.Add(Item.Loaves(Random.Range(1, n >= 22 ? 5 : 3)));
             }
-            if (tea && Chance(0.45f))
+            if (tea && Chance(cheese ? 0.35f : 0.45f))
             {
                 if (items.Count >= 3) items.RemoveAt(items.Count - 1);
                 items.Add(Item.Teas(Random.Range(1, 3)));
+            }
+            if (cheese && Chance(0.4f))
+            {
+                if (items.Count >= 3) items.RemoveAt(items.Count - 1);
+                items.Add(Item.Cheeses(Random.Range(1, 3)));
             }
             return items;
         }

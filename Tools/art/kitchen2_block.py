@@ -239,6 +239,12 @@ def plate_food(kind, n=1, top=None):
             s += P("M19 27.6q6.5 -5 13 0t13 0", "none", "#fffdf6", 3.4) + P("M19 27.6q6.5 -5 13 0t13 0", "none", "#e9dfc8", 0.8)
         elif top == "shatta":
             s += P("M19 27.6q6.5 -5 13 0t13 0", "none", "#f0492c", 3.2) + C(25, 31.4, 1.4, "#d6331c") + C(39, 22.8, 1.3, "#d6331c") + C(33, 33.6, 1.2, "#d6331c")
+        elif top == "zeit":   # hot chili oil: a glossy orange-red pool spread on top, with chili flakes
+            s += P("M17 27C20 23.2 26 22.4 32 22.6C38 22.4 44 23.2 47 27C43 30.6 38 31.6 32 31.6C26 31.6 21 30.6 17 27Z", "#e8541c", op=.82)
+            s += P("M20 26.4C24 24.4 28 24 32 24.2", "none", "#ffb05a", 1.6, op=.9)
+            for x, y in ((22, 27.4), (27, 25.4), (31, 29.2), (36, 25.8), (41, 28.2), (44, 26), (34.5, 27.4)):
+                s += E(x, y, 0.9, 0.6, "#8e1d10")
+            s += E(28, 24.6, 2.6, 0.8, "#ffffff", op=.55)
     elif kind == "taameya":
         s += taameya_disc(21.5, 28.4, 8.6, 6) + taameya_disc(42.5, 28.4, 8.6, 6) + taameya_disc(32, 31.4, 8.6, 6) + taameya_disc(32, 21.8, 8.6, 6)
     elif kind == "eggs":
