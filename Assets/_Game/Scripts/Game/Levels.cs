@@ -95,6 +95,8 @@ namespace Maeda
         public bool eggs, taameya, bin, dishes, wholeBread, eggDish, fries, eggplantPickle, tahini, shatta, salad;
 
         public const int Count = 24;
+        /// <summary>Every level in the game, over all neighbourhoods (cloud save keeps stars for each).</summary>
+        public const int Total = 24;
 
         public static LevelDef Get(int n)
         {

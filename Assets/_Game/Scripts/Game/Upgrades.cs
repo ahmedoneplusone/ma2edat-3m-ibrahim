@@ -36,6 +36,7 @@ namespace Maeda
             if (lv >= d.prices.Length || Save.Coins < d.prices[lv]) return false;
             Save.Coins -= d.prices[lv];
             PlayerPrefs.SetInt("maeda." + d.key, lv + 1);
+            CloudSave.Touch();
             PlayerPrefs.Save();
             return true;
         }
