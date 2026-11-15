@@ -1014,8 +1014,8 @@ namespace Maeda
 
         void Badge(Transform parent, int n, float cx, float cy)
         {
-            Center(Spr(parent, "UI/count_badge", OTicketItem + 2), cx, cy, 17f);
-            Number(parent, n.ToString(), cx, cy, OTicketItem + 3, 11f);
+            Center(Spr(parent, "UI/count_badge", OTicketItem + 2), cx, cy, 20f);
+            Number(parent, n.ToString(), cx, cy + 0.5f, OTicketItem + 3, 22f);
         }
 
         void UpdateMatches()
@@ -1107,7 +1107,7 @@ namespace Maeda
             var g = new GameObject("coins").transform;
             g.SetParent(_playRoot, false);
             Center(Spr(g, "UI/icon_coin", OBubble + 2), cx + 16f, cy, tip ? 15f : 18f);
-            Number(g, "+" + n, cx - 8f, cy, OBubble + 2, tip ? 15f : 18f, true);
+            Number(g, "+" + n, cx - 10f, cy, OBubble + 2, tip ? 26f : 30f, true);
             Fx.SpringIn(g, 0.25f, 0.4f);
             Fx.FloatAway(g, 0.45f, 0.9f);
             Sound.Play("coin", 0.5f);
@@ -1386,7 +1386,7 @@ namespace Maeda
         {
             float free = body - icon;
             float cx = pillX - body / 2f + free / 2f + 2f;
-            return Number(_hudRoot, text, cx, HudY, OHud + 1, 18f);
+            return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);     // digits are 36% ink: 32 gives ~12 units of number
         }
 
         Transform _levelNum;
@@ -1399,10 +1399,10 @@ namespace Maeda
             var word = Spr(_levelNum, "Text/level_word", OHud + 1);
             // «المرحلة ١٢»: word on the right, number on the left, the pair centred in the pill
             Center(word, 0f, HudY + 1f, 26f);
-            float ww = WidthOf(word) - 6f;
-            var num = Number(_levelNum, _level.ToString(), 0f, HudY, OHud + 1, 18f);
+            float ww = WidthOf(word) * WordInk;
+            var num = Number(_levelNum, _level.ToString(), 0f, HudY, OHud + 1, 30f);
             float nw = GroupWidth(num);
-            float total = ww + 6f + nw;
+            float total = ww + 8f + nw;
             Center(word, LevelX + total / 2f - ww / 2f, HudY + 1f, 26f);
             num.localPosition += new Vector3((LevelX - total / 2f + nw / 2f) * U, 0f, 0f);
 
@@ -1474,7 +1474,7 @@ namespace Maeda
             // «المرحلة ٣» on the green header: word on the right, number on the left, the pair centred
             var word = Center(Spr(p, "Text/level_word", OPanelItem), 0f, PanelTitleY + 1f, 40f);
             float ww = WidthOf(word) * WordInk;                 // the word's picture is wider than its ink
-            var num = Number(p, _level.ToString(), 0f, PanelTitleY + 1f, OPanelItem, 32f, true);
+            var num = Number(p, _level.ToString(), 0f, PanelTitleY + 1f, OPanelItem, 40f, true);
             float nw = GroupWidth(num);
             float total = ww + 10f + nw;
             Center(word, W / 2f + total / 2f - ww / 2f, PanelTitleY + 1f, 40f);
@@ -1567,7 +1567,7 @@ namespace Maeda
                 return shown < full.Count;
             });
             // coins earned: number and coin as one centred pair
-            var coinNum = Number(p, _coins.ToString(), 0f, 208f, OPanelItem, 24f);
+            var coinNum = Number(p, _coins.ToString(), 0f, 208f, OPanelItem, 36f);
             float cw = GroupWidth(coinNum);
             coinNum.localPosition += new Vector3((W / 2f - 14f) * U, 0f, 0f);
             Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f - 14f + cw / 2f + 16f, 208f, 26f);
@@ -1646,7 +1646,7 @@ namespace Maeda
                 var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
                 AddHit(Layer.Map, shopBtn, () => { Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
                 Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 452f, 30f, 20f);
-                Number(_mapRoot, Save.Coins.ToString(), 418f, 30f, OStation + 4, 18f);
+                Number(_mapRoot, Save.Coins.ToString(), 418f, 30f, OStation + 4, 30f);
             }
 
             int unlocked = Save.Unlocked;
@@ -1660,7 +1660,7 @@ namespace Maeda
                 var b = Center(Spr(_mapRoot, bg, OStation + 4), cx, cy, 56f);
                 if (open)
                 {
-                    Number(_mapRoot, n.ToString(), cx, cy - 1f, OStation + 6, 18f);
+                    Number(_mapRoot, n.ToString(), cx, cy - 1f, OStation + 6, 30f);
                     int stars = Save.StarsOf(n);
                     for (int s = 0; s < 3; s++)
                         Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6), cx + (1 - s) * 12f, cy + 25f, 11f);
@@ -1704,7 +1704,7 @@ namespace Maeda
             AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
             Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
-            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 18f);
+            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
 
             int reached = Save.Unlocked;
             for (int i = 0; i < Upgrades.All.Length; i++)
@@ -1725,7 +1725,7 @@ namespace Maeda
                     icon.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
                     Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 52f, cy - 4f, 36f);
                     Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
-                    Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 16f);
+                    Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 26f);
                     continue;
                 }
                 for (int k = 0; k < d.prices.Length; k++)
@@ -1741,7 +1741,7 @@ namespace Maeda
                 bool afford = Save.Coins >= price;
                 var btn = Center(Spr(_mapRoot, afford ? "Text/price_btn" : "Text/price_btn_off", OStation + 4), cx + 30f, cy + 42f, 30f);
                 Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 54f, cy + 42f, 16f);
-                Number(_mapRoot, price.ToString(), cx + 22f, cy + 43f, OStation + 5, 16f, afford);
+                Number(_mapRoot, price.ToString(), cx + 22f, cy + 43f, OStation + 5, 26f, afford);
                 var def = d;
                 AddHit(Layer.Map, card, () =>
                 {
