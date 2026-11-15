@@ -1475,7 +1475,78 @@ namespace Maeda
             Sound.Music("play");
             Sound.Street(true);
             _hintIdle = 0f;
-            ShowIntro();
+            string seen = "maeda.hood.seen." + _def.hood;
+            if (LevelDef.Local(_level) == 1 && PlayerPrefs.GetInt(seen, 0) == 0 && Application.isPlaying)
+            {
+                PlayerPrefs.SetInt(seen, 1);
+                PlayerPrefs.Save();
+                Entrance(_def.hood, ShowIntro);
+            }
+            else ShowIntro();
+        }
+
+        /// <summary>
+        /// The first time in a neighbourhood: its street fills the screen, عم إبراهيم's cart rolls in from the right
+        /// with dust at the wheels, the neighbourhood's name drops in, and he says «يلا بينا». A tap skips it.
+        /// </summary>
+        void Entrance(int hood, Action done, bool still = false)
+        {
+            _mode = Mode.Intro;
+            _layer = Layer.Panel;
+            var g = new GameObject("entrance").transform;
+            g.SetParent(_overlayRoot, false);
+            Box(g, WallOf(hood), 0f, H, 1f, OOverlay + 1);
+            Box(g, "Backgrounds/map_ground", 0f, H, 1f, OOverlay + 1);
+            SpriteRenderer tint = null;
+            HoodLight(g, ref tint, hood, OOverlay + 3);
+            var cartRoot = new GameObject("cart").transform;
+            cartRoot.SetParent(g, false);
+            Box(cartRoot, "Cart/foul_cart", 0f, 372f, 1f, OOverlay + 2);
+            var title = Center(Spr(g, hood == 2 ? "Text/map_note_ataba" : hood == 1 ? "Text/map_note_zeinab" : "Text/map_note", OOverlay + 5), W / 2f + 150f, 120f, 70f);
+            title.gameObject.SetActive(still);
+            if (still) { cartRoot.localPosition = new Vector3((230f - 24f) * U, 0f, 0f); return; }   // screenshot: the last frame
+
+            bool finished = false;
+            void Finish()
+            {
+                if (finished) return;
+                finished = true;
+                _hits.RemoveAll(h => h.layer == Layer.Panel && h.priority == 99);
+                if (g != null) Kill(g.gameObject);
+                done();
+            }
+            AddHit(Layer.Panel, -50f, -50f, W + 100f, H + 100f, Finish, null, 99);
+
+            float t = 0f, startX = W + 40f, endX = 230f;
+            float puff = 0f;
+            Sound.Play("steps", 0.7f);
+            Fx.Run(dt =>
+            {
+                if (finished || cartRoot == null) return false;
+                t += dt;
+                float k = Mathf.Clamp01(t / 1.7f);
+                float e = 1f - Mathf.Pow(1f - k, 3f);
+                float x = Mathf.Lerp(startX, endX, e);
+                float bob = k < 1f ? Mathf.Abs(Mathf.Sin(t * 14f)) * 3f * (1f - k) : 0f;
+                cartRoot.localPosition = new Vector3((x - 24f) * U, bob * U, 0f);
+                puff -= dt;
+                if (k < 0.95f && puff <= 0f)
+                {
+                    puff = 0.12f;
+                    var dust = new Color(0.82f, 0.72f, 0.58f, 0.7f);
+                    Fx.Puffs(g, g.TransformPoint(D(x + 70f, 362f)), dust, 2, 0.22f, 0.25f, 0.6f, OOverlay + 4);
+                    Fx.Puffs(g, g.TransformPoint(D(x + 270f, 362f)), dust, 2, 0.22f, 0.25f, 0.6f, OOverlay + 4);
+                }
+                if (t >= 1.5f && !title.gameObject.activeSelf)
+                {
+                    title.gameObject.SetActive(true);
+                    Fx.SpringIn(title.transform, 0.45f, 0.4f);
+                    Sound.Play("unlock", 0.8f);
+                    Sound.Uncle("yalla", "ya_waly");
+                }
+                if (t >= 3.6f) { Finish(); return false; }
+                return true;
+            });
         }
 
         void Update()
@@ -2733,6 +2804,7 @@ namespace Maeda
             }
             if (screen == 9) { ShowGift(); return; }
             if (screen == 10) { ShowTasks(); return; }
+            if (screen == 15) { Entrance(LevelDef.HoodOf(level), () => { }, true); return; }
             if (screen == 14)
             {
                 int sv = PlayerPrefs.GetInt("maeda.life.serve", 0), cb = PlayerPrefs.GetInt("maeda.life.combo", 0);
