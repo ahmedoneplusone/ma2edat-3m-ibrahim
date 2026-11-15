@@ -1666,8 +1666,10 @@ namespace Maeda
             {
                 var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
                 AddHit(Layer.Map, shopBtn, () => { Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
-                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 452f, 30f, 20f);
-                Number(_mapRoot, Save.Coins.ToString(), 418f, 30f, OStation + 4, 30f);
+                // coins in the same cream pill as the market's, left of the market button
+                Center(Spr(_mapRoot, "Text/chip", OStation + 3), 566f, 32f, 30f);
+                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 604f, 32f, 18f);
+                Number(_mapRoot, Save.Coins.ToString(), 552f, 33f, OStation + 4, 30f);
             }
 
             int unlocked = Save.Unlocked;
@@ -1683,8 +1685,13 @@ namespace Maeda
                 {
                     Number(_mapRoot, n.ToString(), cx, cy - 1f, OStation + 6, 30f);
                     int stars = Save.StarsOf(n);
+                    // three stars sitting on the tile's bottom lip in a small arc, the middle one bigger and higher
                     for (int s = 0; s < 3; s++)
-                        Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6), cx + (1 - s) * 12f, cy + 25f, 11f);
+                    {
+                        var st = Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6),
+                                        cx + (1 - s) * 14f, cy + (s == 1 ? 23f : 26f), s == 1 ? 18f : 15f);
+                        if (s >= stars) st.color = new Color(1f, 1f, 1f, 0.75f);
+                    }
                     AddHit(Layer.Map, b, () => { Sound.Play("button", 0.8f); Go(() => StartLevel(n)); });
                     if (n == unlocked)
                     {
@@ -1745,8 +1752,14 @@ namespace Maeda
                     card.color = new Color(0.82f, 0.8f, 0.78f, 1f);
                     icon.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
                     Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 52f, cy - 4f, 36f);
-                    Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
-                    Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 26f);
+                    // «بيفتح بعد المرحله التالته»: the level in words, like the level titles
+                    var note = Spr(_mapRoot, "Text/unlock_after_" + d.openAt, OStation + 4);
+                    if (note.sprite != null) FitCenter(note, cx + 2f, cy + 42f, 160f);
+                    else
+                    {
+                        Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
+                        Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 26f);
+                    }
                     continue;
                 }
                 for (int k = 0; k < d.prices.Length; k++)
@@ -2046,6 +2059,19 @@ namespace Maeda
             _cam.transform.position = new Vector3(W * U / 2f, H * U / 2f, -10f);
             if (screen == 0) return;
             if (screen == 4) { ShowSettings(); return; }
+            if (screen == 6 || screen == 7)
+            {
+                // early-game look: market with closed cards (6), or the map with a few levels starred (7)
+                int u = PlayerPrefs.GetInt("maeda.unlocked", 1), coins = Save.Coins;
+                var old = new int[6];
+                for (int k = 1; k <= 5; k++) old[k] = PlayerPrefs.GetInt("maeda.stars." + k, 0);
+                PlayerPrefs.SetInt("maeda.unlocked", screen == 6 ? 4 : 6); Save.Coins = 140;
+                for (int k = 1; k <= 5; k++) PlayerPrefs.SetInt("maeda.stars." + k, k == 2 ? 2 : k == 4 ? 1 : 3);
+                if (screen == 6) ShowShop(); else ShowMap();
+                PlayerPrefs.SetInt("maeda.unlocked", u); Save.Coins = coins;
+                for (int k = 1; k <= 5; k++) PlayerPrefs.SetInt("maeda.stars." + k, old[k]);
+                return;
+            }
             if (screen == 5)
             {
                 int u = PlayerPrefs.GetInt("maeda.unlocked", 1), coins = Save.Coins, pl = Upgrades.Level("up_plates");

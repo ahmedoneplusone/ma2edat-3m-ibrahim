@@ -15,7 +15,7 @@ namespace Maeda.EditorTools
     {
         static readonly (int level, int screen, string name)[] Plan =
         {
-            (1, 0, "map"), (1, 2, "intro_1"), (4, 1, "play_4"), (12, 1, "play_12"), (22, 1, "play_22"), (5, 3, "win"), (1, 4, "settings"), (1, 5, "shop"), (1, 0, "map2"),
+            (1, 0, "map"), (1, 2, "intro_1"), (4, 1, "play_4"), (12, 1, "play_12"), (22, 1, "play_22"), (5, 3, "win"), (1, 4, "settings"), (1, 5, "shop"), (1, 0, "map2"), (1, 6, "shop_early"), (1, 7, "map_stars"),
         };
 
         [MenuItem("Maeda/Debug/Render Screenshots", priority = 60)]
