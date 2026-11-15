@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Maeda
+{
+    /// <summary>
+    /// Music, the street around the cart, effects and voices. Everything lives under Resources/Audio and is made
+    /// by Tools/art/gen_audio.py. Music and sounds can be switched off separately in the settings; the choice is saved.
+    /// </summary>
+    public sealed class Sound : MonoBehaviour
+    {
+        static Sound _i;
+        AudioSource _music, _musicB, _street;
+        readonly List<AudioSource> _pool = new List<AudioSource>();
+        readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
+        readonly Dictionary<string, float> _lastPlayed = new Dictionary<string, float>();
+        string _musicName;
+        float _fade = 1f;
+
+        public static bool MusicOn
+        {
+            get => PlayerPrefs.GetInt("maeda.music", 1) == 1;
+            set { PlayerPrefs.SetInt("maeda.music", value ? 1 : 0); PlayerPrefs.Save(); if (_i != null) _i.ApplyVolumes(); }
+        }
+
+        public static bool SoundOn
+        {
+            get => PlayerPrefs.GetInt("maeda.sound", 1) == 1;
+            set { PlayerPrefs.SetInt("maeda.sound", value ? 1 : 0); PlayerPrefs.Save(); if (_i != null) _i.ApplyVolumes(); }
+        }
+
+        const float MusicVol = 0.42f, StreetVol = 0.5f;
+
+        static Sound I
+        {
+            get
+            {
+                if (_i == null)
+                {
+                    var go = new GameObject("Sound");
+                    if (Application.isPlaying) DontDestroyOnLoad(go);
+                    _i = go.AddComponent<Sound>();
+                    _i.Setup();
+                }
+                return _i;
+            }
+        }
+
+        void Setup()
+        {
+            _music = Source(true);
+            _musicB = Source(true);
+            _street = Source(true);
+            for (int k = 0; k < 12; k++) _pool.Add(Source(false));
+        }
+
+        AudioSource Source(bool loop)
+        {
+            var s = gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.loop = loop;
+            s.spatialBlend = 0f;
+            return s;
+        }
+
+        AudioClip Clip(string path)
+        {
+            if (_clips.TryGetValue(path, out var c)) return c;
+            c = Resources.Load<AudioClip>("Audio/" + path);
+            if (c == null) Debug.LogWarning("[Maeda] missing sound Audio/" + path);
+            _clips[path] = c;
+            return c;
+        }
+
+        void ApplyVolumes()
+        {
+            _music.volume = MusicOn ? MusicVol * _fade : 0f;
+            _street.volume = SoundOn && _street.isPlaying ? StreetVol : 0f;
+        }
+
+        /// <summary>"menu" or "play"; the old track fades out over half a second.</summary>
+        public static void Music(string name) => I.PlayMusic(name);
+
+        void PlayMusic(string name)
+        {
+            if (_musicName == name || !Application.isPlaying) return;
+            _musicName = name;
+            (_music, _musicB) = (_musicB, _music);
+            _music.clip = Clip("Music/" + name);
+            _music.time = 0f;
+            _fade = 0f;
+            _music.Play();
+            ApplyVolumes();
+        }
+
+        public static void Street(bool on) => I.SetStreet(on);
+
+        void SetStreet(bool on)
+        {
+            if (!Application.isPlaying) return;
+            if (on && !_street.isPlaying)
+            {
+                _street.clip = Clip("Ambience/street");
+                _street.time = Random.Range(0f, 30f);
+                _street.Play();
+            }
+            else if (!on) _street.Stop();
+            ApplyVolumes();
+        }
+
+        /// <summary>An effect. Pitch varies a little so repeats don't sound mechanical.</summary>
+        public static void Play(string name, float volume = 1f, float pitchJitter = 0.06f) => I.PlayOne("Sfx/" + name, volume, pitchJitter);
+
+        /// <summary>A voice line: kind is man, woman, oldman, oldwoman, kid or cook; mood is order, happy or angry.</summary>
+        public static void Voice(string kind, string mood, float pitch = 1f)
+        {
+            int n = mood == "order" ? 3 : 2;
+            I.PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
+        }
+
+        void PlayOne(string path, float volume, float jitter, float pitch = 1f)
+        {
+            if (!SoundOn || !Application.isPlaying) return;
+            float now = Time.unscaledTime;
+            if (_lastPlayed.TryGetValue(path, out float last) && now - last < 0.04f) return;   // no stacked copies
+            _lastPlayed[path] = now;
+            var clip = Clip(path);
+            if (clip == null) return;
+            AudioSource src = null;
+            foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
+            if (src == null) src = _pool[0];
+            src.pitch = pitch * (1f + Random.Range(-jitter, jitter));
+            src.PlayOneShot(clip, volume);
+        }
+
+        void Update()
+        {
+            if (_fade < 1f)
+            {
+                _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime * 2f);
+                _music.volume = MusicOn ? MusicVol * _fade : 0f;
+                _musicB.volume = MusicOn ? MusicVol * (1f - _fade) : 0f;
+                if (_fade >= 1f) _musicB.Stop();
+            }
+        }
+    }
+}

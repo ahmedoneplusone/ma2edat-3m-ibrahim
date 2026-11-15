@@ -25,17 +25,21 @@ namespace Maeda.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
-            PlayerSettings.bundleVersion = "0.1.0";
-            PlayerSettings.Android.bundleVersionCode = 1;           // raise with every upload
+            PlayerSettings.bundleVersion = "0.2.0";
+            PlayerSettings.Android.bundleVersionCode = 2;           // raise with every upload
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             // 64-bit only: Google Play requires it, 32-bit-only phones are rare, and it halves the IL2CPP build
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.iOS.targetOSVersionString = "15.0";
-            PlayerSettings.iOS.buildNumber = "1";                   // CFBundleVersion; raise it with every TestFlight upload
+            PlayerSettings.iOS.buildNumber = "2";                   // CFBundleVersion; raise it with every TestFlight upload
             // the same target as Save the Dates: Android 16 (API 36)
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             // Unity 6 lets every plan turn the Unity splash off
+            PlayerSettings.muteOtherAudioSources = false;              // the player's own music keeps playing
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
+            if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            else Debug.LogWarning("[Maeda] app icon missing: Assets/_Game/Icon/app_icon.png");
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color32(0xFF, 0xF4, 0xDC, 0xFF);

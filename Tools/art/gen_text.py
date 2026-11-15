@@ -1,0 +1,176 @@
+"""Arabic text and UI sprites for the Unity game (Unity's TextMeshPro does not join Arabic letters, so the words
+are drawn here with HarfBuzz shaping through Pillow's raqm layout and imported as sprites).
+
+Everything is drawn at 4 px per design unit, the same as the rest of the art, so ArtImport's default (no manifest
+entry: 4 px per design unit, centred pivot) puts each sprite at its design size.
+Usage: python3 gen_text.py <Resources/Art dir>
+"""
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+K = 4
+FONTS = "/home/claude/fonts-dl"
+DISPLAY = f"{FONTS}/lalezar-arabic-400.ttf"
+SIGNS = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+BODY = f"{FONTS}/bb2-arabic-800.ttf"
+INK = (0x2B, 0x1A, 0x10, 255)
+CREAM = (0xFF, 0xF4, 0xDC, 255)
+RED = (0xB8, 0x32, 0x1F, 255)
+YEL = (0xFF, 0xC9, 0x4A, 255)
+YEL_D = (0xE0, 0xA5, 0x20, 255)
+TEAL = (0x0F, 0x8F, 0x8A, 255)
+GREY = (0xC9, 0xC2, 0xB4, 255)
+GREY_INK = (0x6E, 0x66, 0x5C, 255)
+GREEN = (0x1F, 0x6B, 0x3A, 255)
+
+OUT = None
+
+
+def font(path, size):
+    return ImageFont.truetype(path, int(size * K), layout_engine=ImageFont.Layout.RAQM)
+
+
+def text_size(fnt, s):
+    l, t, r, b = fnt.getbbox(s, direction="rtl", language="ar")
+    return l, t, r, b
+
+
+def save(name, im):
+    path = os.path.join(OUT, "Text", name + ".png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path)
+
+
+def text_img(s, path, size, fill, outline=None, ow=0.0, pad=2.0):
+    """A line (or lines split on \n) of Arabic text, centred, with an optional outline."""
+    fnt = font(path, size)
+    lines = s.split("\n")
+    boxes = [text_size(fnt, ln) for ln in lines]
+    lh = size * 1.55 * K
+    w = max(b[2] - b[0] for b in boxes) + 2 * (pad + ow) * K
+    h = lh * len(lines) + 2 * (pad + ow) * K
+    im = Image.new("RGBA", (int(w + 1), int(h + 1)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i, (ln, b) in enumerate(zip(lines, boxes)):
+        x = (w - (b[2] - b[0])) / 2 - b[0]
+        y = (pad + ow) * K + i * lh + (lh - size * K) / 2 - size * K * 0.32
+        kw = dict(font=fnt, fill=fill, direction="rtl", language="ar")
+        if outline:
+            kw.update(stroke_width=int(ow * K), stroke_fill=outline)
+        d.text((x, y), ln, **kw)
+    return im
+
+
+def rounded(w, h, r, fill, border=None, bw=0.0, inner=None, iw=0.0):
+    im = Image.new("RGBA", (int(w * K), int(h * K)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    half = bw * K / 2
+    box = (half, half, w * K - half - 1, h * K - half - 1)
+    d.rounded_rectangle(box, r * K, fill=fill, outline=border, width=int(bw * K) if border else 0)
+    if inner:
+        o = (bw + iw / 2 + 1.2) * K
+        d.rounded_rectangle((o, o, w * K - o - 1, h * K - o - 1), max(1, (r - bw - 1.5)) * K, outline=inner, width=int(iw * K))
+    return im
+
+
+def paste_center(base, im, dy=0.0):
+    x = (base.width - im.width) // 2
+    y = (base.height - im.height) // 2 + int(dy * K)
+    base.alpha_composite(im, (x, max(0, y)))
+    return base
+
+
+def button(name, label, w=140, h=46, fill=RED, ink=CREAM, frame=YEL, size=22):
+    """A painted cart sign: red, framed in yellow, ink outline - the same look as the cart's panels."""
+    im = rounded(w, h, 10, fill, INK, 2.5, inner=frame, iw=2.2)
+    t = text_img(label, DISPLAY, size, ink)
+    save(name, paste_center(im, t, 1.0))
+
+
+def main():
+    global OUT
+    OUT = sys.argv[1]
+
+    # digits and signs for counters (Arabic-Indic digits, read left to right)
+    for i, ch in enumerate("٠١٢٣٤٥٦٧٨٩"):
+        save(f"digit_{i}", text_img(ch, DISPLAY, 20, INK, pad=0.6))
+        save(f"digitw_{i}", text_img(ch, DISPLAY, 20, CREAM, outline=INK, ow=1.6, pad=0.6))
+    save("sign_slash", text_img("/", SIGNS, 16, INK, pad=0.6))
+    save("sign_colon", text_img(":", SIGNS, 16, INK, pad=0.6))
+    save("sign_times", text_img("×", SIGNS, 15, INK, pad=0.6))
+    save("signw_plus", text_img("+", SIGNS, 17, CREAM, outline=INK, ow=1.6, pad=0.6))
+
+    # panels, chips, bars
+    save("panel", rounded(380, 270, 22, CREAM, INK, 3.0, inner=YEL_D, iw=2.0))
+    save("chip", rounded(120, 30, 15, CREAM, INK, 2.5))
+    save("chip_wide", rounded(170, 30, 15, CREAM, INK, 2.5))
+    save("bubble", paste_center(rounded(130, 34, 14, CREAM, INK, 2.5), text_img("يا ولي النعم", DISPLAY, 17, RED)))
+    save("served", text_img("اتأكّلوا", BODY, 13, INK, pad=0.5))
+    save("level_word", text_img("المرحلة", DISPLAY, 30, RED))
+    save("title_win", text_img("عاش يا معلّم", DISPLAY, 34, RED))
+    save("title_lose", text_img("الوقت خلص", DISPLAY, 34, RED))
+    save("title_pause", text_img("استراحة", DISPLAY, 34, RED))
+    save("lose_note", text_img("لسه فيه زباين مستنّيين", BODY, 15, INK))
+    save("extra_note", text_img("في النسخة دي من غير إعلان", BODY, 11, GREY_INK))
+    save("map_note", text_img("حي الحسين", DISPLAY, 24, GREEN))
+    save("tap_hint", text_img("دوس هنا", DISPLAY, 15, CREAM, outline=INK, ow=1.8))
+
+    # buttons
+    button("btn_start", "يلّا بينا")
+    button("btn_next", "اللي بعده")
+    button("btn_retry", "تاني")
+    button("btn_map", "الخريطة", fill=TEAL)
+    button("btn_resume", "كمّل")
+    button("btn_extra", "دقيقة زيادة", w=170, fill=GREEN)
+    button("btn_ok", "تمام")
+    button("tog_music_on", "الموسيقى شغالة", w=210, fill=GREEN)
+    button("tog_music_off", "الموسيقى مقفولة", w=210, fill=GREY, ink=INK, frame=CREAM)
+    button("tog_sound_on", "الأصوات شغالة", w=210, fill=GREEN)
+    button("tog_sound_off", "الأصوات مقفولة", w=210, fill=GREY, ink=INK, frame=CREAM)
+    save("title_settings", text_img("الإعدادات", DISPLAY, 34, RED))
+    save("credit_note", text_img("كل الرسوم والأصوات معمولة للعبة دي", BODY, 11, GREY_INK))
+    save("round_btn", rounded(44, 44, 22, CREAM, INK, 2.5))
+    # level buttons on the map
+    save("lvl_open", rounded(52, 52, 14, CREAM, INK, 2.5, inner=YEL_D, iw=1.6))
+    save("lvl_next", rounded(52, 52, 14, YEL, INK, 2.5, inner=CREAM, iw=1.6))
+    lock = rounded(52, 52, 14, GREY, INK, 2.5)
+    d = ImageDraw.Draw(lock)
+    c = 26 * K
+    d.rounded_rectangle((c - 9 * K, c - 2 * K, c + 9 * K, c + 12 * K), 2.5 * K, fill=GREY_INK)
+    d.arc((c - 6 * K, c - 13 * K, c + 6 * K, c + 4 * K), 180, 360, fill=GREY_INK, width=int(3 * K))
+    save("lvl_locked", lock)
+
+    hints = {
+        1: "هات رغيف من السبت، واقطعه بالسكينة\nوبعدين من القدرة فول في النص، ودوس على النص يتسلّم",
+        2: "كل زبون له صبر، شوف الشريط تحت ورقته\nلمسة على طبق التحضير تختاره، والأكل يروح له",
+        3: "حلّة السلق، لمسة تسلق بيضتين\nلما تستوي، لمسة تنزّلهم في طبق البيض، ومنه للنص",
+        4: "نص فول بالبيض، ترتيب الحشو مش مهم",
+        5: "طاسة الطعمية، لمسة تقلي، ولو اتسابت تتحرق\nالمحروق بلمسة يروح السلة",
+        6: "نص بيض بالطعمية، والطعمية الأول عادي",
+        7: "حطيت حاجة غلط، لمستين على الطبق ترميه",
+        8: "طبق فول، الأكل يتحط في الطبق الفاضي على طول\nوالرغيف الكامل، لمسة على الرغيف وهو على اللوح",
+        9: "طبق طعمية ورغيف",
+        10: "بيض سليم بالعدد، البيض يتحط في الطبق الفاضي\nزحمة، زباين أكتر",
+        11: "تلات بيضات يعني سلقة، وبعدين سلقة كمان",
+        12: "طاسة البطاطس، مقلايتين مع بعض",
+        13: "نص طعمية بالبطاطس",
+        14: "زحمة، كل اللي فات",
+        15: "البتنجان والمخلل، طبق بلمسة",
+        16: "طبق فول وطبق مخلل",
+        17: "الطحينة، لمسة تحطها على طبق الفول",
+        18: "الشطة بزيت، على طبق الفول برضه",
+        19: "تمرين على الطحينة والشطة",
+        20: "السلطة، طبق بلمسة",
+        21: "طبق سلطة مع أي طلب",
+        22: "طلبات أكبر",
+        23: "تلات حاجات في الورقة",
+        24: "زحمة الختام",
+    }
+    for n, s in hints.items():
+        save(f"hint_{n}", text_img(s, BODY, 15, INK))
+
+
+if __name__ == "__main__":
+    main()
