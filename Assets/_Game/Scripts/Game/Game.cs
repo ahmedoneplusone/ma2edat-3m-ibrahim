@@ -1,0 +1,1193 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace Maeda
+{
+    /// <summary>
+    /// The whole first playable: the foul cart's kitchen, customers with order papers, the 24 levels of حي الحسين,
+    /// a level map, and the start / pause / win / time-up panels. It builds itself from the sprites under
+    /// Resources/Art when any scene loads, so the scene only has to exist.
+    ///
+    /// Coordinates are the play screen's design units (844 x 390, y measured down from the top, as in the canvas
+    /// designs); D() turns them into world units (0.01 per design unit, y up). Sprites drawn in a design box have
+    /// their pivot on the box's bottom-left corner (see ArtImport), so Box() places them by (left, bottom).
+    /// </summary>
+    public sealed class Game : MonoBehaviour
+    {
+        // ---------------------------------------------------------------- boot
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Object.FindAnyObjectByType<Game>() != null) return;
+            new GameObject("Game").AddComponent<Game>();
+        }
+
+        const float W = 844f, H = 390f, U = 0.01f;
+        static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
+
+        static readonly Color InkC = Hex(0x2b1a10), Cream = Hex(0xfff4dc), Green = Hex(0x2e9e5b), Orange = Hex(0xf08a2e),
+            Red = Hex(0xd23a26), Teal = Hex(0x0f8f8a), Track = new Color(0.17f, 0.10f, 0.06f, 0.55f);
+        static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+
+        // sorting orders
+        const int OWall = 0, OCustomer = 10, OCook = 15, OFront = 20, OStation = 30, OStationTop = 33, OPlate = 34, OFood = 36,
+            OTicket = 40, OTicketItem = 42, OBubble = 50, OHud = 60, OOverlay = 100, OPanel = 110, OPanelItem = 120;
+
+        Camera _cam;
+        Transform _root, _playRoot, _hudRoot, _overlayRoot, _mapRoot;
+        static Sprite _white;
+        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+
+        static Sprite Art(string path)
+        {
+            if (Cache.TryGetValue(path, out var s)) return s;
+            s = Resources.Load<Sprite>("Art/" + path);
+            if (s == null) Debug.LogWarning("[Maeda] missing sprite Art/" + path);
+            Cache[path] = s;
+            return s;
+        }
+
+        static Sprite White()
+        {
+            if (_white != null) return _white;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
+            t.Apply();
+            _white = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0f, 0.5f), 2f);   // 1 x 1 world unit, pivot left-middle
+            return _white;
+        }
+
+        static SpriteRenderer Spr(Transform parent, string path, int order)
+        {
+            var go = new GameObject(path ?? "white");
+            go.transform.SetParent(parent, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = path == null ? White() : Art(path);
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        /// <summary>A sprite drawn in a design box: pivot on the box's bottom-left corner.</summary>
+        static SpriteRenderer Box(Transform parent, string path, float left, float bottom, float scale, int order)
+        {
+            var sr = Spr(parent, path, order);
+            sr.transform.localPosition = D(left, bottom);
+            sr.transform.localScale = Vector3.one * scale;
+            return sr;
+        }
+
+        /// <summary>Centres any sprite on (cx, cy) whatever its pivot; height in design units, or 0 for its own size.</summary>
+        static SpriteRenderer Center(SpriteRenderer sr, float cx, float cy, float height = 0f)
+        {
+            if (sr.sprite == null) return sr;
+            var b = sr.sprite.bounds;
+            float k = height > 0f ? height * U / b.size.y : 1f;
+            sr.transform.localScale = new Vector3(k, k, 1f);
+            sr.transform.localPosition = D(cx, cy) - b.center * k;
+            return sr;
+        }
+
+        static float WidthOf(SpriteRenderer sr) => sr.sprite == null ? 0f : sr.sprite.bounds.size.x / U * sr.transform.localScale.x;
+
+        static SpriteRenderer Block(Transform parent, float left, float top, float w, float h, Color c, int order)
+        {
+            var sr = Spr(parent, null, order);
+            sr.color = c;
+            sr.transform.localPosition = D(left, top + h / 2f);
+            sr.transform.localScale = new Vector3(w * U, h * U, 1f);
+            return sr;
+        }
+
+        static void Kill(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+        }
+
+        static void Clear(Transform t)
+        {
+            for (int i = t.childCount - 1; i >= 0; i--) Kill(t.GetChild(i).gameObject);
+        }
+
+        /// <summary>A number in Arabic-Indic digits centred on (cx, cy). Digits run left to right.</summary>
+        static Transform Number(Transform parent, string text, float cx, float cy, int order, float height = 0f, bool white = false)
+        {
+            var group = new GameObject("number").transform;
+            group.SetParent(parent, false);
+            var parts = new List<SpriteRenderer>();
+            foreach (char ch in text)
+            {
+                string path = ch == '/' ? "Text/sign_slash" : ch == ':' ? "Text/sign_colon" : ch == 'x' ? "Text/sign_times"
+                    : ch == '+' ? "Text/signw_plus" : (ch >= '0' && ch <= '9') ? (white ? "Text/digitw_" : "Text/digit_") + ch : null;
+                if (path == null) continue;
+                parts.Add(Spr(group, path, order));
+            }
+            float k = 1f;
+            if (height > 0f && parts.Count > 0 && parts[0].sprite != null) k = height * U / parts[0].sprite.bounds.size.y;
+            float total = 0f;
+            foreach (var p in parts) total += p.sprite.bounds.size.x / U * k - 1.5f;
+            float x = cx - total / 2f;
+            foreach (var p in parts)
+            {
+                float w = p.sprite.bounds.size.x / U * k;
+                Center(p, x + w / 2f, cy, p.sprite.bounds.size.y / U * k);
+                x += w - 1.5f;
+            }
+            return group;
+        }
+
+        // ---------------------------------------------------------------- taps
+
+        enum Layer { Map, Play, Panel }
+
+        class Hit
+        {
+            public Layer layer;
+            public Func<UnityEngine.Rect> rect;
+            public Func<bool> active;
+            public Action tap;
+            public int priority;
+        }
+
+        readonly List<Hit> _hits = new List<Hit>();
+        Layer _layer = Layer.Map;
+
+        void AddHit(Layer layer, float left, float top, float w, float h, Action tap, Func<bool> active = null, int priority = 0)
+        {
+            var r = new UnityEngine.Rect(left * U, (H - top - h) * U, w * U, h * U);
+            _hits.Add(new Hit { layer = layer, rect = () => r, active = active ?? (() => true), tap = tap, priority = priority });
+        }
+
+        void AddHit(Layer layer, SpriteRenderer sr, Action tap, Func<bool> active = null, int priority = 0, float grow = 4f)
+        {
+            _hits.Add(new Hit
+            {
+                layer = layer,
+                rect = () =>
+                {
+                    var b = sr.bounds;
+                    return new UnityEngine.Rect(b.min.x - grow * U, b.min.y - grow * U, b.size.x + 2 * grow * U, b.size.y + 2 * grow * U);
+                },
+                active = () => sr != null && sr.gameObject.activeInHierarchy && (active == null || active()),
+                tap = tap,
+                priority = priority,
+            });
+        }
+
+        bool PointerDown(out Vector2 screen)
+        {
+            screen = default;
+            var ts = Touchscreen.current;
+            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame)
+            {
+                screen = ts.primaryTouch.position.ReadValue();
+                return true;
+            }
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                screen = mouse.position.ReadValue();
+                return true;
+            }
+            return false;
+        }
+
+        void HandleTaps()
+        {
+            if (!PointerDown(out var screen)) return;
+            Vector3 w = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
+            Hit best = null;
+            foreach (var h in _hits)
+            {
+                if (h.layer != _layer || !h.active()) continue;
+                if (!h.rect().Contains(new Vector2(w.x, w.y))) continue;
+                if (best == null || h.priority > best.priority) best = h;
+            }
+            best?.tap();
+        }
+
+        // ---------------------------------------------------------------- little motions
+
+        static Wobble WobbleOf(Component c) => c.TryGetComponent<Wobble>(out var w) ? w : c.gameObject.AddComponent<Wobble>();
+        static void Kick(Component c) { if (c != null) WobbleOf(c).Kick(); }
+
+        // ---------------------------------------------------------------- the kitchen
+
+        class Bar
+        {
+            public SpriteRenderer track, fill;
+            public float left, top, w, h;
+            public void Set(float t, Color c)
+            {
+                t = Mathf.Clamp01(t);
+                fill.color = c;
+                fill.transform.localScale = new Vector3(Mathf.Max(0.0001f, w * t) * U, h * U, 1f);
+            }
+            public void Show(bool on) { track.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
+        }
+
+        Bar MakeBar(Transform parent, float left, float top, float w, float h, int order)
+        {
+            var b = new Bar { left = left, top = top, w = w, h = h };
+            b.track = Block(parent, left - 1f, top - 1f, w + 2f, h + 2f, Track, order);
+            b.fill = Block(parent, left, top, w, h, Green, order + 1);
+            return b;
+        }
+
+        enum CookState { Idle, Cooking, Ready, Burnt }
+
+        /// <summary>The boil pot or a frying pan, with the plate that holds what it cooked.</summary>
+        class Cooker
+        {
+            public string name;              // "boil", "taameya", "fries"
+            public SpriteRenderer pot, hold, check;
+            public Bar bar;
+            public CookState state;
+            public float t, cookTime, burnTime;    // burnTime 0: never burns
+            public int inPot, onHold, batch = 2, holdCap = 2;
+            public int fill;                 // the filling it gives a sandwich
+            public bool unlocked;
+        }
+
+        class PrepPlate
+        {
+            public float x;
+            public SpriteRenderer plate, food;
+            public Item content;              // null = empty
+            public bool open, matched;
+            public float lastTap = -9f;
+        }
+
+        class Station
+        {
+            public string sprite;
+            public SpriteRenderer sr;
+            public Action tap;
+            public Func<bool> unlocked;
+        }
+
+        LevelDef _def;
+        int _level = 1;
+        readonly List<PrepPlate> _plates = new List<PrepPlate>();
+        int _selected;
+        Cooker _boil, _taameya, _fries;
+        readonly List<Station> _stations = new List<Station>();
+        SpriteRenderer _board, _bin, _basket, _cook;
+        int _boardState;   // 0 empty, 1 loaf, 2 one half left
+
+        static readonly float[] PlateX = { 532f, 434f, 336f, 234f };   // right to left
+        const float PlateTop = 312f, PlateBottom = 382f;
+
+        void BuildKitchen()
+        {
+            Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
+            var front = Box(_playRoot, "Backgrounds/play_front", 0f, H, 1f, OFront);
+            _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCook);
+            if (_cook.sprite != null)
+            {
+                float hgt = _cook.sprite.bounds.size.y / U;
+                float wid = _cook.sprite.bounds.size.x / U;
+                _cook.transform.localPosition = D(680f + wid / 2f, 62f + hgt);   // bottom centre, as on the canvas design
+                _cook.transform.localScale = new Vector3(-1f, 1f, 1f);           // he faces the customers
+            }
+
+            // cook row: holding plates, pot and pans
+            _boil = MakeCooker("boil", "Stations/boil_pot_idle", 70f, 1f, "Stations/hold_plate_egg_0", 10f, Fill.Egg, 5f, 0f);
+            _taameya = MakeCooker("taameya", "Stations/fry_pan_taameya_idle", 210f, 0.8f, "Stations/hold_plate_taameya_0", 150f, Fill.Taameya, 4f, 6f);
+            _fries = MakeCooker("fries", "Stations/fry_pan_fries_idle", 354f, 0.8f, "Stations/hold_plate_fries_0", 294f, Fill.Fries, 5f, 7f);
+
+            // one-tap stations
+            AddStation("Stations/station_eggplant", 435f, 300f, 0.66f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant));
+            AddStation("Stations/station_pickle", 503f, 300f, 0.7f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle));
+            AddStation("Stations/station_salad", 554f, 300f, 0.62f, () => _def.salad, () => PutDish(DishKind.Salad));
+            AddStation("Stations/station_tahini", 617f, 300f, 0.58f, () => _def.tahini, () => PutTopping(Topping.Tahini));
+            AddStation("Stations/station_shatta", 677f, 300f, 0.66f, () => _def.shatta, () => PutTopping(Topping.Shatta));
+            AddStation("Stations/station_foul_pot", 724f, 300f, 1.1f, () => true, TapFoul);
+
+            // prep row
+            _bin = Box(_playRoot, "Stations/bin_basket", 24f, 382f, 1f, OStation);
+            AddHit(Layer.Play, _bin, TapBin);
+            _basket = Box(_playRoot, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
+            AddHit(Layer.Play, _basket, TapBasket);
+            _board = Box(_playRoot, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
+            // the loaf sits on the left of the board, the knife on the right
+            AddHit(Layer.Play, 636f, 318f, 56f, 64f, () => TapBoard(false), null, 1);
+            AddHit(Layer.Play, 692f, 318f, 46f, 64f, () => TapBoard(true), null, 1);
+
+            for (int i = 0; i < PlateX.Length; i++)
+            {
+                var p = new PrepPlate { x = PlateX[i] };
+                p.plate = Box(_playRoot, "Stations/prep_plate_empty", p.x, PlateBottom, 1f, OPlate);
+                p.food = Spr(_playRoot, "Food/half_plain", OFood);
+                p.food.gameObject.SetActive(false);
+                int index = i;
+                AddHit(Layer.Play, p.x, PlateTop, 96f, 70f, () => TapPlate(index), () => _plates[index].open, 2);
+                _plates.Add(p);
+            }
+        }
+
+        Cooker MakeCooker(string name, string potSprite, float potX, float potScale, string holdSprite, float holdX, int fill, float cook, float burn)
+        {
+            var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
+            c.pot = Box(_playRoot, potSprite, potX, 300f, potScale, OStation);
+            c.hold = Box(_playRoot, holdSprite, holdX, 300f, 0.9f, OStation);
+            float potW = name == "boil" ? 76f * potScale : 100f * potScale;
+            float potH = name == "boil" ? 70f * potScale : 84f * potScale;
+            c.bar = MakeBar(_playRoot, potX + potW / 2f - 22f, 300f - potH - 2f, 44f, 5f, OStationTop);
+            c.check = Spr(_playRoot, "UI/timer_done", OStationTop + 2);
+            Center(c.check, potX + potW - 8f, 300f - potH + 6f, 20f);
+            AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
+            AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
+            return c;
+        }
+
+        void AddStation(string sprite, float x, float bottom, float scale, Func<bool> unlocked, Action tap)
+        {
+            var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap };
+            s.sr = Box(_playRoot, sprite, x, bottom, scale, OStation);
+            AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
+            _stations.Add(s);
+        }
+
+        void ResetKitchen()
+        {
+            foreach (var c in new[] { _boil, _taameya, _fries })
+            {
+                c.state = CookState.Idle; c.t = 0f; c.inPot = 0; c.onHold = 0;
+            }
+            _boil.unlocked = _def.eggs;
+            _taameya.unlocked = _def.taameya;
+            _fries.unlocked = _def.fries;
+            foreach (var c in new[] { _boil, _taameya, _fries })
+            {
+                c.pot.gameObject.SetActive(c.unlocked);
+                c.hold.gameObject.SetActive(c.unlocked);
+            }
+            foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
+            _bin.gameObject.SetActive(_def.bin);
+            _boardState = 0;
+            for (int i = 0; i < _plates.Count; i++)
+            {
+                _plates[i].open = i < _def.plates;
+                _plates[i].content = null;
+                _plates[i].plate.gameObject.SetActive(i < Mathf.Max(_def.plates, Mathf.Min(_def.plates + 1, 4)));
+            }
+            _selected = 0;
+            RefreshKitchen();
+        }
+
+        void RefreshKitchen()
+        {
+            _board.sprite = Art(_boardState == 1 ? "Stations/cutting_board_loaf" : _boardState == 2 ? "Stations/cutting_board_half" : "Stations/cutting_board_empty");
+            foreach (var c in new[] { _boil, _taameya, _fries }) RefreshCooker(c);
+            UpdateMatches();
+            for (int i = 0; i < _plates.Count; i++)
+            {
+                var p = _plates[i];
+                string spr = !p.open ? "Stations/prep_plate_locked" : p.matched ? "Stations/prep_plate_matched"
+                    : i == _selected ? "Stations/prep_plate_selected" : "Stations/prep_plate_empty";
+                p.plate.sprite = Art(spr);
+                var it = p.content;
+                p.food.gameObject.SetActive(it != null);
+                if (it == null) continue;
+                if (it.kind == Kind.Half)
+                {
+                    p.food.sprite = Art(it.HalfSprite());
+                    p.food.transform.localPosition = D(p.x + 16f, PlateTop + 54f);
+                    p.food.transform.localScale = Vector3.one;
+                }
+                else
+                {
+                    p.food.sprite = Art(it.DishSprite("food"));
+                    p.food.transform.localPosition = D(p.x + 8f, PlateTop + 72.4f);
+                    p.food.transform.localScale = Vector3.one * 1.25f;
+                }
+            }
+        }
+
+        void RefreshCooker(Cooker c)
+        {
+            if (!c.unlocked) { c.bar.Show(false); c.check.gameObject.SetActive(false); return; }
+            string state = c.name == "boil"
+                ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
+                : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
+            c.pot.sprite = Art(c.name == "boil" ? "Stations/boil_pot_" + state : $"Stations/fry_pan_{c.name}_{state}");
+            string holdName = c.name == "boil" ? "egg" : c.name;
+            c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 2)}");
+            c.check.gameObject.SetActive(c.state == CookState.Ready);
+            bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
+            c.bar.Show(bar);
+            if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, c.name == "boil" ? Teal : Orange);
+            else if (c.state == CookState.Ready && c.burnTime > 0f) c.bar.Set(1f - c.t / c.burnTime, Red);
+        }
+
+        void TickKitchen(float dt)
+        {
+            foreach (var c in new[] { _boil, _taameya, _fries })
+            {
+                if (!c.unlocked) continue;
+                if (c.state == CookState.Cooking)
+                {
+                    c.t += dt;
+                    if (c.t >= c.cookTime) { c.state = CookState.Ready; c.t = 0f; }
+                    RefreshCooker(c);
+                }
+                else if (c.state == CookState.Ready && c.burnTime > 0f)
+                {
+                    c.t += dt;
+                    if (c.t >= c.burnTime) { c.state = CookState.Burnt; c.inPot = 0; }
+                    RefreshCooker(c);
+                }
+            }
+        }
+
+        PrepPlate Selected => _selected >= 0 && _selected < _plates.Count && _plates[_selected].open ? _plates[_selected] : null;
+
+        void Changed(PrepPlate p)
+        {
+            RefreshKitchen();
+            if (p != null && p.food.gameObject.activeInHierarchy) WobbleOf(p.food).Pop();
+        }
+
+        void TapFoul()
+        {
+            var p = Selected;
+            if (p != null && p.content != null && p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) == 0)
+            {
+                p.content.fills |= Fill.Foul; Changed(p); return;
+            }
+            if (p != null && p.content == null && _def.dishes)
+            {
+                p.content = Item.MakeDish(DishKind.Foul); Changed(p); return;
+            }
+            Kick(_stations[_stations.Count - 1].sr);
+            Kick(p?.plate);
+        }
+
+        void PutDish(DishKind kind)
+        {
+            var p = Selected;
+            if (p != null && p.content == null && _def.dishes)
+            {
+                p.content = Item.MakeDish(kind); Changed(p); return;
+            }
+            Kick(p?.plate);
+        }
+
+        void PutTopping(Topping top)
+        {
+            var p = Selected;
+            if (p != null && p.content != null && p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul && p.content.top == Topping.None)
+            {
+                p.content.top = top; Changed(p); return;
+            }
+            Kick(p?.plate);
+        }
+
+        void TapCooker(Cooker c)
+        {
+            switch (c.state)
+            {
+                case CookState.Idle:
+                    c.state = CookState.Cooking; c.t = 0f; c.inPot = c.batch;
+                    break;
+                case CookState.Ready:
+                    int move = Mathf.Min(c.inPot, c.holdCap - c.onHold);
+                    if (move <= 0) { Kick(c.hold); return; }
+                    c.onHold += move; c.inPot -= move;
+                    if (c.inPot <= 0) { c.state = CookState.Idle; c.t = 0f; }
+                    break;
+                case CookState.Burnt:
+                    c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
+                    Kick(_bin);
+                    break;
+                default:
+                    Kick(c.pot);
+                    return;
+            }
+            RefreshCooker(c);
+        }
+
+        void TapHold(Cooker c)
+        {
+            var p = Selected;
+            if (c.onHold <= 0 || p == null) { Kick(c.hold); return; }
+            var it = p.content;
+            bool ok = false;
+            if (it != null && it.kind == Kind.Half && (it.fills & c.fill) == 0) { it.fills |= c.fill; ok = true; }
+            else if (it == null && c.name == "boil" && _def.eggDish) { p.content = Item.MakeDish(DishKind.Eggs, 1); ok = true; }
+            else if (it == null && c.name == "taameya" && _def.dishes) { p.content = Item.MakeDish(DishKind.Taameya); ok = true; }
+            else if (it != null && c.name == "boil" && it.kind == Kind.Dish && it.dish == DishKind.Eggs && it.eggs < 4) { it.eggs++; ok = true; }
+            if (!ok) { Kick(c.hold); Kick(p.plate); return; }
+            c.onHold--;
+            Changed(p);
+        }
+
+        void TapBasket()
+        {
+            if (_boardState != 0) { Kick(_board); return; }
+            _boardState = 1;
+            RefreshKitchen();
+        }
+
+        void TapBoard(bool knife)
+        {
+            if (_boardState == 0) { TapBasket(); return; }
+            if (_boardState == 2)
+            {
+                var t = EmptyTarget();
+                if (t == null) { Kick(_board); return; }
+                PutHalfOn(t);
+                _boardState = 0;
+                Changed(t);
+                return;
+            }
+            // a whole loaf: the loaf itself is served whole when someone is waiting for bread, the knife cuts it
+            if (!knife && _def.wholeBread && ServeBread()) { _boardState = 0; RefreshKitchen(); return; }
+            var first = EmptyTarget();
+            if (first == null) { Kick(_board); return; }
+            PutHalfOn(first);
+            var second = EmptyTarget();
+            if (second != null) { PutHalfOn(second); _boardState = 0; }
+            else _boardState = 2;     // the other half waits on the board for a free plate
+            Changed(first);
+        }
+
+        /// <summary>The selected plate when it is free, else the first free plate from the right.</summary>
+        PrepPlate EmptyTarget()
+        {
+            var sel = Selected;
+            if (sel != null && sel.content == null) return sel;
+            foreach (var p in _plates) if (p.open && p.content == null) return p;
+            return null;
+        }
+
+        void PutHalfOn(PrepPlate target)
+        {
+            target.content = Item.Half(0);
+            var cur = Selected;
+            if (cur == null || cur.content == null || cur.matched || cur == target) _selected = _plates.IndexOf(target);
+        }
+
+        void TapBin()
+        {
+            var p = Selected;
+            if (p == null || p.content == null) { Kick(_bin); return; }
+            p.content = null;
+            Kick(_bin);
+            RefreshKitchen();
+        }
+
+        void TapPlate(int index)
+        {
+            var p = _plates[index];
+            float now = Time.unscaledTime;
+            bool dbl = now - p.lastTap < 0.35f;
+            p.lastTap = now;
+            if (p.matched && Serve(p)) { p.lastTap = -9f; return; }
+            if (dbl && p.content != null && index == _selected)
+            {
+                p.content = null; Kick(_bin); RefreshKitchen(); return;
+            }
+            _selected = index;
+            RefreshKitchen();
+        }
+
+        // ---------------------------------------------------------------- customers and their papers
+
+        class Customer
+        {
+            public int slot;
+            public SpriteRenderer body, bubble;
+            public Transform ticket;
+            public Bar patienceBar;
+            public List<Item> items;
+            public bool[] served;
+            public float patience, patienceMax, x, targetX, leaveT;
+            public bool leaving, happy;
+            public float arrivedAt;
+            public bool Done { get { foreach (bool s in served) if (!s) return false; return true; } }
+        }
+
+        static readonly float[] SlotX = { 180.5f, 360.5f, 540.5f };
+        static readonly float[] TicketX = { 64f, 244f, 424f };
+        static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
+            "mowazafa", "omm", "osta", "saby", "sitt", "soghayar", "taleb", "taleba", "telmeez", "telmeeza", "teta" };
+        readonly Customer[] _slots = new Customer[3];
+        readonly List<Customer> _leaving = new List<Customer>();
+        float _nextSpawn;
+        float _clock;
+
+        void Spawn(int slot)
+        {
+            var used = new HashSet<string>();
+            foreach (var other in _slots) if (other != null) used.Add(other.body.sprite != null ? other.body.sprite.name : "");
+            string who;
+            int guard = 0;
+            do who = People[Random.Range(0, People.Length)]; while (used.Contains("customer_" + who) && guard++ < 20);
+
+            var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
+            c.served = new bool[c.items.Count];
+            c.patienceMax = _def.patience > 0f ? _def.patience + 10f * (c.items.Count - 1) : 0f;
+            c.patience = c.patienceMax;
+            c.body = Spr(_playRoot, "Characters/Customers/customer_" + who, OCustomer + slot);
+            c.body.transform.localScale = Vector3.one * 0.78f;
+            c.targetX = SlotX[slot];
+            c.x = -120f;
+            c.body.transform.localPosition = D(c.x, 302f);
+            c.ticket = new GameObject("ticket").transform;
+            c.ticket.SetParent(_playRoot, false);
+            BuildTicket(c);
+            _slots[slot] = c;
+            RefreshKitchen();
+        }
+
+        void BuildTicket(Customer c)
+        {
+            Clear(c.ticket);
+            float x = TicketX[c.slot];
+            Box(c.ticket, "UI/ticket_paper", x, 214f, 1f, OTicket);
+            float cx = x + 26f;
+            int shown = 0;
+            for (int i = 0; i < c.items.Count; i++)
+            {
+                if (c.served[i]) continue;
+                var it = c.items[i];
+                float cy = 92f + shown * 42f;
+                shown++;
+                if (it.kind == Kind.Half)
+                    Box(c.ticket, it.HalfSprite(), cx - 32f * 0.64f, cy + 23f * 0.64f, 0.64f, OTicketItem);
+                else if (it.kind == Kind.Dish)
+                {
+                    Box(c.ticket, it.DishSprite("dish"), cx - 32f * 0.64f, cy + 22f * 0.64f, 0.64f, OTicketItem);
+                    if (it.dish == DishKind.Eggs) Badge(c.ticket, it.eggs, cx + 16f, cy - 10f);
+                }
+                else if (it.kind == Kind.Bread)
+                {
+                    Center(Spr(c.ticket, "Dishes/icon_bread", OTicketItem), cx - 2f, cy, 30f);
+                    Badge(c.ticket, it.bread, cx + 16f, cy - 10f);
+                }
+            }
+            if (c.patienceMax > 0f) c.patienceBar = MakeBar(c.ticket, x + 6f, 198f, 40f, 6f, OTicketItem);
+            else c.patienceBar = null;
+        }
+
+        void Badge(Transform parent, int n, float cx, float cy)
+        {
+            Center(Spr(parent, "UI/count_badge", OTicketItem + 2), cx, cy, 17f);
+            Number(parent, n.ToString(), cx, cy, OTicketItem + 3, 11f);
+        }
+
+        void UpdateMatches()
+        {
+            foreach (var p in _plates)
+            {
+                p.matched = false;
+                if (!p.open || p.content == null) continue;
+                foreach (var c in _slots)
+                {
+                    if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
+                    for (int i = 0; i < c.items.Count; i++)
+                        if (!c.served[i] && c.items[i].Same(p.content)) { p.matched = true; break; }
+                    if (p.matched) break;
+                }
+            }
+        }
+
+        Customer OldestWanting(Func<Item, bool> wants, out int index)
+        {
+            Customer best = null; index = -1;
+            foreach (var c in _slots)
+            {
+                if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
+                for (int i = 0; i < c.items.Count; i++)
+                {
+                    if (c.served[i] || !wants(c.items[i])) continue;
+                    if (best == null || c.arrivedAt < best.arrivedAt) { best = c; index = i; }
+                    break;
+                }
+            }
+            return best;
+        }
+
+        bool Serve(PrepPlate p)
+        {
+            var it = p.content;
+            var c = OldestWanting(o => o.Same(it), out int i);
+            if (c == null) return false;
+            c.served[i] = true;
+            _coins += it.Price();
+            p.content = null;
+            bool wasSelected = _plates.IndexOf(p) == _selected;
+            AfterServe(c);
+            if (wasSelected)
+            {
+                for (int k = 0; k < _plates.Count; k++)
+                    if (_plates[k].open && _plates[k].content != null && !_plates[k].matched) { _selected = k; break; }
+            }
+            RefreshKitchen();
+            return true;
+        }
+
+        bool ServeBread()
+        {
+            var c = OldestWanting(o => o.kind == Kind.Bread, out int i);
+            if (c == null) return false;
+            c.items[i].bread--;
+            _coins += 1;
+            if (c.items[i].bread <= 0) c.served[i] = true;
+            AfterServe(c);
+            return true;
+        }
+
+        void AfterServe(Customer c)
+        {
+            if (c.Done)
+            {
+                _fed++;
+                _coins += c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
+                Leave(c, true);
+            }
+            else BuildTicket(c);
+            RefreshHud();
+        }
+
+        void Leave(Customer c, bool happy)
+        {
+            c.leaving = true;
+            c.happy = happy;
+            c.leaveT = 0f;
+            _slots[c.slot] = null;
+            Kill(c.ticket.gameObject);
+            if (happy)
+            {
+                c.bubble = Spr(_playRoot, "Text/bubble", OBubble);
+                Center(c.bubble, c.x, 70f);
+            }
+            else c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
+            _leaving.Add(c);
+            _nextSpawn = _clock + _def.spawnGap;
+            RefreshKitchen();
+        }
+
+        void TickCustomers(float dt)
+        {
+            for (int s = 0; s < _slots.Length; s++)
+            {
+                var c = _slots[s];
+                if (c == null) continue;
+                if (c.x < c.targetX)
+                {
+                    c.x = Mathf.Min(c.targetX, c.x + 520f * dt);
+                    c.body.transform.localPosition = D(c.x, 302f);
+                    if (c.x >= c.targetX) RefreshKitchen();
+                    continue;
+                }
+                if (c.patienceMax > 0f)
+                {
+                    c.patience -= dt;
+                    float t = c.patience / c.patienceMax;
+                    c.patienceBar?.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
+                    if (c.patience <= 0f) { _angry++; Leave(c, false); }
+                }
+            }
+            for (int i = _leaving.Count - 1; i >= 0; i--)
+            {
+                var c = _leaving[i];
+                c.leaveT += dt;
+                if (c.leaveT > 0.7f)
+                {
+                    c.x -= 600f * dt;
+                    c.body.transform.localPosition = D(c.x, 302f);
+                    if (c.bubble != null) Kill(c.bubble.gameObject);
+                }
+                if (c.x < -140f)
+                {
+                    Kill(c.body.gameObject);
+                    _leaving.RemoveAt(i);
+                }
+            }
+            if (_fed + Waiting() >= _def.goal) return;   // enough customers already came
+            if (_clock < _nextSpawn) return;
+            for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
+            {
+                if (_slots[s] != null) continue;
+                Spawn(s);
+                _nextSpawn = _clock + _def.spawnGap;
+                break;
+            }
+        }
+
+        int Waiting() { int n = 0; foreach (var c in _slots) if (c != null) n++; return n; }
+
+        void ClearCustomers()
+        {
+            for (int s = 0; s < _slots.Length; s++)
+            {
+                if (_slots[s] == null) continue;
+                Kill(_slots[s].body.gameObject);
+                Kill(_slots[s].ticket.gameObject);
+                _slots[s] = null;
+            }
+            foreach (var c in _leaving)
+            {
+                if (c.body != null) Kill(c.body.gameObject);
+                if (c.bubble != null) Kill(c.bubble.gameObject);
+            }
+            _leaving.Clear();
+        }
+
+        // ---------------------------------------------------------------- the shift
+
+        enum Mode { Map, Intro, Playing, Paused, Won, Lost }
+        Mode _mode = Mode.Map;
+        float _timeLeft;
+        int _fed, _angry, _coins;
+        bool _extraUsed;
+        float _endAt = -1f;
+
+        void StartLevel(int n)
+        {
+            _level = Mathf.Clamp(n, 1, LevelDef.Count);
+            _def = LevelDef.Get(_level);
+            ClearCustomers();
+            _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f;
+            _timeLeft = _def.time;
+            _clock = 0f;
+            _nextSpawn = 0.6f;
+            ResetKitchen();
+            _mapRoot.gameObject.SetActive(false);
+            _playRoot.gameObject.SetActive(true);
+            _hudRoot.gameObject.SetActive(true);
+            RefreshHud();
+            ShowIntro();
+        }
+
+        void Update()
+        {
+            FitCamera();
+            HandleTaps();
+            if (_mode != Mode.Playing) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            _clock += dt;
+            _timeLeft -= dt;
+            TickKitchen(dt);
+            TickCustomers(dt);
+            if (_endAt < 0f && _fed >= _def.goal) _endAt = _clock + 1.1f;
+            if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
+            if (_endAt < 0f && _timeLeft <= 0f) { _timeLeft = 0f; Lose(); return; }
+            RefreshClock();
+        }
+
+        void Win()
+        {
+            int stars = _timeLeft >= _def.time * 0.3f && _angry == 0 ? 3 : _timeLeft >= _def.time * 0.12f ? 2 : 1;
+            Save.Stars(_level, stars);
+            Save.Coins += _coins;
+            if (_level < LevelDef.Count) Save.Unlock(_level + 1);
+            _mode = Mode.Won;
+            ShowWin(stars);
+        }
+
+        void Lose()
+        {
+            _mode = Mode.Lost;
+            ShowLose();
+        }
+
+        // ---------------------------------------------------------------- HUD
+
+        Transform _clockNum, _fedNum, _coinNum;
+
+        void BuildHud()
+        {
+            // level label
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), 100f, 20f, 30f);
+            // pause
+            var pause = Spr(_hudRoot, "Text/chip", OHud);
+            Center(pause, 806f, 20f, 30f);
+            pause.transform.localScale = new Vector3(pause.transform.localScale.x * 0.38f, pause.transform.localScale.y, 1f);
+            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), 806f, 20f, 20f);
+            AddHit(Layer.Play, 780f, 0f, 60f, 44f, Pause, () => _mode == Mode.Playing, 5);
+            // coins, clock, fed
+            Center(Spr(_hudRoot, "Text/chip", OHud), 712f, 20f, 30f);
+            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), 750f, 20f, 18f);
+            Center(Spr(_hudRoot, "Text/chip", OHud), 586f, 20f, 30f);
+            Center(Spr(_hudRoot, "UI/icon_hourglass", OHud + 1), 626f, 20f, 18f);
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), 434f, 20f, 30f);
+            Center(Spr(_hudRoot, "Text/served", OHud + 1), 478f, 20f);
+        }
+
+        Transform _levelNum;
+
+        void RefreshHud()
+        {
+            if (_levelNum != null) Kill(_levelNum.gameObject);
+            _levelNum = new GameObject("level").transform;
+            _levelNum.SetParent(_hudRoot, false);
+            var word = Spr(_levelNum, "Text/level_word", OHud + 1);
+            Center(word, 122f, 22f, 26f);
+            Number(_levelNum, _level.ToString(), 52f, 21f, OHud + 1, 18f);
+
+            if (_fedNum != null) Kill(_fedNum.gameObject);
+            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 410f, 21f, OHud + 1, 18f);
+            if (_coinNum != null) Kill(_coinNum.gameObject);
+            _coinNum = Number(_hudRoot, _coins.ToString(), 700f, 21f, OHud + 1, 18f);
+            _shownSeconds = -1;
+            RefreshClock();
+        }
+
+        int _shownSeconds = -1;
+
+        void RefreshClock()
+        {
+            int s = Mathf.CeilToInt(Mathf.Max(0f, _timeLeft));
+            if (s == _shownSeconds) return;
+            _shownSeconds = s;
+            if (_clockNum != null) Kill(_clockNum.gameObject);
+            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 578f, 21f, OHud + 1, 18f);
+        }
+
+        // ---------------------------------------------------------------- panels
+
+        Transform _panel;
+
+        Transform OpenPanel()
+        {
+            if (_panel != null) Kill(_panel.gameObject);
+            _panel = new GameObject("panel").transform;
+            _panel.SetParent(_overlayRoot, false);
+            var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.55f), OOverlay);
+            dim.name = "dim";
+            Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
+            _layer = Layer.Panel;
+            _hits.RemoveAll(h => h.layer == Layer.Panel);
+            return _panel;
+        }
+
+        void ClosePanel()
+        {
+            if (_panel != null) Kill(_panel.gameObject);
+            _panel = null;
+            _hits.RemoveAll(h => h.layer == Layer.Panel);
+        }
+
+        void PanelButton(Transform panel, string sprite, float cx, float cy, Action tap)
+        {
+            var b = Spr(panel, sprite, OPanelItem);
+            Center(b, cx, cy);
+            AddHit(Layer.Panel, b, tap, null, 0, 2f);
+        }
+
+        void ShowIntro()
+        {
+            _mode = Mode.Intro;
+            var p = OpenPanel();
+            Center(Spr(p, "Text/level_word", OPanelItem), W / 2f + 26f, 100f);
+            Number(p, _level.ToString(), W / 2f - 52f, 100f, OPanelItem, 34f);
+            var hint = Spr(p, "Text/hint_" + _level, OPanelItem);
+            if (hint.sprite != null)
+            {
+                float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
+                Center(hint, W / 2f, 180f, hw > 350f ? hh * 350f / hw : 0f);
+            }
+            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, ShowMap);
+        }
+
+        void Pause()
+        {
+            _mode = Mode.Paused;
+            var p = OpenPanel();
+            Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, 110f);
+            PanelButton(p, "Text/btn_resume", W / 2f, 190f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; });
+            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { ClosePanel(); StartLevel(_level); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, ShowMap);
+        }
+
+        void ShowWin(int stars)
+        {
+            var p = OpenPanel();
+            Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, 98f);
+            for (int i = 0; i < 3; i++)
+                Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem), W / 2f + (1 - i) * 54f, 160f, i == 1 ? 50f : 42f);
+            Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f + 30f, 210f, 22f);
+            Number(p, _coins.ToString(), W / 2f - 12f, 210f, OPanelItem, 20f);
+            if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level + 1); });
+            else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, ShowMap);
+        }
+
+        void ShowLose()
+        {
+            var p = OpenPanel();
+            Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, 98f);
+            Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
+            if (!_extraUsed)
+            {
+                PanelButton(p, "Text/btn_extra", W / 2f, 192f, () =>
+                {
+                    // the ad-paid minute; this build has no ad SDK yet, so it is free here
+                    _extraUsed = true; _timeLeft = 60f; ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing;
+                });
+                Center(Spr(p, "Text/extra_note", OPanelItem), W / 2f, 222f);
+            }
+            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, ShowMap);
+        }
+
+        // ---------------------------------------------------------------- map
+
+        void ShowMap()
+        {
+            ClosePanel();
+            ClearCustomers();
+            _mode = Mode.Map;
+            _layer = Layer.Map;
+            _playRoot.gameObject.SetActive(false);
+            _hudRoot.gameObject.SetActive(false);
+            _mapRoot.gameObject.SetActive(true);
+            Clear(_mapRoot);
+            _hits.RemoveAll(h => h.layer == Layer.Map);
+
+            Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
+            Box(_mapRoot, "Cart/foul_cart", 24f, 372f, 1f, OStation);
+            Center(Spr(_mapRoot, "Text/map_note", OStation + 2), 608f, 40f);
+
+            int unlocked = Save.Unlocked;
+            for (int i = 0; i < LevelDef.Count; i++)
+            {
+                int n = i + 1;
+                int col = i % 6, row = i / 6;
+                float cx = 774f - col * 66f, cy = 96f + row * 76f;
+                bool open = n <= unlocked;
+                string bg = !open ? "Text/lvl_locked" : n == unlocked ? "Text/lvl_next" : "Text/lvl_open";
+                var b = Center(Spr(_mapRoot, bg, OStation + 4), cx, cy);
+                if (open)
+                {
+                    Number(_mapRoot, n.ToString(), cx, cy + 1f, OStation + 6, 22f);
+                    int stars = Save.StarsOf(n);
+                    for (int s = 0; s < 3; s++)
+                        Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6), cx + (1 - s) * 15f, cy + 34f, 14f);
+                    AddHit(Layer.Map, b, () => StartLevel(n));
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- camera and setup
+
+        int _sw, _sh;
+        Rect _safe;
+
+        void FitCamera()
+        {
+            if (_cam == null) return;
+            if (Screen.width == _sw && Screen.height == _sh && Screen.safeArea == _safe) return;
+            _sw = Screen.width; _sh = Screen.height; _safe = Screen.safeArea;
+            var sa = _safe.width > 0 && _safe.height > 0 ? _safe : new Rect(0, 0, _sw, _sh);
+            float aspect = (float)_sw / _sh;
+            float byHeight = H * U / 2f * _sh / sa.height;
+            float byWidth = W * U / 2f * _sw / sa.width / aspect;
+            float size = Mathf.Max(byHeight, byWidth);
+            _cam.orthographicSize = size;
+            float unitsPerPx = 2f * size / _sh;
+            _cam.transform.position = new Vector3(W * U / 2f - (sa.center.x - _sw / 2f) * unitsPerPx,
+                                                  H * U / 2f - (sa.center.y - _sh / 2f) * unitsPerPx, -10f);
+        }
+
+        bool _ready;
+
+        void Awake() => Init();
+
+        void Init()
+        {
+            if (_ready) return;
+            _ready = true;
+            Application.targetFrameRate = 60;
+            _cam = Camera.main;
+            if (_cam == null)
+            {
+                var go = new GameObject("Main Camera") { tag = "MainCamera" };
+                _cam = go.AddComponent<Camera>();
+            }
+            _cam.orthographic = true;
+            _cam.clearFlags = CameraClearFlags.SolidColor;
+            _cam.backgroundColor = Hex(0x165030);
+            if (Object.FindAnyObjectByType<Light2D>() == null)
+            {
+                var l = new GameObject("Global Light 2D").AddComponent<Light2D>();
+                l.lightType = Light2D.LightType.Global;
+                l.intensity = 1f;
+                l.color = Color.white;
+            }
+
+            _root = new GameObject("Maeda").transform;
+            _playRoot = new GameObject("Play").transform; _playRoot.SetParent(_root, false);
+            _hudRoot = new GameObject("Hud").transform; _hudRoot.SetParent(_root, false);
+            _overlayRoot = new GameObject("Overlay").transform; _overlayRoot.SetParent(_root, false);
+            _mapRoot = new GameObject("Map").transform; _mapRoot.SetParent(_root, false);
+            BuildKitchen();
+            BuildHud();
+            _def = LevelDef.Get(1);
+            ResetKitchen();
+            FitCamera();
+            ShowMap();
+        }
+
+        /// <summary>
+        /// For the editor's screenshot check (Maeda.EditorTools.Shots): builds one screen without entering play
+        /// mode. 0 = map, 1 = a busy moment of play, 2 = the level's start card, 3 = the win card.
+        /// </summary>
+        public void DebugSetup(int level, int screen)
+        {
+            Init();
+            _cam.orthographicSize = H * U / 2f;
+            _cam.transform.position = new Vector3(W * U / 2f, H * U / 2f, -10f);
+            if (screen == 0) return;
+            StartLevel(level);
+            if (screen == 2) return;
+            ClosePanel();
+            _layer = Layer.Play;
+            _mode = Mode.Playing;
+            if (screen == 3) { _coins = 37; ShowWin(2); return; }
+            for (int s = 3 - _def.slots; s < 3; s++)
+            {
+                Spawn(s);
+                var c = _slots[s];
+                c.x = c.targetX;
+                c.body.transform.localPosition = D(c.x, 302f);
+                if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.3f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red); }
+            }
+            _plates[0].content = Item.Half(Fill.Foul | (_def.eggs ? Fill.Egg : 0));
+            if (_def.dishes) _plates[1].content = Item.MakeDish(DishKind.Foul, 0, _def.tahini ? Topping.Tahini : Topping.None);
+            else _plates[1].content = Item.Half(0);
+            if (_def.eggs) { _boil.state = CookState.Ready; _boil.inPot = 2; _boil.onHold = 1; }
+            if (_def.taameya) { _taameya.state = CookState.Cooking; _taameya.t = 2f; }
+            if (_def.fries) { _fries.state = CookState.Ready; _fries.t = 3f; _fries.inPot = 2; }
+            _boardState = 1;
+            _fed = 2; _coins = 23; _timeLeft = 74f;
+            RefreshKitchen();
+            RefreshHud();
+        }
+    }
+
+    /// <summary>Progress on this phone: highest open level, stars per level, coins.</summary>
+    static class Save
+    {
+        public static int Unlocked => Mathf.Clamp(PlayerPrefs.GetInt("maeda.unlocked", 1), 1, LevelDef.Count);
+        public static void Unlock(int n) { if (n > Unlocked) { PlayerPrefs.SetInt("maeda.unlocked", n); PlayerPrefs.Save(); } }
+        public static int StarsOf(int n) => PlayerPrefs.GetInt("maeda.stars." + n, 0);
+        public static void Stars(int n, int s) { if (s > StarsOf(n)) PlayerPrefs.SetInt("maeda.stars." + n, s); PlayerPrefs.Save(); }
+        public static int Coins
+        {
+            get => PlayerPrefs.GetInt("maeda.coins", 0);
+            set { PlayerPrefs.SetInt("maeda.coins", value); PlayerPrefs.Save(); }
+        }
+    }
+}

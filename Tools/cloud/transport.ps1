@@ -40,7 +40,7 @@ Set-Location $T
 git init -q 2>&1 | Out-Null
 git checkout -q --orphan $branch 2>&1 | Out-Null
 git remote add origin $origin
-$readme = "# $what (build $Build)`n`nUnity export of Maedet Am Ibrahim, split into parts for the manual cloud workflow.`nRebuild with: cat $name.tar.gz.part* > $name.tar.gz && tar -xzf $name.tar.gz`nSHA-256 of the whole archive: $sha`n`nThis branch is only transport for the cloud build and can be deleted afterwards.`n"
+$readme = "# $what (build $Build)`n`nUnity export of ma2edat 3m ibrahim, split into parts for the manual cloud workflow.`nRebuild with: cat $name.tar.gz.part* > $name.tar.gz && tar -xzf $name.tar.gz`nSHA-256 of the whole archive: $sha`n`nThis branch is only transport for the cloud build and can be deleted afterwards.`n"
 [System.IO.File]::WriteAllText("$T\README.md", $readme, (New-Object System.Text.UTF8Encoding($false)))
 git add README.md; git commit -q -m "$what build ${Build}, README" 2>&1 | Out-Null
 foreach ($pf in $parts) {

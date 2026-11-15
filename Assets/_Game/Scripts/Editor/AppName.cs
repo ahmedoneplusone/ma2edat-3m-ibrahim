@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Maeda.EditorTools
 {
     /// <summary>
-    /// The name under the icon is Arabic. Unity's product name stays ASCII ("Maedet Am Ibrahim") on purpose: it
+    /// The name under the icon is Arabic. Unity's product name stays ASCII ("ma2edat 3m ibrahim") on purpose: it
     /// also names files — Xcode's PRODUCT_NAME, the .app and .ipa, and the Editor's save folder — and a non-ASCII
     /// PRODUCT_NAME makes App Store uploads fail (ITMS-90035, invalid signature). So the Arabic name goes only where
     /// phones read the label: Android's app_name string right after Unity writes the Gradle project (here), and iOS's

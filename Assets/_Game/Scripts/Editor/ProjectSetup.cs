@@ -8,13 +8,13 @@ namespace Maeda.EditorTools
     public static class ProjectSetup
     {
         /// <summary>Provisional, like the game's name: it can change freely until the first store upload.</summary>
-        public const string AppId = "com.aw.maedetamibrahim";
+        public const string AppId = "com.aw.ma2edat3mibrahim";
 
         [MenuItem("Maeda/Apply Project Settings", priority = 2)]
         public static void ApplyProjectSettings()
         {
             // file-safe ASCII name; phones show the Arabic name under the icon (AppName.cs, IosPostBuild.cs)
-            PlayerSettings.productName = "Maedet Am Ibrahim";
+            PlayerSettings.productName = "ma2edat 3m ibrahim";
             PlayerSettings.companyName = "AW";
             // landscape only, either way round
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -40,7 +40,7 @@ namespace Maeda.EditorTools
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color32(0xFF, 0xF4, 0xDC, 0xFF);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Maeda] Player settings: «" + AppName.Display + "» (files: \"Maedet Am Ibrahim\"), landscape only, IL2CPP ARM64, " + AppId + ".");
+            Debug.Log("[Maeda] Player settings: «" + AppName.Display + "» (files: \"ma2edat 3m ibrahim\"), landscape only, IL2CPP ARM64, " + AppId + ".");
         }
     }
 }

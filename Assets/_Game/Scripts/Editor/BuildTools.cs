@@ -20,7 +20,7 @@ namespace Maeda.EditorTools
     public static class BuildTools
     {
         const string OutDir = "Builds/Android/";
-        const string FileName = "MaedetAmIbrahim";
+        const string FileName = "Ma2edat3mIbrahim";
         const string SigningDir = "Tools/_signing/";
         const string SigningFile = SigningDir + "signing.json";
 
@@ -114,6 +114,14 @@ namespace Maeda.EditorTools
             {
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = wasExport;
             }
+        }
+
+        /// <summary>Batch-mode entry point for the iOS Xcode export; exits with 0 when it succeeded.</summary>
+        public static void IosCommandLine()
+        {
+            GameSetup.CreateMainScene();
+            string dir = IOS();
+            EditorApplication.Exit(dir == null ? 1 : 0);
         }
 
         /// <summary>Batch-mode entry point; exits with 0 when the build succeeded.</summary>

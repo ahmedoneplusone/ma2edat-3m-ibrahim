@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: AW
-  productName: Maedet Am Ibrahim
+  productName: ma2edat 3m ibrahim
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 1, g: 0.95686275, b: 0.8627451, a: 1}
@@ -170,9 +170,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.aw.maedetamibrahim
+    Android: com.aw.ma2edat3mibrahim
     Standalone: com.DefaultCompany.2D-URP
-    iPhone: com.aw.maedetamibrahim
+    iPhone: com.aw.ma2edat3mibrahim
   buildNumber:
     Standalone: 0
     VisionOS: 0

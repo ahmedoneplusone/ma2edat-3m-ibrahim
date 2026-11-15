@@ -1,6 +1,6 @@
 param([Parameter(Mandatory = $true)][int]$Build)
 # Takes the cloud-built APK from the branch android-apk-<Build>, re-signs it here with the Google Play upload key
-# (Tools/_signing, which never leaves this PC), saves it as Builds/Android/MaedetAmIbrahim-<version>-<Build>.apk and
+# (Tools/_signing, which never leaves this PC), saves it as Builds/Android/Ma2edat3mIbrahim-<version>-<Build>.apk and
 # pushes the signed copy to the branch android-apk-<Build>-signed. Work folder and log: %TEMP%\maeda-cloud
 # Carried over from Save the Dates.
 $ErrorActionPreference = "Continue"     # git and apksigner print progress on stderr; failures are checked by hand
@@ -25,13 +25,13 @@ Set-Location $W
 git init -q 2>&1 | Out-Null
 git remote add origin $origin
 git fetch -q --depth 1 origin "android-apk-$Build" 2>&1 | ForEach-Object { Log "git: $_" }
-git checkout -q FETCH_HEAD -- MaedetAmIbrahim.apk 2>&1 | ForEach-Object { Log "git: $_" }
-if (-not (Test-Path "$W\MaedetAmIbrahim.apk")) { Log "FAILED: no APK on android-apk-$Build"; exit 1 }
-Log ("cloud APK {0:N1} MB" -f ((Get-Item "$W\MaedetAmIbrahim.apk").Length / 1MB))
-& "$bt\zipalign.exe" -P 16 -f 4 MaedetAmIbrahim.apk aligned.apk 2>&1 | ForEach-Object { Log "zipalign: $_" }
+git checkout -q FETCH_HEAD -- Ma2edat3mIbrahim.apk 2>&1 | ForEach-Object { Log "git: $_" }
+if (-not (Test-Path "$W\Ma2edat3mIbrahim.apk")) { Log "FAILED: no APK on android-apk-$Build"; exit 1 }
+Log ("cloud APK {0:N1} MB" -f ((Get-Item "$W\Ma2edat3mIbrahim.apk").Length / 1MB))
+& "$bt\zipalign.exe" -P 16 -f 4 Ma2edat3mIbrahim.apk aligned.apk 2>&1 | ForEach-Object { Log "zipalign: $_" }
 $s = Get-Content "$P\Tools\_signing\signing.json" -Raw | ConvertFrom-Json
 $env:MAEDA_KS_PASS = $s.password
-$name = "MaedetAmIbrahim-$version-$Build.apk"
+$name = "Ma2edat3mIbrahim-$version-$Build.apk"
 & "$bt\apksigner.bat" sign --ks "$P\Tools\_signing\$($s.keystore)" --ks-key-alias $s.alias --ks-pass env:MAEDA_KS_PASS --key-pass env:MAEDA_KS_PASS --out $name aligned.apk 2>&1 | ForEach-Object { Log "apksigner: $_" }
 Remove-Item Env:\MAEDA_KS_PASS
 if (-not (Test-Path "$W\$name")) { Log "FAILED: signing"; exit 1 }
@@ -41,7 +41,7 @@ Copy-Item "$W\$name" "$P\Builds\Android\$name" -Force
 Log ("signed APK {0:N1} MB: Builds\Android\{1}" -f ((Get-Item "$W\$name").Length / 1MB), $name)
 git checkout -q --orphan "android-apk-$Build-signed" 2>&1 | Out-Null
 git rm -q -r --cached . 2>&1 | Out-Null
-Remove-Item "$W\MaedetAmIbrahim.apk", "$W\aligned.apk", "$W\*.idsig" -Force -ErrorAction SilentlyContinue
+Remove-Item "$W\Ma2edat3mIbrahim.apk", "$W\aligned.apk", "$W\*.idsig" -Force -ErrorAction SilentlyContinue
 $readme = "# Android APK (build $Build), signed`n`n$name is the cloud build re-signed on the PC with the Google Play upload key.`nThis branch is only transport and can be deleted afterwards.`n"
 [System.IO.File]::WriteAllText("$W\README.md", $readme, (New-Object System.Text.UTF8Encoding($false)))
 git add $name README.md

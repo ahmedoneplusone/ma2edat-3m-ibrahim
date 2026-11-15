@@ -8,7 +8,7 @@ name: Android APK (manual)
 # Each run uses roughly 30-60 of the free minutes (Windows minutes count double).
 #
 # Input: a branch holding the Gradle project as gradle.tar.gz.part* (made from the Windows export).
-# Output: MaedetAmIbrahim.apk, signed with this run's throwaway debug key, as a run artifact and on the branch
+# Output: Ma2edat3mIbrahim.apk, signed with this run's throwaway debug key, as a run artifact and on the branch
 # android-apk-<build>. The PC then re-signs it with the Google Play upload key, which never leaves the PC.
 
 on:
@@ -104,15 +104,15 @@ jobs:
           APK="$(ls proj/launcher/build/outputs/apk/release/*.apk | head -n 1)"
           echo "APK: $APK"
           test -n "$APK"
-          cp "$APK" MaedetAmIbrahim.apk
-          ls -la MaedetAmIbrahim.apk
-          sha256sum MaedetAmIbrahim.apk
+          cp "$APK" Ma2edat3mIbrahim.apk
+          ls -la Ma2edat3mIbrahim.apk
+          sha256sum Ma2edat3mIbrahim.apk
 
       - name: Keep the APK as a run artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MaedetAmIbrahim-apk
-          path: MaedetAmIbrahim.apk
+          name: Ma2edat3mIbrahim-apk
+          path: Ma2edat3mIbrahim.apk
           retention-days: 14
 
       - name: Put the APK on the branch android-apk-<build> (the PC signs it from there)
@@ -125,9 +125,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan "$BRANCH"
-          cp ../MaedetAmIbrahim.apk .
+          cp ../Ma2edat3mIbrahim.apk .
           printf '# Android APK (build %s)\n\nBuilt in the cloud from android-gradle-%s and signed with a throwaway debug key; the PC re-signs it with the upload key.\nThis branch is only transport and can be deleted afterwards.\n' "${{ inputs.build }}" "${{ inputs.build }}" > README.md
-          git add MaedetAmIbrahim.apk README.md
+          git add Ma2edat3mIbrahim.apk README.md
           git commit -q -m "Android APK build ${{ inputs.build }} (cloud build, debug key)"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$BRANCH"
 

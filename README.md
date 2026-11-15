@@ -1,4 +1,4 @@
-# مائدة عم إبراهيم (Maedet Am Ibrahim)
+# مائدة عم إبراهيم (ma2edat 3m ibrahim)
 
 An orders game set at a Cairo foul cart, built in Unity 6 with the Universal 2D template. The name is provisional.
 
@@ -8,9 +8,9 @@ under `Assets/_Game`, and the same two manual cloud builds.
 ## Open the project
 
 1. Open the project in Unity 6.6.
-2. Choose **Maeda → Apply Project Settings**. It sets the file-safe product name "Maedet Am Ibrahim" (phones show
+2. Choose **Maeda → Apply Project Settings**. It sets the file-safe product name "ma2edat 3m ibrahim" (phones show
    «مائدة عم إبراهيم» under the icon), landscape only, linear colour, IL2CPP ARM64 and the provisional app id
-   `com.aw.maedetamibrahim`.
+   `com.aw.ma2edat3mibrahim`.
 
 There is no playable scene yet. How the game plays is written in `Docs/gameplay-spec.md` (Arabic): half-loaf sandwiches
 with fillings in any order, plates, whole loaves by count, and the order in which the stations open over 24 levels.

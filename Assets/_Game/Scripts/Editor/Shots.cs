@@ -1,0 +1,58 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Maeda.EditorTools
+{
+    /// <summary>
+    /// Renders a few screens of the game to Logs/Shots without entering play mode, to check the layout from the
+    /// command line: Unity -batchmode -projectPath . -executeMethod Maeda.EditorTools.Shots.CommandLine
+    /// (no -nographics: it needs the GPU). The game lives in Assembly-CSharp, so it is reached by name.
+    /// </summary>
+    public static class Shots
+    {
+        static readonly (int level, int screen, string name)[] Plan =
+        {
+            (1, 0, "map"), (1, 2, "intro_1"), (4, 1, "play_4"), (12, 1, "play_12"), (22, 1, "play_22"), (5, 3, "win"), (1, 0, "map2"),
+        };
+
+        [MenuItem("Maeda/Debug/Render Screenshots", priority = 60)]
+        public static void Render()
+        {
+            var type = Type.GetType("Maeda.Game, Assembly-CSharp");
+            if (type == null) { Debug.LogError("[Maeda] Maeda.Game not found"); return; }
+            Directory.CreateDirectory("Logs/Shots");
+            foreach (var (level, screen, name) in Plan)
+            {
+                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                var go = new GameObject("Game");
+                var game = go.AddComponent(type);
+                type.GetMethod("DebugSetup").Invoke(game, new object[] { level, screen });
+                var cam = Camera.main;
+                var rt = new RenderTexture(1688, 780, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                cam.Render();   // the first render in batch mode can bind the wrong textures; the second is right
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes($"Logs/Shots/{name}.png", tex.EncodeToPNG());
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                Debug.Log($"[Maeda] shot {name}");
+            }
+            EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);   // drop the unsaved objects
+        }
+
+        public static void CommandLine()
+        {
+            int code = 0;
+            try { GameSetup.CreateMainScene(); Render(); }
+            catch (Exception e) { Debug.LogException(e); code = 1; }
+            EditorApplication.Exit(code);
+        }
+    }
+}

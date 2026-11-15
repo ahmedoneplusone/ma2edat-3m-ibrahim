@@ -7,7 +7,7 @@ name: iOS IPA (unsigned, manual)
 # Nothing triggers it on push. Each run uses roughly 20-40 of the free macOS minutes.
 #
 # Input: a branch holding the Xcode project as xcode.tar.gz.part* (made from the Windows export).
-# Output: MaedetAmIbrahim.ipa as a run artifact and on a pre-release named ios-build-<build>.
+# Output: Ma2edat3mIbrahim.ipa as a run artifact and on a pre-release named ios-build-<build>.
 
 on:
   workflow_dispatch:
@@ -68,15 +68,15 @@ jobs:
           test -n "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry MaedetAmIbrahim.ipa Payload
-          ls -la MaedetAmIbrahim.ipa
-          shasum -a 256 MaedetAmIbrahim.ipa
+          zip -qry Ma2edat3mIbrahim.ipa Payload
+          ls -la Ma2edat3mIbrahim.ipa
+          shasum -a 256 Ma2edat3mIbrahim.ipa
 
       - name: Keep the .ipa as a run artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MaedetAmIbrahim-ipa
-          path: MaedetAmIbrahim.ipa
+          name: Ma2edat3mIbrahim-ipa
+          path: Ma2edat3mIbrahim.ipa
           retention-days: 14
 
       - name: Publish the .ipa on a pre-release
@@ -88,7 +88,7 @@ jobs:
             gh release create "$TAG" --repo "${{ github.repository }}" --prerelease --target main \
               --title "iOS build ${{ inputs.build }} (unsigned .ipa)" \
               --notes "Unsigned .ipa built from branch ios-xcode-${{ inputs.build }}. Install it with Sideloadly and your Apple ID."
-          gh release upload "$TAG" MaedetAmIbrahim.ipa --clobber --repo "${{ github.repository }}"
+          gh release upload "$TAG" Ma2edat3mIbrahim.ipa --clobber --repo "${{ github.repository }}"
 
       - name: Keep the build log when something fails
         if: failure()
