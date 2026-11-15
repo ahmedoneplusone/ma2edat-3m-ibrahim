@@ -1276,6 +1276,7 @@ namespace Maeda
             if (c.Done)
             {
                 _fed++;
+                if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
                 int tip = c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
                 _coins += tip;
@@ -1486,6 +1487,8 @@ namespace Maeda
             Sound.Music("play");
             Sound.Street(true);
             _hintIdle = 0f;
+            _guideFlashUntil = 0f;
+            Guide("");
             string seen = "maeda.hood.seen." + _def.hood;
             if (LevelDef.Local(_level) == 1 && PlayerPrefs.GetInt(seen, 0) == 0 && Application.isPlaying)
             {
@@ -2602,13 +2605,77 @@ namespace Maeda
                 _arrow.gameObject.SetActive(false);
             }
             _hintIdle += dt;
-            float wait = _level <= 2 ? 0.6f : _level <= 6 || _level == 8 || _level == 10 || _level == 12 || _level == 25 || _level == 29 || _level == 49 ? 4f : 9f;
+            var guided = GuideKeys(_level);
+            float wait = _level <= 2 ? 0.6f : guided != null || _level <= 6 ? 4f : 9f;
+            _hintKey = "";
             Vector2? target = _hintIdle > wait ? NextHint() : null;
             _arrow.gameObject.SetActive(target.HasValue);
+            string say = Time.time < _guideFlashUntil ? _guideFlash
+                : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0)
+                  && (target.HasValue || _hintKey == "wait") ? _hintKey : "";
+            Guide(say);
             if (!target.HasValue) return;
             _arrowT += dt * 6f;
             float bob = Mathf.Abs(Mathf.Sin(_arrowT)) * 8f;
             Center(_arrow, target.Value.x, target.Value.y - 16f - bob, 30f);
+        }
+
+        // ---------------------------------------------------------------- عم إبراهيم talks the player through it
+
+        /// <summary>What the last NextHint pointed at: "bread", "cut", "foul", "serve" ... ("" for nothing).</summary>
+        string _hintKey = "";
+        SpriteRenderer _guide;
+        string _guideShown = "", _guideFlash = "";
+        float _guideFlashUntil;
+
+        /// <summary>
+        /// Which steps عم إبراهيم says out loud on a level: every step in the first two levels (empty array), then only the
+        /// steps for whatever a level brings in for the first time. Null: he stays quiet and the arrow alone helps.
+        /// </summary>
+        internal static string[] GuideKeys(int level)
+        {
+            switch (level)
+            {
+                case 1: case 2: return new string[0];
+                case 3: case 4: case 10: case 11: return new[] { "egg", "take", "wait" };
+                case 5: case 6: return new[] { "taameya", "take", "wait", "bin" };
+                case 8: return new[] { "loaf" };
+                case 12: case 13: return new[] { "fries", "take", "wait" };
+                case 15: case 16: return new[] { "eggplant", "pickle" };
+                case 17: return new[] { "tahini" };
+                case 18: return new[] { "shatta" };
+                case 20: case 21: return new[] { "salad" };
+                case 25: case 26: return new[] { "tea" };
+                case 29: case 30: return new[] { "zeit" };
+                case 49: case 50: return new[] { "cheese" };
+                default: return null;
+            }
+        }
+
+        /// <summary>Shows one line in a speech bubble beside عم إبراهيم (or hides it for ""), springing in when it changes.</summary>
+        void Guide(string key)
+        {
+            if (_guide == null)
+            {
+                _guide = Spr(_playRoot, "Text/guide_bread", OBubble + 4);
+                _guide.gameObject.SetActive(false);
+            }
+            if (key == _guideShown) return;
+            _guideShown = key;
+            var art = key == "" ? null : Art("Text/guide_" + key);
+            _guide.gameObject.SetActive(art != null);
+            if (art == null) return;
+            _guide.sprite = art;
+            float w = art.bounds.size.x / U;
+            Center(_guide, 706f - w / 2f, 112f);
+            Fx.Pop(_guide.transform, 0.1f, 0.2f);
+        }
+
+        /// <summary>A line that stays up for a moment whatever the hint says (praise after the first plate).</summary>
+        void GuideFlash(string key, float seconds)
+        {
+            _guideFlash = key;
+            _guideFlashUntil = Time.time + seconds;
         }
 
         /// <summary>Design point (centre x, top y) of the next thing to tap, or null.</summary>
@@ -2621,16 +2688,17 @@ namespace Maeda
             }
             Vector2 PlateTopPt(PrepPlate pl) => new Vector2(pl.x + 48f, PlateTop + 2f);
 
-            foreach (var pl in _plates) if (pl.open && pl.matched) return PlateTopPt(pl);
+            _hintKey = "";
+            foreach (var pl in _plates) if (pl.open && pl.matched) { _hintKey = "serve"; return PlateTopPt(pl); }
             var c = OldestWanting(_ => true, out int i);
             if (c == null) return null;
             var want = c.items[i];
-            if (want.kind == Kind.Tea) return Top(_kettle, 10f);
-            if (want.kind == Kind.Cheese) return Top(_cheese, 8f);
+            if (want.kind == Kind.Tea) { _hintKey = "tea"; return Top(_kettle, 10f); }
+            if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
             if (want.kind == Kind.Bread)
             {
-                if (_boardState == 1) return new Vector2(664f, 318f);
-                if (_boardState == 0) return Top(_basket, 10f);
+                if (_boardState == 1) { _hintKey = "loaf"; return new Vector2(664f, 318f); }
+                if (_boardState == 0) { _hintKey = "bread"; return Top(_basket, 10f); }
                 return null;
             }
             // a plate already on its way to this item
@@ -2648,30 +2716,41 @@ namespace Maeda
             {
                 if (want.kind == Kind.Half)
                 {
-                    if (_boardState == 2) return new Vector2(664f, 318f);
-                    if (_boardState == 1) return new Vector2(715f, 318f);
-                    if (EmptyTarget() == null) return _bin.gameObject.activeInHierarchy && Selected != null ? Top(_bin) : null;
+                    if (_boardState == 2) { _hintKey = "half"; return new Vector2(664f, 318f); }
+                    if (_boardState == 1) { _hintKey = "cut"; return new Vector2(715f, 318f); }
+                    if (EmptyTarget() == null)
+                    {
+                        if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
+                        _hintKey = "bin";
+                        return Top(_bin);
+                    }
+                    _hintKey = "bread";
                     return Top(_basket, 10f);
                 }
                 var sel = Selected;
                 if (sel == null || sel.content != null)
                 {
-                    foreach (var pl in _plates) if (pl.open && pl.content == null) return PlateTopPt(pl);
-                    return _bin.gameObject.activeInHierarchy && sel != null ? Top(_bin) : null;
+                    foreach (var pl in _plates) if (pl.open && pl.content == null) { _hintKey = "plate"; return PlateTopPt(pl); }
+                    if (!_bin.gameObject.activeInHierarchy || sel == null) return null;
+                    _hintKey = "bin";
+                    return Top(_bin);
                 }
                 return DishSource(want.dish);
             }
-            if (best != Selected) return PlateTopPt(best);
+            if (best != Selected) { _hintKey = "pick"; return PlateTopPt(best); }
             if (want.kind == Kind.Half)
             {
                 int missing = want.fills & ~best.content.fills;
-                if ((missing & Fill.Foul) != 0) return Top(_stations[_foulStation].sr);
+                if ((missing & Fill.Foul) != 0) { _hintKey = "foul"; return Top(_stations[_foulStation].sr); }
                 foreach (var ck in new[] { _boil, _taameya, _fries })
                     if ((missing & ck.fill) != 0) return CookerHint(ck);
                 return null;
             }
             if (want.dish == DishKind.Foul && want.top != best.content.top)
+            {
+                _hintKey = want.top == Topping.Tahini ? "tahini" : want.top == Topping.Shatta ? "shatta" : "zeit";
                 return Top(_stations[want.top == Topping.Tahini ? 3 : want.top == Topping.Shatta ? 4 : _zeitStation].sr);
+            }
             if (want.dish == DishKind.Eggs) return CookerHint(_boil);
             return null;
         }
@@ -2679,8 +2758,9 @@ namespace Maeda
         Vector2? CookerHint(Cooker ck)
         {
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
-            if (ck.onHold > 0) return Top(ck.hold);
-            if (ck.state == CookState.Cooking) return null;   // wait for it
+            if (ck.onHold > 0) { _hintKey = "take"; return Top(ck.hold); }
+            if (ck.state == CookState.Cooking) { _hintKey = "wait"; return null; }   // wait for it
+            _hintKey = ck == _boil ? "egg" : ck == _taameya ? "taameya" : "fries";
             return Top(ck.pot);
         }
 
@@ -2689,12 +2769,12 @@ namespace Maeda
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
             switch (d)
             {
-                case DishKind.Foul: return Top(_stations[_foulStation].sr);
+                case DishKind.Foul: _hintKey = "foul"; return Top(_stations[_foulStation].sr);
                 case DishKind.Taameya: return CookerHint(_taameya);
                 case DishKind.Eggs: return CookerHint(_boil);
-                case DishKind.Eggplant: return Top(_stations[0].sr);
-                case DishKind.Pickle: return Top(_stations[1].sr);
-                case DishKind.Salad: return Top(_stations[2].sr);
+                case DishKind.Eggplant: _hintKey = "eggplant"; return Top(_stations[0].sr);
+                case DishKind.Pickle: _hintKey = "pickle"; return Top(_stations[1].sr);
+                case DishKind.Salad: _hintKey = "salad"; return Top(_stations[2].sr);
                 default: return null;
             }
         }
@@ -2853,6 +2933,19 @@ namespace Maeda
             _mode = Mode.Playing;
             if (screen == 3) { _coins = 37; ShowWin(2); return; }
             if (screen == 8) { _mode = Mode.Lost; ShowLose(); return; }
+            if (screen == 16)
+            {
+                // the first level as a new player meets it: one customer, an empty cart, عم إبراهيم saying what to do
+                Spawn(1);
+                var c1 = _slots[1];
+                c1.x = c1.targetX;
+                c1.body.transform.localPosition = D(c1.x, 302f);
+                c1.ticket.gameObject.SetActive(true);
+                _hintIdle = 5f;
+                TickHint(0.02f);
+                RefreshHud();
+                return;
+            }
             for (int s = 3 - _def.slots; s < 3; s++)
             {
                 Spawn(s);
