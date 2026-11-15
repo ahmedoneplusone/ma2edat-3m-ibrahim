@@ -95,12 +95,20 @@ namespace Maeda
 
         public static void Street(bool on) => I.SetStreet(on);
 
+        /// <summary>The street of a neighbourhood: 0 الحسين (morning, the gas seller), 1 السيدة زينب (evening), 2 العتبة (night).</summary>
+        public static int Hood;
+
+        string _streetClip;
+
         void SetStreet(bool on)
         {
             if (!Application.isPlaying) return;
+            string want = Hood == 2 ? "Ambience/street_ataba" : Hood == 1 ? "Ambience/street_zeinab" : "Ambience/street";
+            if (on && _street.isPlaying && _streetClip != want) _street.Stop();
             if (on && !_street.isPlaying)
             {
-                _street.clip = Clip("Ambience/street");
+                _streetClip = want;
+                _street.clip = Clip(want) ?? Clip("Ambience/street");
                 _street.time = Random.Range(0f, 30f);
                 _street.Play();
             }

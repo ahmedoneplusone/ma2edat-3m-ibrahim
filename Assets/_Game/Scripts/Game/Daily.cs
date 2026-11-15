@@ -40,6 +40,7 @@ namespace Maeda
             int streak = LastClaim == Today - 1 ? Streak + 1 : 1;
             int coins = DayCoins[day];
             PlayerPrefs.SetInt("maeda.daily.streak", streak);
+            if (streak > Life("streak")) PlayerPrefs.SetInt("maeda.life.streak", streak);
             PlayerPrefs.SetInt("maeda.daily.last", Today);
             Save.Coins += coins;            // saves and marks the cloud copy
             Diagnostics.Breadcrumb("gift day " + (day + 1));
@@ -119,6 +120,7 @@ namespace Maeda
         /// <summary>Counts something the player did toward today's tasks.</summary>
         public static void Report(string stat, int amount)
         {
+            CountLife(stat, amount);
             var tasks = TodayTasks;
             bool changed = false;
             for (int i = 0; i < TaskCount; i++)

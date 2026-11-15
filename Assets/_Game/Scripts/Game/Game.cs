@@ -1461,6 +1461,7 @@ namespace Maeda
             _nextSpawn = 0.6f;
             ResetKitchen();
             _wall.sprite = Art(WallOf(_def.hood));
+            Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(_def.tea);
             _cheese.gameObject.SetActive(_def.cheese);
@@ -1568,6 +1569,7 @@ namespace Maeda
             Extras.Report("coins", _coins);
             if (stars == 3) Extras.Report("stars3", 1);
             if (_angry == 0) Extras.Report("noangry", 1);
+            Extras.CheckAchievements();
             if (_level < LevelDef.Total) Save.Unlock(_level + 1);
             _mode = Mode.Won;
             ShowWin(stars);
@@ -1956,6 +1958,14 @@ namespace Maeda
                 Number(_mapRoot, Save.Coins.ToString(), 552f, 33f, OStation + 4, 30f);
             }
             // today's tasks, with a red dot while a finished one waits to be collected
+            var achBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 30f, 40f);
+            Center(Spr(_mapRoot, "UI/medal_gold", OStation + 5), 36f, 30f, 28f);
+            AddHit(Layer.Map, achBg, () => { Sound.Play("button", 0.8f); ShowAchievements(); }, null, 1, 4f);
+            if (Extras.AnyAchClaimable)
+            {
+                var adot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 6), 52f, 14f, 14f);
+                adot.color = new Color(1f, 0.35f, 0.3f, 1f);
+            }
             var tasksBtn = Center(Spr(_mapRoot, "Text/btn_tasks", OStation + 4), 172f, 32f, 40f);
             AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", 0.8f); ShowTasks(); }, null, 1, 4f);
             if (Extras.AnyClaimable)
@@ -2358,6 +2368,87 @@ namespace Maeda
             Pop(p);
         }
 
+        /// <summary>«الإنجازات»: every long-term goal as a card (medal, words, progress, coins, collect).</summary>
+        void ShowAchievements()
+        {
+            ClosePanel();
+            _mode = Mode.Map;
+            _layer = Layer.Map;
+            _playRoot.gameObject.SetActive(false);
+            _hudRoot.gameObject.SetActive(false);
+            _mapRoot.gameObject.SetActive(true);
+            Clear(_mapRoot);
+            _hits.RemoveAll(h => h.layer == Layer.Map);
+            Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
+            Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
+            SpriteRenderer tint = null;
+            HoodLight(_mapRoot, ref tint, _hood, OStation + 1);
+            var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
+            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
+            Center(Spr(_mapRoot, "Text/title_achievements", OStation + 4), W / 2f, 34f, 44f);
+            Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
+            Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
+            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
+
+            var list = Extras.Achievements;
+            for (int i = 0; i < list.Length; i++)
+            {
+                var a = list[i];
+                int col = i % 2, row = i / 2;
+                float cx = W / 2f + 200f - col * 400f, cy = 92f + row * 42f;
+                var card = Center(Spr(_mapRoot, "Text/chip_wide", OStation + 3), cx, cy, 38f);
+                card.transform.localScale = new Vector3(380f * U / card.sprite.bounds.size.x, card.transform.localScale.y, 1f);
+                bool claimed = Extras.AchClaimed(a), done = Extras.AchDone(a);
+                Center(Spr(_mapRoot, done ? "UI/medal_gold" : "UI/medal_grey", OStation + 4), cx + 170f, cy, 32f);
+                var tx = Spr(_mapRoot, "Text/ach_" + a.id, OStation + 4);
+                if (tx.sprite != null)
+                {
+                    FitCenter(tx, 0f, cy, 150f);
+                    Center(tx, cx + 148f - WidthOf(tx) / 2f, cy, tx.sprite.bounds.size.y / U * tx.transform.localScale.y);
+                }
+                int prog = Mathf.Min(Extras.AchProgress(a), a.goal);
+                if (a.goal > 1) Number(_mapRoot, $"{prog}/{a.goal}", cx - 52f, cy + 1f, OStation + 4, 24f);
+                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), cx - 104f, cy, 13f);
+                Number(_mapRoot, a.coins.ToString(), cx - 126f, cy + 1f, OStation + 4, 22f);
+                float bx = cx - 162f;
+                if (claimed) Center(Spr(_mapRoot, "Text/done_stamp", OStation + 4), bx, cy);
+                else if (done)
+                {
+                    var b = Center(Spr(_mapRoot, "Text/btn_claim", OStation + 4), bx, cy, 28f);
+                    var bt = b.transform;
+                    Vector3 s0 = bt.localScale;
+                    float ph = 0f;
+                    Fx.Run(dt => { if (bt == null) return false; ph += dt * 5f; bt.localScale = s0 * (1f + 0.06f * Mathf.Sin(ph)); return true; });
+                    float fx = bx, fy = cy;
+                    AddHit(Layer.Map, b, () =>
+                    {
+                        if (Extras.ClaimAch(a) <= 0) return;
+                        Sound.Play("coin", 0.8f);
+                        Sound.Play("combo_4", 0.7f, 0f);
+                        Haptics.Play(Haptics.Kind.Success);
+                        Fx.Confetti(_mapRoot, _mapRoot.TransformPoint(D(fx, fy)), 20, OStation + 6);
+                        Later(0.5f, () => { if (_mode == Mode.Map) ShowAchievements(); });
+                    }, null, 2, 3f);
+                }
+                else Center(Spr(_mapRoot, "Text/btn_claim_off", OStation + 4), bx, cy, 28f);
+            }
+        }
+
+        /// <summary>An achievement reached during play: the medal and its words drop in at the top.</summary>
+        void AchToast(Extras.Achievement a)
+        {
+            var g = new GameObject("achToast").transform;
+            g.SetParent(_overlayRoot, false);
+            var chip = Center(Spr(g, "Text/chip_wide", OOverlay + 5), W / 2f, 116f, 40f);
+            chip.transform.localScale = new Vector3(chip.transform.localScale.x * 1.6f, chip.transform.localScale.y, 1f);
+            var tx = Spr(g, "Text/ach_" + a.id, OOverlay + 6);
+            if (tx.sprite != null) FitCenter(tx, W / 2f - 6f, 116f, 220f);
+            Center(Spr(g, "UI/medal_gold", OOverlay + 6), W / 2f + 136f, 114f, 30f);
+            Fx.SpringIn(g, 0.35f, 0.4f);
+            Sound.Play("combo_4", 0.6f, 0f);
+            Later(2.2f, () => { if (g != null) Fx.FloatAway(g, 0.3f, 0.6f); });
+        }
+
         /// <summary>A task finished during play: its words slide in at the top for a moment.</summary>
         void TaskToast(int i)
         {
@@ -2566,6 +2657,7 @@ namespace Maeda
             CloudSave.Start();
             _hood = LevelDef.HoodOf(Save.Unlocked);        // the map opens on the neighbourhood being played
             Extras.TaskCompleted += TaskToast;
+            Extras.AchievementReached += AchToast;
             Application.targetFrameRate = 60;
             _cam = Camera.main;
             if (_cam == null)
@@ -2641,6 +2733,14 @@ namespace Maeda
             }
             if (screen == 9) { ShowGift(); return; }
             if (screen == 10) { ShowTasks(); return; }
+            if (screen == 14)
+            {
+                int sv = PlayerPrefs.GetInt("maeda.life.serve", 0), cb = PlayerPrefs.GetInt("maeda.life.combo", 0);
+                PlayerPrefs.SetInt("maeda.life.serve", 64); PlayerPrefs.SetInt("maeda.life.combo", 4);
+                ShowAchievements();
+                PlayerPrefs.SetInt("maeda.life.serve", sv); PlayerPrefs.SetInt("maeda.life.combo", cb);
+                return;
+            }
             if (screen == 4) { ShowSettings(); return; }
             if (screen == 6 || screen == 7)
             {
