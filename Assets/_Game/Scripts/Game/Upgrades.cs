@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace Maeda
+{
+    /// <summary>
+    /// The market's upgrades, bought with the coins earned at the cart. Each one shows up in the market once the
+    /// thing it improves has been met in a level, so nothing is sold before the player knows what it is for.
+    /// Prices are first guesses: a full run of the 24 levels earns roughly 900-1200 coins.
+    /// </summary>
+    public static class Upgrades
+    {
+        public sealed class Def
+        {
+            public string key;
+            public int[] prices;     // one per step
+            public int openAt;       // shown in the market after this level is reached
+            public string icon;
+            public float iconScale;
+        }
+
+        public static readonly Def[] All =
+        {
+            new Def { key = "up_plates", prices = new[] { 100, 300 }, openAt = 3, icon = "Stations/prep_plate_empty", iconScale = 0.8f },
+            new Def { key = "up_boil", prices = new[] { 120 }, openAt = 3, icon = "Stations/boil_pot_ready", iconScale = 0.9f },
+            new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 3, icon = "Stations/hold_plate_egg_2", iconScale = 1f },
+            new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 5, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
+            new Def { key = "up_tplate", prices = new[] { 80 }, openAt = 5, icon = "Stations/hold_plate_taameya_2", iconScale = 1f },
+            new Def { key = "up_fpan", prices = new[] { 150 }, openAt = 12, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
+        };
+
+        public static int Level(string key) => PlayerPrefs.GetInt("maeda." + key, 0);
+
+        public static bool Buy(Def d)
+        {
+            int lv = Level(d.key);
+            if (lv >= d.prices.Length || Save.Coins < d.prices[lv]) return false;
+            Save.Coins -= d.prices[lv];
+            PlayerPrefs.SetInt("maeda." + d.key, lv + 1);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        // what the kitchen reads
+        public static int ExtraPlates => Level("up_plates");
+        public static int BoilBatch => Level("up_boil") > 0 ? 3 : 2;
+        public static int EggHold => Level("up_eggplate") > 0 ? 3 : 2;
+        public static float TaameyaTime(float baseTime) => baseTime * (Level("up_tpan") == 0 ? 1f : Level("up_tpan") == 1 ? 0.75f : 0.5f);
+        public static int TaameyaHold => Level("up_tplate") > 0 ? 3 : 2;
+        public static int FriesBatch => Level("up_fpan") > 0 ? 3 : 2;
+    }
+}

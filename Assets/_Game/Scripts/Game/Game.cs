@@ -200,7 +200,7 @@ namespace Maeda
 
         void HandleTaps()
         {
-            if (!PointerDown(out var screen)) return;
+            if (!PointerDown(out var screen) || _fading) return;
             Vector3 w = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
             Hit best = null;
             foreach (var h in _hits)
@@ -255,6 +255,9 @@ namespace Maeda
             public int fill;                 // the filling it gives a sandwich
             public bool unlocked;
             public float fxT, pulse;
+            public int shownHold = -1;
+            public Transform holdBadge;
+            public SpriteRenderer glow, potGlow;
         }
 
         class PrepPlate
@@ -269,7 +272,8 @@ namespace Maeda
         class Station
         {
             public string sprite;
-            public SpriteRenderer sr;
+            public SpriteRenderer sr, glow;
+            public Func<Item, Item> next;   // what the selected plate would become, or null
             public Action tap;
             public Func<bool> unlocked;
         }
@@ -299,12 +303,17 @@ namespace Maeda
             _fries = MakeCooker("fries", "Stations/fry_pan_fries_idle", 354f, 0.8f, "Stations/hold_plate_fries_0", 294f, Fill.Fries, 5f, 7f);
 
             // one-tap stations
-            AddStation("Stations/station_eggplant", 435f, 300f, 0.66f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant));
-            AddStation("Stations/station_pickle", 503f, 300f, 0.7f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle));
-            AddStation("Stations/station_salad", 554f, 300f, 0.62f, () => _def.salad, () => PutDish(DishKind.Salad));
-            AddStation("Stations/station_tahini", 617f, 300f, 0.58f, () => _def.tahini, () => PutTopping(Topping.Tahini));
-            AddStation("Stations/station_shatta", 677f, 300f, 0.66f, () => _def.shatta, () => PutTopping(Topping.Shatta));
-            AddStation("Stations/station_foul_pot", 724f, 300f, 1.1f, () => true, TapFoul);
+            Func<DishKind, Func<Item, Item>> dish = k => cur => cur == null && _def.dishes ? Item.MakeDish(k) : null;
+            Func<Topping, Func<Item, Item>> top = t => cur => cur != null && cur.kind == Kind.Dish && cur.dish == DishKind.Foul && cur.top == Topping.None
+                ? Item.MakeDish(DishKind.Foul, 0, t) : null;
+            AddStation("Stations/station_eggplant", 435f, 300f, 0.66f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant), dish(DishKind.Eggplant));
+            AddStation("Stations/station_pickle", 503f, 300f, 0.7f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle), dish(DishKind.Pickle));
+            AddStation("Stations/station_salad", 554f, 300f, 0.62f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
+            AddStation("Stations/station_tahini", 617f, 300f, 0.58f, () => _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
+            AddStation("Stations/station_shatta", 677f, 300f, 0.66f, () => _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
+            AddStation("Stations/station_foul_pot", 724f, 300f, 1.1f, () => true, TapFoul, cur =>
+                cur == null ? (_def.dishes ? Item.MakeDish(DishKind.Foul) : null)
+                : cur.kind == Kind.Half && (cur.fills & Fill.Foul) == 0 ? Item.Half(cur.fills | Fill.Foul) : null);
 
             // prep row
             _bin = Box(_playRoot, "Stations/bin_basket", 24f, 382f, 1f, OStation);
@@ -363,6 +372,7 @@ namespace Maeda
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
             c.bar = MakeBar(_playRoot, potX + potW / 2f - 25f, 300f - potH - 4f, 50f, 7f, OStationTop);
+            c.glow = MakeGlow(c.hold);
             c.check = Spr(_playRoot, "UI/timer_done", OStationTop + 2);
             Center(c.check, potX + potW - 8f, 300f - potH + 6f, 20f);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
@@ -370,10 +380,11 @@ namespace Maeda
             return c;
         }
 
-        void AddStation(string sprite, float x, float bottom, float scale, Func<bool> unlocked, Action tap)
+        void AddStation(string sprite, float x, float bottom, float scale, Func<bool> unlocked, Action tap, Func<Item, Item> next = null)
         {
-            var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap };
+            var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap, next = next };
             s.sr = Box(_playRoot, sprite, x, bottom, scale, OStation);
+            s.glow = MakeGlow(s.sr);
             AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
             _stations.Add(s);
         }
@@ -384,6 +395,9 @@ namespace Maeda
             {
                 c.state = CookState.Idle; c.t = 0f; c.inPot = 0; c.onHold = 0;
             }
+            _boil.batch = Upgrades.BoilBatch; _boil.holdCap = Upgrades.EggHold;
+            _taameya.cookTime = Upgrades.TaameyaTime(4f); _taameya.holdCap = Upgrades.TaameyaHold;
+            _fries.batch = Upgrades.FriesBatch; _fries.holdCap = Upgrades.FriesBatch;
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
@@ -395,11 +409,12 @@ namespace Maeda
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(_def.bin);
             _boardState = 0;
+            int plates = Mathf.Min(_plates.Count, _def.plates + Upgrades.ExtraPlates);
             for (int i = 0; i < _plates.Count; i++)
             {
-                _plates[i].open = i < _def.plates;
+                _plates[i].open = i < plates;
                 _plates[i].content = null;
-                _plates[i].plate.gameObject.SetActive(i < Mathf.Max(_def.plates, Mathf.Min(_def.plates + 1, 4)));
+                _plates[i].plate.gameObject.SetActive(i < Mathf.Min(plates + 1, _plates.Count));
             }
             _selected = 0;
             RefreshKitchen();
@@ -410,6 +425,7 @@ namespace Maeda
             _board.sprite = Art(_boardState == 1 ? "Stations/cutting_board_loaf" : _boardState == 2 ? "Stations/cutting_board_half" : "Stations/cutting_board_empty");
             foreach (var c in new[] { _boil, _taameya, _fries }) RefreshCooker(c);
             UpdateMatches();
+            UpdateGlows();
             for (int i = 0; i < _plates.Count; i++)
             {
                 var p = _plates[i];
@@ -436,6 +452,70 @@ namespace Maeda
             }
         }
 
+        SpriteRenderer MakeGlow(SpriteRenderer under)
+        {
+            var g = Spr(_playRoot, "Fx/glow", OStation - 1);
+            var b = under.bounds;
+            g.transform.position = new Vector3(b.center.x, b.min.y + 0.1f, 0f);
+            var gb = g.sprite != null ? g.sprite.bounds.size : Vector3.one;
+            g.transform.localScale = new Vector3(b.size.x * 0.95f / gb.x, 0.3f / gb.y, 1f);
+            g.gameObject.SetActive(false);
+            return g;
+        }
+
+        static bool IsPrefix(Item it, Item want)
+        {
+            if (it == null || want == null || it.kind != want.kind) return false;
+            if (it.kind == Kind.Half) return (it.fills & ~want.fills) == 0;
+            if (it.kind == Kind.Dish) return it.dish == want.dish && (it.top == Topping.None || it.top == want.top) && it.eggs <= want.eggs;
+            return false;
+        }
+
+        bool Wanted(Item after)
+        {
+            if (after == null) return false;
+            foreach (var c in _slots)
+            {
+                if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
+                for (int i = 0; i < c.items.Count; i++)
+                    if (!c.served[i] && IsPrefix(after, c.items[i])) return true;
+            }
+            return false;
+        }
+
+        Item NextFromHold(Cooker c, Item cur)
+        {
+            if (!c.unlocked || c.onHold <= 0) return null;
+            if (cur == null)
+            {
+                if (c.name == "boil" && _def.eggDish) return Item.MakeDish(DishKind.Eggs, 1);
+                if (c.name == "taameya" && _def.dishes) return Item.MakeDish(DishKind.Taameya);
+                return null;
+            }
+            if (cur.kind == Kind.Half && (cur.fills & c.fill) == 0) return Item.Half(cur.fills | c.fill);
+            if (c.name == "boil" && cur.kind == Kind.Dish && cur.dish == DishKind.Eggs && cur.eggs < 4) return Item.MakeDish(DishKind.Eggs, cur.eggs + 1);
+            return null;
+        }
+
+        /// <summary>A soft glow under whatever can add what an order needs to the selected plate.</summary>
+        void UpdateGlows()
+        {
+            var p = Selected;
+            var cur = p?.content;
+            bool ready = p != null && !(cur != null && p.matched && !Wanted(cur) );
+            foreach (var st in _stations)
+                st.glow.gameObject.SetActive(ready && st.unlocked() && st.next != null && Wanted(st.next(cur)));
+            foreach (var c in new[] { _boil, _taameya, _fries })
+                c.glow.gameObject.SetActive(ready && Wanted(NextFromHold(c, cur)));
+        }
+
+        void PulseGlows()
+        {
+            float a = 0.55f + 0.35f * Mathf.Sin(Time.time * 5f);
+            foreach (var st in _stations) if (st.glow.gameObject.activeSelf) st.glow.color = new Color(1f, 1f, 1f, a);
+            foreach (var c in new[] { _boil, _taameya, _fries }) if (c.glow.gameObject.activeSelf) c.glow.color = new Color(1f, 1f, 1f, a);
+        }
+
         void RefreshCooker(Cooker c)
         {
             if (!c.unlocked) { c.bar.Show(false); c.check.gameObject.SetActive(false); return; }
@@ -445,6 +525,19 @@ namespace Maeda
             c.pot.sprite = Art(c.name == "boil" ? "Stations/boil_pot_" + state : $"Stations/fry_pan_{c.name}_{state}");
             string holdName = c.name == "boil" ? "egg" : c.name;
             c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 2)}");
+            if (c.onHold != c.shownHold)
+            {
+                c.shownHold = c.onHold;
+                if (c.holdBadge != null) Kill(c.holdBadge.gameObject);
+                c.holdBadge = null;
+                if (c.onHold > 2)
+                {
+                    c.holdBadge = new GameObject("badge").transform;
+                    c.holdBadge.SetParent(_playRoot, false);
+                    var hb = c.hold.bounds;
+                    Badge(c.holdBadge, c.onHold, hb.max.x / U - 10f, H - hb.max.y / U + 12f);
+                }
+            }
             c.check.gameObject.SetActive(c.state == CookState.Ready);
             bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
             c.bar.Show(bar);
@@ -492,6 +585,8 @@ namespace Maeda
                     {
                         c.state = CookState.Burnt; c.inPot = 0;
                         Sound.Play("burnt");
+                        Haptics.Play(Haptics.Kind.Fail);
+                        Later(0.3f, () => Sound.Uncle("ya_sater"));
                         var top = c.pot.bounds;
                         Fx.Puffs(_playRoot, new Vector3(top.center.x, top.max.y - 0.15f, 0f), new Color(0.25f, 0.22f, 0.2f, 0.7f), 6, 0.22f, 0.5f, 1.4f, OStationTop - 1, 0.15f);
                     }
@@ -506,6 +601,7 @@ namespace Maeda
 
         void Changed(PrepPlate p)
         {
+            Haptics.Play(Haptics.Kind.Light);
             RefreshKitchen();
             if (p != null && p.food.gameObject.activeInHierarchy) WobbleOf(p.food).Pop();
         }
@@ -685,6 +781,9 @@ namespace Maeda
             public string voice;
             public float pitch, phase, scale = 0.78f;
             public bool spoke;
+            public SpriteRenderer emote;
+            public string emoteKind = "";
+            public float emoteUntil, emoteBorn;
             public bool Done { get { foreach (bool s in served) if (!s) return false; return true; } }
         }
 
@@ -733,6 +832,46 @@ namespace Maeda
             RefreshKitchen();
         }
 
+        /// <summary>A mark over the head: dots while ordering, a heart after a dish, a drop when patience halves, anger near the end.</summary>
+        void UpdateEmote(Customer c)
+        {
+            string want = "";
+            if (Time.time < c.emoteUntil) want = c.emoteKind;
+            else if (c.patienceMax > 0f)
+            {
+                float t = c.patience / c.patienceMax;
+                want = t < 0.25f ? "angry" : t < 0.5f ? "sweat" : "";
+            }
+            if (want != c.emoteKind || (want != "" && c.emote == null))
+            {
+                if (c.emote != null) Kill(c.emote.gameObject);
+                c.emote = null;
+                c.emoteKind = want;
+                if (want != "")
+                {
+                    c.emote = Spr(_playRoot, "Fx/emote_" + want, OBubble - 2);
+                    c.emoteBorn = Time.time;
+                }
+            }
+            if (c.emote == null) return;
+            // pinned to the top corner of the customer's paper, where the eye already goes
+            float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
+            float hgt = c.emoteKind == "dots" ? 16f : 24f;
+            float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
+            Center(c.emote, TicketX[c.slot] + 56f, 66f + bob, hgt * pop);
+        }
+
+        void Emote(Customer c, string kind, float seconds)
+        {
+            c.emoteKind = "";
+            c.emoteUntil = Time.time + seconds;
+            if (c.emote != null) Kill(c.emote.gameObject);
+            c.emote = Spr(_playRoot, "Fx/emote_" + kind, OBubble - 2);
+            c.emoteKind = kind;
+            c.emoteBorn = Time.time;
+            UpdateEmote(c);
+        }
+
         void Arrived(Customer c)
         {
             c.body.transform.localPosition = D(c.x, 302f);
@@ -751,6 +890,8 @@ namespace Maeda
                 return k < 1f;
             });
             Sound.Voice(c.voice, "order", c.pitch);
+            Emote(c, "dots", 1.6f);
+            if (Random.value < 0.5f) Later(0.75f, () => Sound.Uncle("hader"));
             RefreshKitchen();
         }
 
@@ -765,18 +906,18 @@ namespace Maeda
             {
                 if (c.served[i]) continue;
                 var it = c.items[i];
-                float cy = 92f + shown * 42f;
+                float cy = 90f + shown * 43f;
                 shown++;
                 if (it.kind == Kind.Half)
-                    Box(c.ticket, it.HalfSprite(), cx - 32f * 0.64f, cy + 23f * 0.64f, 0.64f, OTicketItem);
+                    Box(c.ticket, it.HalfSprite(), cx - 32f * 0.74f, cy + 23f * 0.74f, 0.74f, OTicketItem);
                 else if (it.kind == Kind.Dish)
                 {
-                    Box(c.ticket, it.DishSprite("dish"), cx - 32f * 0.64f, cy + 22f * 0.64f, 0.64f, OTicketItem);
+                    Box(c.ticket, it.DishSprite("dish"), cx - 32f * 0.74f, cy + 22f * 0.74f, 0.74f, OTicketItem);
                     if (it.dish == DishKind.Eggs) Badge(c.ticket, it.eggs, cx + 16f, cy - 10f);
                 }
                 else if (it.kind == Kind.Bread)
                 {
-                    Center(Spr(c.ticket, "Dishes/icon_bread", OTicketItem), cx - 2f, cy, 30f);
+                    Center(Spr(c.ticket, "Dishes/icon_bread", OTicketItem), cx - 2f, cy, 34f);
                     Badge(c.ticket, it.bread, cx + 16f, cy - 10f);
                 }
             }
@@ -841,6 +982,7 @@ namespace Maeda
             fly.transform.localScale = p.food.transform.localScale;
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
             Sound.Play("serve", 0.8f);
+            Haptics.Play(Haptics.Kind.Light);
             FloatCoins(it.Price(), c.x + 30f, 140f);
             p.content = null;
             bool wasSelected = _plates.IndexOf(p) == _selected;
@@ -870,6 +1012,12 @@ namespace Maeda
             return true;
         }
 
+        static void Later(float seconds, Action a)
+        {
+            float t = 0f;
+            Fx.Run(dt => { t += dt; if (t < seconds) return true; a(); return false; });
+        }
+
         /// <summary>"+n" with a coin rising from the counter; the HUD coin counter bumps when it lands.</summary>
         void FloatCoins(int n, float cx, float cy, bool tip = false)
         {
@@ -893,7 +1041,7 @@ namespace Maeda
                 if (tip > 0) FloatCoins(tip, c.x - 30f, 110f, true);
                 Leave(c, true);
             }
-            else BuildTicket(c);
+            else { BuildTicket(c); Emote(c, "heart", 0.9f); }
             RefreshHud();
         }
 
@@ -901,6 +1049,7 @@ namespace Maeda
         {
             c.leaving = true;
             c.happy = happy;
+            if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
             c.leaveT = 0f;
             _slots[c.slot] = null;
             Kill(c.ticket.gameObject);
@@ -910,6 +1059,8 @@ namespace Maeda
                 Center(c.bubble, c.x, 70f);
                 Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
                 Sound.Voice(c.voice, "happy", c.pitch);
+                Later(0.45f, () => Sound.Uncle(Random.value < 0.5f ? "bilhana" : "ya_waly"));
+                Haptics.Play(Haptics.Kind.Medium);
                 Cheer();
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 120f)), new Color(1f, 0.85f, 0.3f, 0.9f), 5, 0.1f, 0.6f, 0.7f, OBubble - 1, 0.35f);
             }
@@ -918,6 +1069,8 @@ namespace Maeda
                 c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
                 Sound.Voice(c.voice, "angry", c.pitch * 0.95f);
                 Sound.Play("huff", 0.6f);
+                Haptics.Play(Haptics.Kind.Fail);
+                Later(0.5f, () => Sound.Uncle("maalesh"));
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
             }
             _leaving.Add(c);
@@ -947,6 +1100,7 @@ namespace Maeda
                 float shake = 0f;
                 if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Time.time * 40f) * 1.2f;
                 c.body.transform.localPosition = D(c.x + shake, 302f);
+                UpdateEmote(c);
                 if (c.patienceMax > 0f)
                 {
                     c.patience -= dt;
@@ -1050,6 +1204,8 @@ namespace Maeda
             TickCustomers(dt);
             if (_cheerUntil > 0f && Time.time > _cheerUntil) { _cheerUntil = -1f; CookPose("point"); }
             TickHint(dt);
+            UpdateGlows();
+            PulseGlows();
             if (_endAt < 0f && _fed >= _def.goal) _endAt = _clock + 1.1f;
             if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
             if (_endAt < 0f && _timeLeft <= 0f) { _timeLeft = 0f; Lose(); return; }
@@ -1179,8 +1335,9 @@ namespace Maeda
                 float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
                 Center(hint, W / 2f, 180f, hw > 350f ? hh * 350f / hw : 0f);
             }
-            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Voice("cook", "happy"); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, ShowMap);
+            if (_level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
+            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla"); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
         }
 
@@ -1216,7 +1373,7 @@ namespace Maeda
             Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, 110f);
             PanelButton(p, "Text/btn_resume", W / 2f, 190f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, ShowMap);
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => Go(ShowMap));
             Pop(p);
         }
 
@@ -1225,6 +1382,8 @@ namespace Maeda
             var p = OpenPanel();
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, 98f);
             Sound.Play("win", 0.9f, 0f);
+            Haptics.Play(Haptics.Kind.Success);
+            Later(0.9f, () => Sound.Uncle("aash"));
             Sound.Street(false);
             CookPose("cheer");
             var full = new List<SpriteRenderer>();
@@ -1259,9 +1418,9 @@ namespace Maeda
             });
             Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f + 30f, 210f, 22f);
             Number(p, _coins.ToString(), W / 2f - 12f, 210f, OPanelItem, 20f);
-            if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level + 1); });
+            if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
             else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, ShowMap);
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
         }
 
@@ -1270,6 +1429,7 @@ namespace Maeda
             var p = OpenPanel();
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, 98f);
             Sound.Play("lose", 0.9f, 0f);
+            Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
             if (!_extraUsed)
             {
@@ -1281,7 +1441,7 @@ namespace Maeda
                 Center(Spr(p, "Text/extra_note", OPanelItem), W / 2f, 222f);
             }
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, ShowMap);
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
             Pop(p);
         }
 
@@ -1325,6 +1485,13 @@ namespace Maeda
             var gearBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 806f, 30f, 40f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
             AddHit(Layer.Map, gearBg, () => { Sound.Play("button", 0.8f); ShowSettings(); }, null, 1, 4f);
+            if (Save.Unlocked >= 3)
+            {
+                var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
+                AddHit(Layer.Map, shopBtn, () => { Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
+                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 452f, 30f, 20f);
+                Number(_mapRoot, Save.Coins.ToString(), 418f, 30f, OStation + 4, 18f);
+            }
 
             int unlocked = Save.Unlocked;
             for (int i = 0; i < LevelDef.Count; i++)
@@ -1341,7 +1508,7 @@ namespace Maeda
                     int stars = Save.StarsOf(n);
                     for (int s = 0; s < 3; s++)
                         Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6), cx + (1 - s) * 15f, cy + 34f, 14f);
-                    AddHit(Layer.Map, b, () => { Sound.Play("button", 0.8f); StartLevel(n); });
+                    AddHit(Layer.Map, b, () => { Sound.Play("button", 0.8f); Go(() => StartLevel(n)); });
                     if (n == unlocked)
                     {
                         // the next level to play breathes
@@ -1360,12 +1527,128 @@ namespace Maeda
             }
         }
 
+        // ---------------------------------------------------------------- the market
+
+        void ShowShop()
+        {
+            ClosePanel();
+            _mode = Mode.Map;
+            _layer = Layer.Map;
+            _playRoot.gameObject.SetActive(false);
+            _hudRoot.gameObject.SetActive(false);
+            _mapRoot.gameObject.SetActive(true);
+            Clear(_mapRoot);
+            _hits.RemoveAll(h => h.layer == Layer.Map);
+            Sound.Music("menu");
+
+            Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
+            Center(Spr(_mapRoot, "Text/title_shop", OStation + 2), W / 2f, 34f);
+            var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
+            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
+            Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
+            Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
+            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 18f);
+
+            int reached = Save.Unlocked;
+            for (int i = 0; i < Upgrades.All.Length; i++)
+            {
+                var d = Upgrades.All[i];
+                float cx = 640f - (i % 3) * 218f, cy = 146f + (i / 3) * 150f;
+                var card = Center(Spr(_mapRoot, "Text/card", OStation + 3), cx, cy);
+                int lv = Upgrades.Level(d.key);
+                bool open = reached >= d.openAt;
+                var icon = Center(Spr(_mapRoot, d.icon, OStation + 4), cx - 46f, cy - 6f, 0f);
+                icon.transform.localScale *= d.iconScale;
+                Center(icon, cx - 46f, cy - 6f, icon.sprite != null ? icon.sprite.bounds.size.y / U * d.iconScale * 0.62f : 0f);
+                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_title", OStation + 4), cx + 34f, cy - 44f, 100f);
+                if (!open)
+                {
+                    card.color = new Color(0.82f, 0.8f, 0.78f, 1f);
+                    icon.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
+                    Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 46f, cy - 6f, 36f);
+                    Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
+                    Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 16f);
+                    continue;
+                }
+                for (int k = 0; k < d.prices.Length; k++)
+                    Center(Spr(_mapRoot, k < lv ? "Text/pip_on" : "Text/pip_off", OStation + 4), cx + 60f - k * 16f, cy - 22f, 12f);
+                if (lv >= d.prices.Length)
+                {
+                    FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + (d.prices.Length - 1), OStation + 4), cx + 30f, cy + 2f, 104f);
+                    Center(Spr(_mapRoot, "Text/maxed", OStation + 4), cx + 30f, cy + 42f);
+                    continue;
+                }
+                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + lv, OStation + 4), cx + 30f, cy + 2f, 104f);
+                int price = d.prices[lv];
+                bool afford = Save.Coins >= price;
+                var btn = Center(Spr(_mapRoot, afford ? "Text/price_btn" : "Text/price_btn_off", OStation + 4), cx + 30f, cy + 42f, 30f);
+                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 54f, cy + 42f, 16f);
+                Number(_mapRoot, price.ToString(), cx + 22f, cy + 43f, OStation + 5, 16f, afford);
+                var def = d;
+                AddHit(Layer.Map, card, () =>
+                {
+                    if (Upgrades.Buy(def))
+                    {
+                        Sound.Play("unlock", 0.9f);
+                        Sound.Play("coin", 0.6f);
+                        Haptics.Play(Haptics.Kind.Success);
+                        ShowShop();
+                    }
+                    else Kick(btn);
+                });
+            }
+        }
+
+        /// <summary>Centres a sprite and shrinks it to fit a width.</summary>
+        static SpriteRenderer FitCenter(SpriteRenderer sr, float cx, float cy, float maxW)
+        {
+            Center(sr, cx, cy);
+            if (sr.sprite == null) return sr;
+            float w = sr.sprite.bounds.size.x / U;
+            if (w > maxW) Center(sr, cx, cy, sr.sprite.bounds.size.y / U * maxW / w);
+            return sr;
+        }
+
+        // ---------------------------------------------------------------- screen changes
+
+        bool _fading;
+        SpriteRenderer _fader;
+
+        /// <summary>Fades to dark, swaps the screen, fades back.</summary>
+        void Go(Action change)
+        {
+            if (_fading) return;
+            if (!Application.isPlaying) { change(); return; }
+            _fading = true;
+            if (_fader == null)
+            {
+                _fader = Block(_root, -400f, -400f, W + 800f, H + 800f, Hex(0x165030), 300);
+                _fader.name = "fader";
+            }
+            _fader.gameObject.SetActive(true);
+            float t = 0f;
+            bool swapped = false;
+            Fx.Run(dt =>
+            {
+                t += dt;
+                if (!swapped)
+                {
+                    _fader.color = new Color(_fader.color.r, _fader.color.g, _fader.color.b, Mathf.Clamp01(t / 0.16f));
+                    if (t >= 0.16f) { swapped = true; t = 0f; change(); }
+                    return true;
+                }
+                _fader.color = new Color(_fader.color.r, _fader.color.g, _fader.color.b, 1f - Mathf.Clamp01(t / 0.22f));
+                if (t >= 0.22f) { _fader.gameObject.SetActive(false); _fading = false; return false; }
+                return true;
+            });
+        }
+
         void ShowSettings()
         {
             var p = OpenPanel();
-            Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, 98f);
+            Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, 88f, 30f);
             var music = Spr(p, Sound.MusicOn ? "Text/tog_music_on" : "Text/tog_music_off", OPanelItem);
-            Center(music, W / 2f, 160f);
+            Center(music, W / 2f, 140f);
             AddHit(Layer.Panel, music, () =>
             {
                 Sound.MusicOn = !Sound.MusicOn;
@@ -1374,7 +1657,7 @@ namespace Maeda
                 Fx.Pop(music.transform, 0.08f);
             });
             var sound = Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem);
-            Center(sound, W / 2f, 212f);
+            Center(sound, W / 2f, 190f);
             AddHit(Layer.Panel, sound, () =>
             {
                 Sound.SoundOn = !Sound.SoundOn;
@@ -1382,8 +1665,17 @@ namespace Maeda
                 Sound.Play("button", 0.8f);
                 Fx.Pop(sound.transform, 0.08f);
             });
-            PanelButton(p, "Text/btn_ok", W / 2f, 272f, () => { ClosePanel(); _layer = Layer.Map; });
-            Center(Spr(p, "Text/credit_note", OPanelItem), W / 2f, 306f);
+            var vib = Spr(p, Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off", OPanelItem);
+            Center(vib, W / 2f, 240f);
+            AddHit(Layer.Panel, vib, () =>
+            {
+                Haptics.On = !Haptics.On;
+                vib.sprite = Art(Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off");
+                Sound.Play("button", 0.8f);
+                Haptics.Play(Haptics.Kind.Medium);
+                Fx.Pop(vib.transform, 0.08f);
+            });
+            PanelButton(p, "Text/btn_ok", W / 2f, 292f, () => { ClosePanel(); _layer = Layer.Map; });
             Pop(p);
         }
 
@@ -1575,6 +1867,14 @@ namespace Maeda
             _cam.transform.position = new Vector3(W * U / 2f, H * U / 2f, -10f);
             if (screen == 0) return;
             if (screen == 4) { ShowSettings(); return; }
+            if (screen == 5)
+            {
+                int u = PlayerPrefs.GetInt("maeda.unlocked", 1), coins = Save.Coins, pl = Upgrades.Level("up_plates");
+                PlayerPrefs.SetInt("maeda.unlocked", 13); Save.Coins = 230; PlayerPrefs.SetInt("maeda.up_plates", 1);
+                ShowShop();
+                PlayerPrefs.SetInt("maeda.unlocked", u); Save.Coins = coins; PlayerPrefs.SetInt("maeda.up_plates", pl);
+                return;
+            }
             StartLevel(level);
             if (screen == 2) return;
             ClosePanel();
@@ -1588,7 +1888,11 @@ namespace Maeda
                 c.x = c.targetX;
                 c.body.transform.localPosition = D(c.x, 302f);
                 c.ticket.gameObject.SetActive(true);
-                if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.3f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red); }
+                if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red); }
+                c.emoteBorn = -9f;
+                UpdateEmote(c);
+                c.emoteBorn = -9f;
+                UpdateEmote(c);
             }
             _plates[0].content = Item.Half(Fill.Foul | (_def.eggs ? Fill.Egg : 0));
             if (_def.dishes) _plates[1].content = Item.MakeDish(DishKind.Foul, 0, _def.tahini ? Topping.Tahini : Topping.None);

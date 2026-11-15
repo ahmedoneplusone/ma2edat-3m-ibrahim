@@ -132,6 +132,31 @@ def main():
     save("title_settings", text_img("الإعدادات", DISPLAY, 34, RED))
     save("credit_note", text_img("كل الرسوم والأصوات معمولة للعبة دي", BODY, 11, GREY_INK))
     save("round_btn", rounded(44, 44, 22, CREAM, INK, 2.5))
+    # ---- shop
+    save("title_shop", text_img("السوق", DISPLAY, 34, RED))
+    button("btn_shop", "السوق", w=110, h=40, fill=TEAL, size=20)
+    save("card", rounded(176, 132, 16, CREAM, INK, 2.5, inner=YEL_D, iw=1.4))
+    save("price_btn", rounded(84, 30, 15, GREEN, INK, 2.2))
+    save("price_btn_off", rounded(84, 30, 15, GREY, INK, 2.2))
+    save("maxed", text_img("مكتمل", DISPLAY, 15, GREEN))
+    save("after_level", text_img("بعد المرحلة", BODY, 12, GREY_INK))
+    save("pip_on", rounded(12, 12, 6, YEL, INK, 1.6))
+    save("pip_off", rounded(12, 12, 6, CREAM, INK, 1.6))
+    shop = {
+        "up_plates": ("أطباق التحضير", ["طبق تحضير تالت", "طبق تحضير رابع"]),
+        "up_boil": ("حلّة السلق", ["تسلق ٣ بيضات بدل ٢"]),
+        "up_eggplate": ("طبق البيض", ["يشيل ٣ بيضات بدل ٢"]),
+        "up_tpan": ("طاسة الطعمية", ["بتقلي أسرع", "بتقلي في نص الوقت"]),
+        "up_tplate": ("طبق الطعمية", ["يشيل ٣ قطع بدل ٢"]),
+        "up_fpan": ("طاسة البطاطس", ["تقلي ٣ حصص بدل ٢"]),
+    }
+    for key, (title, descs) in shop.items():
+        save(key + "_title", text_img(title, DISPLAY, 17, RED))
+        for i, d in enumerate(descs):
+            save(f"{key}_desc_{i}", text_img(d, BODY, 11.5, INK))
+    save("tog_vib_on", paste_center(rounded(210, 46, 10, GREEN, INK, 2.5, inner=YEL, iw=2.2), text_img("الاهتزاز شغال", DISPLAY, 22, CREAM), 1.0))
+    save("tog_vib_off", paste_center(rounded(210, 46, 10, GREY, INK, 2.5, inner=CREAM, iw=2.2), text_img("الاهتزاز مقفول", DISPLAY, 22, INK), 1.0))
+    save("new_plate_note", text_img("العربية كبرت، طبق تحضير تالت هدية", BODY, 14, INK))
     # level buttons on the map
     save("lvl_open", rounded(52, 52, 14, CREAM, INK, 2.5, inner=YEL_D, iw=1.6))
     save("lvl_next", rounded(52, 52, 14, YEL, INK, 2.5, inner=CREAM, iw=1.6))

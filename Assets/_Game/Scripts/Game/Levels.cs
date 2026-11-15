@@ -91,7 +91,7 @@ namespace Maeda
         public float patience;        // seconds; 0 = no patience bar (level 1)
         public float time;            // shift length in seconds
         public float spawnGap;        // seconds between one customer leaving and the next arriving
-        public int plates;            // prep plates open (stands in for the market upgrade until the market exists)
+        public int plates;            // prep plates the level gives; the market adds more
         public bool eggs, taameya, bin, dishes, wholeBread, eggDish, fries, eggplantPickle, tahini, shatta, salad;
 
         public const int Count = 24;
@@ -106,7 +106,7 @@ namespace Maeda
             d.patience = n == 1 ? 0f : Mathf.Max(30f, 64f - n * 1.4f) * (d.rush ? 0.85f : 1f);
             d.time = d.goal * Mathf.Max(20f, 36f - n * 0.6f) + 25f;
             d.spawnGap = d.rush ? 1.2f : Mathf.Max(1.5f, 4.5f - n * 0.12f);
-            d.plates = n < 8 ? 2 : n < 12 ? 3 : 4;
+            d.plates = n < 12 ? 2 : 3;   // the cart gets a third plate at level 12; the market sells more (Upgrades)
             d.eggs = n >= 3;
             d.taameya = n >= 5;
             d.bin = n >= 5;

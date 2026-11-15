@@ -166,7 +166,7 @@ namespace Maeda
                     if (t < 0f) return true;
                     float k2 = Mathf.Clamp01(t / dur);
                     go.transform.position = start + new Vector3(drift * k2, rise * EaseOut(k2), 0f);
-                    float sc = s0 * (0.5f + k2);
+                    float sc = s0 * (0.5f + k2) / Mathf.Max(0.01f, sr.sprite != null ? sr.sprite.bounds.size.x : 1f);   // size is a world diameter
                     go.transform.localScale = new Vector3(sc, sc, 1f);
                     var c = color;
                     c.a = color.a * (k2 < 0.2f ? k2 / 0.2f : 1f - (k2 - 0.2f) / 0.8f);
@@ -190,7 +190,7 @@ namespace Maeda
                 sr.sortingOrder = order;
                 sr.color = cols[k % cols.Length];
                 go.transform.position = world;
-                float s = UnityEngine.Random.Range(0.05f, 0.1f);
+                float s = UnityEngine.Random.Range(0.05f, 0.1f) / Mathf.Max(0.01f, sr.sprite != null ? sr.sprite.bounds.size.x : 1f);
                 go.transform.localScale = new Vector3(s, s * UnityEngine.Random.Range(0.5f, 1.4f), 1f);
                 Vector2 v = new Vector2(UnityEngine.Random.Range(-3.2f, 3.2f), UnityEngine.Random.Range(2.5f, 5.5f));
                 float spin = UnityEngine.Random.Range(-720f, 720f);

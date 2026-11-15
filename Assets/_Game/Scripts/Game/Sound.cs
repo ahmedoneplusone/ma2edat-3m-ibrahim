@@ -118,6 +118,48 @@ namespace Maeda
             I.PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
         }
 
+        /// <summary>
+        /// One of عم إبراهيم's lines: hader, yalla, bilhana, ya_waly, ya_sater, maalesh, aash. His recorded takes live in
+        /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random). Until they
+        /// exist, the made-up cook voice stands in.
+        /// </summary>
+        public static void Uncle(string line) => I.PlayUncle(line);
+
+        Dictionary<string, List<AudioClip>> _uncle;
+
+        void PlayUncle(string line)
+        {
+            if (!SoundOn || !Application.isPlaying) return;
+            if (_uncle == null)
+            {
+                _uncle = new Dictionary<string, List<AudioClip>>();
+                foreach (var c in Resources.LoadAll<AudioClip>("Audio/Voices/Uncle"))
+                {
+                    string key = c.name;
+                    int us = key.LastIndexOf('_');
+                    if (us > 0 && int.TryParse(key.Substring(us + 1), out _)) key = key.Substring(0, us);
+                    if (!_uncle.TryGetValue(key, out var list)) _uncle[key] = list = new List<AudioClip>();
+                    list.Add(c);
+                }
+            }
+            if (_uncle.TryGetValue(line, out var takes) && takes.Count > 0)
+            {
+                float now = Time.unscaledTime;
+                if (now - _lastUncle < 1.2f) return;   // he doesn't talk over himself
+                _lastUncle = now;
+                AudioSource src = null;
+                foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
+                if (src == null) src = _pool[0];
+                src.pitch = 1f;
+                src.PlayOneShot(takes[Random.Range(0, takes.Count)], 1f);
+                return;
+            }
+            string mood = line == "hader" ? "order" : line == "maalesh" || line == "ya_sater" ? "angry" : "happy";
+            Voice("cook", mood);
+        }
+
+        float _lastUncle = -9f;
+
         void PlayOne(string path, float volume, float jitter, float pitch = 1f)
         {
             if (!SoundOn || !Application.isPlaying) return;
