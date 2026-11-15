@@ -112,10 +112,41 @@ namespace Maeda
         public static void Play(string name, float volume = 1f, float pitchJitter = 0.06f) => I.PlayOne("Sfx/" + name, volume, pitchJitter);
 
         /// <summary>A voice line: kind is man, woman, oldman, oldwoman, kid or cook; mood is order, happy or angry.</summary>
-        public static void Voice(string kind, string mood, float pitch = 1f)
+        /// <summary>
+        /// Real recorded lines live in Resources/Audio/Voices/People as &lt;kind&gt;_&lt;mood&gt;_&lt;n&gt;.ogg (moods: order, wait,
+        /// happy, angry). When a kind has no recording for a mood yet, the made-up mumble stands in (wait has none).
+        /// </summary>
+        public static void Voice(string kind, string mood, float pitch = 1f) => I.PlayVoice(kind, mood, pitch);
+
+        Dictionary<string, List<AudioClip>> _people;
+
+        void PlayVoice(string kind, string mood, float pitch)
         {
+            if (!SoundOn || !Application.isPlaying) return;
+            if (_people == null)
+            {
+                _people = new Dictionary<string, List<AudioClip>>();
+                foreach (var c in Resources.LoadAll<AudioClip>("Audio/Voices/People"))
+                {
+                    string key = c.name;
+                    int us = key.LastIndexOf('_');
+                    if (us > 0 && int.TryParse(key.Substring(us + 1), out _)) key = key.Substring(0, us);
+                    if (!_people.TryGetValue(key, out var list)) _people[key] = list = new List<AudioClip>();
+                    list.Add(c);
+                }
+            }
+            if (_people.TryGetValue(kind + "_" + mood, out var takes) && takes.Count > 0)
+            {
+                AudioSource src = null;
+                foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
+                if (src == null) src = _pool[0];
+                src.pitch = 1f;
+                src.PlayOneShot(takes[Random.Range(0, takes.Count)], 0.95f);
+                return;
+            }
+            if (mood == "wait") return;
             int n = mood == "order" ? 3 : 2;
-            I.PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
+            PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
         }
 
         /// <summary>

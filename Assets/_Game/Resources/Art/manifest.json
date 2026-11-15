@@ -1126,6 +1126,46 @@
    "pad": 0,
    "scale": 3,
    "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Stations/hold_plate_egg_3.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "sid": "hold_plate_egg"
+  },
+  {
+   "file": "Stations/hold_plate_taameya_3.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "sid": "hold_plate_taameya"
+  },
+  {
+   "file": "Stations/hold_plate_fries_3.png",
+   "designW": 64,
+   "designH": 44,
+   "pad": 10,
+   "scale": 4,
+   "sid": "hold_plate_fries"
+  },
+  {
+   "file": "Stations/boil_pot_boiling3.png",
+   "designW": 76,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "sid": "boil_pot"
+  },
+  {
+   "file": "Stations/boil_pot_ready3.png",
+   "designW": 76,
+   "designH": 70,
+   "pad": 10,
+   "scale": 4,
+   "sid": "boil_pot"
   }
  ],
  "prepPlates": {

@@ -522,15 +522,16 @@ namespace Maeda
             string state = c.name == "boil"
                 ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
                 : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
-            c.pot.sprite = Art(c.name == "boil" ? "Stations/boil_pot_" + state : $"Stations/fry_pan_{c.name}_{state}");
+            string three = c.name == "boil" && c.batch >= 3 && state != "idle" ? "3" : "";
+            c.pot.sprite = Art(c.name == "boil" ? "Stations/boil_pot_" + state + three : $"Stations/fry_pan_{c.name}_{state}");
             string holdName = c.name == "boil" ? "egg" : c.name;
-            c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 2)}");
+            c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 3)}");
             if (c.onHold != c.shownHold)
             {
                 c.shownHold = c.onHold;
                 if (c.holdBadge != null) Kill(c.holdBadge.gameObject);
                 c.holdBadge = null;
-                if (c.onHold > 2)
+                if (c.onHold > 3)
                 {
                     c.holdBadge = new GameObject("badge").transform;
                     c.holdBadge.SetParent(_playRoot, false);
@@ -1107,7 +1108,7 @@ namespace Maeda
                     float t = c.patience / c.patienceMax;
                     c.patienceBar?.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
                     if (c.patience <= 0f) { _angry++; Leave(c, false); }
-                    else if (t < 0.25f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "angry", c.pitch); }
+                    else if (t < 0.45f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "wait", c.pitch); }
                 }
             }
             for (int i = _leaving.Count - 1; i >= 0; i--)
