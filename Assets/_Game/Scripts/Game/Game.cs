@@ -818,6 +818,7 @@ namespace Maeda
             public int slot;
             public SpriteRenderer body, bubble;
             public Transform ticket;
+            public float ticketTop = 44f;
             public Bar patienceBar;
             public List<Item> items;
             public bool[] served;
@@ -917,7 +918,7 @@ namespace Maeda
             float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 62f, 60f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] + 62f, c.ticketTop + 16f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -973,15 +974,21 @@ namespace Maeda
         {
             Clear(c.ticket);
             float x = TicketX[c.slot];
-            // a speech bubble whose tail points at the customer (drawn 64 x 176 with 4 of padding)
-            Center(Spr(c.ticket, "UI/bubble", OTicket), x + 32f, 44f + 92f);
+            // a speech bubble whose tail points at the customer, as tall as the items still wanted (1 to 3):
+            // its tail stays put at the bottom and its top comes down
+            int want = 0;
+            for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
+            want = Mathf.Clamp(want, 1, 3);
+            float drop = (3 - want) * 43f;
+            c.ticketTop = 44f + drop;
+            Center(Spr(c.ticket, want == 3 ? "UI/bubble" : "UI/bubble_" + want, OTicket), x + 32f, 44f + 92f + drop / 2f);
             float cx = x + 32f;
             int shown = 0;
             for (int i = 0; i < c.items.Count; i++)
             {
                 if (c.served[i]) continue;
                 var it = c.items[i];
-                float cy = 90f + shown * 43f;
+                float cy = 90f + drop + shown * 43f;
                 shown++;
                 if (it.kind == Kind.Half)
                     Box(c.ticket, it.HalfSprite(), cx - 32f * 0.74f, cy + 23f * 0.74f, 0.74f, OTicketItem);

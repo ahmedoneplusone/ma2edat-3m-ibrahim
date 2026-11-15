@@ -153,13 +153,16 @@ def main():
         render("Text/" + name, tw, th, label(tw / 2, th * 0.7, txt, size, fill, sw=size * 0.14), pad=4)
 
     # the order bubble: a tall speech bubble whose tail points right, to the customer
-    w, h = 64, 176
-    g, gd = grad("#ffffff", "#f3ead8")
-    bubble = (f'M14 2H50Q62 2 62 14V150Q62 162 50 162H44L54 175L30 162H14Q2 162 2 150V14Q2 2 14 2Z')
-    s = f'<path d="{bubble}" transform="translate(1.5 3)" fill="{INK}" fill-opacity="0.25"/>'
-    s += f'<path d="{bubble}" fill="url(#{g})" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>'
-    s += f'<path d="M8 10Q8 6 14 6H48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9"/>'
-    render("UI/bubble", w, h, s, gd, pad=4)
+    # one bubble per number of items still wanted (1, 2, 3); the tail stays at the bottom, the top comes down
+    for n, name in ((3, "bubble"), (2, "bubble_2"), (1, "bubble_1")):
+        w, h = 64, 176 - (3 - n) * 43
+        b = h - 14
+        g, gd = grad("#ffffff", "#f3ead8")
+        bubble = (f'M14 2H50Q62 2 62 14V{b - 12}Q62 {b} 50 {b}H44L54 {h - 1}L30 {b}H14Q2 {b} 2 {b - 12}V14Q2 2 14 2Z')
+        s = f'<path d="{bubble}" transform="translate(1.5 3)" fill="{INK}" fill-opacity="0.25"/>'
+        s += f'<path d="{bubble}" fill="url(#{g})" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>'
+        s += f'<path d="M8 10Q8 6 14 6H48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9"/>'
+        render("UI/" + name, w, h, s, gd, pad=4)
 
     # the HUD's progress track and fill (stretched in x by the game), and a clock face
     s, d, bh = raised(140, 18, 9, "cream", depth=2.5, outline=2.2)
