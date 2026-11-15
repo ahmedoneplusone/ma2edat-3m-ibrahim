@@ -212,8 +212,51 @@ namespace Maeda
             src.PlayOneShot(clip, volume);
         }
 
+        // ---------------------------------------------------------------- cooking loops
+
+        readonly Dictionary<string, AudioSource> _loops = new Dictionary<string, AudioSource>();
+        readonly Dictionary<string, float> _loopTarget = new Dictionary<string, float>();
+
+        /// <summary>
+        /// A sound that lasts as long as something is cooking: key names the pan or pot, clip is an Sfx loop
+        /// (fry_loop, boil_loop), level 0 silences it. Levels glide, so a pan going quiet fades instead of cutting.
+        /// </summary>
+        public static void Loop(string key, string clip, float level) => I.SetLoop(key, clip, level);
+
+        void SetLoop(string key, string clip, float level)
+        {
+            if (!Application.isPlaying) return;
+            if (!_loops.TryGetValue(key, out var src))
+            {
+                if (level <= 0f) return;
+                var c = Clip("Sfx/" + clip);
+                if (c == null) return;
+                src = Source(true);
+                src.clip = c;
+                src.volume = 0f;
+                src.time = Random.Range(0f, c.length);      // two pans never sizzle in step
+                src.pitch = Random.Range(0.96f, 1.04f);
+                src.Play();
+                _loops[key] = src;
+            }
+            _loopTarget[key] = SoundOn ? level : 0f;
+        }
+
+        void TickLoops()
+        {
+            foreach (var kv in _loops)
+            {
+                float target = _loopTarget.TryGetValue(kv.Key, out float t) && SoundOn ? t : 0f;
+                var src = kv.Value;
+                src.volume = Mathf.MoveTowards(src.volume, target, Time.unscaledDeltaTime * (target > src.volume ? 3f : 1.5f));
+                if (src.volume <= 0.001f && src.isPlaying && target <= 0f) src.Pause();
+                else if (target > 0f && !src.isPlaying) src.UnPause();
+            }
+        }
+
         void Update()
         {
+            TickLoops();
             float duckTo = Time.unscaledTime < _duckUntil ? 0.45f : 1f;
             if (!Mathf.Approximately(_duck, duckTo))
             {

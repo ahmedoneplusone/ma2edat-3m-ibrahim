@@ -590,6 +590,27 @@ namespace Maeda
             else if (c.state == CookState.Ready && c.burnTime > 0f) c.bar.Set(1f - c.t / c.burnTime, Red);
         }
 
+        /// <summary>
+        /// The pans sizzle and the pot bubbles for as long as they cook: loud while cooking, and a ready pan keeps
+        /// frying louder and louder until it burns (a warning you can hear). Silent outside play.
+        /// </summary>
+        void CookingSounds()
+        {
+            if (_boil == null) return;
+            foreach (var c in new[] { _boil, _taameya, _fries })
+            {
+                float level = 0f;
+                bool boil = c.name == "boil";
+                if (_mode == Mode.Playing && c.unlocked)
+                {
+                    if (c.state == CookState.Cooking) level = boil ? 0.5f : 0.55f;
+                    else if (c.state == CookState.Ready)
+                        level = boil ? 0.3f : 0.4f + (c.burnTime > 0f ? 0.35f * Mathf.Clamp01(c.t / c.burnTime) : 0f);
+                }
+                Sound.Loop("cook_" + c.name, boil ? "boil_loop" : "fry_loop", level);
+            }
+        }
+
         void TickKitchen(float dt)
         {
             foreach (var c in new[] { _boil, _taameya, _fries })
@@ -1311,6 +1332,7 @@ namespace Maeda
         {
             FitCamera();
             HandleTaps();
+            CookingSounds();
             if (_mode != Mode.Playing) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             _clock += dt;
