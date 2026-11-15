@@ -342,21 +342,39 @@ namespace Maeda
         string _pose = "";
 
         /// <summary>Puts one of the hero's poses on the cart, feet on the same line (bottom centre at x 760, y 300+).</summary>
+        // where the cap sits in each pose's picture (fractions of the picture: cap centre x, cap top y from the top, cap width).
+        // The poses are drawn at different sizes, so every pose is scaled to the same cap width and its cap is put
+        // where the pointing pose has it: the head stays put and only the arms and body change.
+        static readonly Dictionary<string, Vector3> CapOf = new Dictionary<string, Vector3>
+        {
+            { "point", new Vector3(144.5f / 388f, 15f / 500f, 159f / 388f) },
+            { "cheer", new Vector3(238.5f / 476f, 15f / 704f, 167f / 476f) },
+            { "stand", new Vector3(216.5f / 438f, 18f / 952f, 227f / 438f) },
+        };
+
         void CookPose(string pose)
         {
             if (_pose == pose) return;
             _pose = pose;
             _cook.sprite = Art("Characters/AmIbrahim/am_ibrahim_" + pose);
             if (_cook.sprite == null) return;
-            var b = _cook.sprite.bounds;
-            // he stands inside the cart: in front of its back board, a little nearer (bigger) than the customers,
-            // legs hidden by the worktop
-            float k = (pose == "cheer" ? 0.95f : 1f) * 1.12f;
-            _cook.transform.localScale = new Vector3(-k, k, 1f);           // he faces the customers
+            // the pointing pose stands inside the cart, waist hidden by the worktop
             var basePoint = Art("Characters/AmIbrahim/am_ibrahim_point");
+            var pb = basePoint.bounds;
+            const float k0 = 1.12f;
+            var c0 = CapOf["point"];
             float bottomY = 284f;
-            float cx = 680f + (basePoint != null ? basePoint.bounds.size.x / U / 2f : 97f);
-            _cook.transform.localPosition = D(cx, bottomY) - new Vector3(-b.center.x * k, (b.center.y - b.extents.y) * k, 0f);
+            float cx = 680f + pb.size.x / U / 2f;
+            Vector3 pos0 = D(cx, bottomY) - new Vector3(-pb.center.x * k0, (pb.center.y - pb.extents.y) * k0, 0f);
+            // the cap of the pointing pose, in the play root's space (x is mirrored: he faces the customers)
+            Vector3 cap = pos0 + new Vector3(-(pb.min.x + c0.x * pb.size.x) * k0, (pb.max.y - c0.y * pb.size.y) * k0, 0f);
+            float capW = c0.z * pb.size.x * k0;
+
+            var b = _cook.sprite.bounds;
+            var cp = CapOf.TryGetValue(pose, out var v) ? v : c0;
+            float k = capW / (cp.z * b.size.x);
+            _cook.transform.localScale = new Vector3(-k, k, 1f);
+            _cook.transform.localPosition = cap - new Vector3(-(b.min.x + cp.x * b.size.x) * k, (b.max.y - cp.y * b.size.y) * k, 0f);
             _cookHome = _cook.transform.localPosition;
             _cookScale = _cook.transform.localScale;
         }
@@ -1410,6 +1428,9 @@ namespace Maeda
 
         Transform _panel, _panelBody;
 
+        const float PanelTitleY = 83f;     // centre of the panel's green header
+        const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
+
         Transform OpenPanel()
         {
             if (_panel != null) Kill(_panel.gameObject);
@@ -1443,13 +1464,19 @@ namespace Maeda
         {
             _mode = Mode.Intro;
             var p = OpenPanel();
-            Center(Spr(p, "Text/level_word", OPanelItem), W / 2f + 26f, 100f);
-            Number(p, _level.ToString(), W / 2f - 52f, 100f, OPanelItem, 34f);
+            // «المرحلة ٣» on the green header: word on the right, number on the left, the pair centred
+            var word = Center(Spr(p, "Text/level_word", OPanelItem), 0f, PanelTitleY + 1f, 40f);
+            float ww = WidthOf(word) * WordInk;                 // the word's picture is wider than its ink
+            var num = Number(p, _level.ToString(), 0f, PanelTitleY + 1f, OPanelItem, 32f, true);
+            float nw = GroupWidth(num);
+            float total = ww + 10f + nw;
+            Center(word, W / 2f + total / 2f - ww / 2f, PanelTitleY + 1f, 40f);
+            num.localPosition += new Vector3((W / 2f - total / 2f + nw / 2f) * U, 0f, 0f);
             var hint = Spr(p, "Text/hint_" + _level, OPanelItem);
             if (hint.sprite != null)
             {
                 float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
-                Center(hint, W / 2f, 180f, hw > 350f ? hh * 350f / hw : 0f);
+                Center(hint, W / 2f, 172f, hw > 340f ? hh * 340f / hw : 0f);
             }
             if (_level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
             PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
@@ -1486,8 +1513,8 @@ namespace Maeda
             _mode = Mode.Paused;
             Sound.Street(false);
             var p = OpenPanel();
-            Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, 110f);
-            PanelButton(p, "Text/btn_resume", W / 2f, 190f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
+            Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
+            PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => Go(ShowMap));
             Pop(p);
@@ -1496,7 +1523,7 @@ namespace Maeda
         void ShowWin(int stars)
         {
             var p = OpenPanel();
-            Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, 98f);
+            Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
             Later(1.1f, () => Sound.Uncle(stars == 3 ? "madad_long" : "madad"));
@@ -1505,10 +1532,10 @@ namespace Maeda
             var full = new List<SpriteRenderer>();
             for (int i = 0; i < 3; i++)
             {
-                Center(Spr(p, "UI/icon_star_empty", OPanelItem), W / 2f + (1 - i) * 54f, 160f, i == 1 ? 50f : 42f);
+                Center(Spr(p, "UI/icon_star_empty", OPanelItem), W / 2f + (1 - i) * 56f, 150f, i == 1 ? 54f : 44f);
                 if (i < stars)
                 {
-                    var st = Center(Spr(p, "UI/icon_star", OPanelItem + 1), W / 2f + (1 - i) * 54f, 160f, i == 1 ? 50f : 42f);
+                    var st = Center(Spr(p, "UI/icon_star", OPanelItem + 1), W / 2f + (1 - i) * 56f, 150f, i == 1 ? 54f : 44f);
                     st.gameObject.SetActive(false);
                     full.Add(st);
                 }
@@ -1532,8 +1559,11 @@ namespace Maeda
                 if (shown == full.Count) Fx.Confetti(p, new Vector3(W * U / 2f, H * U / 2f + 0.4f, 0f), 46, OPanelItem + 3);
                 return shown < full.Count;
             });
-            Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f + 30f, 210f, 22f);
-            Number(p, _coins.ToString(), W / 2f - 12f, 210f, OPanelItem, 20f);
+            // coins earned: number and coin as one centred pair
+            var coinNum = Number(p, _coins.ToString(), 0f, 208f, OPanelItem, 24f);
+            float cw = GroupWidth(coinNum);
+            coinNum.localPosition += new Vector3((W / 2f - 14f) * U, 0f, 0f);
+            Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f - 14f + cw / 2f + 16f, 208f, 26f);
             if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
             else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
@@ -1543,7 +1573,7 @@ namespace Maeda
         void ShowLose()
         {
             var p = OpenPanel();
-            Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, 98f);
+            Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
@@ -1767,9 +1797,9 @@ namespace Maeda
         void ShowSettings()
         {
             var p = OpenPanel();
-            Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, 88f, 30f);
+            Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, PanelTitleY, 42f);
             var music = Spr(p, Sound.MusicOn ? "Text/tog_music_on" : "Text/tog_music_off", OPanelItem);
-            Center(music, W / 2f, 140f);
+            Center(music, W / 2f, 136f, 46f);
             AddHit(Layer.Panel, music, () =>
             {
                 Sound.MusicOn = !Sound.MusicOn;
@@ -1778,7 +1808,7 @@ namespace Maeda
                 Fx.Pop(music.transform, 0.08f);
             });
             var sound = Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem);
-            Center(sound, W / 2f, 190f);
+            Center(sound, W / 2f, 183f, 46f);
             AddHit(Layer.Panel, sound, () =>
             {
                 Sound.SoundOn = !Sound.SoundOn;
@@ -1787,7 +1817,7 @@ namespace Maeda
                 Fx.Pop(sound.transform, 0.08f);
             });
             var vib = Spr(p, Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off", OPanelItem);
-            Center(vib, W / 2f, 240f);
+            Center(vib, W / 2f, 230f, 46f);
             AddHit(Layer.Panel, vib, () =>
             {
                 Haptics.On = !Haptics.On;
@@ -1796,7 +1826,7 @@ namespace Maeda
                 Haptics.Play(Haptics.Kind.Medium);
                 Fx.Pop(vib.transform, 0.08f);
             });
-            PanelButton(p, "Text/btn_ok", W / 2f, 292f, () => { ClosePanel(); _layer = Layer.Map; });
+            PanelButton(p, "Text/btn_ok", W / 2f, 284f, () => { ClosePanel(); _layer = Layer.Map; });
             Pop(p);
         }
 

@@ -104,7 +104,18 @@ def main():
     # the big panel: cream card with a wooden frame and a cart-green header strip
     w, h = 384, 274
     s, d, bh = raised(w, h, 24, "cream", depth=6, outline=3.2)
-    s += f'<rect x="10" y="10" width="{w - 20}" height="{bh - 20}" rx="16" fill="none" stroke="#e0a520" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>'
+    # the header: a band of the cart's green across the top, with its own gloss, a gold piping and brass studs
+    hb = 50
+    g, gd = grad("#2f8a4c", "#1a5c33")
+    d += gd
+    s += (f'<path d="M1.6 {hb}V24Q1.6 1.6 24 1.6H{w - 24}Q{w - 1.6} 1.6 {w - 1.6} 24V{hb}Z" fill="url(#{g})"/>'
+          f'<path d="M8 {hb * 0.45}Q8 8 26 8H{w - 26}Q{w - 8} 8 {w - 8} {hb * 0.45}" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round"/>'
+          f'<rect x="1.6" y="{hb}" width="{w - 3.2}" height="3.2" fill="#f0ad25" stroke="{INK}" stroke-width="1.6"/>')
+    for x in (16, w - 16):
+        s += (f'<circle cx="{x}" cy="{hb / 2 + 2}" r="5" fill="#f0ad25" stroke="{INK}" stroke-width="1.6"/>'
+              f'<circle cx="{x - 1.4}" cy="{hb / 2 + 0.6}" r="1.6" fill="#fff" fill-opacity="0.8"/>')
+    s += f'<rect x="1.6" y="1.6" width="{w - 3.2}" height="{bh - 3.2}" rx="23" fill="none" stroke="{INK}" stroke-width="3.2"/>'
+    s += f'<rect x="12" y="{hb + 12}" width="{w - 24}" height="{bh - hb - 22}" rx="14" fill="none" stroke="#e0a520" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>'
     render("Text/panel", w, h, s, d, pad=8)
 
     # HUD pills: a cream pill with an inset well for numbers
@@ -133,7 +144,7 @@ def main():
         render("Text/" + name, 88, 32, s, d)
 
     # titles with outline and shadow
-    for name, txt, size, fill in (("title_win", "عاش يا معلّم", 40, "#ffd866"), ("title_lose", "الوقت خلص", 40, "#ffb199"),
+    for name, txt, size, fill in (("title_win", "تسلم إيدك يا معلّم", 38, "#ffd866"), ("title_lose", "الوقت خلص", 40, "#ffb199"),
                                   ("title_pause", "استراحة", 40, "#fff6e0"), ("title_settings", "الإعدادات", 38, "#fff6e0"),
                                   ("title_shop", "السوق", 42, "#ffd866"), ("level_word", "المرحلة", 30, "#fff6e0"),
                                   ("map_note", "حي الحسين", 30, "#ffd866")):
