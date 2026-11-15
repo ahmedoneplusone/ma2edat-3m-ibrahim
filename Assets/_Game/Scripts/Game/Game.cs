@@ -898,12 +898,20 @@ namespace Maeda
         static readonly float[] TicketX = { 64f, 244f, 424f };
         static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
             "mowazafa", "omm", "osta", "saby", "sitt", "soghayar", "taleb", "taleba", "telmeez", "telmeeza", "teta" };
+        /// <summary>Regulars of the later neighbourhoods, who join the crowd there (and only there).</summary>
+        static readonly string[][] Locals =
+        {
+            new string[0],
+            new[] { "halawany", "sheikh", "fatma" },
+            new[] { "kotobgy", "sawa2", "nada" },
+        };
         static readonly Dictionary<string, string> VoiceOf = new Dictionary<string, string>
         {
             { "abla", "woman" }, { "anesa", "woman" }, { "bannouta", "kid" }, { "delivery", "man" }, { "doctora", "woman" },
             { "geddo", "oldman" }, { "hagg", "oldman" }, { "hagga", "oldwoman" }, { "khala", "woman" }, { "mowazaf", "man" },
             { "mowazafa", "woman" }, { "omm", "woman" }, { "osta", "man" }, { "saby", "kid" }, { "sitt", "woman" },
             { "soghayar", "kid" }, { "taleb", "man" }, { "taleba", "woman" }, { "telmeez", "kid" }, { "telmeeza", "kid" }, { "teta", "oldwoman" },
+            { "halawany", "man" }, { "sheikh", "oldman" }, { "fatma", "woman" }, { "kotobgy", "man" }, { "sawa2", "man" }, { "nada", "woman" },
         };
         readonly Customer[] _slots = new Customer[3];
         readonly List<Customer> _leaving = new List<Customer>();
@@ -916,7 +924,10 @@ namespace Maeda
             foreach (var other in _slots) if (other != null) used.Add(other.body.sprite != null ? other.body.sprite.name : "");
             string who;
             int guard = 0;
-            do who = People[Random.Range(0, People.Length)]; while (used.Contains("customer_" + who) && guard++ < 20);
+            // a neighbourhood's own regulars turn up more often than their share (1 in 3)
+            var locals = Locals[Mathf.Clamp(_def.hood, 0, Locals.Length - 1)];
+            do who = locals.Length > 0 && Random.value < 0.33f ? locals[Random.Range(0, locals.Length)] : People[Random.Range(0, People.Length)];
+            while (used.Contains("customer_" + who) && guard++ < 20);
 
             var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
             c.voice = VoiceOf.TryGetValue(who, out var v) ? v : "man";

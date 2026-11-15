@@ -1032,6 +1032,54 @@
    "pivot": "bottom centre; feet at y=322 of 330"
   },
   {
+   "file": "Characters/Customers/customer_nada.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_sawa2.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_kotobgy.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_fatma.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_sheikh.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
+   "file": "Characters/Customers/customer_halawany.png",
+   "designW": 170,
+   "designH": 330,
+   "pad": 0,
+   "scale": 3,
+   "pivot": "bottom centre; feet at y=322 of 330"
+  },
+  {
    "file": "Characters/Customers/customer_hagg.png",
    "designW": 170,
    "designH": 330,
@@ -1190,6 +1238,14 @@
    "pad": 10,
    "scale": 4,
    "sid": "boil_pot"
+  },
+  {
+   "file": "Backgrounds/play_rail.png",
+   "designW": 844,
+   "designH": 390,
+   "pad": 0,
+   "scale": 4,
+   "layer": "the cart's back board: in front of the customers, behind the cook"
   },
   {
    "file": "Characters/Customers/face_geddo_blink.png",
@@ -1416,6 +1472,90 @@
    "scale": 3
   },
   {
+   "file": "Characters/Customers/face_halawany_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 25.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_halawany_talk.png",
+   "designW": 26.0,
+   "designH": 16.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sheikh_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 25.333333333333332,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sheikh_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_fatma_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_fatma_talk.png",
+   "designW": 29.333333333333332,
+   "designH": 15.666666666666666,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_kotobgy_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 24.333333333333332,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_kotobgy_talk.png",
+   "designW": 26.0,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sawa2_blink.png",
+   "designW": 62.666666666666664,
+   "designH": 21.666666666666668,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_sawa2_talk.png",
+   "designW": 34.0,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_nada_blink.png",
+   "designW": 62.0,
+   "designH": 24.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
+   "file": "Characters/Customers/face_nada_talk.png",
+   "designW": 34.666666666666664,
+   "designH": 20.0,
+   "pad": 0,
+   "scale": 3
+  },
+  {
    "file": "Characters/Customers/face_saby_blink.png",
    "designW": 60.0,
    "designH": 21.0,
@@ -1484,14 +1624,6 @@
    "designH": 18.0,
    "pad": 0,
    "scale": 3
-  },
-  {
-   "file": "Backgrounds/play_rail.png",
-   "designW": 844,
-   "designH": 390,
-   "pad": 0,
-   "scale": 4,
-   "layer": "the cart's back board: in front of the customers, behind the cook"
   }
  ],
  "prepPlates": {
