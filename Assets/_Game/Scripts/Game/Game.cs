@@ -1679,13 +1679,14 @@ namespace Maeda
                 bool open = reached >= d.openAt;
                 var icon = Center(Spr(_mapRoot, d.icon, OStation + 4), cx - 46f, cy - 6f, 0f);
                 icon.transform.localScale *= d.iconScale;
-                Center(icon, cx - 46f, cy - 6f, icon.sprite != null ? icon.sprite.bounds.size.y / U * d.iconScale * 0.62f : 0f);
+                Center(icon, cx - 52f, cy - 4f, icon.sprite != null ? icon.sprite.bounds.size.y / U * d.iconScale * 0.9f : 0f);
+                if (WidthOf(icon) > 58f) Center(icon, cx - 52f, cy - 4f, icon.sprite.bounds.size.y / U * 58f / (icon.sprite.bounds.size.x / U));
                 FitCenter(Spr(_mapRoot, "Text/" + d.key + "_title", OStation + 4), cx + 34f, cy - 44f, 100f);
                 if (!open)
                 {
                     card.color = new Color(0.82f, 0.8f, 0.78f, 1f);
                     icon.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
-                    Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 46f, cy - 6f, 36f);
+                    Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 52f, cy - 4f, 36f);
                     Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
                     Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 16f);
                     continue;
@@ -1694,11 +1695,11 @@ namespace Maeda
                     Center(Spr(_mapRoot, k < lv ? "Text/pip_on" : "Text/pip_off", OStation + 4), cx + 60f - k * 16f, cy - 22f, 12f);
                 if (lv >= d.prices.Length)
                 {
-                    FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + (d.prices.Length - 1), OStation + 4), cx + 30f, cy + 2f, 104f);
+                    FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + (d.prices.Length - 1), OStation + 4), cx + 34f, cy + 2f, 98f);
                     Center(Spr(_mapRoot, "Text/maxed", OStation + 4), cx + 30f, cy + 42f);
                     continue;
                 }
-                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + lv, OStation + 4), cx + 30f, cy + 2f, 104f);
+                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + lv, OStation + 4), cx + 34f, cy + 2f, 98f);
                 int price = d.prices[lv];
                 bool afford = Save.Coins >= price;
                 var btn = Center(Spr(_mapRoot, afford ? "Text/price_btn" : "Text/price_btn_off", OStation + 4), cx + 30f, cy + 42f, 30f);

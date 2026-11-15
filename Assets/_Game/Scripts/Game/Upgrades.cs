@@ -21,10 +21,10 @@ namespace Maeda
         public static readonly Def[] All =
         {
             new Def { key = "up_plates", prices = new[] { 100, 300 }, openAt = 3, icon = "Stations/prep_plate_empty", iconScale = 0.8f },
-            new Def { key = "up_boil", prices = new[] { 120 }, openAt = 3, icon = "Stations/boil_pot_ready", iconScale = 0.9f },
-            new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 3, icon = "Stations/hold_plate_egg_2", iconScale = 1f },
+            new Def { key = "up_boil", prices = new[] { 120 }, openAt = 3, icon = "Stations/boil_pot_ready3", iconScale = 0.9f },
+            new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 3, icon = "Stations/hold_plate_egg_3", iconScale = 1f },
             new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 5, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
-            new Def { key = "up_tplate", prices = new[] { 80 }, openAt = 5, icon = "Stations/hold_plate_taameya_2", iconScale = 1f },
+            new Def { key = "up_tplate", prices = new[] { 80 }, openAt = 5, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
             new Def { key = "up_fpan", prices = new[] { 150 }, openAt = 12, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
         };
 
