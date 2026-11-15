@@ -289,7 +289,7 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _board, _bin, _basket, _cook;
+        SpriteRenderer _board, _bin, _basket, _cook, _wall, _kettle;
         int _boardState;   // 0 empty, 1 loaf, 2 one half left
 
         static readonly float[] PlateX = { 532f, 434f, 336f, 234f };   // right to left
@@ -297,7 +297,7 @@ namespace Maeda
 
         void BuildKitchen()
         {
-            Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
+            _wall = Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             var front = Box(_playRoot, "Backgrounds/play_front", 0f, H, 1f, OFront);
             Box(_playRoot, "Backgrounds/play_rail", 0f, H, 1f, OCook - 2);   // the cart's back board: behind the cook, in front of the customers
             _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCook);
@@ -326,6 +326,9 @@ namespace Maeda
             AddHit(Layer.Play, _bin, TapBin);
             _basket = Box(_playRoot, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
             AddHit(Layer.Play, _basket, TapBasket);
+            // السيدة زينب's tea kettle, on the board between the bin and the plates
+            _kettle = Box(_playRoot, "Stations/station_kettle", 104f, 382f, 0.8f, OStation);
+            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             _board = Box(_playRoot, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
             // the loaf sits on the left of the board, the knife on the right
             AddHit(Layer.Play, 636f, 318f, 56f, 64f, () => TapBoard(false), null, 1);
@@ -1044,6 +1047,11 @@ namespace Maeda
                     Box(c.ticket, it.DishSprite("dish"), cx - 32f * 0.74f, cy + 22f * 0.74f, 0.74f, OTicketItem);
                     if (it.dish == DishKind.Eggs) Badge(c.ticket, it.eggs, cx + 16f, cy - 10f);
                 }
+                else if (it.kind == Kind.Tea)
+                {
+                    Center(Spr(c.ticket, "Dishes/icon_tea", OTicketItem), cx - 2f, cy, 34f);
+                    Badge(c.ticket, it.tea, cx + 16f, cy - 10f);
+                }
                 else if (it.kind == Kind.Bread)
                 {
                     Center(Spr(c.ticket, "Dishes/icon_bread", OTicketItem), cx - 2f, cy, 34f);
@@ -1127,6 +1135,33 @@ namespace Maeda
                     if (_plates[k].open && _plates[k].content != null && !_plates[k].matched) { _selected = k; break; }
             }
             RefreshKitchen();
+            return true;
+        }
+
+        void TapKettle()
+        {
+            if (!_def.tea) return;
+            if (ServeTea()) { Fx.Pop(_kettle.transform, 0.08f); return; }
+            Kick(_kettle);
+        }
+
+        /// <summary>A glass of tea for the first customer waiting for one: it flies from the kettle.</summary>
+        bool ServeTea()
+        {
+            var c = OldestWanting(o => o.kind == Kind.Tea, out int i);
+            if (c == null) return false;
+            c.items[i].tea--;
+            _coins += 2;
+            var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
+            Center(fly, 140f, 330f, 30f);
+            Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
+            Sound.Play("scoop", 0.6f);
+            Sound.Play("serve", 0.6f);
+            Haptics.Play(Haptics.Kind.Light);
+            FloatCoins(2, c.x + 30f, 140f);
+            if (c.items[i].tea <= 0) c.served[i] = true;
+            Extras.Report("tea", 1);
+            AfterServe(c);
             return true;
         }
 
@@ -1334,6 +1369,7 @@ namespace Maeda
 
         enum Mode { Map, Intro, Playing, Paused, Won, Lost }
         Mode _mode = Mode.Map;
+        int _hood;                  // the neighbourhood the map shows (and the one being played)
         Mode _seenMode = (Mode)(-1);
 
         /// <summary>Frame rate and crash-report context follow the screen: smooth in play, gentle in menus.</summary>
@@ -1354,7 +1390,8 @@ namespace Maeda
 
         void StartLevel(int n)
         {
-            _level = Mathf.Clamp(n, 1, LevelDef.Count);
+            _level = Mathf.Clamp(n, 1, LevelDef.Total);
+            _hood = LevelDef.HoodOf(_level);
             _def = LevelDef.Get(_level);
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
@@ -1363,6 +1400,8 @@ namespace Maeda
             _clock = 0f;
             _nextSpawn = 0.6f;
             ResetKitchen();
+            _wall.sprite = Art(_def.hood == 1 ? "Backgrounds/play_wall_zeinab" : "Backgrounds/play_wall");
+            _kettle.gameObject.SetActive(_def.tea);
             _mapRoot.gameObject.SetActive(false);
             _playRoot.gameObject.SetActive(true);
             _hudRoot.gameObject.SetActive(true);
@@ -1408,7 +1447,7 @@ namespace Maeda
             Extras.Report("coins", _coins);
             if (stars == 3) Extras.Report("stars3", 1);
             if (_angry == 0) Extras.Report("noangry", 1);
-            if (_level < LevelDef.Count) Save.Unlock(_level + 1);
+            if (_level < LevelDef.Total) Save.Unlock(_level + 1);
             _mode = Mode.Won;
             ShowWin(stars);
         }
@@ -1475,7 +1514,7 @@ namespace Maeda
             // «المرحلة ١٢»: word on the right, number on the left, the pair centred in the pill
             Center(word, 0f, HudY + 1f, 26f);
             float ww = WidthOf(word) * WordInk;
-            var num = Number(_levelNum, _level.ToString(), 0f, HudY, OHud + 1, 30f);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 30f);
             float nw = GroupWidth(num);
             float total = ww + 8f + nw;
             Center(word, LevelX + total / 2f - ww / 2f, HudY + 1f, 26f);
@@ -1572,7 +1611,7 @@ namespace Maeda
             _mode = Mode.Intro;
             var p = OpenPanel();
             // «المرحلة الأولى» ... «المرحلة الرابعة والعشرون» on the green header, the level in words
-            var title = Spr(p, "Text/level_title_" + _level, OPanelItem);
+            var title = Spr(p, "Text/level_title_" + LevelDef.Local(_level), OPanelItem);
             if (title.sprite != null)
             {
                 Center(title, W / 2f, PanelTitleY + 3f, 40f);
@@ -1695,7 +1734,12 @@ namespace Maeda
                     Fx.Confetti(p, p.TransformPoint(D(W / 2f, 206f)), 24, OPanelItem + 3);
                 }, 40f);
             }
-            if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
+            if (_level == LevelDef.Count)        // the last of al-Hussein: a new neighbourhood opens
+            {
+                var note = Center(Spr(p, "Text/hood_unlocked", OPanelItem), W / 2f, 238f);
+                Fx.Pop(note.transform, 0.2f, 0.6f);
+            }
+            if (_level < LevelDef.Total) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
             else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
@@ -1760,7 +1804,22 @@ namespace Maeda
             });
             // the levels sit on a café menu board in walnut and green felt, with the quarter's name as its nameplate
             Center(Spr(_mapRoot, "UI/level_board", OStation + 2), 650f, 226f, 315f);
-            Center(Spr(_mapRoot, "Text/map_note", OStation + 7), 650f, 72f, 44f);
+            Center(Spr(_mapRoot, _hood == 1 ? "Text/map_note_zeinab" : "Text/map_note", OStation + 7), 650f, 72f, 44f);
+            // arrows between neighbourhoods once السيدة زينب is open (in Arabic reading, «next» points left)
+            if (Save.Unlocked > LevelDef.Count)
+            {
+                if (_hood == 0)
+                {
+                    var nx = Center(Spr(_mapRoot, "Text/hood_prev", OStation + 7), 516f, 72f, 34f);
+                    AddHit(Layer.Map, nx, () => { Sound.Play("whoosh", 0.6f); _hood = 1; ShowMap(); }, null, 1, 6f);
+                    Fx.Pop(nx.transform, 0.15f, 0.5f);
+                }
+                else
+                {
+                    var pv = Center(Spr(_mapRoot, "Text/hood_next", OStation + 7), 784f, 72f, 34f);
+                    AddHit(Layer.Map, pv, () => { Sound.Play("whoosh", 0.6f); _hood = 0; ShowMap(); }, null, 1, 6f);
+                }
+            }
             // settings
             var gearBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 806f, 30f, 40f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
@@ -1792,7 +1851,7 @@ namespace Maeda
             int unlocked = Save.Unlocked;
             for (int i = 0; i < LevelDef.Count; i++)
             {
-                int n = i + 1;
+                int n = _hood * LevelDef.Count + i + 1;
                 int col = i % 6, row = i / 6;
                 float cx = 785f - col * 54f, cy = 132f + row * 63f;
                 bool open = n <= unlocked;
@@ -1800,7 +1859,7 @@ namespace Maeda
                 var b = Center(Spr(_mapRoot, bg, OStation + 4), cx, cy, 56f);
                 if (open)
                 {
-                    Number(_mapRoot, n.ToString(), cx, cy - 1f, OStation + 6, 30f);
+                    Number(_mapRoot, (i + 1).ToString(), cx, cy - 1f, OStation + 6, 30f);
                     int stars = Save.StarsOf(n);
                     // three stars sitting on the tile's bottom lip in a small arc, the middle one bigger and higher
                     for (int s = 0; s < 3; s++)
@@ -2248,7 +2307,7 @@ namespace Maeda
                 _arrow.gameObject.SetActive(false);
             }
             _hintIdle += dt;
-            float wait = _level <= 2 ? 0.6f : _level <= 6 || _level == 8 || _level == 10 || _level == 12 ? 4f : 9f;
+            float wait = _level <= 2 ? 0.6f : _level <= 6 || _level == 8 || _level == 10 || _level == 12 || _level == 25 ? 4f : 9f;
             Vector2? target = _hintIdle > wait ? NextHint() : null;
             _arrow.gameObject.SetActive(target.HasValue);
             if (!target.HasValue) return;
@@ -2271,6 +2330,7 @@ namespace Maeda
             var c = OldestWanting(_ => true, out int i);
             if (c == null) return null;
             var want = c.items[i];
+            if (want.kind == Kind.Tea) return Top(_kettle, 10f);
             if (want.kind == Kind.Bread)
             {
                 if (_boardState == 1) return new Vector2(664f, 318f);
@@ -2381,6 +2441,7 @@ namespace Maeda
             Diagnostics.Start();
             CloudSave.Changed += () => { if (_mode == Mode.Map && _mapRoot != null && _mapRoot.gameObject.activeSelf) ShowMap(); };
             CloudSave.Start();
+            _hood = LevelDef.HoodOf(Save.Unlocked);        // the map opens on the neighbourhood being played
             Extras.TaskCompleted += TaskToast;
             Application.targetFrameRate = 60;
             _cam = Camera.main;
@@ -2445,6 +2506,16 @@ namespace Maeda
                 restore = () => { foreach (var kv in old) PlayerPrefs.SetInt(kv.Key, kv.Value); };
                 screen = 1;             // the normal play shot, dressed up
             }
+            if (screen == 13)
+            {
+                // the map on السيدة زينب, a few levels in
+                int u = PlayerPrefs.GetInt("maeda.unlocked", 1);
+                PlayerPrefs.SetInt("maeda.unlocked", 29);
+                _hood = 1;
+                ShowMap();
+                PlayerPrefs.SetInt("maeda.unlocked", u);
+                return;
+            }
             if (screen == 9) { ShowGift(); return; }
             if (screen == 10) { ShowTasks(); return; }
             if (screen == 4) { ShowSettings(); return; }
@@ -2480,6 +2551,13 @@ namespace Maeda
             {
                 Spawn(s);
                 var c = _slots[s];
+                if (_def.tea && s == 3 - _def.slots)
+                {
+                    // show a tea order in the السيدة زينب shot
+                    c.items = new List<Item> { Item.Half(Fill.Foul | Fill.Taameya), Item.Teas(2) };
+                    c.served = new bool[c.items.Count];
+                    BuildTicket(c);
+                }
                 c.x = c.targetX;
                 c.body.transform.localPosition = D(c.x, 302f);
                 c.ticket.gameObject.SetActive(true);
@@ -2506,7 +2584,7 @@ namespace Maeda
     /// <summary>Progress on this phone: highest open level, stars per level, coins.</summary>
     static class Save
     {
-        public static int Unlocked => Mathf.Clamp(PlayerPrefs.GetInt("maeda.unlocked", 1), 1, LevelDef.Count);
+        public static int Unlocked => Mathf.Clamp(PlayerPrefs.GetInt("maeda.unlocked", 1), 1, LevelDef.Total);
         public static void Unlock(int n) { if (n > Unlocked) { PlayerPrefs.SetInt("maeda.unlocked", n); CloudSave.Touch(); PlayerPrefs.Save(); } }
         public static int StarsOf(int n) => PlayerPrefs.GetInt("maeda.stars." + n, 0);
         public static void Stars(int n, int s) { if (s > StarsOf(n)) { PlayerPrefs.SetInt("maeda.stars." + n, s); CloudSave.Touch(); } PlayerPrefs.Save(); }

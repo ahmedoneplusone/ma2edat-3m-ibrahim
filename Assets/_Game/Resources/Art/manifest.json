@@ -928,6 +928,14 @@
    "layer": "behind the customers"
   },
   {
+   "file": "Backgrounds/play_wall_zeinab.png",
+   "designW": 844,
+   "designH": 390,
+   "pad": 0,
+   "scale": 4,
+   "layer": "behind the customers, السيدة زينب at sunset"
+  },
+  {
    "file": "Backgrounds/map_ground.png",
    "designW": 844,
    "designH": 176,
