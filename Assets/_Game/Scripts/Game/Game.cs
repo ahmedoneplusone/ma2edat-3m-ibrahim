@@ -290,7 +290,7 @@ namespace Maeda
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _board, _bin, _basket, _cook, _wall, _kettle, _cheese;
-        int _zeitStation;
+        int _zeitStation, _foulStation;
         int _boardState;   // 0 empty, 1 loaf, 2 one half left
 
         static readonly float[] PlateX = { 532f, 434f, 336f, 234f };   // right to left
@@ -318,6 +318,7 @@ namespace Maeda
             AddStation("Stations/station_salad", 554f, 300f, 0.62f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
             AddStation("Stations/station_tahini", 617f, 300f, 0.58f, () => _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
             AddStation("Stations/station_shatta", 677f, 300f, 0.66f, () => _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
+            _foulStation = _stations.Count;
             AddStation("Stations/station_foul_pot", 724f, 300f, 1.1f, () => true, TapFoul, cur =>
                 cur == null ? (_def.dishes ? Item.MakeDish(DishKind.Foul) : null)
                 : cur.kind == Kind.Half && (cur.fills & Fill.Foul) == 0 ? Item.Half(cur.fills | Fill.Foul) : null);
@@ -714,13 +715,13 @@ namespace Maeda
             var p = Selected;
             if (p != null && p.content != null && p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) == 0)
             {
-                p.content.fills |= Fill.Foul; Sound.Play("scoop"); Fx.Pop(_stations[_stations.Count - 1].sr.transform, 0.06f); Changed(p); return;
+                p.content.fills |= Fill.Foul; Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             if (p != null && p.content == null && _def.dishes)
             {
-                p.content = Item.MakeDish(DishKind.Foul); Sound.Play("scoop"); Fx.Pop(_stations[_stations.Count - 1].sr.transform, 0.06f); Changed(p); return;
+                p.content = Item.MakeDish(DishKind.Foul); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
-            Kick(_stations[_stations.Count - 1].sr);
+            Kick(_stations[_foulStation].sr);
             Kick(p?.plate);
         }
 
@@ -1511,6 +1512,8 @@ namespace Maeda
         /// seconds the bot taps where the in-game hint arrow would point (the next useful step). Returns
         /// "won stars timeLeft fed goal angry". Used by the editor's balance check, never in the game.
         /// </summary>
+        public static Action<string> SimLog;
+
         public string Simulate(int level, float reaction, int seed)
         {
             Init();
@@ -1533,12 +1536,23 @@ namespace Maeda
                 next = reaction * Random.Range(0.8f, 1.25f);
                 var t = NextHint();
                 if (t == null) continue;
-                var w = new Vector2(t.Value.x * U, (H - t.Value.y) * U);
+                // the arrow sits on an object's top edge; a finger lands on the object, so try a little lower too
                 Hit best = null;
-                foreach (var h in _hits)
+                foreach (float dy in new[] { 0f, 10f, 20f, 32f })
                 {
-                    if (h.layer != Layer.Play || !h.active() || !h.rect().Contains(w)) continue;
-                    if (best == null || h.priority > best.priority) best = h;
+                    var w = new Vector2(t.Value.x * U, (H - t.Value.y - dy) * U);
+                    foreach (var h in _hits)
+                    {
+                        if (h.layer != Layer.Play || !h.active() || !h.rect().Contains(w)) continue;
+                        if (best == null || h.priority > best.priority) best = h;
+                    }
+                    if (best != null) break;
+                }
+                if (SimLog != null)
+                {
+                    var cust = new System.Text.StringBuilder();
+                    foreach (var c in _slots) if (c != null) cust.Append($"[x{c.x:0}->{c.targetX:0} p{c.patience:0} items{c.items?.Count}]");
+                    SimLog($"t{_clock:0.0} target({t.Value.x:0},{t.Value.y:0}) hit={(best == null ? "none" : best.rect().ToString())} fed{_fed} plates[{string.Join(",", _plates.ConvertAll(pl => pl.open ? (pl.content == null ? "_" : pl.content.kind.ToString()) : "x"))}] {cust}");
                 }
                 best?.tap();
             }
@@ -2478,7 +2492,7 @@ namespace Maeda
             if (want.kind == Kind.Half)
             {
                 int missing = want.fills & ~best.content.fills;
-                if ((missing & Fill.Foul) != 0) return Top(_stations[_stations.Count - 1].sr);
+                if ((missing & Fill.Foul) != 0) return Top(_stations[_foulStation].sr);
                 foreach (var ck in new[] { _boil, _taameya, _fries })
                     if ((missing & ck.fill) != 0) return CookerHint(ck);
                 return null;
@@ -2502,7 +2516,7 @@ namespace Maeda
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
             switch (d)
             {
-                case DishKind.Foul: return Top(_stations[_stations.Count - 1].sr);
+                case DishKind.Foul: return Top(_stations[_foulStation].sr);
                 case DishKind.Taameya: return CookerHint(_taameya);
                 case DishKind.Eggs: return CookerHint(_boil);
                 case DishKind.Eggplant: return Top(_stations[0].sr);

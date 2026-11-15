@@ -85,6 +85,30 @@ namespace Maeda.EditorTools
             Debug.Log("[Maeda] balance written to Logs/balance.csv");
         }
 
+        /// <summary>One level with a log of every bot tap, to see why a level is lost.</summary>
+        public static void Probe()
+        {
+            int code = 0;
+            try
+            {
+                GameSetup.CreateMainScene();
+                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                var type = Type.GetType("Maeda.Game, Assembly-CSharp");
+                var game = new GameObject("Game").AddComponent(type);
+                var log = new StringBuilder();
+                type.GetField("SimLog").SetValue(null, (Action<string>)(m => log.AppendLine(m)));
+                foreach (int lv in new[] { 1, 2 })
+                {
+                    log.AppendLine("=== level " + lv);
+                    log.AppendLine((string)type.GetMethod("Simulate").Invoke(game, new object[] { lv, 0.6f, 1 }));
+                }
+                type.GetField("SimLog").SetValue(null, null);
+                File.WriteAllText("Logs/balance_probe.txt", log.ToString());
+            }
+            catch (Exception e) { Debug.LogException(e); code = 1; }
+            EditorApplication.Exit(code);
+        }
+
         public static void CommandLine()
         {
             int code = 0;
