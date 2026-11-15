@@ -1059,7 +1059,7 @@ namespace Maeda
                 Center(c.bubble, c.x, 70f);
                 Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
                 Sound.Voice(c.voice, "happy", c.pitch);
-                Later(0.45f, () => Sound.Uncle(Random.value < 0.5f ? "bilhana" : "ya_waly"));
+                if (Random.value < 0.65f) Later(0.45f, () => Sound.Uncle(Random.value < 0.4f ? "kol_elneam" : "ya_waly"));
                 Haptics.Play(Haptics.Kind.Medium);
                 Cheer();
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 120f)), new Color(1f, 0.85f, 0.3f, 0.9f), 5, 0.1f, 0.6f, 0.7f, OBubble - 1, 0.35f);
@@ -1336,7 +1336,7 @@ namespace Maeda
                 Center(hint, W / 2f, 180f, hw > 350f ? hh * 350f / hw : 0f);
             }
             if (_level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
-            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla"); });
+            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
         }
@@ -1383,7 +1383,7 @@ namespace Maeda
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, 98f);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
-            Later(0.9f, () => Sound.Uncle("aash"));
+            Later(1.1f, () => Sound.Uncle(stars == 3 ? "madad_long" : "madad", "aash"));
             Sound.Street(false);
             CookPose("cheer");
             var full = new List<SpriteRenderer>();

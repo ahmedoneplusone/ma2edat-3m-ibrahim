@@ -74,7 +74,7 @@ namespace Maeda
 
         void ApplyVolumes()
         {
-            _music.volume = MusicOn ? MusicVol * _fade : 0f;
+            _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
             _street.volume = SoundOn && _street.isPlaying ? StreetVol : 0f;
         }
 
@@ -123,11 +123,11 @@ namespace Maeda
         /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random). Until they
         /// exist, the made-up cook voice stands in.
         /// </summary>
-        public static void Uncle(string line) => I.PlayUncle(line);
+        public static void Uncle(params string[] lines) => I.PlayUncle(lines);
 
         Dictionary<string, List<AudioClip>> _uncle;
 
-        void PlayUncle(string line)
+        void PlayUncle(string[] lines)
         {
             if (!SoundOn || !Application.isPlaying) return;
             if (_uncle == null)
@@ -142,7 +142,11 @@ namespace Maeda
                     list.Add(c);
                 }
             }
-            if (_uncle.TryGetValue(line, out var takes) && takes.Count > 0)
+            // the first line that has a real recording wins; the others are stand-ins
+            List<AudioClip> takes = null;
+            foreach (var l in lines) if (_uncle.TryGetValue(l, out var t) && t.Count > 0) { takes = t; break; }
+            string line = lines.Length > 0 ? lines[0] : "";
+            if (takes != null)
             {
                 float now = Time.unscaledTime;
                 if (now - _lastUncle < 1.2f) return;   // he doesn't talk over himself
@@ -151,14 +155,16 @@ namespace Maeda
                 foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
                 if (src == null) src = _pool[0];
                 src.pitch = 1f;
-                src.PlayOneShot(takes[Random.Range(0, takes.Count)], 1f);
+                var clip = takes[Random.Range(0, takes.Count)];
+                src.PlayOneShot(clip, 1f);
+                _duckUntil = Time.unscaledTime + clip.length;   // music steps back while he talks
                 return;
             }
             string mood = line == "hader" ? "order" : line == "maalesh" || line == "ya_sater" ? "angry" : "happy";
             Voice("cook", mood);
         }
 
-        float _lastUncle = -9f;
+        float _lastUncle = -9f, _duckUntil = -9f, _duck = 1f;
 
         void PlayOne(string path, float volume, float jitter, float pitch = 1f)
         {
@@ -177,10 +183,16 @@ namespace Maeda
 
         void Update()
         {
+            float duckTo = Time.unscaledTime < _duckUntil ? 0.45f : 1f;
+            if (!Mathf.Approximately(_duck, duckTo))
+            {
+                _duck = Mathf.MoveTowards(_duck, duckTo, Time.unscaledDeltaTime * 3f);
+                if (_fade >= 1f) _music.volume = MusicOn ? MusicVol * _duck : 0f;
+            }
             if (_fade < 1f)
             {
                 _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime * 2f);
-                _music.volume = MusicOn ? MusicVol * _fade : 0f;
+                _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
                 _musicB.volume = MusicOn ? MusicVol * (1f - _fade) : 0f;
                 if (_fade >= 1f) _musicB.Stop();
             }
