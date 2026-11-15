@@ -1,6 +1,6 @@
 param([Parameter(Mandatory = $true)][int]$Build)
 # Takes the cloud-built APK from the branch android-apk-<Build>, re-signs it here with the Google Play upload key
-# (Tools/_signing, which never leaves this PC), saves it as Builds/Android/Ma2edat3mIbrahim-<version>-<Build>.apk and
+# (Tools/_signing, which never leaves this PC), saves it as Builds/Android/Ma2edat3mIbrahim-<version>.apk and
 # pushes the signed copy to the branch android-apk-<Build>-signed. Work folder and log: %TEMP%\maeda-cloud
 # Carried over from Save the Dates.
 $ErrorActionPreference = "Continue"     # git and apksigner print progress on stderr; failures are checked by hand
@@ -31,7 +31,7 @@ Log ("cloud APK {0:N1} MB" -f ((Get-Item "$W\Ma2edat3mIbrahim.apk").Length / 1MB
 & "$bt\zipalign.exe" -P 16 -f 4 Ma2edat3mIbrahim.apk aligned.apk 2>&1 | ForEach-Object { Log "zipalign: $_" }
 $s = Get-Content "$P\Tools\_signing\signing.json" -Raw | ConvertFrom-Json
 $env:MAEDA_KS_PASS = $s.password
-$name = "Ma2edat3mIbrahim-$version-$Build.apk"
+$name = "Ma2edat3mIbrahim-$version.apk"
 & "$bt\apksigner.bat" sign --ks "$P\Tools\_signing\$($s.keystore)" --ks-key-alias $s.alias --ks-pass env:MAEDA_KS_PASS --key-pass env:MAEDA_KS_PASS --out $name aligned.apk 2>&1 | ForEach-Object { Log "apksigner: $_" }
 Remove-Item Env:\MAEDA_KS_PASS
 if (-not (Test-Path "$W\$name")) { Log "FAILED: signing"; exit 1 }

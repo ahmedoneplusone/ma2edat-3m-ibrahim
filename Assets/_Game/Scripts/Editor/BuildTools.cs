@@ -144,7 +144,7 @@ namespace Maeda.EditorTools
 
             string[] scenes = Scenes();
             Directory.CreateDirectory(OutDir);
-            string file = OutDir + FileName + "-" + PlayerSettings.bundleVersion + "-" + PlayerSettings.Android.bundleVersionCode
+            string file = OutDir + FileName + "-" + PlayerSettings.bundleVersion
                         + (appBundle ? ".aab" : ".apk");
 
             bool signed = UseUploadKey();
