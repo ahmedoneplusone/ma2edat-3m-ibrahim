@@ -34,6 +34,8 @@ namespace Maeda.EditorTools
             var langs = doc.CreateElement("array");
             langs.AppendChild(Str(doc, "ar"));
             Set(doc, dict, "CFBundleLocalizations", langs);
+            // ProMotion iPhones run above 60 fps only with this key (FrameRate asks for 120 in play)
+            Set(doc, dict, "CADisableMinimumFrameDurationOnPhone", doc.CreateElement("true"));
             // keep Apple's DOCTYPE exactly (an empty internal subset would be written as "[]")
             var dt = doc.DocumentType;
             if (dt != null) doc.ReplaceChild(doc.CreateDocumentType(dt.Name, dt.PublicId, dt.SystemId, null), dt);

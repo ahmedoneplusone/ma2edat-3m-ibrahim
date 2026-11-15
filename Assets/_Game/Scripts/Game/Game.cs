@@ -210,6 +210,11 @@ namespace Maeda
                 if (best == null || h.priority > best.priority) best = h;
             }
             _hintIdle = 0f;
+            if (best != null && best.layer == Layer.Play && _mode == Mode.Playing)
+            {
+                var r = best.rect();
+                CookLean(r.center.x / U, H - r.center.y / U);
+            }
             best?.tap();
         }
 
@@ -381,6 +386,22 @@ namespace Maeda
 
         Vector3 _cookHome, _cookScale;
         float _upsetUntil = -1f;
+        float _lean, _leanT = 99f, _leanHop;
+
+        /// <summary>
+        /// He follows the player's hands: a quick lean toward whatever was tapped (further for things far down the
+        /// worktop, and forward-down for the plates in front of him), with a small hop, then he settles back.
+        /// </summary>
+        void CookLean(float x, float y)
+        {
+            if (_cook == null || _upsetUntil > Time.time) return;
+            float reach = Mathf.Clamp01((720f - x) / 600f);            // 0 near him, 1 at the far end of the cart
+            float low = y > 300f ? 1f : 0f;                              // the plates and board on the front ledge
+            _lean = 3f + 6f * reach + 3f * low;                          // degrees, toward the customers' side
+            _leanHop = 0.012f + 0.01f * reach;
+            _leanT = 0f;
+            if (_cheerUntil < 0f) CookPose("point");
+        }
 
         /// <summary>Idle life for the hero: slow breathing, and a head shake while he is upset.</summary>
         void TickCook()
@@ -389,7 +410,12 @@ namespace Maeda
             float t = Time.time;
             _cook.transform.localScale = new Vector3(_cookScale.x, _cookScale.y * (1f + 0.012f * Mathf.Sin(t * 2.3f)), 1f);
             float shake = _upsetUntil > t ? Mathf.Sin(t * 38f) * 0.025f * Mathf.Clamp01((_upsetUntil - t) / 0.5f) : 0f;
-            _cook.transform.localPosition = _cookHome + new Vector3(shake, 0f, 0f);
+            // lean: snaps out in 0.08 s, eases back over 0.45 s
+            _leanT += Time.deltaTime;
+            float k = _leanT < 0.08f ? _leanT / 0.08f : Mathf.Clamp01(1f - (_leanT - 0.08f) / 0.45f);
+            k = k * k * (3f - 2f * k);
+            _cook.transform.localRotation = Quaternion.Euler(0f, 0f, _lean * k);
+            _cook.transform.localPosition = _cookHome + new Vector3(shake - 0.02f * k * _lean / 9f, _leanHop * Mathf.Sin(Mathf.Clamp01(_leanT / 0.3f) * Mathf.PI), 0f);
             if (_upsetUntil > 0f && t > _upsetUntil) { _upsetUntil = -1f; if (_cheerUntil < 0f) CookPose("point"); }
         }
 
@@ -1301,6 +1327,19 @@ namespace Maeda
 
         enum Mode { Map, Intro, Playing, Paused, Won, Lost }
         Mode _mode = Mode.Map;
+        Mode _seenMode = (Mode)(-1);
+
+        /// <summary>Frame rate and crash-report context follow the screen: smooth in play, gentle in menus.</summary>
+        void WatchMode()
+        {
+            FrameRate.Tick(Time.unscaledDeltaTime);
+            if (_mode == _seenMode) return;
+            _seenMode = _mode;
+            FrameRate.Mode(_mode == Mode.Playing);
+            Diagnostics.Set("screen", _mode.ToString());
+            Diagnostics.Set("level", _level.ToString());
+            Diagnostics.Breadcrumb(_mode + " " + _level);
+        }
         float _timeLeft;
         int _fed, _angry, _coins;
         bool _extraUsed;
@@ -1333,6 +1372,7 @@ namespace Maeda
             FitCamera();
             HandleTaps();
             CookingSounds();
+            WatchMode();
             if (_mode != Mode.Playing) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             _clock += dt;
@@ -1482,6 +1522,30 @@ namespace Maeda
             _hits.RemoveAll(h => h.layer == Layer.Panel);
         }
 
+        /// <summary>
+        /// A button that plays a rewarded ad and then gives its reward: the button with a little video badge on its
+        /// left end. Returns the button (its parent holds the badge too, so hiding the parent hides both).
+        /// </summary>
+        SpriteRenderer RewardButton(Transform panel, string sprite, float cx, float cy, string placement, Action reward, float height = 0f)
+        {
+            var g = new GameObject("reward").transform;
+            g.SetParent(panel, false);
+            var b = Spr(g, sprite, OPanelItem);
+            Center(b, cx, cy, height);
+            float w = WidthOf(b);
+            Center(Spr(g, "UI/icon_ad", OPanelItem + 1), cx - w / 2f + 14f, cy - (height > 0f ? height : 50f) * 0.32f, 20f);
+            bool used = false;
+            AddHit(Layer.Panel, b, () =>
+            {
+                if (used) return;
+                used = true;
+                Sound.Play("button", 0.8f);
+                Fx.Pop(b.transform, -0.08f, 0.12f);
+                Ads.ShowRewarded(placement, reward, () => used = false);
+            }, null, 0, 2f);
+            return b;
+        }
+
         void PanelButton(Transform panel, string sprite, float cx, float cy, Action tap)
         {
             var b = Spr(panel, sprite, OPanelItem);
@@ -1587,11 +1651,36 @@ namespace Maeda
                 if (shown == full.Count) Fx.Confetti(p, new Vector3(W * U / 2f, H * U / 2f + 0.4f, 0f), 46, OPanelItem + 3);
                 return shown < full.Count;
             });
-            // coins earned: number and coin as one centred pair
-            var coinNum = Number(p, _coins.ToString(), 0f, 208f, OPanelItem, 36f);
-            float cw = GroupWidth(coinNum);
-            coinNum.localPosition += new Vector3((W / 2f - 14f) * U, 0f, 0f);
-            Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f - 14f + cw / 2f + 16f, 208f, 26f);
+            // coins earned: number and coin as one pair; beside it, double them for watching a short video
+            Transform coinRow = null;
+            int earned = _coins;
+            void DrawCoins(float cx)
+            {
+                if (coinRow != null) Kill(coinRow.gameObject);
+                coinRow = new GameObject("coins").transform;
+                coinRow.SetParent(p, false);
+                var num = Number(coinRow, earned.ToString(), 0f, 206f, OPanelItem, 36f);
+                float cw = GroupWidth(num);
+                num.localPosition += new Vector3((cx - 14f) * U, 0f, 0f);
+                Center(Spr(coinRow, "UI/icon_coin", OPanelItem), cx - 14f + cw / 2f + 16f, 206f, 26f);
+            }
+            bool canDouble = earned > 0 && Ads.RewardedReady;
+            DrawCoins(canDouble ? W / 2f + 82f : W / 2f);
+            if (canDouble)
+            {
+                SpriteRenderer dbl = null;
+                dbl = RewardButton(p, "Text/btn_double", W / 2f - 52f, 206f, Ads.DoubleCoins, () =>
+                {
+                    Save.Coins += earned;           // the first share was banked in Win()
+                    earned *= 2;
+                    if (dbl != null) dbl.transform.parent.gameObject.SetActive(false);
+                    DrawCoins(W / 2f);
+                    Fx.SpringIn(coinRow, 0.35f, 0.5f);
+                    Sound.Play("combo_4", 0.8f, 0f);
+                    Sound.Play("coin", 0.7f);
+                    Fx.Confetti(p, p.TransformPoint(D(W / 2f, 206f)), 24, OPanelItem + 3);
+                }, 40f);
+            }
             if (_level < LevelDef.Count) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
             else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
@@ -1605,14 +1694,14 @@ namespace Maeda
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
-            if (!_extraUsed)
+            if (!_extraUsed && Ads.RewardedReady)
             {
-                PanelButton(p, "Text/btn_extra", W / 2f, 192f, () =>
+                // a minute more for watching a short video (rewarded ad), once per level
+                RewardButton(p, "Text/btn_extra", W / 2f, 196f, Ads.ExtraMinute, () =>
                 {
-                    // the ad-paid minute; this build has no ad SDK yet, so it is free here
-                    _extraUsed = true; _timeLeft = 60f; ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true);
+                    _extraUsed = true; _timeLeft = 60f; _endAt = -1f; ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true);
+                    Sound.Uncle("yalla", "ya_waly");
                 });
-                Center(Spr(p, "Text/extra_note", OPanelItem), W / 2f, 222f);
             }
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
@@ -2017,6 +2106,7 @@ namespace Maeda
         {
             if (_ready) return;
             _ready = true;
+            Diagnostics.Start();
             Application.targetFrameRate = 60;
             _cam = Camera.main;
             if (_cam == null)
@@ -2086,6 +2176,7 @@ namespace Maeda
             _layer = Layer.Play;
             _mode = Mode.Playing;
             if (screen == 3) { _coins = 37; ShowWin(2); return; }
+            if (screen == 8) { _mode = Mode.Lost; ShowLose(); return; }
             for (int s = 3 - _def.slots; s < 3; s++)
             {
                 Spawn(s);
