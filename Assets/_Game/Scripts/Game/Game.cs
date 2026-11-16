@@ -36,6 +36,7 @@ namespace Maeda
         static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
 
         // sorting orders
+        const int OCookFront = 35;
         const int OWall = 0, OCustomer = 10, OCook = 15, OFront = 20, OStation = 30, OStationTop = 33, OPlate = 34, OFood = 36,
             OTicket = 40, OTicketItem = 42, OBubble = 50, OHud = 60, OOverlay = 100, OPanel = 110, OPanelItem = 120;
 
@@ -162,6 +163,13 @@ namespace Maeda
         {
             var r = new UnityEngine.Rect(left * U, (H - top - h) * U, w * U, h * U);
             _hits.Add(new Hit { layer = layer, rect = () => r, active = active ?? (() => true), tap = tap, priority = priority });
+        }
+
+        /// <summary>A tap area given in the kitchen's own design coordinates (see K).</summary>
+        void KitHit(float left, float top, float w, float h, Action tap, Func<bool> active = null, int priority = 0)
+        {
+            var tl = K(left, top);
+            AddHit(Layer.Play, tl.x, tl.y, w * KitScale, h * KitScale, tap, active, priority);
         }
 
         void AddHit(Layer layer, SpriteRenderer sr, Action tap, Func<bool> active = null, int priority = 0, float grow = 4f)
@@ -296,12 +304,24 @@ namespace Maeda
         static readonly float[] PlateX = { 532f, 434f, 336f, 234f };   // right to left
         const float PlateTop = 312f, PlateBottom = 382f;
 
+        // Everything on the cart's worktop lives under _kit, drawn a little smaller (KitScale) around the worktop's back
+        // edge (y KitPivotY) so the right edge of the cart is free for عم إبراهيم, who stands there nearest the player.
+        // Kitchen code keeps its own design coordinates; K() turns one into a screen design point.
+        Transform _kit;
+        const float KitScale = 0.82f, KitPivotY = 300f;
+        static Vector2 K(float x, float y) => new Vector2(x * KitScale, KitPivotY + (y - KitPivotY) * KitScale);
+
         void BuildKitchen()
         {
             _wall = Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             var front = Box(_playRoot, "Backgrounds/play_front", 0f, H, 1f, OFront);
-            Box(_playRoot, "Backgrounds/play_rail", 0f, H, 1f, OCook - 2);   // the cart's back board: behind the cook, in front of the customers
-            _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCook);
+            Box(_playRoot, "Backgrounds/play_rail", 0f, H, 1f, OCook - 2);   // the cart's back board, in front of the customers
+            _kit = new GameObject("kitchen").transform;
+            _kit.SetParent(_playRoot, false);
+            _kit.localScale = Vector3.one * KitScale;
+            _kit.localPosition = new Vector3(0f, (H - KitPivotY) * U * (1f - KitScale), 0f);
+            // عم إبراهيم stands on the player's side of the worktop, in front of it, at the right edge
+            _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCookFront);
             CookPose("point");
 
             // cook row: holding plates, pot and pans
@@ -324,32 +344,32 @@ namespace Maeda
                 : cur.kind == Kind.Half && (cur.fills & Fill.Foul) == 0 ? Item.Half(cur.fills | Fill.Foul) : null);
 
             // prep row
-            _bin = Box(_playRoot, "Stations/bin_basket", 18f, 382f, 0.85f, OStation);
+            _bin = Box(_kit, "Stations/bin_basket", 18f, 382f, 0.85f, OStation);
             AddHit(Layer.Play, _bin, TapBin);
-            _basket = Box(_playRoot, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
+            _basket = Box(_kit, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
             AddHit(Layer.Play, _basket, TapBasket);
             // السيدة زينب's tea kettle, on the board between the bin and the plates
             // the later neighbourhoods' things, side by side on the board between the bin and the plates:
             // the tea kettle, the hot chili oil bottle (a foul topping, like tahini) and the cheese-with-tomato plate
-            _kettle = Box(_playRoot, "Stations/station_kettle", 70f, 382f, 0.62f, OStation);
+            _kettle = Box(_kit, "Stations/station_kettle", 70f, 382f, 0.62f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 128f, 382f, 0.62f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
-            _cheese = Box(_playRoot, "Dishes/later_cheese_tomato", 166f, 386f, 0.52f, OStation);
+            _cheese = Box(_kit, "Dishes/later_cheese_tomato", 166f, 386f, 0.52f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
-            _board = Box(_playRoot, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
+            _board = Box(_kit, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
             // the loaf sits on the left of the board, the knife on the right
-            AddHit(Layer.Play, 636f, 318f, 56f, 64f, () => TapBoard(false), null, 1);
-            AddHit(Layer.Play, 692f, 318f, 46f, 64f, () => TapBoard(true), null, 1);
+            KitHit(636f, 318f, 56f, 64f, () => TapBoard(false), null, 1);
+            KitHit(692f, 318f, 46f, 64f, () => TapBoard(true), null, 1);
 
             for (int i = 0; i < PlateX.Length; i++)
             {
                 var p = new PrepPlate { x = PlateX[i] };
-                p.plate = Box(_playRoot, "Stations/prep_plate_empty", p.x, PlateBottom, 1f, OPlate);
-                p.food = Spr(_playRoot, "Food/half_plain", OFood);
+                p.plate = Box(_kit, "Stations/prep_plate_empty", p.x, PlateBottom, 1f, OPlate);
+                p.food = Spr(_kit, "Food/half_plain", OFood);
                 p.food.gameObject.SetActive(false);
                 int index = i;
-                AddHit(Layer.Play, p.x, PlateTop, 96f, 70f, () => TapPlate(index), () => _plates[index].open, 2);
+                KitHit(p.x, PlateTop, 96f, 70f, () => TapPlate(index), () => _plates[index].open, 2);
                 _plates.Add(p);
             }
         }
@@ -368,19 +388,23 @@ namespace Maeda
             { "stand", new Vector3(216.5f / 438f, 18f / 952f, 227f / 438f) },
         };
 
+        /// <summary>How tall the pointing pose stands, cap to the cut at the hips, in design units.</summary>
+        const float CookTall = 262f;
+
         void CookPose(string pose)
         {
             if (_pose == pose) return;
             _pose = pose;
             _cook.sprite = Art(Extras.CookSprite(pose)) ?? Art("Characters/AmIbrahim/am_ibrahim_" + pose);
             if (_cook.sprite == null) return;
-            // the pointing pose stands inside the cart, waist hidden by the worktop
+            // the pointing pose stands on the player's side of the worktop at the cart's right edge, nearest the player:
+            // nothing covers him, and the bottom of the screen cuts the picture at the hips
             var basePoint = Art("Characters/AmIbrahim/am_ibrahim_point");
             var pb = basePoint.bounds;
-            const float k0 = 1.12f;
+            float k0 = CookTall / (pb.size.y / U);
             var c0 = CapOf["point"];
-            float bottomY = 284f;
-            float cx = 680f + pb.size.x / U / 2f;
+            float bottomY = H + 3f;
+            float cx = W + 24f - pb.size.x / U * k0 / 2f;
             Vector3 pos0 = D(cx, bottomY) - new Vector3(-pb.center.x * k0, (pb.center.y - pb.extents.y) * k0, 0f);
             // the cap of the pointing pose, in the play root's space (x is mirrored: he faces the customers)
             Vector3 cap = pos0 + new Vector3(-(pb.min.x + c0.x * pb.size.x) * k0, (pb.max.y - c0.y * pb.size.y) * k0, 0f);
@@ -448,13 +472,13 @@ namespace Maeda
         Cooker MakeCooker(string name, string potSprite, float potX, float potScale, string holdSprite, float holdX, int fill, float cook, float burn)
         {
             var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
-            c.pot = Box(_playRoot, potSprite, potX, 300f, potScale, OStation);
-            c.hold = Box(_playRoot, holdSprite, holdX, 300f, 0.9f, OStation);
+            c.pot = Box(_kit, potSprite, potX, 300f, potScale, OStation);
+            c.hold = Box(_kit, holdSprite, holdX, 300f, 0.9f, OStation);
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
-            c.bar = MakeBar(_playRoot, potX + potW / 2f - 25f, 300f - potH - 4f, 50f, 7f, OStationTop);
+            c.bar = MakeBar(_kit, potX + potW / 2f - 25f, 300f - potH - 4f, 50f, 7f, OStationTop);
             c.glow = MakeGlow(c.hold);
-            c.check = Spr(_playRoot, "UI/timer_done", OStationTop + 2);
+            c.check = Spr(_kit, "UI/timer_done", OStationTop + 2);
             Center(c.check, potX + potW - 8f, 300f - potH + 6f, 20f);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
             AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
@@ -464,7 +488,7 @@ namespace Maeda
         void AddStation(string sprite, float x, float bottom, float scale, Func<bool> unlocked, Action tap, Func<Item, Item> next = null)
         {
             var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap, next = next };
-            s.sr = Box(_playRoot, sprite, x, bottom, scale, OStation);
+            s.sr = Box(_kit, sprite, x, bottom, scale, OStation);
             s.glow = MakeGlow(s.sr);
             AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
             _stations.Add(s);
@@ -1145,7 +1169,7 @@ namespace Maeda
             var fly = Spr(_playRoot, null, OBubble);
             fly.sprite = p.food.sprite;
             fly.transform.position = p.food.transform.position;
-            fly.transform.localScale = p.food.transform.localScale;
+            fly.transform.localScale = p.food.transform.lossyScale;
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
             Sound.Play("serve", 0.8f);
             Haptics.Play(Haptics.Kind.Light);
@@ -1197,7 +1221,8 @@ namespace Maeda
             c.items[i].cheese--;
             _coins += 3;
             var fly = Spr(_playRoot, "Dishes/later_cheese_tomato", OBubble);
-            Center(fly, 190f, 340f, 34f);
+            var cp0 = K(190f, 340f);
+            Center(fly, cp0.x, cp0.y, 34f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
             Fx.Pop(_cheese.transform, 0.08f);
             Sound.Play("place", 0.7f);
@@ -1224,7 +1249,8 @@ namespace Maeda
             c.items[i].tea--;
             _coins += 2;
             var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
-            Center(fly, 140f, 330f, 30f);
+            var tp0 = K(140f, 330f);
+            Center(fly, tp0.x, tp0.y, 30f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
             Sound.Play("scoop", 0.6f);
             Sound.Play("serve", 0.6f);
@@ -1243,7 +1269,8 @@ namespace Maeda
             c.items[i].bread--;
             _coins += 1;
             var fly = Spr(_playRoot, "Dishes/icon_bread", OBubble);
-            Center(fly, 664f, 340f, 30f);
+            var bp = K(664f, 340f);
+            Center(fly, bp.x, bp.y, 30f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
             Sound.Play("bread");
             FloatCoins(1, c.x + 30f, 140f);
@@ -2667,7 +2694,7 @@ namespace Maeda
             if (art == null) return;
             _guide.sprite = art;
             float w = art.bounds.size.x / U;
-            Center(_guide, 706f - w / 2f, 112f);
+            Center(_guide, 744f - w / 2f, 168f);
             Fx.Pop(_guide.transform, 0.1f, 0.2f);
         }
 
@@ -2686,7 +2713,7 @@ namespace Maeda
                 var b = sr.bounds;
                 return new Vector2(b.center.x / U, H - b.max.y / U + down);
             }
-            Vector2 PlateTopPt(PrepPlate pl) => new Vector2(pl.x + 48f, PlateTop + 2f);
+            Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 48f, PlateTop + 2f);
 
             _hintKey = "";
             foreach (var pl in _plates) if (pl.open && pl.matched) { _hintKey = "serve"; return PlateTopPt(pl); }
@@ -2697,7 +2724,7 @@ namespace Maeda
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
             if (want.kind == Kind.Bread)
             {
-                if (_boardState == 1) { _hintKey = "loaf"; return new Vector2(664f, 318f); }
+                if (_boardState == 1) { _hintKey = "loaf"; return K(664f, 318f); }
                 if (_boardState == 0) { _hintKey = "bread"; return Top(_basket, 10f); }
                 return null;
             }
@@ -2716,8 +2743,8 @@ namespace Maeda
             {
                 if (want.kind == Kind.Half)
                 {
-                    if (_boardState == 2) { _hintKey = "half"; return new Vector2(664f, 318f); }
-                    if (_boardState == 1) { _hintKey = "cut"; return new Vector2(715f, 318f); }
+                    if (_boardState == 2) { _hintKey = "half"; return K(664f, 318f); }
+                    if (_boardState == 1) { _hintKey = "cut"; return K(715f, 318f); }
                     if (EmptyTarget() == null)
                     {
                         if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
