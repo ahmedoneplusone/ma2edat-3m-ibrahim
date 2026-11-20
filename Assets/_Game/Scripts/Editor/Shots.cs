@@ -15,7 +15,7 @@ namespace Maeda.EditorTools
     {
         static readonly (int level, int screen, string name)[] Plan =
         {
-            (1, 0, "map"), (1, 2, "intro_1"), (4, 1, "play_4"), (12, 1, "play_12"), (22, 1, "play_22"), (5, 3, "win"), (1, 4, "settings"), (1, 5, "shop"), (1, 0, "map2"), (1, 6, "shop_early"), (1, 7, "map_stars"), (6, 8, "lose"), (1, 9, "gift"), (1, 10, "tasks"), (1, 11, "looks"), (12, 12, "play_looks"), (1, 13, "map_zeinab"), (25, 2, "intro_25"), (30, 1, "play_30"), (49, 2, "intro_49"), (56, 1, "play_56"), (1, 14, "achievements"), (49, 15, "entrance_ataba"), (1, 16, "guide_1"),
+            (1, 0, "map"), (1, 2, "intro_1"), (4, 1, "play_4"), (12, 1, "play_12"), (22, 1, "play_22"), (5, 3, "win"), (1, 4, "settings"), (1, 5, "shop"), (1, 0, "map2"), (1, 6, "shop_early"), (1, 7, "map_stars"), (6, 8, "lose"), (1, 9, "gift"), (1, 10, "tasks"), (1, 11, "looks"), (12, 12, "play_looks"), (1, 13, "map_zeinab"), (25, 2, "intro_25"), (30, 1, "play_30"), (49, 2, "intro_49"), (56, 1, "play_56"), (1, 14, "achievements"), (49, 15, "entrance_ataba"), (1, 16, "guide_1"), (8, 0, "aspect_43"),
         };
 
         [MenuItem("Maeda/Debug/Render Screenshots", priority = 60)]
@@ -31,7 +31,9 @@ namespace Maeda.EditorTools
                 var game = go.AddComponent(type);
                 type.GetMethod("DebugSetup").Invoke(game, new object[] { level, screen });
                 var cam = Camera.main;
-                var rt = new RenderTexture(1688, 780, 24, RenderTextureFormat.ARGB32);
+                // one shot is taken on a 4:3 screen, to check the art still runs to every edge there
+                bool wide = name != "aspect_43";
+                var rt = new RenderTexture(wide ? 1688 : 1200, wide ? 780 : 900, 24, RenderTextureFormat.ARGB32);
                 cam.targetTexture = rt;
                 cam.Render();   // the first render in batch mode can bind the wrong textures; the second is right
                 cam.Render();

@@ -52,6 +52,40 @@ namespace Maeda
             _musicB = Source(true);
             _street = Source(true);
             for (int k = 0; k < 12; k++) _pool.Add(Source(false));
+            for (int k = 0; k < 3; k++) _voices.Add(Source(false));
+        }
+
+        // Voices get their own sources, apart from the effects pool, so that a line can be stopped when the screen
+        // changes and so that two people never talk at once.
+        readonly List<AudioSource> _voices = new List<AudioSource>();
+        float _voiceUntil = -9f;
+
+        /// <summary>Cuts every voice line short. Called when the screen changes, so nobody talks into the next screen.</summary>
+        public static void StopVoices() { if (_i != null) _i.CutVoices(); }
+
+        void CutVoices()
+        {
+            foreach (var s in _voices) s.Stop();
+            _voiceUntil = -9f;
+            _lastUncle = -9f;
+            _duckUntil = -9f;
+        }
+
+        /// <summary>Plays one voice line, unless somebody is still talking. Returns false when it was skipped.</summary>
+        bool PlayVoiceClip(AudioClip clip, float volume, float pitch)
+        {
+            if (clip == null) return false;
+            float now = Time.unscaledTime;
+            if (now < _voiceUntil) return false;            // one voice at a time: nobody talks over anybody
+            AudioSource src = null;
+            foreach (var s in _voices) if (!s.isPlaying) { src = s; break; }
+            if (src == null) { src = _voices[0]; src.Stop(); }
+            src.clip = clip;
+            src.pitch = pitch;
+            src.volume = volume;
+            src.Play();
+            _voiceUntil = now + clip.length / Mathf.Max(0.1f, pitch) + 0.12f;
+            return true;
         }
 
         AudioSource Source(bool loop)
@@ -145,13 +179,10 @@ namespace Maeda
             }
             if (_people.TryGetValue(kind + "_" + mood, out var takes) && takes.Count > 0)
             {
-                AudioSource src = null;
-                foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
-                if (src == null) src = _pool[0];
-                src.pitch = 1f;
-                src.PlayOneShot(takes[Random.Range(0, takes.Count)], 0.95f);
+                PlayVoiceClip(takes[Random.Range(0, takes.Count)], 0.95f, 1f);
                 return;
             }
+            if (Time.unscaledTime < _voiceUntil) return;    // somebody is already talking
             if (mood == "wait") return;
             int n = mood == "order" ? 3 : 2;
             PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
@@ -187,18 +218,15 @@ namespace Maeda
             string line = lines.Length > 0 ? lines[0] : "";
             if (takes != null)
             {
-                float now = Time.unscaledTime;
-                if (now - _lastUncle < 1.2f) return;   // he doesn't talk over himself
-                _lastUncle = now;
-                AudioSource src = null;
-                foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
-                if (src == null) src = _pool[0];
-                src.pitch = 1f;
                 var clip = takes[Random.Range(0, takes.Count)];
-                src.PlayOneShot(clip, 1f);
-                _duckUntil = Time.unscaledTime + clip.length;   // music steps back while he talks
+                if (PlayVoiceClip(clip, 1f, 1f))
+                {
+                    _lastUncle = Time.unscaledTime;
+                    _duckUntil = _lastUncle + clip.length;      // music steps back while he talks
+                }
                 return;
             }
+            if (Time.unscaledTime < _voiceUntil) return;    // he doesn't talk over anybody, himself included
             string mood = line == "hader" ? "order" : line == "maalesh" || line == "ya_sater" ? "angry" : "happy";
             Voice("cook", mood);
         }

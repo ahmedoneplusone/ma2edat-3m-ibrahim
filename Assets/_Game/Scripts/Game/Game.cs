@@ -1011,7 +1011,7 @@ namespace Maeda
             float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 62f, c.ticketTop + 16f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] + 80f, c.ticketTop + 16f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -1063,6 +1063,9 @@ namespace Maeda
             RefreshKitchen();
         }
 
+        // the order bubble: how far apart the cards sit, and how tall each card is drawn
+        const float Pitch = 46f, CardH = 42f;
+
         void BuildTicket(Customer c)
         {
             Clear(c.ticket);
@@ -1072,43 +1075,25 @@ namespace Maeda
             int want = 0;
             for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
             want = Mathf.Clamp(want, 1, 3);
-            float drop = (3 - want) * 43f;
+            float drop = (3 - want) * Pitch;
             c.ticketTop = 44f + drop;
-            Center(Spr(c.ticket, want == 3 ? "UI/bubble" : "UI/bubble_" + want, OTicket), x + 32f, 44f + 92f + drop / 2f);
-            float cx = x + 32f;
+            Center(Spr(c.ticket, want == 3 ? "UI/bubble" : "UI/bubble_" + want, OTicket), x + 42f, 44f + 92f + drop / 2f);
+            float cx = x + 40f;
             int shown = 0;
             for (int i = 0; i < c.items.Count; i++)
             {
                 if (c.served[i]) continue;
                 var it = c.items[i];
-                float cy = 90f + drop + shown * 43f;
+                float cy = 86f + drop + shown * Pitch;
                 shown++;
-                if (it.kind == Kind.Half)
-                    Box(c.ticket, it.HalfSprite(), cx - 32f * 0.74f, cy + 23f * 0.74f, 0.74f, OTicketItem);
-                else if (it.kind == Kind.Dish)
-                {
-                    Box(c.ticket, it.DishSprite("dish"), cx - 32f * 0.74f, cy + 22f * 0.74f, 0.74f, OTicketItem);
-                    if (it.dish == DishKind.Eggs) Badge(c.ticket, it.eggs, cx + 16f, cy - 10f);
-                }
-                else if (it.kind == Kind.Cheese)
-                {
-                    Center(Spr(c.ticket, "Dishes/later_cheese_tomato", OTicketItem), cx, cy, 36f);
-                    Badge(c.ticket, it.cheese, cx + 18f, cy - 10f);
-                }
-                else if (it.kind == Kind.Tea)
-                {
-                    Center(Spr(c.ticket, "Dishes/icon_tea", OTicketItem), cx - 2f, cy, 34f);
-                    Badge(c.ticket, it.tea, cx + 16f, cy - 10f);
-                }
-                else if (it.kind == Kind.Bread)
-                {
-                    Center(Spr(c.ticket, "Dishes/icon_bread", OTicketItem), cx - 2f, cy, 34f);
-                    Badge(c.ticket, it.bread, cx + 16f, cy - 10f);
-                }
+                Center(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, cy, CardH);
+                // the egg card already shows how many; the rest carry a count badge when more than one is wanted
+                int many = it.kind == Kind.Cheese ? it.cheese : it.kind == Kind.Tea ? it.tea : it.kind == Kind.Bread ? it.bread : 0;
+                if (many > 1) Badge(c.ticket, many, cx + 27f, cy - 15f);
             }
             if (c.patienceMax > 0f)
             {
-                c.patienceBar = MakeBar(c.ticket, x + 9f, 194f, 46f, 8f, OTicketItem);
+                c.patienceBar = MakeBar(c.ticket, x + 12f, 204f, 60f, 9f, OTicketItem);
                 float t = c.patience / c.patienceMax;
                 c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
             }
@@ -1492,6 +1477,7 @@ namespace Maeda
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
             _hood = LevelDef.HoodOf(_level);
             _def = LevelDef.Get(_level);
+            Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
             _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
@@ -1501,6 +1487,7 @@ namespace Maeda
             ResetKitchen();
             _wall.sprite = Art(WallOf(_def.hood));
             Sound.Hood = _def.hood;
+            SetBleed(WallOf(_def.hood), "Backgrounds/play_front");
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(_def.tea);
             _cheese.gameObject.SetActive(_def.cheese);
@@ -2009,6 +1996,7 @@ namespace Maeda
             ClearCustomers();
             _mode = Mode.Map;
             _layer = Layer.Map;
+            Sound.StopVoices();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
@@ -2018,6 +2006,7 @@ namespace Maeda
             Sound.Music("menu");
             Sound.Street(false);
             // the street of the neighbourhood the board shows, in its own light (the board itself stays bright)
+            SetBleed(WallOf(_hood), "Backgrounds/map_ground");
             Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             SpriteRenderer mapTint = null;
@@ -2153,11 +2142,13 @@ namespace Maeda
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
+            Sound.StopVoices();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
             Clear(_mapRoot);
             _hits.RemoveAll(h => h.layer == Layer.Map);
+            SetBleed("Backgrounds/play_wall", "Backgrounds/map_ground");
             Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             MarketHeader(true);
@@ -2276,6 +2267,7 @@ namespace Maeda
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
+            Sound.StopVoices();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
@@ -2283,6 +2275,7 @@ namespace Maeda
             _hits.RemoveAll(h => h.layer == Layer.Map);
             Sound.Music("menu");
 
+            SetBleed("Backgrounds/play_wall", "Backgrounds/map_ground");
             Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             MarketHeader(false);
@@ -2486,11 +2479,13 @@ namespace Maeda
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
+            Sound.StopVoices();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
             Clear(_mapRoot);
             _hits.RemoveAll(h => h.layer == Layer.Map);
+            SetBleed(WallOf(_hood), "Backgrounds/map_ground");
             Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             SpriteRenderer tint = null;
@@ -2817,6 +2812,45 @@ namespace Maeda
         int _sw, _sh;
         Rect _safe;
 
+        // The design frame is 844x390. On a phone whose screen is a different shape, or whose safe area pushes the
+        // frame in, there is room left over around it. These two copies of the street and the ground, blown up to
+        // cover the whole screen and dimmed, fill that room, so the picture runs to every edge.
+        SpriteRenderer _bleedWall, _bleedGround;
+        string _bleedWallArt = "", _bleedGroundArt = "";
+
+        void SetBleed(string wall, string ground)
+        {
+            if (_bleedWall == null)
+            {
+                _bleedWall = Spr(_root, wall, OWall - 4);
+                _bleedGround = Spr(_root, ground, OWall - 3);
+                _bleedWallArt = _bleedGroundArt = "";
+            }
+            if (_bleedWallArt != wall) { _bleedWall.sprite = Art(wall); _bleedWallArt = wall; }
+            if (_bleedGroundArt != ground) { _bleedGround.sprite = Art(ground); _bleedGroundArt = ground; }
+            var dim = new Color(0.62f, 0.62f, 0.66f, 1f);
+            _bleedWall.color = dim;
+            _bleedGround.color = dim;
+            LayoutBleed();
+        }
+
+        void LayoutBleed()
+        {
+            if (_bleedWall == null || _cam == null) return;
+            float visH = _cam.orthographicSize * 2f;
+            float visW = visH * _cam.aspect;
+            // blown up just past the point where it covers the screen, around the middle of what the camera sees
+            float k = Mathf.Max(visW / (W * U), visH / (H * U)) * 1.06f;
+            var mid = _cam.transform.position;
+            foreach (var sr in new[] { _bleedWall, _bleedGround })
+            {
+                if (sr == null || sr.sprite == null) continue;
+                sr.transform.localScale = Vector3.one * k;
+                var b = sr.sprite.bounds;                       // the pivot is the bottom-left of the design frame
+                sr.transform.position = new Vector3(mid.x - b.center.x * k, mid.y - b.center.y * k, 0f);
+            }
+        }
+
         void FitCamera()
         {
             if (_cam == null) return;
@@ -2831,6 +2865,7 @@ namespace Maeda
             float unitsPerPx = 2f * size / _sh;
             _cam.transform.position = new Vector3(W * U / 2f - (sa.center.x - _sw / 2f) * unitsPerPx,
                                                   H * U / 2f - (sa.center.y - _sh / 2f) * unitsPerPx, -10f);
+            LayoutBleed();
         }
 
         bool _ready;
@@ -2856,7 +2891,7 @@ namespace Maeda
             }
             _cam.orthographic = true;
             _cam.clearFlags = CameraClearFlags.SolidColor;
-            _cam.backgroundColor = Hex(0x165030);
+            _cam.backgroundColor = Hex(0x1b1410);   // never seen: the bleed below covers the screen
             if (Object.FindAnyObjectByType<Light2D>() == null)
             {
                 var l = new GameObject("Global Light 2D").AddComponent<Light2D>();

@@ -70,6 +70,19 @@ namespace Maeda
             return "Food/half_" + string.Join("_", parts);
         }
 
+        /// <summary>The big order card a customer holds up: the food alone on a tinted card, no plate.</summary>
+        public string OrderSprite()
+        {
+            switch (kind)
+            {
+                case Kind.Half: return "Food/order_" + HalfSprite().Substring("Food/".Length);
+                case Kind.Tea: return "Food/order_tea";
+                case Kind.Cheese: return "Food/order_cheese";
+                case Kind.Bread: return "Food/order_bread";
+                default: return DishSprite("order");
+            }
+        }
+
         /// <summary>prefix "food" for food drawn over a prep plate, "dish" for food on its own small plate (papers).</summary>
         public string DishSprite(string prefix)
         {
