@@ -13,7 +13,9 @@ test('tutorial waits indefinitely, splits bread onto free plates and pays exactl
   assert.deepEqual(g.plates, ['loaf', 'loaf', ''])
   g.use('foul')
   g.plate(0)
-  g.plate(0)
+  assert.equal(g.served, 0)
+  g.serve(0)
+  g.serve(0)
   assert.equal(g.served, 1)
   assert.equal(g.coins, 14)
   time(g, 2)
@@ -31,6 +33,7 @@ test('fryer has a deadline, can burn and recover, provides two servings', () => 
   g.use('bread')
   time(g, 4)
   g.use('fries')
+  g.plate(1)
   g.use('fries')
   assert.deepEqual(g.plates, ['fries', 'fries', ''])
   assert.equal(g.stoves.fries.state, 'idle')
@@ -50,6 +53,8 @@ test('lost guests can end a shift, no late rewards or late spawns', () => {
 test('multi item tickets pay only at completion', () => {
   const g = new Shift(9)
   g.guests[0]!.items = ['tea', 'friesT']
+  g.use('tea')
+  time(g, 3)
   g.use('tea')
   assert.equal(g.coins, 0)
   g.use('fries')
@@ -92,8 +97,19 @@ test('all 24 days can reach three stars through player actions', () => {
       { heat: 3, charm: 3, tips: 3 },
       () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     )
+    const restock = (k: keyof typeof g.supplies) => {
+      if (!g.supplies[k].left) {
+        g.use(k)
+        time(g, g.supplies[k].duration)
+      }
+    }
+    const useStock = (k: keyof typeof g.supplies) => {
+      restock(k)
+      g.use(k)
+    }
     const make = (item: Order) => {
       if (item === 'tea') {
+        restock('tea')
         g.use('tea')
         return
       }
@@ -103,7 +119,7 @@ test('all 24 days can reach three stars through player actions', () => {
         g.plate(i)
         if (item === 'foulEgg') {
           if (!g.plates[i]) g.use('bread')
-          g.use('foul')
+          useStock('foul')
         }
         if (g.stoves.egg.state === 'idle') {
           g.use('egg')
@@ -111,7 +127,7 @@ test('all 24 days can reach three stars through player actions', () => {
         }
         g.use('egg')
         assert.equal(g.plates[i], item)
-        g.plate(i)
+        g.serve(i)
         return
       }
       const i = item === 'bowl' ? 2 : 0
@@ -121,7 +137,7 @@ test('all 24 days can reach three stars through player actions', () => {
       }
       if (g.plates[i] === 'loaf' && item === 'bowl') g.discard(i)
       g.plate(i)
-      if (item.startsWith('foul') || item === 'bowl' || item.startsWith('mix')) g.use('foul')
+      if (item.startsWith('foul') || item === 'bowl' || item.startsWith('mix')) useStock('foul')
       if (item.startsWith('fries') || item.startsWith('mix') || item.startsWith('falafel')) {
         const k = item.startsWith('falafel') ? 'falafel' : 'fries'
         if (g.stoves[k].state === 'idle') {
@@ -130,16 +146,16 @@ test('all 24 days can reach three stars through player actions', () => {
         }
         g.use(k)
       }
-      if (item.endsWith('T')) g.use('tomato')
+      if (item.endsWith('T')) useStock('tomato')
       assert.equal(g.plates[i], item)
-      g.plate(i)
+      g.serve(i)
     }
     for (let i = 0; !g.done && i < 100; i++) {
       const guest = g.guests.filter((p) => p !== null).sort((a, b) => a.patience - b.patience)[0]
       if (guest) make(guest.items[0])
       time(g, 0.1)
     }
-    assert.equal(g.stars, 3, 'day ' + day)
+    assert.equal(g.stars, 3, 'day ' + day + ' lost ' + g.lost + ' burnt ' + g.burnt + ' left ' + g.left)
     assert.equal(g.done, true)
   }
 })
@@ -175,9 +191,67 @@ test('boiled eggs hold, transfer separately and combine with ful', () => {
   assert.equal(g.plates[0], 'foulEgg')
   assert.equal(g.stoves.egg.amount, 1)
   g.guest(0)
+  g.plate(2)
   g.use('egg')
   assert.equal(g.plates[2], 'egg')
   assert.equal(g.stoves.egg.state, 'idle')
   g.guest(0)
   assert.equal(g.served, 1)
+})
+test('one kettle cycle per cup, no lost tea without an order', () => {
+  const g = new Shift(2)
+  g.guests[0]!.items = ['tea', 'tea']
+  g.use('tea')
+  time(g, 1)
+  g.use('tea')
+  assert.ok(g.supplies.tea.remaining < 2.1)
+  assert.equal(g.guests[0]!.items.length, 2)
+  time(g, 2)
+  g.use('tea')
+  assert.equal(g.guests[0]!.items.length, 1)
+  assert.equal(g.supplies.tea.left, 0)
+  g.use('tea')
+  time(g, 3)
+  g.use('tea')
+  assert.equal(g.served, 1)
+  g.guests.forEach((c) => {
+    if (c) c.items = ['foul']
+  })
+  g.use('tea')
+  time(g, 3)
+  g.use('tea')
+  assert.equal(g.supplies.tea.left, 1)
+})
+test('refills only start on an empty station tap and do not auto-transfer', () => {
+  const g = new Shift(3)
+  for (let i = 0; i < 5; i++) {
+    g.plates[0] = 'loaf'
+    g.plate(0)
+    g.use('foul')
+    if (i < 3) g.use('tomato')
+  }
+  for (const k of ['tomato', 'foul'] as const) {
+    assert.equal(g.supplies[k].left, 0)
+    assert.equal(g.supplies[k].remaining, 0)
+    g.use(k)
+  }
+  time(g, 2)
+  assert.equal(g.supplies.tomato.left, 3)
+  assert.equal(g.supplies.foul.left, 0)
+  time(g, 1)
+  assert.equal(g.supplies.foul.left, 5)
+  assert.equal(g.plates[0], 'foul')
+})
+test('selecting food never sells it or redirects ingredients to a different plate', () => {
+  const g = new Shift(6)
+  g.guests[0]!.items = ['foul']
+  g.plates[0] = 'foul'
+  g.plates[1] = 'loaf'
+  g.plate(0)
+  g.use('foul')
+  assert.equal(g.served, 0)
+  assert.equal(g.plates[1], 'loaf')
+  assert.equal(g.supplies.foul.left, 5)
+  g.use('tomato')
+  assert.equal(g.plates[0], 'foulT')
 })

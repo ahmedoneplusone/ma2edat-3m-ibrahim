@@ -26,7 +26,7 @@ export const neighborhoods = ['الحسين', 'السيدة زينب', 'العت
 export const district = (day: number) => neighborhoods[Math.floor((day - 1) / 8)]
 export const openings: Record<number, string> = {
   1: 'افتح العيش وحط الفول وقدّم السندوتش',
-  2: 'الشاي بيتقدّم من البرّاد على طول',
+  2: 'دوس على البرّاد عشان يغلي، ودوس تاني لتقديم كباية واحدة',
   3: 'حط الطماطم بعد الحشو',
   5: 'للسندوتش المشكّل حط فول وبطاطس مع بعض',
   7: 'لطبق الفول اختار طبق فاضي من غير عيش',
@@ -42,8 +42,8 @@ export function rules(day: number) {
   return {
     total,
     goal: total - (day < 4 ? 1 : 2),
-    seconds: day === 1 ? 90 : Math.round(64 + day * 1.33),
-    patience: Math.max(16, 30 - day * 0.72),
+    seconds: day === 1 ? 90 : Math.round(72 + day * 1.33),
+    patience: Math.max(19, 32 - day * 0.72),
   }
 }
 export function makeMenu(day: number, random = Math.random): Order[][] {
@@ -93,6 +93,11 @@ export class Shift {
   coins = 0
   elapsed = 0
   combo = 0
+  readonly supplies = {
+    tea: { capacity: 1, left: 0, duration: 3, remaining: 0 },
+    foul: { capacity: 5, left: 5, duration: 2.5, remaining: 0 },
+    tomato: { capacity: 3, left: 3, duration: 2, remaining: 0 },
+  }
   comboLeft = 0
   started = false
   done = false
@@ -140,6 +145,15 @@ export class Shift {
   }
   tick(dt: number) {
     if (!this.started || this.done) return
+    for (const [key, stock] of Object.entries(this.supplies)) {
+      if (stock.remaining <= 0) continue
+      stock.remaining = Math.max(0, stock.remaining - dt)
+      if (stock.remaining < 1e-6) {
+        stock.remaining = 0
+        stock.left = stock.capacity
+        this.emit('ready', undefined, key)
+      }
+    }
     this.elapsed += dt
     if (this.left <= 0) return this.finish()
     if ((this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
@@ -151,7 +165,7 @@ export class Shift {
         if (s.remaining <= 0) {
           if (s.state === 'cooking') {
             s.state = 'ready'
-            s.duration = s.remaining = (this.day < 4 ? 15 : 16) + this.perks.heat
+            s.duration = s.remaining = (this.day < 4 ? 15 : 19) + this.perks.heat * 6
             s.amount = 2
             this.emit('ready', undefined, key)
           } else {
@@ -211,6 +225,9 @@ export class Shift {
   plate(i: number) {
     if (this.done) return
     this.selected = i
+  }
+  serve(i: number) {
+    if (this.done) return
     const p = this.plates[i]
     if (isMeal(p)) {
       const target = this.match(p)
@@ -221,7 +238,11 @@ export class Shift {
   guest(i: number) {
     const g = this.guests[i]
     if (this.done || !g) return
-    const index = this.plates.findIndex((p) => isMeal(p) && g.items.includes(p))
+    const index =
+      [this.selected, 0, 1, 2].find((i) => {
+        const p = this.plates[i]
+        return isMeal(p) && g.items.includes(p)
+      }) ?? -1
     if (index >= 0) return this.sell(this.plates[index] as Order, i, index)
     this.hint(g.items.includes('tea') ? 'دوس على البرّاد عشان تقدّم الشاي' : 'حضّر الطلب اللي في الصورة')
   }
@@ -237,10 +258,22 @@ export class Shift {
       this.started = true
       this.emit('start')
     }
+    if (key === 'tea' || key === 'tomato' || key === 'foul') {
+      const stock = this.supplies[key]
+      if (stock.left === 0) {
+        if (!stock.remaining) {
+          stock.remaining = stock.duration
+          this.emit('cook', undefined, key)
+        }
+        return
+      }
+    }
     if (key === 'tea') {
       const target = this.match('tea')
-      if (target >= 0) this.sell('tea', target)
-      else this.hint('مفيش طلب شاي دلوقتي')
+      if (target >= 0) {
+        this.supplies.tea.left = 0
+        this.sell('tea', target)
+      } else this.hint('مفيش طلب شاي دلوقتي')
       return
     }
     const indexes = [this.selected, (this.selected + 1) % 3, (this.selected + 2) % 3]
@@ -253,13 +286,14 @@ export class Shift {
       return
     }
     if (key === 'tomato') {
-      const i = indexes.find(
+      const i = [this.selected].find(
         (i) =>
           isMeal(this.plates[i]) &&
           !this.plates[i].endsWith('T') &&
           !['bowl', 'egg', 'foulEgg'].includes(this.plates[i]),
       )
       if (i === undefined) return this.hint('حط الحشو الأول')
+      this.supplies.tomato.left--
       this.plates[i] = (this.plates[i] + 'T') as Plate
       this.selected = i
       this.emit('place', i, key)
@@ -281,14 +315,14 @@ export class Shift {
       if (stove.state === 'cooking') return this.hint('لسّه بتستوي')
     }
     if (key === 'egg' && stove) {
-      const target = indexes.find(
+      const target = [this.selected].find(
         (i) =>
           this.plates[i] === 'foul' &&
           this.match('foulEgg') >= 0 &&
           (i === this.selected || this.match('egg') < 0),
       )
-      const i = target ?? indexes.find((i) => !this.plates[i])
-      if (i === undefined) return this.hint('فضّي طبق للبيض أو حضّر سندوتش فول')
+      const i = target ?? [this.selected].find((i) => !this.plates[i])
+      if (i === undefined) return this.hint('اختار طبق فاضي أو سندوتش فول')
       this.plates[i] = target === undefined ? 'egg' : 'foulEgg'
       this.selected = i
       this.emit('place', i, key)
@@ -299,10 +333,11 @@ export class Shift {
     const wantsMix = this.day >= 5 && (this.match('mix') >= 0 || this.match('mixT') >= 0)
     const canMix = (i: number) => opposite && this.plates[i] === opposite && wantsMix
     const wantsBowl = key === 'foul' && this.match('bowl') >= 0
-    const i = indexes.find(
+    const i = [this.selected].find(
       (i) => this.plates[i] === 'loaf' || canMix(i) || (wantsBowl && !this.plates[i]),
     )
-    if (i === undefined) return this.hint('دوس على سلة العيش الأول')
+    if (i === undefined) return this.hint('اختار طبق فيه عيش أو دوس على السلة')
+    if (key === 'foul') this.supplies.foul.left--
     this.plates[i] = canMix(i) ? 'mix' : this.plates[i] ? key : 'bowl'
     this.selected = i
     this.emit('place', i, key)

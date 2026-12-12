@@ -195,8 +195,8 @@ function help() {
     ['basket', 'دوس على العيش عشان تحط نص رغيف في كل طبق.'],
     ['fryer', 'اقلي البطاطس أو الطعمية، ودوس تاني لما تستوي.'],
     ['pot', 'اختار الطبق وحط الحشو. الفول لوحده ينفع لطلب طبق فول.'],
-    ['tea', 'دوس على البرّاد للشاي، وعلى السندوتش عشان تقدّمه.'],
-    ['plate', 'لو غلطت، اضغط مطوّل على الطبق عشان تفضّيه.'],
+    ['tea', 'اغلي الشاي لكل كباية. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
+    ['plate', 'دوس على الأكل لتحديده، الصح للتقديم، وضغطة طويلة للمسح.'],
   ]
   show(
     'طريقة اللعب',
@@ -272,6 +272,8 @@ function station(key: Station, art: string) {
     'use:' + key,
     labels[key],
     `${img(art)}${['foul', 'tea'].includes(key) ? steam() : ''}
+  ${key === 'bread' ? '' : stove ? '<div class="slots"><i></i><i></i></div>' : '<div class="timer"></div><div class="stock"></div>'}
+  ${key === 'tea' ? '<div class="burner"><i></i><i></i><i></i></div>' : ''}
   ${stove ? '<i class="portion"></i><div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
     'station ' + key,
   )
@@ -290,7 +292,7 @@ function start(day: number) {
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"></div>
     <div class="cookHost">${img('chef')}</div>
-    <div id="plates">${[0, 1, 2].map((i) => btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div>', 'plate')).join('')}</div>
+    <div id="plates">${[0, 1, 2].map((i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
     <div class="kitchen">
       ${station('bread', 'basket')}
       <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}</div>
@@ -341,6 +343,8 @@ function update() {
     const p = g.plates[i],
       match = isReady(p)
     el.className = 'plate' + (g.selected === i ? ' selected' : '') + (match ? ' matched' : '')
+    el.setAttribute('aria-pressed', String(g.selected === i))
+    ;(el.nextElementSibling as HTMLButtonElement).hidden = !match
     if (el.dataset.food !== p) {
       el.dataset.food = p
       el.querySelector('.food')!.innerHTML = food(p)
@@ -349,7 +353,31 @@ function update() {
   })
   buttons('.station').forEach((el) => {
     const key = el.dataset.act!.split(':')[1] as Station
-    if (key !== 'fries' && key !== 'falafel' && key !== 'egg') return
+    if (key === 'bread') return
+    if (key === 'tea' || key === 'foul' || key === 'tomato') {
+      const r = g.supplies[key]
+      const mode = r.remaining ? 'loading' : r.left ? 'full' : 'empty'
+      if (el.dataset.mode !== mode) pop(el)
+      el.dataset.mode = mode
+      el.querySelector('.tag')!.textContent =
+        key === 'tea'
+          ? r.remaining
+            ? 'بيغلي'
+            : r.left
+              ? 'صبّ الشاي'
+              : 'اغلي الميّه'
+          : r.remaining
+            ? 'بيتملّى'
+            : r.left
+              ? labels[key]
+              : 'املأ تاني'
+      el.querySelector('.stock')!.innerHTML = Array.from(
+        { length: r.capacity },
+        (_, i) => '<i class="' + (i < r.left ? 'filled' : '') + '"></i>',
+      ).join('')
+      el.setAttribute('aria-label', labels[key] + ' ' + r.left + ' / ' + r.capacity)
+      return
+    }
     const s = g.stoves[key]
     const art =
       s.state === 'ready'
@@ -363,6 +391,7 @@ function update() {
       pop(el)
     }
     el.dataset.amount = String(s.amount)
+    el.setAttribute('aria-label', labels[key] + ' ' + s.amount + ' / 2')
     el.dataset.state = s.state
     el.querySelector('.tag')!.textContent =
       s.state === 'burnt'
@@ -372,7 +401,7 @@ function update() {
             ? 'بيتسلق'
             : 'بتستوي'
           : s.state === 'ready'
-            ? 'جاهز × ' + s.amount
+            ? 'جاهز'
             : labels[key]
   })
   audio.sizzle(
@@ -396,8 +425,8 @@ function guide() {
   let msg = '',
     sel = ''
   if (ready >= 0) {
-    msg = 'قدّم السندوتش'
-    sel = '.matched'
+    msg = 'دوس على الصح الأخضر للتقديم'
+    sel = '.sendMeal:not([hidden])'
   } else if (!g.plates.includes('loaf')) {
     msg = 'دوس على العيش'
     sel = '.bread'
@@ -458,6 +487,13 @@ function progress() {
     const f = s.remaining / s.duration
     meter.style.setProperty('--pct', (s.state === 'cooking' ? 1 - f : f) * 100 + '%')
     meter.classList.toggle('hot', s.state === 'ready' && f < 0.35)
+  }
+  for (const key of ['tea', 'foul', 'tomato'] as const) {
+    const r = g.supplies[key]
+    if (r.remaining)
+      view
+        .querySelector<HTMLElement>('.station.' + key + ' .timer')!
+        .style.setProperty('--pct', (1 - r.remaining / r.duration) * 100 + '%')
   }
   const c = $('combo')
   c.hidden = g.combo < 2 || !g.comboLeft
@@ -552,6 +588,8 @@ function events() {
         if (!g.done) audio.say(g.combo >= 2 ? 'combo' : 'paid')
         break
       case 'cook':
+        if (value === 'tea' || value === 'foul') audio.effect('boil')
+        if (value === 'tomato') audio.effect('cut')
         if (value === 'egg') {
           audio.effect('boil')
           fly(buttons('.egg')[0], buttons('.egg')[0], img('rawEgg'), 400)
@@ -578,9 +616,14 @@ function events() {
 }
 function act(action: string) {
   const [a, k] = action.split(':')
-  if (['plate', 'use', 'guest'].includes(a)) {
+  if (['plate', 'serve', 'use', 'guest'].includes(a)) {
     if (paused || game?.done || !game) return
-    if (a === 'plate') game.plate(+k)
+    if (a === 'serve') game.serve(+k)
+    if (a === 'plate') {
+      game.plate(+k)
+      audio.effect('button', 0.2)
+      $('toast').className = ''
+    }
     if (a === 'guest') game.guest(+k)
     if (a === 'use') game.use(k as Station)
     if (game.events.length) events()
