@@ -1,3 +1,4 @@
+import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
 import { App } from '@capacitor/app'
@@ -100,6 +101,7 @@ function home() {
   clear()
   game = null
   stage.className = 'home'
+  $('street').replaceChildren()
   view.innerHTML = `
     <div class="rays"></div>
     <div class="table"></div>
@@ -262,14 +264,15 @@ const labels: Record<Station, string> = {
   tomato: 'طماطم',
   tea: 'شاي',
   falafel: 'طعمية',
+  egg: 'بيض',
 }
 function station(key: Station, art: string) {
-  const stove = key === 'fries' || key === 'falafel'
+  const stove = key === 'fries' || key === 'falafel' || key === 'egg'
   return btn(
     'use:' + key,
     labels[key],
     `${img(art)}${['foul', 'tea'].includes(key) ? steam() : ''}
-  ${stove ? '<div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
+  ${stove ? '<i class="portion"></i><div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
     'station ' + key,
   )
 }
@@ -278,22 +281,34 @@ function start(day: number) {
   game = new Shift(day, { ...save.perks })
   audio.start()
   stage.className = 'playing zone' + Math.floor((day - 1) / 8)
+  $('street').innerHTML = cairo(Math.floor((day - 1) / 8))
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
     <div class="day" dir="rtl">${district(day)} • يوم ${day}</div>
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
+    <div class="cookHost">${img('chef')}</div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"></div>
     <div id="plates">${[0, 1, 2].map((i) => btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div>', 'plate')).join('')}</div>
     <div class="kitchen">
       ${station('bread', 'basket')}
-      <div class="prep">${station('foul', 'pot')}${station('fries', 'fryer')}${day >= 9 ? station('falafel', 'pan') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}</div>
+      <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}</div>
       ${station('tea', 'kettle')}
     </div>
-    <div id="combo"></div><div id="guide" dir="rtl"></div>`
+    <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`
   update()
-  if (day !== 1 && openings[day]) toast(openings[day])
+  if (day > 1) {
+    const tip =
+      openings[day] ??
+      [
+        'قدّم للزبون اللي صبره قرب يخلص الأول',
+        'كل قلية تكفي سندوتشين',
+        'اضغط مطوّل على طبق غلط عشان تفضّيه',
+        'قدّم بسرعة ورا بعض عشان تكسب أكتر',
+      ][day % 4]
+    $('guide').innerHTML = img('chef') + '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
+  }
 }
 const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLElement>(selector))
 const food = (p: Plate | Order) =>
@@ -311,11 +326,15 @@ function update() {
     }
     if (el.dataset.id !== String(guest.id)) {
       el.dataset.id = String(guest.id)
+      el.dataset.ticket = ''
       el.innerHTML =
         img('c' + guest.face, 'person') +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving'
     }
+    const ticket = guest.items.join(',')
+    if (el.dataset.ticket === ticket) return
+    el.dataset.ticket = ticket
     el.querySelector('.ticket')!.innerHTML = guest.items.map((p) => `<span>${food(p)}</span>`).join('')
   })
   buttons('.plate').forEach((el, i) => {
@@ -330,19 +349,35 @@ function update() {
   })
   buttons('.station').forEach((el) => {
     const key = el.dataset.act!.split(':')[1] as Station
-    if (key !== 'fries' && key !== 'falafel') return
+    if (key !== 'fries' && key !== 'falafel' && key !== 'egg') return
     const s = g.stoves[key]
+    const art =
+      s.state === 'ready'
+        ? key === 'egg'
+          ? 'eggready'
+          : key + 'one'
+        : key + (s.state === 'burnt' ? 'one' : s.state)
+    if (el.dataset.art !== art) {
+      el.dataset.art = art
+      el.querySelector('img')!.src = '/art/' + art + '.webp'
+      pop(el)
+    }
+    el.dataset.amount = String(s.amount)
     el.dataset.state = s.state
     el.querySelector('.tag')!.textContent =
       s.state === 'burnt'
         ? 'نضّف'
         : s.state === 'cooking'
-          ? 'بتستوي'
+          ? key === 'egg'
+            ? 'بيتسلق'
+            : 'بتستوي'
           : s.state === 'ready'
             ? 'جاهز × ' + s.amount
             : labels[key]
   })
-  audio.sizzle(!paused && !g.done && Object.values(g.stoves).some((s) => s.state === 'cooking'))
+  audio.sizzle(
+    !paused && !g.done && [g.stoves.fries, g.stoves.falafel].some((s) => s.state === 'cooking'),
+  )
   guide()
   progress()
 }
@@ -352,6 +387,7 @@ function isReady(p: Plate) {
 function guide() {
   const g = game!,
     el = $('guide')
+  if (g.day > 1 && !g.started) return
   stage.classList.toggle('lesson', g.day === 1 && !g.done && g.served < 2)
   buttons('.point').forEach((e) => e.classList.remove('point'))
   el.innerHTML = ''
@@ -381,6 +417,21 @@ function guide() {
   el.innerHTML = img('chef') + '<b>' + msg + '</b>'
 }
 function progress() {
+  view.classList.toggle('speaking', !!audio.voice)
+  const cue = audio.voice ? audio.director.current : null
+  const line = cue
+    ? ((
+        {
+          burn: 'يا ساتر يااا رب',
+          start: 'يلا!',
+          paid: 'بالهنا والشفا',
+          combo: 'يا ولي النعم',
+          lost: 'معلش',
+          arrive: 'حاضر',
+        } as Record<string, string>
+      )[cue] ?? '')
+    : ''
+  if ($('call').textContent !== line) $('call').textContent = line
   const g = game!,
     time = $('time'),
     t = Math.ceil(g.left)
@@ -400,7 +451,7 @@ function progress() {
     meter.style.transform = 'scaleX(' + f + ')'
     meter.className = f < 0.25 ? 'danger' : f < 0.5 ? 'slow' : ''
   })
-  for (const k of ['fries', 'falafel'] as Cook[]) {
+  for (const k of ['fries', 'falafel', 'egg'] as Cook[]) {
     const s = g.stoves[k]
     if (s.state === 'idle' || s.state === 'burnt') continue
     const meter = view.querySelector<HTMLElement>('.' + k + ' .timer')!
@@ -415,7 +466,7 @@ function progress() {
     c.textContent = '×' + g.combo
   }
 }
-function fly(from: HTMLElement, to: HTMLElement, markup: string) {
+function fly(from: HTMLElement, to: HTMLElement, markup: string, duration = 390) {
   const a = from.getBoundingClientRect(),
     b = to.getBoundingClientRect()
   const item = document.createElement('div')
@@ -438,7 +489,7 @@ function fly(from: HTMLElement, to: HTMLElement, markup: string) {
     ].map(([dx, dy, s]) => ({
       transform: `translate(${dx}px,${dy}px) translate(-50%,-50%) scale(${s})`,
     })),
-    { duration: 390, easing: 'ease-in-out', fill: 'both' },
+    { duration, easing: 'ease-in-out', fill: 'both' },
   ).onfinish = () => item.remove()
 }
 function events() {
@@ -449,8 +500,17 @@ function events() {
     switch (kind) {
       case 'cut':
         audio.effect('cut')
+        for (const i of String(value).split(','))
+          fly(buttons('.bread')[0], buttons('.plate')[+i], img('loaf'), 175)
+        pop(buttons('.bread')[0])
         break
       case 'place':
+        fly(
+          buttons('.station.' + value)[0],
+          buttons('.plate')[slot!],
+          img(value === 'tomato' ? 'tomato' : g.plates[slot!].replace(/T$/, '')),
+          215,
+        )
         audio.effect(value === 'foul' ? 'scoop' : 'place')
         break
       case 'arrive':
@@ -478,6 +538,12 @@ function events() {
         pop($('gold'))
         audio.effect(g.combo >= 3 ? 'combo_3' : 'coin')
         if (!g.done) audio.say(g.combo >= 2 ? 'combo' : 'paid')
+        break
+      case 'cook':
+        if (value === 'egg') {
+          audio.effect('boil')
+          fly(buttons('.egg')[0], buttons('.egg')[0], img('rawEgg'), 400)
+        }
         break
       case 'ready':
         audio.effect('ready')
@@ -588,6 +654,10 @@ stage.addEventListener('pointerdown', (e) => {
   clearTimeout(holdTimer)
   held = false
   const b = (e.target as HTMLElement).closest('button')
+  if (b?.classList.contains('station') && !panel && e.button === 0) {
+    act(b.dataset.act!)
+    return
+  }
   if (!b || !b.classList.contains('plate') || paused) return
   const n = Number(b.dataset.act!.split(':')[1])
   if (!game?.plates[n]) return
@@ -603,7 +673,8 @@ for (const evt of ['pointerup', 'pointercancel'])
   window.addEventListener(evt, () => clearTimeout(holdTimer))
 stage.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button')
-  if (!b || held || (panel && !overlay.contains(b))) return
+  if (!b || (b.classList.contains('station') && e.detail > 0) || held || (panel && !overlay.contains(b)))
+    return
   audio.unlock()
   act(b.dataset.act!)
 })
@@ -630,7 +701,7 @@ let last = performance.now(),
 function frame(now: number) {
   const dt = Math.min(0.15, (now - last) / 1000)
   last = now
-  if (game && !paused && !game.done && game.started) {
+  if (game && !paused && !game.done && (game.started || audio.voice || $('call').textContent)) {
     game.tick(dt)
     if (game.events.length) events()
     else if (now - painted > 50) {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 362 362">
+<defs>
+<linearGradient id="metal"><stop stop-color="#006488"/><stop offset=".24" stop-color="#09acd4"/><stop offset=".38" stop-color="#1384aa"/><stop offset=".79" stop-color="#005578"/><stop offset="1" stop-color="#1998b3"/></linearGradient>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#3d5367"/><stop offset=".8" stop-color="#c1e5f3"/><stop offset="1" stop-color="#62839c"/></linearGradient>
+<radialGradient id="shell" cx=".3" cy=".3" r=".78"><stop stop-color="#fff"/><stop offset=".65" stop-color="#f9f4e0"/><stop offset="1" stop-color="#cfc0a7"/></radialGradient>
+</defs>
+<path d="M70 120Q-24 78 33 176L90 195M290 120Q385 78 333 176L270 195" fill="none" stroke="#025571" stroke-width="22"/>
+<path d="M49 142L62 251C66 337 291 337 300 251L313 142Z" fill="url(#metal)" stroke="#303344" stroke-width="6"/>
+<ellipse cx="181" cy="140" rx="132" ry="92" fill="url(#steel)" stroke="#384058" stroke-width="7"/>
+<ellipse cx="181" cy="157" rx="119" ry="64" fill="#5494b4" stroke="#b6ebf7" stroke-width="4"/>
+<ellipse cx="182" cy="188" rx="64" ry="19" fill="#277ca1"/>
+<ellipse cx="182" cy="157" rx="41" ry="54" transform="rotate(27 182 157)" fill="url(#shell)"/>
+<path d="M70 145Q45 203 176 222Q292 217 297 151" fill="none" stroke="#c2faff" stroke-width="5"/>
+<ellipse cx="181" cy="140" rx="129" ry="90" fill="none" stroke="#fff7e5" stroke-width="6"/>
+</svg>

@@ -54,7 +54,7 @@ export class Director {
 export type Settings = { music: boolean; voice: boolean; sfx: boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
-  'cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
+  'boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
     ' ',
   )
 export class Mixer {

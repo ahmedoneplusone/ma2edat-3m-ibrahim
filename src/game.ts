@@ -1,9 +1,9 @@
-export type Filling = 'foul' | 'fries' | 'falafel'
-export type Meal = Filling | 'bowl' | 'mix'
+export type Filling = 'foul' | 'fries' | 'falafel' | 'egg'
+export type Meal = Filling | 'foulEgg' | 'bowl' | 'mix'
 export type Plate = '' | 'loaf' | Meal | `${Meal}T`
 export type Order = Exclude<Plate, '' | 'loaf'> | 'tea'
 export type Station = Filling | 'bread' | 'tomato' | 'tea'
-export type Cook = 'fries' | 'falafel'
+export type Cook = 'fries' | 'falafel' | 'egg'
 export type Stove = {
   state: 'idle' | 'cooking' | 'ready' | 'burnt'
   remaining: number
@@ -31,6 +31,8 @@ export const openings: Record<number, string> = {
   5: 'للسندوتش المشكّل حط فول وبطاطس مع بعض',
   7: 'لطبق الفول اختار طبق فاضي من غير عيش',
   9: 'اقلي الطعمية وخدها قبل ما تتحرق',
+  4: 'اسلق البيض، وبعدها دوس على الحلّة وطبق فاضي هيستقبل البيضة',
+  6: 'عيش، بعده فول، وبعده بيضة مسلوقة على نفس الطبق',
   13: 'الطلب الكبير فيه سندوتشين',
   17: 'في العتبة الزحمة بتزيد، جهّز من بدري',
 }
@@ -40,22 +42,35 @@ export function rules(day: number) {
   return {
     total,
     goal: total - (day < 4 ? 1 : 2),
-    seconds: day === 1 ? 90 : Math.round(55 + day * 1.33),
-    patience: Math.max(12, 28 - day * 0.72),
+    seconds: day === 1 ? 90 : Math.round(64 + day * 1.33),
+    patience: Math.max(16, 30 - day * 0.72),
   }
 }
 export function makeMenu(day: number, random = Math.random): Order[][] {
   if (day === 1) return [['foul'], ['fries'], ['foul'], ['fries'], ['foul']]
   const meals: Order[] = ['foul', 'fries']
+  if (day >= 4) meals.push('egg')
+  if (day >= 6) meals.push('foulEgg')
   if (day >= 5) meals.push('mix')
   if (day >= 7) meals.push('bowl')
   if (day >= 9) meals.push('falafel', 'falafel')
   const pick = () => meals[Math.floor(random() * meals.length)]
-  const first: Record<number, Order> = { 2: 'tea', 3: 'foulT', 5: 'mix', 7: 'bowl', 9: 'falafel' }
+  const first: Record<number, Order> = {
+    2: 'tea',
+    3: 'foulT',
+    4: 'egg',
+    6: 'foulEgg',
+    5: 'mix',
+    7: 'bowl',
+    9: 'falafel',
+  }
   return Array.from({ length: rules(day).total }, (_, i) => {
     if (!i && first[day]) return [first[day]]
     const main = pick()
-    const garnish = day >= 3 && main !== 'bowl' && random() < Math.min(0.45, 0.1 + day * 0.016)
+    const garnish =
+      day >= 3 &&
+      !['egg', 'foulEgg', 'bowl'].includes(main) &&
+      random() < Math.min(0.45, 0.1 + day * 0.016)
     const order: Order[] = [garnish ? ((main + 'T') as Order) : main]
     if (day >= 13 && (random() < 0.28 || !i)) order.push(pick())
     else if (random() < Math.min(0.56, 0.18 + day * 0.023)) order.push('tea')
@@ -69,7 +84,7 @@ export class Shift {
   readonly guests: (Customer | null)[] = [null, null, null]
   readonly respawn = [0, 0, 0]
   readonly plates: Plate[] = ['', '', '']
-  readonly stoves: Record<Cook, Stove> = { fries: idle(), falafel: idle() }
+  readonly stoves: Record<Cook, Stove> = { fries: idle(), falafel: idle(), egg: idle() }
   selected = 0
   arrived = 0
   served = 0
@@ -128,14 +143,15 @@ export class Shift {
     this.elapsed += dt
     if (this.left <= 0) return this.finish()
     if ((this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
-    for (const key of ['fries', 'falafel'] as const) {
+    for (const key of ['fries', 'falafel', 'egg'] as const) {
       const s = this.stoves[key]
       if (s.state === 'cooking' || s.state === 'ready') {
+        if (key === 'egg' && s.state === 'ready') continue
         s.remaining -= dt
         if (s.remaining <= 0) {
           if (s.state === 'cooking') {
             s.state = 'ready'
-            s.duration = s.remaining = (this.day < 4 ? 15 : 9) + this.perks.heat
+            s.duration = s.remaining = (this.day < 4 ? 15 : 16) + this.perks.heat
             s.amount = 2
             this.emit('ready', undefined, key)
           } else {
@@ -233,12 +249,15 @@ export class Shift {
       if (!free.length) return this.hint('كل الأطباق مشغولة')
       for (const i of free) this.plates[i] = 'loaf'
       this.selected = free[0]
-      this.emit('cut')
+      this.emit('cut', undefined, free.join(','))
       return
     }
     if (key === 'tomato') {
       const i = indexes.find(
-        (i) => isMeal(this.plates[i]) && !this.plates[i].endsWith('T') && this.plates[i] !== 'bowl',
+        (i) =>
+          isMeal(this.plates[i]) &&
+          !this.plates[i].endsWith('T') &&
+          !['bowl', 'egg', 'foulEgg'].includes(this.plates[i]),
       )
       if (i === undefined) return this.hint('حط الحشو الأول')
       this.plates[i] = (this.plates[i] + 'T') as Plate
@@ -260,6 +279,21 @@ export class Shift {
         return
       }
       if (stove.state === 'cooking') return this.hint('لسّه بتستوي')
+    }
+    if (key === 'egg' && stove) {
+      const target = indexes.find(
+        (i) =>
+          this.plates[i] === 'foul' &&
+          this.match('foulEgg') >= 0 &&
+          (i === this.selected || this.match('egg') < 0),
+      )
+      const i = target ?? indexes.find((i) => !this.plates[i])
+      if (i === undefined) return this.hint('فضّي طبق للبيض أو حضّر سندوتش فول')
+      this.plates[i] = target === undefined ? 'egg' : 'foulEgg'
+      this.selected = i
+      this.emit('place', i, key)
+      if (--stove.amount === 0) Object.assign(stove, idle())
+      return
     }
     const opposite = key === 'fries' ? 'foul' : key === 'foul' ? 'fries' : null
     const wantsMix = this.day >= 5 && (this.match('mix') >= 0 || this.match('mixT') >= 0)

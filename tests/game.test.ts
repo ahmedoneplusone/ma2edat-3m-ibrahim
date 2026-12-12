@@ -97,6 +97,23 @@ test('all 24 days can reach three stars through player actions', () => {
         g.use('tea')
         return
       }
+      if (item === 'egg' || item === 'foulEgg') {
+        const i = item === 'egg' ? 2 : 0
+        if (g.plates[i] && item === 'egg') g.discard(i)
+        g.plate(i)
+        if (item === 'foulEgg') {
+          if (!g.plates[i]) g.use('bread')
+          g.use('foul')
+        }
+        if (g.stoves.egg.state === 'idle') {
+          g.use('egg')
+          time(g, 2.7)
+        }
+        g.use('egg')
+        assert.equal(g.plates[i], item)
+        g.plate(i)
+        return
+      }
       const i = item === 'bowl' ? 2 : 0
       if (item !== 'bowl' && !g.plates[i]) {
         g.plate(i)
@@ -145,4 +162,22 @@ test('speech priority, cooldown, variant rotation and scene reset', () => {
   assert.equal(d.choose('arrive', 18), undefined)
   d.reset()
   assert.equal(d.choose('start', 18), 'yalla')
+})
+test('boiled eggs hold, transfer separately and combine with ful', () => {
+  const g = new Shift(6)
+  g.guests[0]!.items = ['foulEgg', 'egg']
+  g.use('egg')
+  time(g, 6)
+  assert.equal(g.stoves.egg.amount, 2)
+  g.use('bread')
+  g.use('foul')
+  g.use('egg')
+  assert.equal(g.plates[0], 'foulEgg')
+  assert.equal(g.stoves.egg.amount, 1)
+  g.guest(0)
+  g.use('egg')
+  assert.equal(g.plates[2], 'egg')
+  assert.equal(g.stoves.egg.state, 'idle')
+  g.guest(0)
+  assert.equal(g.served, 1)
 })

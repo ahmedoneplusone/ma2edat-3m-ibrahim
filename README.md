@@ -6,6 +6,8 @@ An Egyptian Arabic time-management game built with TypeScript, Capacitor 8 and l
 
 Tap **العب**. The clock starts on the first station tap. Split bread onto two free plates. Tap the copper pot to fill bread, or tap a fryer to start a batch. Tap the fryer again once ready for each of the two portions. Empty a burnt fryer with a tap. Tap a finished plate to send the food to the least patient matching customer, or tap a particular customer. Hold a plate for 520 ms to clear it.
 
+Day 4 introduces eggs. Tap the blue saucepan to boil two. When ready, tap again to transfer one to an empty plate. Day 6 adds ful with egg. Fill bread with ful first and add a boiled egg before serving. Boiled eggs hold until used.
+
 Tea goes directly from the kettle to the customer. Add tomato after filling a sandwich. For a mixed order, add both beans and fries to the same piece of bread. For a bowl order, choose an empty plate and tap the pot. The picture on the ticket shows each outstanding item.
 
 Serve the displayed smile goal before closing. Clear every ticket without burning anything for three stars. Serve within 5.5 seconds of the previous sale for extra coins, up to a 5× streak. The shop upgrades frying speed, customer patience and tips. There are 24 shifts across الحسين, السيدة زينب and العتبة. The first day is scripted. Later days mix level-specific recipes.
