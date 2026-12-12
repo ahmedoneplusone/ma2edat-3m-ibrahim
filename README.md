@@ -28,7 +28,7 @@ The shared game, Capacitor Android dependency, adaptive orientation, app-state h
 
 ## Art and sound
 
-Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The original recorded voice remains intact. The game uses AAC audio with short edge fades. The new music is a 16-bar loop rendered by scripts/music.py (NumPy and FFmpeg). The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
+Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The triple call is extracted from madad and the second يا in ya_sater is lengthened at original pitch. The game uses AAC audio with short edge fades. The new music is a 16-bar loop rendered by scripts/music.py (NumPy and FFmpeg). The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
 
 ### Voice direction
 
@@ -36,12 +36,12 @@ Original artwork with a new illustrated version of the chef sprite from Assets/_
 |---|---|---|
 | Open shift | yalla | 1.33 s |
 | New customer | hader | 1.36 s, at least 16 s apart |
-| Regular sale | bilhana | 1.88 s, at least 10 s apart |
-| Streak | ya_waly and two alternates | 1.67–1.84 s, at least 8 s apart |
-| Burn | ya_sater | 2.22 s |
+| Regular sale | بالهنا والشفا (bilhana) | 1.88 s, at least 10 s apart |
+| Streak | يا ولي النعم (three takes) | 1.67–1.84 s, at least 8 s apart |
+| Burn | يا ساتر يااا رب | 2.32 s |
 | Lost customer or failed day | maalesh | 1.07 s |
 | One or two stars | kol_elneam, two takes | 2.95–3.23 s |
-| Three stars | madad | 6.91 s |
-| Three stars at the end of a district | madad_long | 8.16 s |
+| Three stars | مدد مدد مدد | 2.27 s |
+| Three stars at the end of a district | مدد مدد مدد | 2.27 s |
 
 The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech and effects have independent saved switches.

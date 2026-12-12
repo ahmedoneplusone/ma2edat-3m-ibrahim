@@ -77,7 +77,7 @@ try {
     'music loop',
   )
   assert.ok(
-    sounds.some(([d]) => Math.abs(d - 6.91) < 0.03),
+    sounds.some(([d]) => Math.abs(d - 2.27) < 0.03),
     'perfect celebration',
   )
   await tap('home')

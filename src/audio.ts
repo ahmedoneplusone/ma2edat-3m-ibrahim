@@ -4,11 +4,11 @@ const cues = {
   arrive: ['hader'],
   paid: ['bilhana'],
   combo: ['ya_waly', 'ya_waly_1', 'ya_waly_2'],
-  burn: ['ya_sater'],
+  burn: ['ya_sater_ya_rab'],
   lost: ['maalesh'],
   win: ['kol_elneam', 'kol_elneam_1'],
-  perfect: ['madad'],
-  finale: ['madad_long'],
+  perfect: ['madad_three'],
+  finale: ['madad_three'],
   fail: ['maalesh'],
 }
 type Cue = keyof typeof cues
