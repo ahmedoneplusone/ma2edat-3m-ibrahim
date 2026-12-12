@@ -1,0 +1,47 @@
+# عربية عم إبراهيم
+
+An Egyptian Arabic time-management game built with TypeScript, Capacitor 8 and local art and audio. The original Unity game stays separate. The app uses the repo's existing identifier `com.aw.ma2edat3mibrahim`; change it before signing to keep both apps on the same phone. Saves live locally in the WebView. There is no Unity save migration, account, analytics, ads or online service.
+
+## Play
+
+Tap **العب**. The clock starts on the first station tap. Split bread onto two free plates. Tap the copper pot to fill bread, or tap a fryer to start a batch. Tap the fryer again once ready for each of the two portions. Empty a burnt fryer with a tap. Tap a finished plate to send the food to the least patient matching customer, or tap a particular customer. Hold a plate for 520 ms to clear it.
+
+Tea goes directly from the kettle to the customer. Add tomato after filling a sandwich. For a mixed order, add both beans and fries to the same piece of bread. For a bowl order, choose an empty plate and tap the pot. The picture on the ticket shows each outstanding item.
+
+Serve the displayed smile goal before closing. Clear every ticket without burning anything for three stars. Serve within 5.5 seconds of the previous sale for extra coins, up to a 5× streak. The shop upgrades frying speed, customer patience and tips. There are 24 shifts across الحسين, السيدة زينب and العتبة. The first day is scripted. Later days mix level-specific recipes.
+
+## Development
+
+Use Node 22.12+ and npm. Run `npm ci`, then `npm run dev`. Use `npm test` for simulation and audio-priority tests. For touch tests start the server on port 3000, install Playwright browsers with `npx playwright install chromium webkit`, then run `npm run smoke` and `ENGINE=webkit npm run smoke`. Use BASE_URL for other ports, SHOTS for captures or CHROMIUM for a local Chrome path.
+
+### iOS
+
+Use `npm run ios` to build the web bundle and sync the iOS 15+ landscape project. Open `ios/App/App.xcodeproj` in Xcode 26+, resolve Swift Packages and select the App scheme. Choose a simulator, or set the appropriate signing team for your iPhone.
+
+`npm run export:ios` creates `output/Ibrahim-Xcode.zip` with the built game and local app plugin inside. Unzip, then open App.xcodeproj on a Mac, no npm step required. Internet access is needed for Xcode to resolve the Capacitor Swift package. Run `sh build-unsigned.sh` in that folder for an unsigned IPA. Device installation requires Apple signing. No signing keys are provided.
+
+To prepare the original repository's manual cloud workflow input locally, run `npm run ios` then `node scripts/export-ios.mjs --workflow`. This produces `output/xcode.tar.gz.part00` with the project and scheme aliases required by that workflow. Nothing is uploaded or released by these commands.
+
+### Android later
+
+The shared game, Capacitor Android dependency, adaptive orientation, app-state handling and Android back button support are in place. No Android native project has been generated. When ready, run `npm run build`, `npx cap add android`, and `npx cap sync android`. Set the Android activity to sensorLandscape, add native icon resources, then test with Android Studio.
+
+## Art and sound
+
+Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The original recorded voice remains intact. The game uses AAC audio with short edge fades. The new music is a 16-bar loop rendered by scripts/music.py (NumPy and FFmpeg). The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
+
+### Voice direction
+
+| Event | Take | Playback |
+|---|---|---|
+| Open shift | yalla | 1.33 s |
+| New customer | hader | 1.36 s, at least 16 s apart |
+| Regular sale | bilhana | 1.88 s, at least 10 s apart |
+| Streak | ya_waly and two alternates | 1.67–1.84 s, at least 8 s apart |
+| Burn | ya_sater | 2.22 s |
+| Lost customer or failed day | maalesh | 1.07 s |
+| One or two stars | kol_elneam, two takes | 2.95–3.23 s |
+| Three stars | madad | 6.91 s |
+| Three stars at the end of a district | madad_long | 8.16 s |
+
+The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech and effects have independent saved switches.

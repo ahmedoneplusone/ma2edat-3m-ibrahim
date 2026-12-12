@@ -1,0 +1,32 @@
+{
+  "name": "ibrahim",
+  "version": "1.0.0",
+  "description": "An Egyptian breakfast cart game for iOS with a cross-platform TypeScript core.",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite --port 3000",
+    "ios": "npm run build && cap sync ios",
+    "export:ios": "npm run ios && node scripts/export-ios.mjs",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@fontsource-variable/baloo-bhaijaan-2": "^5.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@types/node": "^24.19.5",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}

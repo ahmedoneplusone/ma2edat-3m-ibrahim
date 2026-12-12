@@ -1,0 +1,187 @@
+// Each line has one semantic owner. A dropped reaction never queues behind an unrelated one.
+const cues = {
+  start: ['yalla'],
+  arrive: ['hader'],
+  paid: ['bilhana'],
+  combo: ['ya_waly', 'ya_waly_1', 'ya_waly_2'],
+  burn: ['ya_sater'],
+  lost: ['maalesh'],
+  win: ['kol_elneam', 'kol_elneam_1'],
+  perfect: ['madad'],
+  finale: ['madad_long'],
+  fail: ['maalesh'],
+}
+type Cue = keyof typeof cues
+const rank: Record<Cue, number> = {
+  start: 2,
+  arrive: 1,
+  paid: 1,
+  combo: 2,
+  lost: 3,
+  burn: 3,
+  win: 4,
+  perfect: 4,
+  finale: 4,
+  fail: 4,
+}
+export class Director {
+  until = -Infinity
+  current: Cue | null = null
+  last = new Map<Cue, number>()
+  take = new Map<Cue, number>()
+  choose(cue: Cue, now: number) {
+    const gap = cue === 'arrive' ? 16 : cue === 'paid' ? 10 : cue === 'combo' ? 8 : 5
+    if (rank[cue] < 4 && now - (this.last.get(cue) ?? -100) < gap) return
+    if (this.current && rank[cue] < 4) {
+      if (now < this.until && (rank[cue] < 3 || rank[cue] <= rank[this.current])) return
+      if (now >= this.until && now - this.until < (rank[cue] >= 3 ? 0.45 : 2.4)) return
+    }
+    const n = this.take.get(cue) ?? 0
+    return cues[cue][n % cues[cue].length]
+  }
+  record(cue: Cue, now: number, duration: number) {
+    this.take.set(cue, (this.take.get(cue) ?? 0) + 1)
+    this.current = cue
+    this.until = now + duration
+    this.last.set(cue, now)
+  }
+  reset() {
+    this.until = -Infinity
+    this.current = null
+    this.last.clear()
+  }
+}
+export type Settings = { music: boolean; voice: boolean; sfx: boolean }
+type Source = { node: AudioBufferSourceNode; gain: GainNode }
+const effects =
+  'cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
+    ' ',
+  )
+export class Mixer {
+  ctx?: AudioContext
+  buffers = new Map<string, AudioBuffer>()
+  director = new Director()
+  music?: Source
+  voice?: Source
+  frying?: Source
+  generation = 0
+  settings: Settings
+  constructor(settings: Settings) {
+    this.settings = settings
+  }
+  unlock() {
+    if (!window.AudioContext) return
+    if (!this.ctx) {
+      this.ctx = new AudioContext()
+      for (const name of ['yalla', 'button', 'cairo', ...Object.values(cues).flat(), ...effects].filter(
+        (n, i, a) => a.indexOf(n) === i,
+      )) {
+        fetch('/audio/' + name + '.m4a')
+          .then((r) => r.arrayBuffer())
+          .then((b) => this.ctx!.decodeAudioData(b))
+          .then((b) => {
+            this.buffers.set(name, b)
+            if (name === 'cairo') this.sync()
+          })
+          .catch((e) => console.warn('Audio unavailable', name, e))
+      }
+    }
+    if (this.ctx.state !== 'running') void this.ctx.resume()
+  }
+  private source(name: string, volume: number, loop = false, delay = 0) {
+    const buffer = this.buffers.get(name),
+      c = this.ctx
+    if (!buffer || !c) return
+    const node = c.createBufferSource(),
+      gain = c.createGain()
+    gain.gain.value = volume
+    node.buffer = buffer
+    node.loop = loop
+    node.connect(gain)
+    gain.connect(c.destination)
+    node.onended = () => {
+      node.disconnect()
+      gain.disconnect()
+    }
+    node.start(c.currentTime + delay)
+    return { node, gain }
+  }
+  private fade(src?: Source) {
+    if (!src || !this.ctx) return
+    const t = this.ctx.currentTime,
+      p = src.gain.gain
+    p.cancelScheduledValues(t)
+    p.setValueAtTime(p.value, t)
+    p.linearRampToValueAtTime(0, t + 0.085)
+    src.node.stop(t + 0.09)
+  }
+  private duck() {
+    if (!this.music || !this.ctx) return
+    const p = this.music.gain.gain,
+      t = this.ctx.currentTime
+    p.cancelScheduledValues(t)
+    p.setTargetAtTime(this.voice ? 0.075 : 0.27, t, this.voice ? 0.04 : 0.23)
+  }
+  sync() {
+    if (this.settings.music && !this.music) this.music = this.source('cairo', 0.25, true)
+    if (!this.settings.music) {
+      this.fade(this.music)
+      this.music = undefined
+    }
+    if (!this.settings.voice) this.stopVoice()
+    if (!this.settings.sfx) this.sizzle(false)
+    this.duck()
+  }
+  sizzle(on: boolean) {
+    if (on && this.settings.sfx) {
+      this.frying ??= this.source('fry_loop', 0.22, true)
+    } else if (this.frying) {
+      this.fade(this.frying)
+      this.frying = undefined
+    }
+  }
+  effect(name: string, volume = 0.47) {
+    if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1))
+  }
+  say(cue: Cue) {
+    if (!this.ctx || !this.settings.voice) return
+    const now = this.ctx.currentTime,
+      name = this.director.choose(cue, now)
+    if (!name) return
+    const b = this.buffers.get(name)
+    if (!b) return
+    const delay = rank[cue] === 4 ? 0.5 : 0.11
+    this.fade(this.voice)
+    const src = this.source(name, 0.86, false, delay)!
+    this.voice = src
+    this.director.record(cue, now, b.duration + delay)
+    this.duck()
+    src.node.addEventListener('ended', () => {
+      if (this.voice === src) {
+        this.voice = undefined
+        this.duck()
+      }
+    })
+  }
+  start() {
+    this.stopVoice()
+    const id = this.generation
+    const run = (n: number) => {
+      if (this.generation !== id || !this.settings.voice) return
+      if (this.buffers.has('yalla')) this.say('start')
+      else if (n > 0) setTimeout(() => run(n - 1), 60)
+    }
+    run(16)
+  }
+  stopVoice() {
+    this.generation++
+    this.fade(this.voice)
+    this.voice = undefined
+    this.director.reset()
+    this.duck()
+  }
+  reset() {
+    this.sizzle(false)
+    this.stopVoice()
+  }
+}

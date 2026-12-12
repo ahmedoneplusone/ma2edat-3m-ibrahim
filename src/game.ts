@@ -1,0 +1,277 @@
+export type Filling = 'foul' | 'fries' | 'falafel'
+export type Meal = Filling | 'bowl' | 'mix'
+export type Plate = '' | 'loaf' | Meal | `${Meal}T`
+export type Order = Exclude<Plate, '' | 'loaf'> | 'tea'
+export type Station = Filling | 'bread' | 'tomato' | 'tea'
+export type Cook = 'fries' | 'falafel'
+export type Stove = {
+  state: 'idle' | 'cooking' | 'ready' | 'burnt'
+  remaining: number
+  duration: number
+  amount: number
+}
+export type Customer = {
+  id: number
+  face: number
+  items: Order[]
+  patience: number
+  max: number
+  paid: number
+}
+export type Event = { kind: string; slot?: number; value?: string | number }
+export type Perks = { heat: number; charm: number; tips: number }
+export const newPerks = (): Perks => ({ heat: 0, charm: 0, tips: 0 })
+export const days = 24
+export const neighborhoods = ['الحسين', 'السيدة زينب', 'العتبة']
+export const district = (day: number) => neighborhoods[Math.floor((day - 1) / 8)]
+export const openings: Record<number, string> = {
+  1: 'افتح العيش وحط الفول وقدّم السندوتش',
+  2: 'الشاي بيتقدّم من البرّاد على طول',
+  3: 'حط الطماطم بعد الحشو',
+  5: 'للسندوتش المشكّل حط فول وبطاطس مع بعض',
+  7: 'لطبق الفول اختار طبق فاضي من غير عيش',
+  9: 'اقلي الطعمية وخدها قبل ما تتحرق',
+  13: 'الطلب الكبير فيه سندوتشين',
+  17: 'في العتبة الزحمة بتزيد، جهّز من بدري',
+}
+const idle = (): Stove => ({ state: 'idle', remaining: 0, duration: 1, amount: 0 })
+export function rules(day: number) {
+  const total = 5 + Math.floor(day / 2)
+  return {
+    total,
+    goal: total - (day < 4 ? 1 : 2),
+    seconds: day === 1 ? 90 : Math.round(55 + day * 1.33),
+    patience: Math.max(12, 28 - day * 0.72),
+  }
+}
+export function makeMenu(day: number, random = Math.random): Order[][] {
+  if (day === 1) return [['foul'], ['fries'], ['foul'], ['fries'], ['foul']]
+  const meals: Order[] = ['foul', 'fries']
+  if (day >= 5) meals.push('mix')
+  if (day >= 7) meals.push('bowl')
+  if (day >= 9) meals.push('falafel', 'falafel')
+  const pick = () => meals[Math.floor(random() * meals.length)]
+  const first: Record<number, Order> = { 2: 'tea', 3: 'foulT', 5: 'mix', 7: 'bowl', 9: 'falafel' }
+  return Array.from({ length: rules(day).total }, (_, i) => {
+    if (!i && first[day]) return [first[day]]
+    const main = pick()
+    const garnish = day >= 3 && main !== 'bowl' && random() < Math.min(0.45, 0.1 + day * 0.016)
+    const order: Order[] = [garnish ? ((main + 'T') as Order) : main]
+    if (day >= 13 && (random() < 0.28 || !i)) order.push(pick())
+    else if (random() < Math.min(0.56, 0.18 + day * 0.023)) order.push('tea')
+    return order
+  })
+}
+export const isMeal = (p: Plate): p is Exclude<Plate, '' | 'loaf'> => p !== '' && p !== 'loaf'
+export class Shift {
+  readonly config
+  readonly menu: Order[][]
+  readonly guests: (Customer | null)[] = [null, null, null]
+  readonly respawn = [0, 0, 0]
+  readonly plates: Plate[] = ['', '', '']
+  readonly stoves: Record<Cook, Stove> = { fries: idle(), falafel: idle() }
+  selected = 0
+  arrived = 0
+  served = 0
+  lost = 0
+  burnt = 0
+  coins = 0
+  elapsed = 0
+  combo = 0
+  comboLeft = 0
+  started = false
+  done = false
+  events: Event[] = []
+  constructor(
+    public day: number,
+    public perks: Perks = newPerks(),
+    random = Math.random,
+  ) {
+    this.config = rules(day)
+    this.menu = makeMenu(day, random)
+    for (let i = 0; i < 3; i++) this.spawn(i)
+    this.events = []
+  }
+  get stars() {
+    if (this.served < this.config.goal) return 0
+    if (this.served === this.menu.length && this.burnt === 0) return 3
+    return this.served >= this.menu.length - 1 ? 2 : 1
+  }
+  get left() {
+    return Math.max(0, this.config.seconds - this.elapsed)
+  }
+  private emit(kind: string, slot?: number, value?: number | string) {
+    this.events.push({ kind, slot, value })
+  }
+  private spawn(i: number) {
+    if (this.arrived >= this.menu.length) return
+    const id = this.arrived++,
+      items = this.menu[id].slice()
+    const max =
+      this.config.patience + this.perks.charm * 2.5 + (items.length - 1) * 4 + (this.day === 1 ? 18 : 0)
+    this.guests[i] = { id, face: (id + this.day - 1) % 6, items, patience: max, max, paid: 0 }
+    this.emit('arrive', i)
+  }
+  private leave(i: number) {
+    this.guests[i] = null
+    this.respawn[i] = 1.25
+    if (this.served + this.lost === this.menu.length || this.lost > this.menu.length - this.config.goal)
+      this.finish()
+  }
+  private finish() {
+    if (this.done) return
+    this.done = true
+    this.emit('end')
+  }
+  tick(dt: number) {
+    if (!this.started || this.done) return
+    this.elapsed += dt
+    if (this.left <= 0) return this.finish()
+    if ((this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
+    for (const key of ['fries', 'falafel'] as const) {
+      const s = this.stoves[key]
+      if (s.state === 'cooking' || s.state === 'ready') {
+        s.remaining -= dt
+        if (s.remaining <= 0) {
+          if (s.state === 'cooking') {
+            s.state = 'ready'
+            s.duration = s.remaining = (this.day < 4 ? 15 : 9) + this.perks.heat
+            s.amount = 2
+            this.emit('ready', undefined, key)
+          } else {
+            s.state = 'burnt'
+            s.amount = 0
+            this.burnt++
+            this.combo = 0
+            this.emit('burnt', undefined, key)
+          }
+        }
+      }
+    }
+    for (let i = 0; i < 3 && !this.done; i++) {
+      const g = this.guests[i]
+      if (!g) {
+        if ((this.respawn[i] -= dt) <= 0) this.spawn(i)
+      } else if ((g.patience -= dt) <= 0) {
+        this.lost++
+        this.combo = 0
+        this.emit('lost', i)
+        this.leave(i)
+      }
+    }
+  }
+  match(item: Order) {
+    let best = -1
+    this.guests.forEach((g, i) => {
+      if (g?.items.includes(item) && (best < 0 || g.patience < this.guests[best]!.patience)) best = i
+    })
+    return best
+  }
+  private sell(item: Order, slot: number, plate = -1) {
+    const g = this.guests[slot]!
+    g.items.splice(g.items.indexOf(item), 1)
+    g.paid += item === 'tea' ? 4 : item.startsWith('mix') ? 14 : 9
+    if (item.endsWith('T')) g.paid += 2
+    if (plate >= 0) {
+      this.plates[plate] = ''
+      this.selected = Math.max(0, this.plates.indexOf('loaf'))
+    }
+    this.emit('serve', slot, plate)
+    if (g.items.length) {
+      g.patience = Math.min(g.max, g.patience + 3)
+      return
+    }
+    this.served++
+    this.combo = Math.min(5, this.combo + 1)
+    this.comboLeft = 5.5
+    const pay = g.paid + Math.ceil((g.patience / g.max) * 5) + this.perks.tips * 2 + (this.combo - 1) * 2
+    this.coins += pay
+    this.emit('paid', slot, pay)
+    this.leave(slot)
+  }
+  private hint(msg: string) {
+    this.emit('hint', undefined, msg)
+  }
+  plate(i: number) {
+    if (this.done) return
+    this.selected = i
+    const p = this.plates[i]
+    if (isMeal(p)) {
+      const target = this.match(p)
+      if (target >= 0) return this.sell(p, target, i)
+      this.hint('كمّل الطلب أو اضغط مطوّل عشان تشيله')
+    } else if (!p) this.hint(this.day >= 7 ? 'اختار عيش أو حط فول في الطبق' : 'دوس على سلة العيش')
+  }
+  guest(i: number) {
+    const g = this.guests[i]
+    if (this.done || !g) return
+    const index = this.plates.findIndex((p) => isMeal(p) && g.items.includes(p))
+    if (index >= 0) return this.sell(this.plates[index] as Order, i, index)
+    this.hint(g.items.includes('tea') ? 'دوس على البرّاد عشان تقدّم الشاي' : 'حضّر الطلب اللي في الصورة')
+  }
+  discard(i: number) {
+    if (this.done || !this.plates[i]) return
+    this.plates[i] = ''
+    this.selected = i
+    this.emit('trash', i)
+  }
+  use(key: Station) {
+    if (this.done) return
+    if (!this.started) {
+      this.started = true
+      this.emit('start')
+    }
+    if (key === 'tea') {
+      const target = this.match('tea')
+      if (target >= 0) this.sell('tea', target)
+      else this.hint('مفيش طلب شاي دلوقتي')
+      return
+    }
+    const indexes = [this.selected, (this.selected + 1) % 3, (this.selected + 2) % 3]
+    if (key === 'bread') {
+      const free = indexes.filter((i) => !this.plates[i]).slice(0, 2)
+      if (!free.length) return this.hint('كل الأطباق مشغولة')
+      for (const i of free) this.plates[i] = 'loaf'
+      this.selected = free[0]
+      this.emit('cut')
+      return
+    }
+    if (key === 'tomato') {
+      const i = indexes.find(
+        (i) => isMeal(this.plates[i]) && !this.plates[i].endsWith('T') && this.plates[i] !== 'bowl',
+      )
+      if (i === undefined) return this.hint('حط الحشو الأول')
+      this.plates[i] = (this.plates[i] + 'T') as Plate
+      this.selected = i
+      this.emit('place', i, key)
+      return
+    }
+    const stove = key === 'foul' ? null : this.stoves[key]
+    if (stove) {
+      if (stove.state === 'burnt') {
+        Object.assign(stove, idle())
+        this.emit('trash')
+        return
+      }
+      if (stove.state === 'idle') {
+        stove.state = 'cooking'
+        stove.remaining = stove.duration = (key === 'fries' ? 3.5 : 4.2) - 0.55 * this.perks.heat
+        this.emit('cook', undefined, key)
+        return
+      }
+      if (stove.state === 'cooking') return this.hint('لسّه بتستوي')
+    }
+    const opposite = key === 'fries' ? 'foul' : key === 'foul' ? 'fries' : null
+    const wantsMix = this.day >= 5 && (this.match('mix') >= 0 || this.match('mixT') >= 0)
+    const canMix = (i: number) => opposite && this.plates[i] === opposite && wantsMix
+    const wantsBowl = key === 'foul' && this.match('bowl') >= 0
+    const i = indexes.find(
+      (i) => this.plates[i] === 'loaf' || canMix(i) || (wantsBowl && !this.plates[i]),
+    )
+    if (i === undefined) return this.hint('دوس على سلة العيش الأول')
+    this.plates[i] = canMix(i) ? 'mix' : this.plates[i] ? key : 'bowl'
+    this.selected = i
+    this.emit('place', i, key)
+    if (stove && --stove.amount === 0) Object.assign(stove, idle())
+  }
+}

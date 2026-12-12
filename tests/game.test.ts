@@ -1,0 +1,148 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Shift, days, makeMenu, type Order } from '../src/game'
+import { Director } from '../src/audio'
+const time = (g: Shift, n: number) => {
+  for (let i = 0; i < n * 10; i++) g.tick(0.1)
+}
+test('tutorial waits indefinitely, splits bread onto free plates and pays exactly once', () => {
+  const g = new Shift(1)
+  time(g, 120)
+  assert.equal(g.left, 90)
+  g.use('bread')
+  assert.deepEqual(g.plates, ['loaf', 'loaf', ''])
+  g.use('foul')
+  g.plate(0)
+  g.plate(0)
+  assert.equal(g.served, 1)
+  assert.equal(g.coins, 14)
+  time(g, 2)
+  assert.equal(g.guests[0]?.id, 3)
+})
+test('fryer has a deadline, can burn and recover, provides two servings', () => {
+  const g = new Shift(1)
+  g.use('fries')
+  time(g, 4)
+  assert.equal(g.stoves.fries.amount, 2)
+  time(g, 16)
+  assert.equal(g.burnt, 1)
+  g.use('fries')
+  g.use('fries')
+  g.use('bread')
+  time(g, 4)
+  g.use('fries')
+  g.use('fries')
+  assert.deepEqual(g.plates, ['fries', 'fries', ''])
+  assert.equal(g.stoves.fries.state, 'idle')
+})
+test('lost guests can end a shift, no late rewards or late spawns', () => {
+  const g = new Shift(1)
+  g.use('bread')
+  time(g, 50)
+  assert.ok(g.done)
+  assert.equal(g.stars, 0)
+  g.use('foul')
+  g.plate(0)
+  time(g, 60)
+  assert.equal(g.coins, 0)
+  assert.equal(g.events.filter((e) => e.kind === 'end').length, 1)
+})
+test('multi item tickets pay only at completion', () => {
+  const g = new Shift(9)
+  g.guests[0]!.items = ['tea', 'friesT']
+  g.use('tea')
+  assert.equal(g.coins, 0)
+  g.use('fries')
+  time(g, 4)
+  g.use('bread')
+  g.use('fries')
+  g.use('tomato')
+  g.guest(0)
+  assert.equal(g.served, 1)
+  assert.equal(g.plates[0], '')
+})
+test('mix accepts either filling first', () => {
+  for (const order of [
+    ['fries', 'foul'],
+    ['foul', 'fries'],
+  ] as const) {
+    const g = new Shift(5)
+    g.use('bread')
+    g.use('fries')
+    time(g, 4)
+    for (const f of order) g.use(f)
+    assert.equal(g.plates[0], 'mix')
+  }
+})
+test('orders respect unlocks', () => {
+  for (let d = 1; d <= days; d++) {
+    for (const t of makeMenu(d).flat()) {
+      if (t.endsWith('T')) assert.ok(d >= 3)
+      if (t.startsWith('mix')) assert.ok(d >= 5)
+      if (t === 'bowl') assert.ok(d >= 7)
+      if (t.startsWith('falafel')) assert.ok(d >= 9)
+    }
+  }
+})
+test('all 24 days can reach three stars through player actions', () => {
+  for (let day = 1; day <= days; day++) {
+    let seed = day
+    const g = new Shift(
+      day,
+      { heat: 3, charm: 3, tips: 3 },
+      () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    )
+    const make = (item: Order) => {
+      if (item === 'tea') {
+        g.use('tea')
+        return
+      }
+      const i = item === 'bowl' ? 2 : 0
+      if (item !== 'bowl' && !g.plates[i]) {
+        g.plate(i)
+        g.use('bread')
+      }
+      if (g.plates[i] === 'loaf' && item === 'bowl') g.discard(i)
+      g.plate(i)
+      if (item.startsWith('foul') || item === 'bowl' || item.startsWith('mix')) g.use('foul')
+      if (item.startsWith('fries') || item.startsWith('mix') || item.startsWith('falafel')) {
+        const k = item.startsWith('falafel') ? 'falafel' : 'fries'
+        if (g.stoves[k].state === 'idle') {
+          g.use(k)
+          time(g, 2.7)
+        }
+        g.use(k)
+      }
+      if (item.endsWith('T')) g.use('tomato')
+      assert.equal(g.plates[i], item)
+      g.plate(i)
+    }
+    for (let i = 0; !g.done && i < 100; i++) {
+      const guest = g.guests.filter((p) => p !== null).sort((a, b) => a.patience - b.patience)[0]
+      if (guest) make(guest.items[0])
+      time(g, 0.1)
+    }
+    assert.equal(g.stars, 3, 'day ' + day)
+    assert.equal(g.done, true)
+  }
+})
+test('speech priority, cooldown, variant rotation and scene reset', () => {
+  const d = new Director()
+  assert.equal(d.choose('start', 0), 'yalla')
+  d.record('start', 0, 1.33)
+  assert.equal(d.choose('paid', 0.5), undefined)
+  assert.equal(d.choose('arrive', 2), undefined)
+  assert.equal(d.choose('combo', 4), 'ya_waly')
+  d.record('combo', 4, 1.8)
+  assert.equal(d.choose('burn', 4.2), 'ya_sater')
+  d.record('burn', 4.2, 2.2)
+  assert.equal(d.choose('lost', 4.5), undefined)
+  assert.equal(d.choose('burn', 9), undefined)
+  assert.equal(d.choose('combo', 13), 'ya_waly_1')
+  d.record('combo', 13, 1.8)
+  assert.equal(d.choose('perfect', 13.1), 'madad')
+  d.record('perfect', 13.1, 7)
+  assert.equal(d.choose('arrive', 18), undefined)
+  d.reset()
+  assert.equal(d.choose('start', 18), 'yalla')
+})
