@@ -199,7 +199,7 @@ test('boiled eggs hold, transfer separately and combine with ful', () => {
   assert.equal(g.served, 1)
 })
 test('one kettle cycle per cup, no lost tea without an order', () => {
-  const g = new Shift(2)
+  const g = new Shift(2, undefined, () => 0.95)
   g.guests[0]!.items = ['tea', 'tea']
   g.use('tea')
   time(g, 1)
@@ -254,4 +254,14 @@ test('selecting food never sells it or redirects ingredients to a different plat
   assert.equal(g.supplies.foul.left, 5)
   g.use('tomato')
   assert.equal(g.plates[0], 'foulT')
+})
+test('regulars rotate through twelve portraits without repeating a face in the opening queue', () => {
+  const faces = new Set<number>()
+  for (let day = 1; day <= 12; day++) {
+    const g = new Shift(day)
+    const ids = g.guests.map((c) => c!.face)
+    assert.equal(new Set(ids).size, 3)
+    ids.forEach((id) => faces.add(id))
+  }
+  assert.equal(faces.size, 12)
 })

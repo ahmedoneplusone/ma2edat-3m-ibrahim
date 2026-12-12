@@ -206,6 +206,7 @@ function help() {
 }
 function pause() {
   if (!game || game.done || paused) return
+  stage.classList.remove('strolling')
   paused = true
   audio.reset()
   clearTimeout(holdTimer)
@@ -278,6 +279,12 @@ function station(key: Station, art: string) {
     'station ' + key,
   )
 }
+let streetUntil = 0
+function showStreet(ms: number) {
+  streetUntil = performance.now() + ms
+  $('street').querySelector('svg')?.setCurrentTime(0)
+  stage.classList.add('strolling')
+}
 function start(day: number) {
   clear()
   game = new Shift(day, { ...save.perks })
@@ -286,7 +293,7 @@ function start(day: number) {
   $('street').innerHTML = cairo(Math.floor((day - 1) / 8))
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
-    <div class="day" dir="rtl">${district(day)} • يوم ${day}</div>
+    <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • يوم ${day}</button>
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
@@ -300,6 +307,8 @@ function start(day: number) {
     </div>
     <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`
   update()
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) showStreet(3100)
+  else $('street').querySelector('svg')?.pauseAnimations()
   if (day > 1) {
     const tip =
       openings[day] ??
@@ -616,6 +625,12 @@ function events() {
 }
 function act(action: string) {
   const [a, k] = action.split(':')
+  if (a === 'street' && game && !paused && !game.done) {
+    if (stage.classList.contains('strolling')) stage.classList.remove('strolling')
+    else showStreet(6000)
+    return
+  }
+  stage.classList.remove('strolling')
   if (['plate', 'serve', 'use', 'guest'].includes(a)) {
     if (paused || game?.done || !game) return
     if (a === 'serve') game.serve(+k)
@@ -756,6 +771,17 @@ let last = performance.now(),
 function frame(now: number) {
   const dt = Math.min(0.15, (now - last) / 1000)
   last = now
+  if (stage.classList.contains('strolling')) {
+    if (now < streetUntil) {
+      if (now - painted > 80) {
+        progress()
+        painted = now
+      }
+      requestAnimationFrame(frame)
+      return
+    }
+    stage.classList.remove('strolling')
+  }
   if (game && !paused && !game.done && (game.started || audio.voice || $('call').textContent)) {
     game.tick(dt)
     if (game.events.length) events()
@@ -775,6 +801,12 @@ for (const name of [
   'c3',
   'c4',
   'c5',
+  'c6',
+  'c7',
+  'c8',
+  'c9',
+  'c10',
+  'c11',
   'plate',
   'fryer',
   'foul',

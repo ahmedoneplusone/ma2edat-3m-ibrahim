@@ -129,7 +129,14 @@ export class Shift {
       items = this.menu[id].slice()
     const max =
       this.config.patience + this.perks.charm * 2.5 + (items.length - 1) * 4 + (this.day === 1 ? 18 : 0)
-    this.guests[i] = { id, face: (id + this.day - 1) % 6, items, patience: max, max, paid: 0 }
+    this.guests[i] = {
+      id,
+      face: [6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5][(id + this.day - 1) % 12],
+      items,
+      patience: max,
+      max,
+      paid: 0,
+    }
     this.emit('arrive', i)
   }
   private leave(i: number) {

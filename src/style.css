@@ -1594,3 +1594,42 @@ nav .active {
 .station .stock {
   z-index: 2;
 }
+.playing #street {
+  filter: saturate(0.93) blur(0.15em);
+  transition: filter 0.25s;
+}
+.guests {
+  transition:
+    opacity 0.2s,
+    transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1.12);
+}
+.strolling .guests {
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+.strolling #street {
+  filter: none;
+}
+.strolling .day {
+  background: linear-gradient(#ffad1b, #d24b0b);
+}
+.day:active {
+  transform: translateX(-50%) scale(0.98);
+}
+.strolling .cookHost {
+  pointer-events: none;
+}
+.zone2 #street svg rect[fill='#376387'] {
+  fill: #ffce56;
+}
+.zone1 #street svg rect[fill='#376387'] {
+  fill: #6b5272;
+}
+.zone2 #street svg circle[fill='#fff3b0'] {
+  r: 7px;
+  filter: drop-shadow(0 0 7px gold);
+}
+.strolling .day {
+  cursor: pointer;
+}

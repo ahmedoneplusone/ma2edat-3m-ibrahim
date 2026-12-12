@@ -47,3 +47,6 @@ Original artwork with a new illustrated version of the chef sprite from Assets/_
 | Three stars at the end of a district | مدد مدد مدد | 2.27 s |
 
 The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech and effects have independent saved switches.
+
+### Street view
+A 3.1-second introduction shows the neighborhood before service. Tap a station to start immediately. Tap the neighborhood name to look outside for six seconds without spending shift time or customer patience. Tap again to return early. The street includes a bread cyclist, shoppers and a microbus. Twelve customer portraits rotate across shifts.
