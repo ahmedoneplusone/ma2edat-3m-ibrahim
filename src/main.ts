@@ -287,9 +287,9 @@ function start(day: number) {
     <div class="day" dir="rtl">${district(day)} • يوم ${day}</div>
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
-    <div class="cookHost">${img('chef')}</div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"></div>
+    <div class="cookHost">${img('chef')}</div>
     <div id="plates">${[0, 1, 2].map((i) => btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div>', 'plate')).join('')}</div>
     <div class="kitchen">
       ${station('bread', 'basket')}
@@ -307,7 +307,7 @@ function start(day: number) {
         'اضغط مطوّل على طبق غلط عشان تفضّيه',
         'قدّم بسرعة ورا بعض عشان تكسب أكتر',
       ][day % 4]
-    $('guide').innerHTML = img('chef') + '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
+    $('guide').innerHTML = '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
   }
 }
 const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLElement>(selector))
@@ -414,7 +414,7 @@ function guide() {
     }
   }
   if (sel) view.querySelector(sel)?.classList.add('point')
-  el.innerHTML = img('chef') + '<b>' + msg + '</b>'
+  el.innerHTML = '<b>' + msg + '</b>'
 }
 function progress() {
   view.classList.toggle('speaking', !!audio.voice)
@@ -497,6 +497,18 @@ function events() {
   if (!g.events.length) return
   for (const { kind, slot, value } of g.events.splice(0)) {
     const guest = buttons('.guest')[slot ?? 0]
+    if (['arrive', 'paid', 'burnt', 'ready'].includes(kind)) {
+      const chef = buttons('.cookHost')[0]
+      const angle = kind === 'burnt' ? -9 : kind === 'paid' ? 7 : 4
+      chef.animate(
+        [
+          { rotate: '0deg', translate: '0 0' },
+          { rotate: angle + 'deg', translate: '0 -5%' },
+          { rotate: '0deg', translate: '0 0' },
+        ],
+        { duration: 490, easing: 'ease-out' },
+      )
+    }
     switch (kind) {
       case 'cut':
         audio.effect('cut')

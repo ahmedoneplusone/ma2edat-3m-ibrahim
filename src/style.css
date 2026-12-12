@@ -1336,3 +1336,38 @@ nav .active {
 .egg[data-amount='1'] > img {
   visibility: hidden;
 }
+.cookHost {
+  left: 1.5%;
+  bottom: 27%;
+  width: 20%;
+  height: 43%;
+  pointer-events: none;
+}
+.cookHost:after {
+  content: '';
+  position: absolute;
+  bottom: -3%;
+  left: 3%;
+  width: 95%;
+  height: 11%;
+  border-radius: 2em;
+  background: linear-gradient(#ffdb6b, #b25014 44%, #783411);
+  border: 0.36em solid #73300c;
+  box-shadow: 0 0.8em 1em #66230366;
+}
+.guests {
+  left: 21%;
+  right: 4%;
+}
+.station.bread {
+  height: 76%;
+  width: 18%;
+}
+#call {
+  top: 19.5%;
+  left: 4%;
+  font-size: 3.6em;
+}
+#guide {
+  padding-right: 1.7em;
+}
