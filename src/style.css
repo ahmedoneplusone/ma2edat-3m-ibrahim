@@ -671,10 +671,18 @@ svg {
   transform: scaleX(1.08);
 }
 .station.tea {
-  height: 86%;
+  height: 93%;
+}
+.station.tea > img {
+  position: absolute;
+  bottom: 23%;
+  height: 80%;
+  left: 0;
+  width: 100%;
+  z-index: 1;
 }
 .station.tea .steam {
-  top: 24%;
+  top: 13%;
   left: 20%;
 }
 .station .tag {
@@ -1551,30 +1559,46 @@ nav .active {
   }
 }
 .burner {
-  display: none;
   position: absolute;
-  bottom: 9%;
-  left: 25%;
-  width: 50%;
-  height: 15%;
-  background: #233042;
-  border-radius: 50%;
-  justify-content: center;
-}
-[data-mode='loading'] .burner {
   display: flex;
+  justify-content: space-evenly;
+  width: 61%;
+  height: 15%;
+  bottom: 9%;
+  left: 19.5%;
+  border-radius: 50% / 35%;
+  background: linear-gradient(90deg, #202231, #626573 18%, #313447 32%, #242235 78%, #141525);
+  border: 0.5em solid #22192a;
+  box-shadow: 0 0.85em 0.6em #45231263;
+}
+.burner:before {
+  content: '';
+  position: absolute;
+  inset: -20% 0 39%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #16121c 44%, #7d828e 49%, #333445 63%, #1c1521 68%);
+  box-shadow: 0 0.45em #161822;
 }
 .burner i {
-  width: 28%;
-  height: 140%;
-  background: radial-gradient(ellipse at 50% 75%, #ffff86 18%, #ff9500 52%, #fc3010);
-  border-radius: 85% 10% 65% 50%;
-  rotate: -32deg;
-  translate: 0 -55%;
-  animation: flame 0.19s infinite alternate;
+  display: none;
 }
-.burner i:nth-child(2) {
+[data-mode='loading'] .burner i {
+  display: block;
+  z-index: 2;
+  width: 13%;
+  height: 98%;
+  background: radial-gradient(ellipse at 45% 72%, white 9%, #56fcff 32%, #0070ff 67%);
+  border-radius: 80% 12% 65% 52%;
+  rotate: -32deg;
+  translate: 0 -60%;
+  box-shadow: 0 0 1.2em #08adff;
+  animation: flame 0.2s infinite alternate;
+}
+.burner i:nth-child(even) {
   animation-delay: -0.18s;
+}
+.burner i:nth-child(3) {
+  animation-delay: -0.09s;
 }
 @keyframes flame {
   to {

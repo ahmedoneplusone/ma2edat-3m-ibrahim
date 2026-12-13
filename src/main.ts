@@ -274,7 +274,7 @@ function station(key: Station, art: string) {
     labels[key],
     `${img(art)}${['foul', 'tea'].includes(key) ? steam() : ''}
   ${key === 'bread' ? '' : stove ? '<div class="slots"><i></i><i></i></div>' : '<div class="timer"></div><div class="stock"></div>'}
-  ${key === 'tea' ? '<div class="burner"><i></i><i></i><i></i></div>' : ''}
+  ${key === 'tea' ? '<div class="burner"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
   ${stove ? '<i class="portion"></i><div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
     'station ' + key,
   )
