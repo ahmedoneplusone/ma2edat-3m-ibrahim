@@ -94,7 +94,7 @@ try {
       tap(day === 1 ? 'play' : 'day:' + day)
       advance(3.3)
       for (let i = 0; i < 100 && !get('.result'); i++) {
-        const guests = [...document.querySelectorAll('.guest:not(.leaving)')].sort(
+        const guests = [...document.querySelectorAll('.guest:not(.leaving):enabled')].sort(
           (a, b) => Number(a.dataset.id) - Number(b.dataset.id),
         )
         if (!guests.length) {

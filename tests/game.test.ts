@@ -460,3 +460,24 @@ test('direct tea service waits for boiling, respects tapped guest and keeps mixe
   assert.equal(g.supplies.tea.left, 0)
   assert.equal(g.served, 2)
 })
+
+test('approaching customers cannot lose patience or receive food before stopping', () => {
+  const g = new Shift(2)
+  g.guests[0]!.items = ['tea']
+  g.guests[1]!.items = ['fries']
+  g.guests[2]!.items = ['foul']
+  const patience = g.guests[0]!.patience
+  g.approach[0] = 1.7
+  g.supplies.tea.left = 2
+  g.use('tea')
+  g.guest(0)
+  time(g, 1)
+  assert.equal(g.guests[0]!.patience, patience)
+  assert.equal(g.supplies.tea.left, 2)
+  assert.equal(g.canPourFor(0), false)
+  time(g, 1)
+  assert.ok(g.canPourFor(0))
+  assert.equal(g.events.filter(e=>e.kind==='atCart').length,1)
+  g.guest(0)
+  assert.equal(g.supplies.tea.left, 1)
+})

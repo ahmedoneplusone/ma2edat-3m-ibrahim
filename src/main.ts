@@ -482,7 +482,7 @@ function update() {
         '<div class="walker"><div class="person">' + img('c' + guest.face) + '</div></div>' +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
-      enterCart(el, i, guest.id, guest.face, () => {
+      g.approach[i] = enterCart(el, i, guest.id, guest.face, () => {
         if (game === g && !paused && !g.done && g.guests[i] === guest && guest.id >= 3)
           audio.say('arrive')
       })
@@ -495,6 +495,8 @@ function update() {
         if (guest.special === 'gift') el.querySelector<HTMLElement>('.wait')!.style.display = 'none'
       }
     }
+    ;(el as HTMLButtonElement).disabled = g.approach[i] > 0
+    if (g.approach[i]) return
     el.dataset.face = String(guest.face)
     const ticket = guest.items.join(',')
     el.classList.toggle('teaReady', g.canPourFor(i))
@@ -833,7 +835,10 @@ function events() {
         if (g.guests[slot!]) taste(portrait, meal)
         else leaveCart(guest, meal)
         audio.effect(i < 0 ? 'pour' : 'serve')
-        if (i >= 0) audio.effect('bite', 0.28, 0.51)
+        if (i >= 0 && !meal.includes('bowl.webp')) {
+          audio.effect('bite',0.28,0.53)
+          audio.effect('bite',0.18,1.01)
+        }
         break
       }
       case 'gift':
@@ -919,7 +924,7 @@ function act(action: string) {
     }
     if (a === 'guest') {
       const order = game.guests[+k]
-      if (!order) return
+      if (!order || game.approach[+k]) return
       if (!game.canPourFor(+k) && !game.plates.some((p) => isMeal(p) && order.items.includes(p)))
         return explain(+k)
       game.guest(+k)
@@ -1092,7 +1097,7 @@ function frame(now: number) {
     }
     stage.classList.remove('strolling')
   }
-  if (game && !paused && !game.done && (game.started || audio.voice || $('call').textContent)) {
+  if (game && !paused && !game.done && (game.started || game.approach.some(Boolean) || audio.voice || $('call').textContent)) {
     game.tick(dt)
     if (game.events.length) events()
     else if (now - painted > 50) {

@@ -132,6 +132,7 @@ export class Shift {
   readonly config
   readonly menu: Order[][]
   readonly guests: (Customer | null)[] = [null, null, null]
+  readonly approach = [0, 0, 0]
   readonly respawn = [0, 0, 0]
   readonly plates: Plate[] = ['', '', '']
   readonly stoves: Record<Cook, Stove> = { fries: idle(), falafel: idle(), egg: idle() }
@@ -227,7 +228,7 @@ export class Shift {
   }
   private leave(i: number) {
     this.guests[i] = null
-    this.respawn[i] = 1.25
+    this.respawn[i] = 1.55
     if (this.served + this.lost === this.menu.length || this.lost > this.menu.length - this.config.goal)
       this.finish()
   }
@@ -237,7 +238,13 @@ export class Shift {
     this.emit('end')
   }
   tick(dt: number) {
-    if (!this.started || this.done) return
+    if (this.done) return
+    for (let i=0; i<3; i++) {
+      if (!this.approach[i]) continue
+      this.approach[i] = Math.max(0, this.approach[i] - dt)
+      if (!this.approach[i]) this.emit('atCart',i)
+    }
+    if (!this.started) return
     for (const [key, stock] of Object.entries(this.supplies)) {
       if (stock.remaining <= 0) continue
       stock.remaining = Math.max(0, stock.remaining - dt)
@@ -277,7 +284,7 @@ export class Shift {
       const g = this.guests[i]
       if (!g) {
         if ((this.respawn[i] -= dt) <= 0) this.spawn(i)
-      } else if (g.special !== 'gift' && (g.patience -= dt) <= 0) {
+      } else if (!this.approach[i] && g.special !== 'gift' && (g.patience -= dt) <= 0) {
         this.lost++
         this.combo = 0
         this.emit('lost', i)
@@ -292,6 +299,7 @@ export class Shift {
   match(item: Order) {
     let best = -1
     this.guests.forEach((g, i) => {
+      if (this.approach[i]) return
       if (g?.special === 'gift' && g.items.includes(item)) best = i
       else if (
         this.guests[best]?.special !== 'gift' &&
@@ -347,7 +355,7 @@ export class Shift {
   }
   canPourFor(i: number) {
     const items = this.guests[i]?.items
-    return !this.done && this.supplies.tea.left > 0 && items?.length === 1 && items[0] === 'tea'
+    return !this.done && !this.approach[i] && this.supplies.tea.left > 0 && items?.length === 1 && items[0] === 'tea'
   }
   private pourTea(slot: number) {
     this.supplies.tea.left--
@@ -355,7 +363,7 @@ export class Shift {
   }
   guest(i: number) {
     const g = this.guests[i]
-    if (this.done || !g) return
+    if (this.done || !g || this.approach[i]) return
     if (this.canPourFor(i)) return this.pourTea(i)
     const index =
       [this.selected, 0, 1, 2].find((i) => {

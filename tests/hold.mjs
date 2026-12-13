@@ -44,7 +44,8 @@ const load = async (day, width = 844, height = 390) => {
   await page.reload()
   await tap('play')
   await tap('street')
-  await wait(700)
+  await page.waitForSelector(".guest:first-child:enabled")
+  await wait(270)
 }
 try {
   for (const [w, h] of [
