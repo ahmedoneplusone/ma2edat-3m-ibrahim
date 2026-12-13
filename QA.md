@@ -57,3 +57,6 @@ The production build and 28 unit tests passed. Both engines exercised the visit 
 ## Build 22 — cart, customers and recorded audio
 Restored full-width steel counter, floral front and foreground pot. Waist-up customers keep one canvas through approach, turn, order, food-specific grips, bites, reaction and departure. Removed generated music and customer dialogue. Added recorded market and cart effects with a shared step cooldown. See SOUND-CREDITS.md.
 29 unit checks passed. Tested extracted IPA assets in Chromium (24 shifts, visitors, smoke, plate holds, four cart sizes including reduced motion) and WebKit (portrait touch and visitors). Verified 129 built files, unsigned archive and ZIP wrapper. Reused the existing iOS executable because GitHub authentication failed. No physical iPhone test.
+
+## Build 23 — customer turns
+Changed torso profiles, waist taper and arm depth ordering. Reviewed six turn angles on three customers with tests/turn.mjs against Vite and recorded level 22 from the unpacked IPA. All 29 unit tests and Chromium visitor and cart checks passed at four cart sizes. Verified unsigned package using the existing native shell. No physical device test.

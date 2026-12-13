@@ -1,5 +1,4 @@
-// Side view in a 90 x 112 drawing space. The feet follow the pavement;
-// each knee is the forward intersection of the thigh and shin circles.
+// Waist-up character in a 110 x 112 drawing space.
 const profiles = new Image()
 profiles.src = '/art/profiles.png'
 const shirt = [
@@ -165,7 +164,12 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     skinBase = skin[id]
   const long = [0, 1, 3, 5, 6, 7, 9, 10, 13].includes(id)
   const wide = [2, 3, 7, 11, 12].includes(id)
-  const shoulder = (wide ? 16 : 13) * face + 1
+  const projection = Math.cos((side * pi) / 2)
+  const breadth = wide ? 16 : [1, 4, 5, 10].includes(id) ? 12 : 14
+  const shoulder = breadth * projection
+  const sway = Math.sin(step * 2 * pi - 0.45) * effort
+  const chest = lerp(wide ? 13 : 10, breadth, projection)
+  const lean = p.yaw * 2.3 + sway * 0.55
   const z = lerp(1.52, 1.58, p.distance)
   c.setTransform(3, 0, 0, 3, 0, 0)
   c.clearRect(0, 0, 110, 112)
@@ -251,15 +255,26 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
   }
   function torso() {
     c.save()
-    c.translate(0, bob)
-    c.transform(1, 0, -p.yaw * 0.06, 1, 2.6 * p.yaw, 0)
-    c.scale((wide ? 1.15 : 1) * (1 + face * 0.16), 1)
-    const fabric = grad(-15, 0, 15, 0, shade, shirtBase, shirtBase, shade)
-    path('M-7 31H7V44H-7Z', skinBase)
-    path('M-16 77 C-15 63 -19 52 -16 45 Q-15 40 -7 38 L6 37 Q15 38 17 46 C20 56 14 60 18 77Z', fabric)
+    c.translate(lean, bob)
+    c.transform(1, 0, -lean / 27, 1, lean * 1.45, 0)
+    c.scale((dir * chest) / 15, 1)
+    const fabric = grad(-16, 48, 15, 53, shade, shirtBase, shirtBase, shirtBase, shade)
+    const waist = wide ? 15 : 11
+    const belly = wide ? 19 : 14
+    const contour = `M-6 36 Q-7 39 -12 40 C-20 43 -14 54 -${waist} 62 L-15 77 H16 Q${belly} 63 ${belly} 58 Q${belly + 1} 48 13 43 Q11 40 6 38 L5 35Z`
+    path(contour, fabric)
+    c.save()
+    c.clip(new Path2D(contour))
+    path(
+      'M-15 46 Q-8 55 -2 54 Q-9 55 -12 53 Q-8 61 3 61 Q-6 64 -12 60 L-14 73 H-21Z',
+      '#45163438',
+      ink,
+      0,
+    )
+    path('M-9 44 Q-2 48 12 44 Q4 51 -9 44', '#fff4d426', ink, 0)
     if (id === 2) for (const y of [46, 54, 62]) path('M-13 ' + y + 'h26v2h-26Z', '#8ecaff', ink, 0)
     if (id === 8) path('M-12 39H-8L-6 49H6L8 39H12V77H-12Z', '#375896')
-    if (id === 9 || id === 13 || id === 7) path('M-13 60Q0 65 13 60L16 83Q1 88 -17 83Z', fabric)
+    c.restore()
     if (id === 0) path('M-8 34Q-22 33 -17 50L-6 44Z', shirtBase)
     if ([1, 3, 7, 10].includes(id)) {
       const scarf = (
@@ -268,8 +283,9 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
       path('M-14 35Q-7 42 14 36Q14 44 3 48Q-12 46 -14 35Z', scarf)
       path('M-12 37Q-6 44 11 40Q-2 46 -12 37Z', '#59233560', ink, 0)
     } else {
-      c.translate(11*p.yaw,0)
-      c.scale(1-side*.69,1)
+      c.translate(10 * side, 0)
+      c.scale(1 - side * 0.69, 1)
+      path('M-6 38 L0 45 L6 38Z', skinBase, shade, 0.6)
       path('M-10 39L0 44L-6 48Z M10 39L0 44L6 48Z', shirtBase, shade, 0.7)
       if (id === 0) {
         line([-4, 44], [-5, 55], 1, '#fff2bf')
@@ -285,6 +301,39 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
   const spoonY = lerp(52, mouth[1], lift)
   const spoonX = lerp(-4, mouth[0], lift)
   const active = meal && t >= 0.242 && t < 1.91
+  // A single curved sleeve runs from the sloping neckline to the cuff.
+  // The far sleeve stays behind the ribcage throughout the turn.
+  function relaxed(s: number) {
+    const near = s === -dir
+    const swing = Math.cos(step * 2 * pi - 0.36) * effort * s
+    const x = shoulder + (near ? 2 : -3) * side
+    const elbow = lerp((near ? 3 : -4) + swing * 3.5, breadth + 4, projection)
+    const wrist = lerp((near ? 1 : -4) + swing * 8, breadth + 3, projection)
+    const y = 45 + 0.8 * side * (near ? 1 : -1) + sway * s * 0.65
+    c.save()
+    c.translate(lean, bob)
+    c.scale(s, 1)
+    const cloth = grad(x - 5, y, x + 6, y + 2, shade, shirtBase, shirtBase, shade)
+    const cuff = long ? wrist : elbow
+    const h = long ? 72 : 56
+    if (!long)
+      path(
+        `M${elbow - 4} 53 Q${elbow - 5} 59 ${wrist - 3} 73 H${wrist + 4} Q${elbow + 6} 58 ${elbow + 4} 53Z`,
+        grad(elbow - 4, 53, elbow + 5, 54, '#914224', skinBase, skinBase, '#a54f28'),
+      )
+    const outer = `M${x - 6} ${y - 6} C${x + 3} ${y - 5} ${x + 5} ${y - 3} ${x + 6} ${y + 4} Q${elbow + 6} 56 ${cuff + 5} ${h}`
+    const inner = `Q${cuff} ${h + 2} ${cuff - 5} ${h - 1} Q${elbow - 4} 52 ${x - 4} ${y + 3}`
+    path(outer + inner + `Q${x - 6} ${y - 1} ${x - 6} ${y - 6}Z`, cloth, ink, 0)
+    path(outer + inner, 'transparent', ink, 0.68)
+    path(
+      `M${x - 2} ${y - 3} Q${x + 4} ${y - 2} ${x + 4} ${y + 5} Q${x + 2} ${y - 1} ${x - 2} ${y - 3}`,
+      '#fff1cc38',
+      ink,
+      0,
+    )
+    if (!long) path(`M${elbow - 4} 53 q5 3 9 1`, 'transparent', shade, 0.65)
+    c.restore()
+  }
   function arm(s: number, back: boolean) {
     const swing = Math.cos(step * 2 * pi - 0.3) * effort * s
     const ax = s * shoulder + swing * 1.35,
@@ -307,12 +356,12 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
       gx = objectX + s * 10
       gy = objectY + 2
     }
-    const restX = s * lerp(17, angry ? 25 : 15, reaction)
+    const restX = s * lerp(breadth + 3, angry ? 25 : 15, reaction)
     const restY = lerp(71, angry ? 55 : 49, reaction) + bob
     const wx = lerp(lerp(restX, gx, reach), dir * 1.5 + swing * 11, side)
     const wy = lerp(lerp(restY, gy, reach), 71 + bob - 2.4 * swing ** 2, side)
     const elbow: V = [
-      lerp(s * (19 + 4 * lift + reaction * 3), swing * 5.4 - dir * 1.1, side),
+      lerp(s * (breadth + 4 + 4 * lift + reaction * 3), swing * 5.4 - dir * 1.1, side),
       lerp(58 - 5 * lift - reaction * 5 + bob, 58 + bob - swing ** 2, side),
     ]
     if (back) {
@@ -339,7 +388,12 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
       }
       sweep(true)
       sweep(false)
-      if (side < 0.7 && reach === 0) oval(ax - s * 2, ay, 4.4, 4.5, sleeve)
+      c.save()
+      c.translate(ax, ay)
+      c.scale(s, 1)
+      path('M-6 -6 Q5 -5 5 3 L-3 2Z', grad(-5, 0, 5, 0, shirtBase, shirtBase, shade), ink, 0)
+      path('M-6 -6 Q5 -5 5 3', 'transparent', ink, 0.68)
+      c.restore()
       if (long) line(joint, [wx, wy], 7.6, sleeve)
       if (long) line([wx + (elbow[0] - wx) * 0.24, wy + (elbow[1] - wy) * 0.24], [wx, wy], 8, shade)
       if (reach < 0.18) return
@@ -452,18 +506,27 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     }
     c.restore()
   }
-  const far = side > 0.5 ? -dir : 0
-  if (far) {
-    arm(far, true)
-    arm(far, false)
+  if (reach === 0 && reaction === 0) {
+    relaxed(dir)
+    torso()
+    // Reveal only the outer edge of the far sleeve as the chest rotates.
+    // At full profile it is entirely occluded. At rest both cuffs match.
+    c.save()
+    c.beginPath()
+    const seamX = lerp(breadth + 7, breadth - 6, ramp(0.64, 1, projection))
+    c.rect(dir * seamX, 34, dir * 30, 45)
+    c.clip()
+    relaxed(dir)
+    c.restore()
+    relaxed(-dir)
+    head()
+  } else {
+    torso()
+    head()
+    for (const s of [-1, 1]) arm(s, true)
+    serve()
+    for (const s of [-1, 1]) arm(s, false)
   }
-  torso()
-  for (const s of [-1, 1]) if (s !== far) arm(s, true)
-  head()
-  // Forearms pass in front of the chin, palms behind the prop, fingers over it.
-  if (reach > 0 || reaction > 0) for (const s of [-1, 1]) arm(s, true)
-  serve()
-  for (const s of [-1, 1]) if (s !== far) arm(s, false)
   if (reaction > 0.12) {
     c.save()
     c.translate(20, -4 * reaction + 11)
