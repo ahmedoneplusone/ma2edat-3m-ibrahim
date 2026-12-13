@@ -198,7 +198,7 @@ test('boiled eggs hold, transfer separately and combine with ful', () => {
   g.guest(0)
   assert.equal(g.served, 1)
 })
-test('one kettle cycle per cup, no lost tea without an order', () => {
+test('two cups per kettle cycle, no lost tea without an order', () => {
   const g = new Shift(2, undefined, () => 0.95)
   g.guests[0]!.items = ['tea', 'tea']
   g.use('tea')
@@ -209,10 +209,10 @@ test('one kettle cycle per cup, no lost tea without an order', () => {
   time(g, 2)
   g.use('tea')
   assert.equal(g.guests[0]!.items.length, 1)
+  assert.equal(g.supplies.tea.left, 1)
+  g.use('tea')
   assert.equal(g.supplies.tea.left, 0)
-  g.use('tea')
-  time(g, 3)
-  g.use('tea')
+  assert.equal(g.supplies.tea.remaining, 0)
   assert.equal(g.served, 1)
   g.guests.forEach((c) => {
     if (c) c.items = ['foul']
@@ -220,7 +220,7 @@ test('one kettle cycle per cup, no lost tea without an order', () => {
   g.use('tea')
   time(g, 3)
   g.use('tea')
-  assert.equal(g.supplies.tea.left, 1)
+  assert.equal(g.supplies.tea.left, 2)
 })
 test('refills only start on an empty station tap and do not auto-transfer', () => {
   const g = new Shift(3)

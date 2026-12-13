@@ -195,7 +195,7 @@ function help() {
     ['basket', 'دوس على العيش عشان تحط نص رغيف في كل طبق.'],
     ['fryer', 'اقلي البطاطس أو الطعمية، ودوس تاني لما تستوي.'],
     ['pot', 'اختار الطبق وحط الحشو. الفول لوحده ينفع لطلب طبق فول.'],
-    ['tea', 'اغلي الشاي لكل كباية. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
+    ['tea', 'كل غلوة تكفي كوبايتين. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
     ['plate', 'دوس على الأكل لتحديده، الصح للتقديم، وضغطة طويلة للمسح.'],
   ]
   show(
@@ -272,7 +272,7 @@ function station(key: Station, art: string) {
   return btn(
     'use:' + key,
     labels[key],
-    `${img(art)}${['foul', 'tea'].includes(key) ? steam() : ''}
+    `${key === 'tea' ? `<div class="kettleBody">${img(art)}${img(art, 'lid')}${['spout', 'rimLeft', 'rimRight'].map((place) => `<div class="vapour ${place}"><i></i><i></i><i></i></div>`).join('')}</div>` : img(art)}${key === 'foul' ? steam() : ''}
   ${key === 'bread' ? '' : stove ? '<div class="slots"><i></i><i></i></div>' : '<div class="timer"></div><div class="stock"></div>'}
   ${key === 'tea' ? '<div class="burner"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
   ${stove ? '<i class="portion"></i><div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,

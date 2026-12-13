@@ -98,8 +98,10 @@ try {
   await page.waitForTimeout(800)
   await tap('use:tea')
   await page.locator('.tea[data-mode=full]').waitFor({ timeout: 10000 })
+  assert.equal(await page.locator('.tea .stock .filled').count(), 2)
   await tap('use:tea')
   assert.equal(await page.locator('#count').textContent(), '1/5')
+  assert.equal(await page.locator('.tea .stock .filled').count(), 1)
   console.log('Passed first shift, pause/resume, shop, save, portrait, tea service.')
   assert.deepEqual(issues, [])
 } finally {

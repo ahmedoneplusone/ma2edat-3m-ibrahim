@@ -27,7 +27,7 @@ export const neighborhoods = ['الحسين', 'السيدة زينب', 'العت
 export const district = (day: number) => neighborhoods[Math.floor((day - 1) / 8)]
 export const openings: Record<number, string> = {
   1: 'افتح العيش وحط الفول وقدّم السندوتش',
-  2: 'دوس على البرّاد عشان يغلي، ودوس تاني لتقديم كباية واحدة',
+  2: 'كل غلوة بكوبايتين، دوس لكل كوباية',
   3: 'حط الطماطم بعد الحشو',
   5: 'للسندوتش المشكّل حط فول وبطاطس مع بعض',
   7: 'لطبق الفول اختار طبق فاضي من غير عيش',
@@ -95,7 +95,7 @@ export class Shift {
   elapsed = 0
   combo = 0
   readonly supplies = {
-    tea: { capacity: 1, left: 0, duration: 3, remaining: 0 },
+    tea: { capacity: 2, left: 0, duration: 3, remaining: 0 },
     foul: { capacity: 5, left: 5, duration: 2.5, remaining: 0 },
     tomato: { capacity: 3, left: 3, duration: 2, remaining: 0 },
   }
@@ -311,7 +311,7 @@ export class Shift {
     if (key === 'tea') {
       const target = this.match('tea')
       if (target >= 0) {
-        this.supplies.tea.left = 0
+        this.supplies.tea.left--
         this.sell('tea', target)
       } else this.hint('مفيش طلب شاي دلوقتي')
       return
