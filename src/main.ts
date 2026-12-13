@@ -266,6 +266,7 @@ const labels: Record<Station, string> = {
   foul: 'فول',
   fries: 'بطاطس',
   tomato: 'طماطم',
+  lettuce: 'خس',
   tahini: 'طحينة',
   chili: 'شطة',
   tea: 'شاي',
@@ -324,7 +325,7 @@ function start(day: number) {
       .join('')}</div>
     <div class="kitchen">
       ${station('bread', 'basket')}
-      <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}</div>
+      <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
       ${station('tea', 'kettle')}
     </div>
     <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`
@@ -351,14 +352,14 @@ const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLEleme
 function food(p: Plate | Order) {
   if (!p) return ''
   const base = baseFood(p)
-  if (!/[AHT]/.test(p)) return img(base)
+  if (!/[AHLT]/.test(p)) return img(base)
   const ribbon = (color: string, offset: number) =>
     `<path transform="translate(0 ${offset})" d="M22 38q4 -10 9 -4t8 -2t9 -2t9 -3t9 -2t9 -3" stroke="${color}" stroke-width="3.1" stroke-linecap="round" fill="none" pathLength="1"/>`
   const sauce = p.includes('A') ? ribbon('#ffedbc', 0) : ''
   const chili = p.includes('H') ? ribbon('#f12b09', p.includes('A') ? 5 : 0) : ''
   return (
     img(base) +
-    `<div class="inside ${base}">${p.endsWith('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
+    `<div class="inside ${base}">${p.includes('L') ? img('lettuce', 'leaf') : ''}${p.endsWith('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
     (p.includes('A') ? '<i class="condiment tahini">' + img('tahini') + '</i>' : '') +
     (p.includes('H') ? '<i class="condiment chili">' + img('chili') + '</i>' : '')
   )
@@ -410,7 +411,7 @@ function update() {
   buttons('.station').forEach((el) => {
     const key = el.dataset.act!.split(':')[1] as Station
     if (key === 'bread' || key === 'tahini' || key === 'chili') return
-    if (key === 'tea' || key === 'foul' || key === 'tomato') {
+    if (key === 'tea' || key === 'foul' || key === 'tomato' || key === 'lettuce') {
       const r = g.supplies[key]
       const mode = r.remaining ? 'loading' : r.left ? 'full' : 'empty'
       if (el.dataset.mode !== mode) pop(el)
@@ -544,7 +545,7 @@ function progress() {
     meter.style.setProperty('--pct', (s.state === 'cooking' ? 1 - f : f) * 100 + '%')
     meter.classList.toggle('hot', s.state === 'ready' && f < 0.35)
   }
-  for (const key of ['tea', 'foul', 'tomato'] as const) {
+  for (const key of ['tea', 'foul', 'lettuce', 'tomato'] as const) {
     const r = g.supplies[key]
     if (r.remaining)
       view
@@ -623,7 +624,7 @@ function events() {
         fly(
           buttons('.station.' + value)[0],
           buttons('.plate')[slot!],
-          img(value === 'tomato' ? 'tomato' : g.plates[slot!].replace(/T$/, '')),
+          img(value === 'tomato' || value === 'lettuce' ? value : g.plates[slot!].replace(/T$/, '')),
           215,
         )
         audio.effect(value === 'foul' ? 'scoop' : 'place')
@@ -660,7 +661,7 @@ function events() {
         break
       case 'cook':
         if (value === 'tea' || value === 'foul') audio.effect('boil')
-        if (value === 'tomato') audio.effect('cut')
+        if (value === 'tomato' || value === 'lettuce') audio.effect('cut')
         if (value === 'egg') {
           audio.effect('boil')
           fly(buttons('.egg')[0], buttons('.egg')[0], img('rawEgg'), 400)

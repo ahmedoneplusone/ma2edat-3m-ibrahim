@@ -1676,7 +1676,7 @@ nav .active {
   display: none;
 }
 .station.foul:not([data-mode='full']):before,
-.station.tomato:not([data-mode='full']):before {
+.station:is(.tomato, .lettuce):not([data-mode='full']):before {
   position: absolute;
   content: '';
   bottom: 0;
@@ -1690,7 +1690,7 @@ nav .active {
   clip-path: ellipse(33% 12% at 50% 41%);
   background: radial-gradient(ellipse 34% 14% at 50% 46%, #934827, #37202c);
 }
-.station.tomato:not([data-mode='full']):before {
+.station:is(.tomato, .lettuce):not([data-mode='full']):before {
   aspect-ratio: 1.44;
   clip-path: polygon(12% 5%, 88% 5%, 96% 74%, 4% 74%);
   background: linear-gradient(130deg, #524357, #eee4dd, #a19399);
@@ -2055,4 +2055,30 @@ nav .active {
 .station.foul:not([data-mode='full']):before {
   clip-path: ellipse(22% 5% at 50% 8%);
   z-index: 1;
+}
+.lettuce .stock .filled {
+  background: linear-gradient(#e8ff78, #6eb70b);
+}
+.inside .leaf {
+  position: absolute;
+  left: 16%;
+  bottom: 30%;
+  width: 67%;
+  height: 37%;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 0.2em 0.3em #28510f);
+}
+.inside .leaf + .slice {
+  right: 17%;
+  width: 36%;
+}
+.prep:has(.lettuce) {
+  width: 67%;
+}
+.prep:has(.lettuce) .station {
+  width: 16.66%;
+}
+.prep:has(.lettuce) .tag {
+  font-size: 3.1em;
+  padding-inline: 0.4em;
 }

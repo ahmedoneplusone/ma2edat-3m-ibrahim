@@ -1,16 +1,16 @@
 export type Filling = 'foul' | 'fries' | 'falafel' | 'egg'
 export type Meal = Filling | 'foulEgg' | 'bowl' | 'mix'
 export type Sauce = 'tahini' | 'chili'
-export const unlock = { tahini: 11, chili: 14, both: 16 }
+export const unlock = { tahini: 11, chili: 14, both: 16, lettuce: 19 }
 type Sandwich = Exclude<Meal, 'egg' | 'bowl'>
-export type Plate = '' | 'loaf' | Meal | `${Sandwich}${'' | 'A' | 'H' | 'AH'}${'' | 'T'}`
-export const baseFood = (item: string) => item.replace(/[AHT]+$/, '')
-export function dress(item: string, topping: 'A' | 'H' | 'T') {
+export type Plate = '' | 'loaf' | Meal | `${Sandwich}${'' | 'A' | 'H' | 'AH'}${'' | 'L'}${'' | 'T'}`
+export const baseFood = (item: string) => item.replace(/[AHLT]+$/, '')
+export function dress(item: string, topping: 'A' | 'H' | 'L' | 'T') {
   return (baseFood(item) +
-    ['A', 'H', 'T'].filter((k) => item.includes(k) || k === topping).join('')) as Plate
+    ['A', 'H', 'L', 'T'].filter((k) => item.includes(k) || k === topping).join('')) as Plate
 }
 export type Order = Exclude<Plate, '' | 'loaf'> | 'tea'
-export type Station = Sauce | Filling | 'bread' | 'tomato' | 'tea'
+export type Station = Sauce | Filling | 'bread' | 'lettuce' | 'tomato' | 'tea'
 export type Cook = 'fries' | 'falafel' | 'egg'
 export type Stove = {
   state: 'idle' | 'cooking' | 'ready' | 'burnt'
@@ -46,6 +46,10 @@ export const openings: Record<number, string> = {
   14: 'الغطا الأحمر للشطة، حطها بعد الحشو',
   16: 'لو الطلب فيه الإزازتين حط طحينة وشطة',
   13: 'الطلب الكبير فيه سندوتشين',
+  19: 'حط الفول في العيش وبعده الخس من الصينية الخضرا',
+  20: 'صينية الخس تكفي ٣ مرات، دوس عليها لو فضيت',
+  21: 'جرّب الخس مع الطحينة',
+  22: 'الخس والطماطم ينفعوا مع بعض بأي ترتيب',
   17: 'في العتبة الزحمة بتزيد، جهّز من بدري',
 }
 const idle = (): Stove => ({ state: 'idle', remaining: 0, duration: 1, amount: 0 })
@@ -72,6 +76,12 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
     11: 'foulA',
     14: 'friesH',
     16: 'falafelAH',
+    19: 'foulL',
+    20: 'friesL',
+    21: 'falafelAL',
+    22: 'foulLT',
+    23: 'friesHL',
+    24: 'falafelLT',
     3: 'foulT',
     4: 'egg',
     6: 'foulEgg',
@@ -81,21 +91,32 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
   }
   return Array.from({ length: rules(day).total }, (_, i) => {
     if (!i && first[day]) return [first[day]]
+    if (day >= 11 && first[day] && i < 3) return [i === 1 ? 'foul' : 'fries']
     const main = pick()
     const garnish =
       day >= 3 &&
       !['egg', 'foulEgg', 'bowl'].includes(main) &&
       random() < Math.min(0.45, 0.1 + day * 0.016)
-    let meal: Order = garnish ? ((main + 'T') as Order) : main
-    if (day >= unlock.tahini && !['egg', 'bowl'].includes(main) && random() < 0.32) {
+    // Introduce lettuce alone, then allow one other topping. Never stack a complex side order.
+    const leafy = day >= unlock.lettuce && !['egg', 'foulEgg', 'bowl'].includes(main) && random() < 0.24
+    let veg = leafy ? (day >= 22 && garnish ? 'LT' : 'L') : garnish ? 'T' : ''
+    let sauce = ''
+    if (
+      day >= unlock.tahini &&
+      !['egg', 'bowl'].includes(main) &&
+      (!leafy || day >= 21) &&
+      veg.length < 2 &&
+      random() < 0.32
+    ) {
       const roll = random()
-      const sauce =
-        day >= unlock.both && roll < 0.2 ? 'AH' : day >= unlock.chili && roll < 0.55 ? 'H' : 'A'
-      meal = (main + sauce + (garnish ? 'T' : '')) as Order
+      sauce =
+        day >= unlock.both && !veg && roll < 0.2 ? 'AH' : day >= unlock.chili && roll < 0.55 ? 'H' : 'A'
     }
-    const order: Order[] = [meal]
-    if (day >= 13 && (random() < 0.28 || !i)) order.push(pick())
-    else if (random() < Math.min(0.56, 0.18 + day * 0.023)) order.push('tea')
+    const order: Order[] = [(main + sauce + veg) as Order]
+    if (veg.length + sauce.length < 2 && !(leafy && day < 21)) {
+      if (day >= 13 && !veg && !sauce && (random() < 0.28 || !i)) order.push(pick())
+      else if (random() < Math.min(0.46, 0.18 + day * 0.019)) order.push('tea')
+    }
     return order
   })
 }
@@ -118,6 +139,7 @@ export class Shift {
   readonly supplies = {
     tea: { capacity: 2, left: 0, duration: 3, remaining: 0 },
     foul: { capacity: 5, left: 5, duration: 2.5, remaining: 0 },
+    lettuce: { capacity: 3, left: 3, duration: 2, remaining: 0 },
     tomato: { capacity: 3, left: 3, duration: 2, remaining: 0 },
   }
   comboLeft = 0
@@ -165,6 +187,7 @@ export class Shift {
       this.config.patience * (special === 'driver' ? 0.78 : 1) +
       this.perks.charm * 2.5 +
       (items.length - 1) * 4 +
+      (items[0].length - baseFood(items[0]).length) * 1.5 +
       (this.day === 1 ? 18 : 0)
     this.guests[i] = {
       id,
@@ -330,7 +353,8 @@ export class Shift {
       this.emit('drizzle', i, key)
       return
     }
-    if (key === 'tea' || key === 'tomato' || key === 'foul') {
+    if (key === 'lettuce' && this.day < unlock.lettuce) return
+    if (key === 'tea' || key === 'lettuce' || key === 'tomato' || key === 'foul') {
       const stock = this.supplies[key]
       if (stock.left === 0) {
         if (!stock.remaining) {
@@ -357,16 +381,17 @@ export class Shift {
       this.emit('cut', undefined, free.join(','))
       return
     }
-    if (key === 'tomato') {
+    if (key === 'tomato' || key === 'lettuce') {
+      const code = key === 'tomato' ? 'T' : 'L'
       const i = [this.selected].find(
         (i) =>
           isMeal(this.plates[i]) &&
-          !this.plates[i].endsWith('T') &&
+          !this.plates[i].includes(code) &&
           !['bowl', 'egg', 'foulEgg'].includes(baseFood(this.plates[i])),
       )
       if (i === undefined) return this.hint('حط الحشو الأول')
-      this.supplies.tomato.left--
-      this.plates[i] = dress(this.plates[i], 'T')
+      this.supplies[key].left--
+      this.plates[i] = dress(this.plates[i], code)
       this.selected = i
       this.emit('place', i, key)
       return

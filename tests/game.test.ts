@@ -148,6 +148,7 @@ test('all 24 days can reach three stars through player actions', () => {
         }
         g.use(k)
       }
+      if (item.includes('L')) useStock('lettuce')
       if (item.endsWith('T')) useStock('tomato')
       if (item.includes('A')) g.use('tahini')
       if (item.includes('H')) g.use('chili')
@@ -309,4 +310,49 @@ test('sauces unlock gradually and stay on the chosen sandwich in either order', 
   assert.equal(early.plates[0], 'foul')
   for (const cue of ['win', 'perfect', 'finale'] as const)
     assert.equal(new Director().choose(cue, 0), 'madad_win')
+})
+test('lettuce uses three portions, blocks duplicates and refills on demand', () => {
+  const g = new Shift(19)
+  for (let i = 0; i < 3; i++) {
+    g.plates[i] = 'fries'
+    g.plate(i)
+    g.use('lettuce')
+    if (i < 2) g.use('lettuce')
+    assert.equal(g.plates[i], 'friesL')
+    assert.equal(g.supplies.lettuce.left, 2 - i)
+  }
+  time(g, 3)
+  assert.equal(g.supplies.lettuce.left, 0)
+  g.use('lettuce')
+  time(g, 1)
+  assert.equal(g.supplies.lettuce.left, 0)
+  time(g, 1)
+  assert.equal(g.supplies.lettuce.left, 3)
+  g.plates[1] = 'foul'
+  g.plate(1)
+  g.use('tomato')
+  g.use('lettuce')
+  assert.equal(g.plates[1], 'foulLT')
+})
+test('new meals ease into combinations and cap topping and side load', () => {
+  let seed = 19
+  for (let day = 1; day <= 24; day++)
+    for (let trial = 0; trial < 75; trial++) {
+      const orders = makeMenu(day, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+      for (const order of orders) {
+        const item = order[0],
+          count = item.match(/[AHLT]/g)?.length ?? 0
+        assert.ok(count <= 2)
+        if (count === 2) assert.equal(order.length, 1)
+        if (item.includes('L')) {
+          assert.ok(day >= 19)
+          if (day <= 20) {
+            assert.equal(count, 1)
+            assert.equal(order.length, 1)
+          }
+        }
+        if (item.includes('A')) assert.ok(day >= 11)
+        if (item.includes('H')) assert.ok(day >= 14)
+      }
+    }
 })
