@@ -14,3 +14,7 @@ Baseline source is commit 60c990f. Keep the read-only comparison material in /wo
 ## Pass log
 
 1. Baseline captured. Fixed second bread tap taking the last empty plate. Added illustrated recipe help, four-second pan warnings, host reactions, voice lines and separate street audio. Both browser engines cleared 24 days in the campaign checks.
+
+## Remaining session
+
+The comparison build is 16 (47586ed). The finite follow-up series runs on Dec 13 UTC, with the final scheduled pass at 09:11 UTC and a stop by 09:40 UTC, unless the user gives an earlier finish. This is a five-hour ceiling counted from the snapshot request because the subscription timer isn't visible. Work on concrete fixes in each pass. Suggested coverage includes audio timing and character reactions, touch targeting at narrow aspect ratios, cooking animations, accessible settings and feedback, progression and economy, state persistence, and final integration. Check git status and verify the server serves the current dist. Keep user changes intact. Document actual results, not just plans. Refresh the latest verified snapshot and game preview when useful. Only use a new iOS branch and release on the final pass, after verifying unpublished changes. Check that the next number is unused before using the workflow in /tmp/build16.sh as a template. Keep main intact. Do not claim on-device tests.
