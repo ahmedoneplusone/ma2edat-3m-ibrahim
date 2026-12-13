@@ -85,7 +85,14 @@ let game: Shift | null = null,
 let toastTimer = 0,
   holdTimer = 0,
   held = false
+let platePress: { id: number; x: number; y: number; button: HTMLButtonElement } | undefined
+function cancelHold() {
+  clearTimeout(holdTimer)
+  platePress?.button.classList.remove('discarding')
+  platePress = undefined
+}
 function size() {
+  cancelHold()
   const portrait = innerHeight > innerWidth
   const w = portrait ? innerHeight : innerWidth,
     h = portrait ? innerWidth : innerHeight
@@ -119,7 +126,7 @@ function clear() {
   panel = ''
   overlay.replaceChildren()
   fx.replaceChildren()
-  clearTimeout(holdTimer)
+  cancelHold()
   $('toast').className = ''
 }
 function home() {
@@ -237,7 +244,7 @@ function explain(slot: number) {
   paused = true
   panel = 'recipe'
   audio.reset()
-  clearTimeout(holdTimer)
+  cancelHold()
   const art: Record<Station, string> = {
     bread: 'basket',
     foul: 'pot',
@@ -277,7 +284,7 @@ function pause() {
   stage.classList.remove('strolling')
   paused = true
   audio.reset()
-  clearTimeout(holdTimer)
+  cancelHold()
   settings()
 }
 function summary() {
@@ -408,7 +415,7 @@ function start(day: number) {
             [
               'قدّم للزبون اللي صبره قرب يخلص الأول',
               'كل قلية تكفي سندوتشين',
-              'اضغط مطوّل على طبق غلط عشان تفضّيه',
+              'دوس مطوّل عالطبق عشان تفضّيه، واسحب عشان تلغي',
               'قدّم بسرعة ورا بعض عشان تكسب أكتر',
             ][day % 4])
     $('guide').innerHTML = '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
@@ -962,19 +969,21 @@ function act(action: string) {
 document.addEventListener('contextmenu', (e) => e.preventDefault())
 stage.addEventListener('pointerdown', (e) => {
   audio.unlock()
-  clearTimeout(holdTimer)
+  cancelHold()
   held = false
   const b = (e.target as HTMLElement).closest('button')
   if ((b?.classList.contains('station') || b?.classList.contains('sauce')) && !panel && e.button === 0) {
     act(b.dataset.act!)
     return
   }
-  if (!b || !b.classList.contains('plate') || paused) return
+  if (!b || !b.classList.contains('plate') || paused || e.button !== 0 || !e.isPrimary) return
   const n = Number(b.dataset.act!.split(':')[1])
   if (!game?.plates[n]) return
   const plate = game.plates[n]
+  platePress = { id: e.pointerId, x: e.clientX, y: e.clientY, button: b }
   b.classList.add('discarding')
   holdTimer = window.setTimeout(() => {
+    cancelHold()
     if (!paused && game && !game.done && game.plates[n] === plate) {
       held = true
       game.discard(n)
@@ -982,17 +991,22 @@ stage.addEventListener('pointerdown', (e) => {
     }
   }, 520)
 })
-for (const evt of ['pointerup', 'pointercancel'])
-  window.addEventListener(evt, () => {
-    clearTimeout(holdTimer)
-    buttons('.discarding').forEach((b) => b.classList.remove('discarding'))
-  })
+window.addEventListener('pointermove', (e) => {
+  if (!platePress || e.pointerId !== platePress.id) return
+  if (Math.hypot(e.clientX - platePress.x, e.clientY - platePress.y) > 16) {
+    held = true
+    cancelHold()
+  }
+})
+window.addEventListener('pointerup', cancelHold)
+window.addEventListener('pointercancel', cancelHold)
+window.addEventListener('blur', cancelHold)
 stage.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button')
   if (
     !b ||
     ((b.classList.contains('station') || b.classList.contains('sauce')) && e.detail > 0) ||
-    held ||
+    (held && e.detail > 0) ||
     (panel && !overlay.contains(b))
   )
     return
