@@ -42,7 +42,7 @@ const load = async (day, width = 844, height = 390) => {
           day,
           cash: 50,
           stars: Array(24).fill(0),
-          settings: { music: false, sfx: false, voice: false },
+          settings: { sfx: false, voice: false },
           perks: { heat: 3, charm: 0, tips: 0 },
         }),
       ),
@@ -72,14 +72,14 @@ try {
   assert.equal(await page.locator('#count').textContent(), '1/14')
   await tap('pause')
   await snap('paused')
-  const music = page.getByRole('switch', { name: 'الموسيقى' })
-  await music.focus()
+  const effects = page.getByRole('switch', { name: 'المؤثرات' })
+  await effects.focus()
   await page.keyboard.press('Space')
-  assert.equal(await music.getAttribute('aria-checked'), 'true')
-  assert.ok(await music.evaluate((el) => document.activeElement === el))
-  await tap('toggle:music')
-  assert.equal(await music.getAttribute('aria-checked'), 'false')
-  assert.equal(await music.locator('.on').count(), 0)
+  assert.equal(await effects.getAttribute('aria-checked'), 'true')
+  assert.ok(await effects.evaluate((el) => document.activeElement === el))
+  await tap('toggle:sfx')
+  assert.equal(await effects.getAttribute('aria-checked'), 'false')
+  assert.equal(await effects.locator('.on').count(), 0)
   await tap('help')
   await snap('help')
   await tap('close')

@@ -228,7 +228,7 @@ export class Shift {
   }
   private leave(i: number) {
     this.guests[i] = null
-    this.respawn[i] = 1.55
+    this.respawn[i] = 2.3
     if (this.served + this.lost === this.menu.length || this.lost > this.menu.length - this.config.goal)
       this.finish()
   }

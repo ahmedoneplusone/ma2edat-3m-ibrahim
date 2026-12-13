@@ -1,8 +1,6 @@
 // Each line has one semantic owner. A dropped reaction never queues behind an unrelated one.
 const cues = {
   start: ['yalla'],
-  blessing: ['bless'],
-  thanks: ['thanks'],
   streak: ['kol_elneam', 'kol_elneam_1'],
   arrive: ['hader'],
   paid: ['bilhana'],
@@ -17,8 +15,6 @@ const cues = {
 type Cue = keyof typeof cues
 const rank: Record<Cue, number> = {
   start: 2,
-  blessing: 2,
-  thanks: 1,
   streak: 2,
   arrive: 1,
   paid: 1,
@@ -37,7 +33,7 @@ export class Director {
   take = new Map<Cue, number>()
   choose(cue: Cue, now: number) {
     const gap =
-      cue === 'thanks' || cue === 'streak'
+      cue === 'streak'
         ? 22
         : cue === 'arrive'
           ? 16
@@ -66,24 +62,21 @@ export class Director {
     this.last.clear()
   }
 }
-export type Settings = { music: boolean; voice: boolean; sfx: boolean; street?: boolean }
+export type Settings = { voice: boolean; sfx: boolean; street?: boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
-  'bite pour boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
+  'leaf slice crisp squeeze step0 step1 step2 brush sip swallow clink softbite bite pour boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick'.split(
     ' ',
   )
 export class Mixer {
   ctx?: AudioContext
   buffers = new Map<string, AudioBuffer>()
   director = new Director()
-  music?: Source
   voice?: Source
   get audibleCue() {
     if (!this.voice || !this.ctx) return null
     const remaining = this.director.until - this.ctx.currentTime
-    return remaining > 0 && remaining <= this.voice.node.buffer!.duration
-      ? this.director.current
-      : null
+    return remaining > 0 && remaining <= this.voice.node.buffer!.duration ? this.director.current : null
   }
   private panActive = false
   frying?: Source
@@ -98,21 +91,16 @@ export class Mixer {
     if (!window.AudioContext) return
     if (!this.ctx) {
       this.ctx = new AudioContext()
-      for (const name of [
-        'yalla',
-        'button',
-        'cairo',
-        'lane',
-        ...Object.values(cues).flat(),
-        ...effects,
-      ].filter((n, i, a) => a.indexOf(n) === i)) {
+      for (const name of ['yalla', 'button', 'lane', ...Object.values(cues).flat(), ...effects].filter(
+        (n, i, a) => a.indexOf(n) === i,
+      )) {
         fetch('/audio/' + name + '.m4a')
           .then((r) => r.arrayBuffer())
           .then((b) => this.ctx!.decodeAudioData(b))
           .then((b) => {
             this.buffers.set(name, b)
             if (name === 'fry_loop') this.sizzle(this.panActive)
-            if (name === 'cairo' || name === 'lane') this.sync()
+            if (name === 'lane') this.sync()
           })
           .catch((e) => console.warn('Audio unavailable', name, e))
       }
@@ -159,11 +147,6 @@ export class Mixer {
         this.ctx.currentTime,
         this.voice ? 0.03 : 0.32,
       )
-    if (!this.music || !this.ctx) return
-    const p = this.music.gain.gain,
-      t = this.ctx.currentTime
-    p.cancelScheduledValues(t)
-    p.setTargetAtTime(this.voice ? 0.075 : 0.27, t, this.voice ? 0.04 : 0.23)
   }
   street(on: boolean) {
     this.inStreet = on
@@ -177,11 +160,6 @@ export class Mixer {
   }
   sync() {
     this.street(this.inStreet)
-    if (this.settings.music && !this.music) this.music = this.source('cairo', 0.25, true)
-    if (!this.settings.music) {
-      this.fade(this.music)
-      this.music = undefined
-    }
     if (!this.settings.voice) this.stopVoice()
     if (!this.settings.sfx) this.sizzle(false)
     this.duck()
@@ -195,7 +173,15 @@ export class Mixer {
       this.frying = undefined
     }
   }
+  private lastStep = -Infinity
+  private shoe = 0
   effect(name: string, volume = 0.47, delay = 0) {
+    if (name === 'step') {
+      if (!this.ctx || this.ctx.currentTime - this.lastStep < 0.405) return
+      this.lastStep = this.ctx.currentTime
+      this.shoe = (this.shoe + 1) % 3
+      name += this.shoe
+    }
     if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1), false, delay)
   }
   say(cue: Cue) {

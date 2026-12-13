@@ -32,7 +32,7 @@ The shared game, Capacitor Android dependency, adaptive orientation, app-state h
 
 ## Art and sound
 
-Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The triple call is extracted from madad and the second يا in ya_sater is lengthened at original pitch. The game uses AAC audio with short edge fades. The 32-bar vocal-only loop and short vocal rewards use synthetic Piper Kareem syllables, arranged and pitch-shaped with scripts/music.py (Praat, NumPy, SciPy and FFmpeg). Run scripts/foley.py for the procedural kitchen sounds. The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
+Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The triple call is extracted from madad and the second يا in ya_sater is lengthened at original pitch. The game uses AAC audio with short edge fades. There is no background music. See SOUND-CREDITS.md for recorded effects. scripts/foley.py creates the quiet synthesized cloth, egg, sip and swallow layers. Customers use visual dialogue only. The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
 
 ### Voice direction
 
@@ -50,7 +50,7 @@ Original artwork with a new illustrated version of the chef sprite from Assets/_
 
 The extra customer reactions and distant vendor and chatter layer use offline Arabic synthesis with the Piper ar_JO Kareem medium voice. These are separate from the supplied original recordings. The street mix includes the gas seller and traffic from the original street ambience. See QA.md for the test matrix.
 
-The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech, street ambience and effects have independent saved switches.
+The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Speech, street ambience and effects have independent saved switches.
 
 ### Street view
 A 3.1-second introduction shows the neighborhood before service. Tap a station to start immediately. Tap the neighborhood name to look outside for six seconds without spending shift time or customer patience. Tap again to return early. The street includes a bread cyclist, shoppers and a microbus. Fourteen customer portraits rotate across shifts.

@@ -2274,3 +2274,63 @@ nav .active {
     animation: enter 220ms ease-out;
   }
 }
+
+/* The back rail continues behind the cook. His apron tucks under the near edge. */
+.playing .table {
+  left: 0;
+  border-radius: 1em 1em 0 0;
+  border-top: 1.4em solid #115235;
+  background:
+    repeating-linear-gradient(0deg, #ffeac507 0 1px, #36190c08 1px 2px, transparent 2px 5px),
+    linear-gradient(98deg,#52493f 0%,#ab9679 18%,#736e63 27%,#aaa292 45%,#77746d 62%,#afa794 80%,#514e48 100%);
+  box-shadow: 0 -.6em #f5ad3d,0 -1em #962f12,inset 0 2em 2em #39160666,inset 0 0 0 .9em #135338;
+  pointer-events:none;
+}
+.playing .table:before { display:none }
+.playing .table:after {
+  width:100%;
+  height:24%;
+  background: url(/art/cart-front.svg) center/100% 100%,#9c2514;
+  box-shadow:0 -0.4em #ffdb8a,0 -1em 1.4em #3e1f19a6;
+  border:0;
+}
+.playing .table b {
+  position:absolute;
+  bottom:0;
+  width:100%;
+  height:20%;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  font-size:6.05em;
+  line-height:1;
+  color:#ffdea1;
+  text-shadow:0 .085em #64200e;
+}
+.playing .cookHost {
+  left:0;
+  width:22.4%;
+  height:70%;
+  bottom:13.7%;
+  pointer-events:none;
+}
+.playing .kitchen {
+  bottom:11.5%;
+  left:6.6%;
+  right:4.5%;
+  height:34%;
+}
+.playing .kitchen > .foul { width:16%; height:85% }
+.playing .kitchen > .bread { width:15%; height:81% }
+.playing .kitchen .prep {width:55%;height:66%;padding:0}
+.playing .kitchen .prep .station {width:25%}
+.playing .kitchen > .tea {width:14%; height:84%;transform:none}
+.playing .kitchen .tag {
+  border-radius:1em;
+  border: .12em solid #ffcf62;
+  background:linear-gradient(#126343,#073226);
+  font-size:3.35em;
+}
+.playing #plates {left:23%;right:24%;height:17%;top:50.8%}
+.playing .sauces {left:75%;width:11%;height:18%}
+.playing .kitchen .prep:has(.lettuce) .tag {font-size:3.05em}

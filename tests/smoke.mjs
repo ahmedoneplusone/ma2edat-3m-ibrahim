@@ -49,6 +49,7 @@ await page.addInitScript(() => {
 })
 const target = (key) => page.locator('[data-act="' + key + '"]')
 async function tap(key) {
+  if (key.startsWith('serve:')) await target(key).last().waitFor({state:'visible', timeout:8000})
   await target(key).last().tap({ force: true, timeout: 5000 })
   await page.waitForTimeout(120)
 }
@@ -96,8 +97,8 @@ try {
   const sounds = await page.evaluate(() => window.lines)
   console.log('Audio sources (seconds, loop)', JSON.stringify(sounds))
   assert.ok(
-    sounds.some(([d, l, n]) => l && n === 'cairo.m4a' && d > 30),
-    'music loop',
+    !sounds.some(([, , n]) => n === 'cairo.m4a'),
+    'no background music',
   )
   assert.ok(
     sounds.some(([d, l, n]) => !l && n === 'madad_win.m4a' && d > 3.4 && d < 4.1),

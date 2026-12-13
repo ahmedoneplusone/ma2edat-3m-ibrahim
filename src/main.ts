@@ -4,7 +4,7 @@ import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
 import './customers.css'
-import { enterCart, leaveCart, taste } from './customers'
+import { enterCart, leaveCart, handOff, advanceVisitors } from './customers'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Mixer, type Settings } from './audio'
@@ -44,7 +44,7 @@ const blank = {
   day: 1,
   stars: Array<number>(days).fill(0),
   perks: newPerks(),
-  settings: { voice: true, sfx: true, music: true, street: true },
+  settings: { voice: true, sfx: true, street: true },
 }
 function load(): typeof blank {
   try {
@@ -64,7 +64,6 @@ function load(): typeof blank {
       settings: {
         voice: saved.settings?.voice !== false,
         sfx: saved.settings?.sfx !== false,
-        music: saved.settings?.music !== false,
         street: saved.settings?.street ?? saved.settings?.sfx !== false,
       },
     }
@@ -210,7 +209,6 @@ function settings() {
     `${close()}<div class="options">
     ${(
       [
-        ['music', 'الموسيقى'],
         ['voice', 'الأصوات والكلام'],
         ['street', 'صوت الشارع'],
         ['sfx', 'المؤثرات'],
@@ -410,7 +408,7 @@ function start(day: number) {
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
-    <div class="table"></div>
+    <div class="table"><b dir="rtl">يا ولي النعم</b></div>
     <div class="cookHost">${img('host')}</div>
     <div id="plates">${[0, 1, 2].map((i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
     <div class="sauces">${(['tahini', 'chili'] as const)
@@ -420,8 +418,9 @@ function start(day: number) {
       )
       .join('')}</div>
     <div class="kitchen">
+      ${station('foul', 'pot')}
       ${station('bread', 'basket')}
-      <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
+      <div class="prep">${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
       ${station('tea', 'kettle')}
     </div>
     <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`
@@ -479,13 +478,10 @@ function update() {
       el.dataset.id = String(guest.id)
       el.dataset.ticket = ''
       el.innerHTML =
-        '<div class="walker"><div class="person">' + img('c' + guest.face) + '</div></div>' +
+        '<div class="walker"><i class="pickup"></i></div>' +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
-      g.approach[i] = enterCart(el, i, guest.id, guest.face, () => {
-        if (game === g && !paused && !g.done && g.guests[i] === guest && guest.id >= 3)
-          audio.say('arrive')
-      })
+      g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) => audio.effect(key, level))
       if (guest.special) {
         const label = guest.special === 'gift' ? 'صدقة لله' : 'مستعجل'
         el.querySelector('.bubble')!.insertAdjacentHTML(
@@ -632,7 +628,7 @@ function guide() {
 }
 function progress() {
   const cue = audio.audibleCue
-  view.classList.toggle('speaking', !!cue && !['thanks', 'blessing'].includes(cue))
+  view.classList.toggle('speaking', !!cue)
   const line = cue
     ? ((
         {
@@ -803,7 +799,7 @@ function events() {
           ],
           { duration: 375 },
         )
-        audio.effect('place')
+        audio.effect('squeeze')
         break
       case 'place':
         fly(
@@ -812,7 +808,7 @@ function events() {
           img(value === 'tomato' || value === 'lettuce' ? value : g.plates[slot!].replace(/T$/, '')),
           215,
         )
-        audio.effect(value === 'foul' ? 'scoop' : 'place')
+        audio.effect(value === 'foul' ? 'scoop' : value === 'lettuce' ? 'leaf' : value === 'tomato' ? 'slice' : value === 'egg' ? 'place' : 'crisp')
         break
       case 'trash':
         audio.effect('trash')
@@ -830,20 +826,14 @@ function events() {
       case 'serve': {
         const i = Number(value)
         const meal = i < 0 ? img('tea') : buttons('.plate')[i].querySelector('.food')!.innerHTML
-        const portrait = guest.querySelector<HTMLElement>('.person')!
-        fly(i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i], portrait, meal, 330)
-        if (g.guests[slot!]) taste(portrait, meal)
-        else leaveCart(guest, meal)
+        const target = guest.querySelector<HTMLElement>('.pickup')!
+        fly(i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i], target, meal, 270)
+        handOff(guest, meal, !g.guests[slot!])
         audio.effect(i < 0 ? 'pour' : 'serve')
-        if (i >= 0 && !meal.includes('bowl.webp')) {
-          audio.effect('bite',0.28,0.53)
-          audio.effect('bite',0.18,1.01)
-        }
         break
       }
       case 'gift':
         toast('ربنا يبارك لك يا عم إبراهيم')
-        if (!g.done) audio.say('blessing')
         break
       case 'paid':
         fly(guest, $('gold'), icon('coin') + '+' + value)
@@ -855,9 +845,7 @@ function events() {
               ? 'streak'
               : g.combo >= 2
                 ? 'combo'
-                : g.served % 3 === 0 && [0, 2, 6, 8, 9, 12, 13].includes(Number(guest.dataset.face))
-                  ? 'thanks'
-                  : 'paid',
+                : 'paid',
           )
         break
       case 'cook':
@@ -895,7 +883,6 @@ function events() {
         break
       case 'lost':
         leaveCart(guest)
-        audio.effect('huff')
         if (!g.done) audio.say('lost')
         break
       case 'end':
@@ -1097,6 +1084,7 @@ function frame(now: number) {
     }
     stage.classList.remove('strolling')
   }
+  if (game && !paused) advanceVisitors(dt)
   if (game && !paused && !game.done && (game.started || game.approach.some(Boolean) || audio.voice || $('call').textContent)) {
     game.tick(dt)
     if (game.events.length) events()
@@ -1114,20 +1102,6 @@ for (const name of [
   'kind',
   'shock',
   'host',
-  'c12',
-  'c13',
-  'c0',
-  'c1',
-  'c2',
-  'c3',
-  'c4',
-  'c5',
-  'c6',
-  'c7',
-  'c8',
-  'c9',
-  'c10',
-  'c11',
   'plate',
   'fryer',
   'friestwo',

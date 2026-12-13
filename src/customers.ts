@@ -1,138 +1,201 @@
-import { walk, complexion } from './gait'
+import { draw, ramp, type MealArt } from './gait'
+type Sound = (key: string, level: number) => void
+const active = new Map<HTMLElement, Visitor>()
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const aspects = [473 / 500, 388 / 470, 498 / 466, 1, 495 / 508, 430 / 512, 1, 1, 1, 1, 1, 1, 1, 1]
-// Mouth centre, smile width and tilt on each original front-view portrait.
-const lips = [
-  [52, 50, 22, -11],
-  [55, 45, 19, -9],
-  [49, 41, 19, 10],
-  [57, 51, 16, -11],
-  [49, 50, 21, 8],
-  [51, 51, 18, -6],
-  [53, 40, 20, -8],
-  [58, 40, 17, -8],
-  [52, 40, 19, -9],
-  [55, 49, 17, -6],
-  [55, 42, 17, -7],
-  [54, 42, 16, -10],
-  [56, 48, 17, -4],
-  [53, 40, 16, -6],
-]
-const angryEdges = [
-  [0, 313, 583, 927, 1208, 1528, 1851, 2142],
-  [0, 328, 601, 925, 1200, 1529, 1844, 2142],
-]
-const joyEdges = [
-  [0, 301, 599, 916, 1212, 1536, 1839, 2142],
-  [0, 333, 609, 929, 1213, 1543, 1843, 2142],
-]
-const quarter = new Image()
-quarter.src = '/art/quarter.png'
-function turn(el: HTMLElement, face: number) {
-  const frame = document.createElement('div')
-  frame.className = 'quarter'
-  const row = Math.floor(face / 7),
-    col = face % 7
-  const edges = row
-    ? [0, 332, 610, 930, 1228, 1546, 1858, 2172]
-    : [0, 315, 620, 935, 1248, 1540, 1860, 2172]
-  const w = edges[col + 1] - edges[col]
-  frame.style.backgroundSize = (2172 / w) * 100 + '% 200%'
-  frame.style.backgroundPosition = (edges[col] / (2172 - w)) * 100 + '% ' + row * 100 + '%'
-  el.append(frame)
+const STRIDE = 0.475,
+  TURN = 0.54,
+  EAT = 2.07,
+  REACT = 0.93
+class Visitor {
+  canvas = document.createElement('canvas')
+  c: CanvasRenderingContext2D
+  time = 0
+  wait = 0
+  dir: number
+  x0: number
+  x1: number
+  cycles: number
+  outCycles: number
+  stop: number
+  next = 0
+  leave = false
+  angry = false
+  notified = false
+  queue: MealArt[] = []
+  start = Infinity
+  soundIndex = 0
+  lastFoot = -1
+  lastPaint = -1
+  constructor(
+    public el: HTMLElement,
+    public id: number,
+    public face: number,
+    public sound: Sound,
+  ) {
+    const right = id < 3 ? Number(el.dataset.act!.split(':')[1]) !== 0 : id % 2 === 0
+    this.dir = right ? -1 : 1
+    this.wait = id === 1 ? 0.38 : 0
+    el.dataset.from = right ? 'right' : 'left'
+    const lane = el.parentElement!,
+      w = el.offsetWidth,
+      h = el.offsetHeight
+    const center = el.offsetLeft + w * 0.285
+    const left = -center - lane.offsetLeft - 0.37 * h,
+      rightEdge = lane.clientWidth - center + 0.52 * h
+    this.x0 = (right ? rightEdge : left) / w
+    this.x1 = (right ? left : rightEdge) / w
+    this.cycles = Math.max(2, Math.round(Math.abs(this.x0 * w) / (0.633 * h)))
+    this.outCycles = Math.max(2, Math.round(Math.abs(this.x1 * w) / (0.633 * h)))
+    this.stop = reduced() ? 0 : this.cycles * STRIDE + TURN + this.wait
+    this.canvas.className = 'actor'
+    this.canvas.width = 330
+    this.canvas.height = 336
+    this.canvas.setAttribute('aria-hidden', 'true')
+    this.c = this.canvas.getContext('2d')!
+    el.querySelector('.walker')!.append(this.canvas)
+    this.update(0)
+  }
+  serve(html: string) {
+    const part = document.createElement('template')
+    part.innerHTML = html
+    const image = part.content.querySelector('img')!
+    const kind = html.includes('tea.webp')
+      ? 'tea'
+      : html.includes('bowl.webp')
+        ? 'bowl'
+        : html.includes('egg.webp')
+          ? 'egg'
+          : 'sandwich'
+    // Use a live image reference, since template images are inert.
+    const art = new Image()
+    art.src = image.getAttribute('src')!
+    if (!this.queue.length) this.start = this.time
+    this.queue.push({ kind, image: art, toppings: html })
+  }
+  exit(el: HTMLElement, won: boolean) {
+    this.angry = !won
+    this.leave = true
+    if (!this.queue.length) this.start = this.time
+    const departed = document.createElement('div')
+    departed.className = 'depart ' + (won ? 'delighted' : 'disappointed')
+    departed.setAttribute('aria-hidden', 'true')
+    departed.style.left = (el.offsetLeft / el.parentElement!.clientWidth) * 100 + '%'
+    departed.append(this.canvas)
+    el.parentElement!.prepend(departed)
+    this.el = departed
+  }
+  update(dt: number) {
+    this.time += dt
+    const motion = !reduced()
+    const t = this.time
+    const entered = t >= this.stop
+    if (entered && !this.notified) {
+      this.notified = true
+      this.el.classList.add('atCart')
+    }
+    let eat = t - this.start
+    if (eat >= EAT && this.queue.length) {
+      this.queue.shift()
+      this.start += EAT
+      eat -= EAT
+      this.soundIndex = 0
+      if (!this.leave && !this.queue.length) this.start = Infinity
+    }
+    const meal = this.queue[0]
+    const reaction = this.leave && !meal ? eat : -1
+    const out = reaction - REACT
+    const leaving = out > 0
+    if (this.leave && (!motion || out > TURN + this.outCycles * STRIDE)) {
+      this.el.remove()
+      return
+    }
+    const walkIn = Math.max(0, t - this.wait)
+    const stride = !motion
+      ? this.cycles
+      : leaving
+        ? Math.max(0, out - TURN) / STRIDE
+        : Math.min(this.cycles, walkIn / STRIDE)
+    const turn = leaving ? out : Math.max(0, this.stop - t)
+    const yaw = this.dir * ramp(0.08, 0.46, turn)
+    const distance = 1 - ramp(0, TURN, turn)
+    const effort = ramp(0.26, 0.57, turn)
+    const x = leaving ? (this.x1 * stride) / this.outCycles : this.x0 * (1 - stride / this.cycles)
+    if (effort > 0.8 && t >= this.wait) {
+      const foot = Math.floor(stride) + (leaving ? 100 : 0)
+      if (foot !== this.lastFoot) {
+        this.sound('step', 0.105)
+        this.lastFoot = foot
+      }
+    }
+    if (meal) {
+      const cue =
+        meal.kind === 'tea'
+          ? 'sip'
+          : meal.kind === 'egg'
+            ? 'softbite'
+            : meal.kind === 'bowl'
+              ? 'clink'
+              : 'bite'
+      const times = [0.19, 0.59, 1.34, 1.85]
+      while (this.soundIndex < times.length && eat >= times[this.soundIndex]) {
+        const i = this.soundIndex++
+        this.sound(i === 0 ? 'brush' : i === 3 ? 'swallow' : cue, i === 0 ? 0.14 : i === 3 ? 0.17 : 0.29)
+      }
+    }
+    const speech = motion && !meal && !this.leave ? t - this.stop : -1
+    const state =
+      !entered || leaving
+        ? Math.abs(yaw) > 0.8
+          ? 'walk'
+          : 'turn'
+        : meal
+          ? meal.kind
+          : reaction >= 0
+            ? this.angry
+              ? 'angry'
+              : 'happy'
+            : speech >= 0 && speech < 1.12
+              ? 'order'
+              : 'wait'
+    if (this.canvas.dataset.state !== state) this.canvas.dataset.state = state
+    if (state === 'wait' && t - this.lastPaint < 0.073) return
+    this.lastPaint = t
+    this.canvas.style.left = 28.5 + 100 * x + '%'
+    this.canvas.style.zIndex = distance > 0.52 ? '1' : '0'
+    draw(this.c, this.face, {
+      yaw,
+      distance,
+      step: stride,
+      effort,
+      clock: motion ? t : 0,
+      speech,
+      meal,
+      eat: meal ? eat : -1,
+      reaction,
+      angry: this.angry,
+    })
+  }
 }
-const joy = new Image(),
-  angry = new Image()
-joy.src = '/art/satisfied.png'
-angry.src = '/art/annoyed.png'
-function expression(face: number, good: boolean) {
-  const atlas = good ? joy : angry
-  const row = Math.floor(face / 7),
-    col = face % 7
-  const edges = (good ? joyEdges : angryEdges)[row]
-  const w = edges[col + 1] - edges[col]
-  const h = (atlas.naturalHeight || 734) / 2
-  const span = document.createElement('div')
-  span.className = 'expression'
-  span.style.backgroundImage = 'url(' + atlas.src + ')'
-  span.style.backgroundSize = (edges[7] / w) * 100 + '% 200%'
-  span.style.backgroundPosition = (edges[col] / (edges[7] - w)) * 100 + '% ' + row * 100 + '%'
-  span.style.aspectRatio = w + '/' + h
-  return span
+export function advanceVisitors(dt: number) {
+  for (const [key, person] of active) {
+    if (!person.canvas.isConnected) {
+      active.delete(key)
+      continue
+    }
+    person.update(dt)
+  }
 }
-export function enterCart(el: HTMLElement, slot: number, id: number, face: number, onStop: () => void) {
-  const right = id < 3 ? slot !== 0 : id % 2 === 0
-  el.dataset.from = right ? 'right' : 'left'
-  const [x, y, width, angle] = lips[face]
-  for (const [k, v] of Object.entries({
-    mouth: y + '%',
-    mx: x + '%',
-    mw: width + '%',
-    tilt: angle + 'deg',
-    skin: complexion(face),
-    aspect: String(aspects[face]),
-  }))
-    el.style.setProperty('--' + k, v)
-  if (reduced()) return 0
-  const portrait = el.querySelector<HTMLElement>('.person')!
-  portrait.insertAdjacentHTML('beforeend', '<span class="speakingMouth"><i></i></span>')
-  turn(el, face)
-  const duration = walk(el, face, right ? -1 : 1, false, id === 1 ? 380 : 0)
-  portrait.addEventListener('animationend', (e) => {
-    if (e.animationName === 'faceCart' && !el.classList.contains('leaving')) onStop()
-  })
-  return (duration + 155) / 1000
+export function enterCart(el: HTMLElement, id: number, face: number, sound: Sound) {
+  const actor = new Visitor(el, id, face, sound)
+  active.set(actor.canvas, actor)
+  return actor.stop
 }
-const fingers =
-  '<svg class="fingers" viewBox="0 0 48 32"><path fill="var(--skin)" stroke="#74351d" stroke-width="2" d="M44 27Q25 36 8 25Q1 19 5 15Q0 8 9 9Q8 2 16 5L30 10Q28 1 34 3Q44 8 44 27Z"/><path d="M9 9l13 5M5 15l14 5" stroke="#a35529" stroke-width="2" stroke-linecap="round"/></svg>'
-const cup = '<div class="glass"><div class="liquid"></div></div>'
-const spoon = '<div class="spoon"><i></i>' + fingers + '</div>'
-export function taste(portrait: HTMLElement, meal: string) {
-  if (reduced()) return
-  portrait.querySelector('.sample')?.remove()
-  const sample = document.createElement('div')
-  const type = meal.includes('tea.webp')
-    ? 'sip'
-    : meal.includes('bowl.webp')
-      ? 'scoop'
-      : meal.includes('egg.webp')
-        ? 'eggBite'
-        : 'sandwich'
-  sample.className = 'sample ' + type
-  sample.innerHTML =
-    '<div class="portionArt">' +
-    (type === 'sip' ? cup : meal) +
-    '</div>' +
-    fingers +
-    (type === 'scoop' ? spoon : '') +
-    '<span class="chew"><i></i></span>'
-  portrait.append(sample)
-  sample.addEventListener('animationend', (e) => {
-    if (e.animationName === 'finishMeal') sample.remove()
-  })
+export function handOff(el: HTMLElement, meal: string, done: boolean) {
+  const actor = active.get(el.querySelector('.actor')!)
+  if (!actor) return
+  if (!reduced()) actor.serve(meal)
+  if (done) actor.exit(el, true)
 }
-export function leaveCart(el: HTMLElement, meal?: string) {
-  if (reduced() || !el.querySelector('.person')) return
-  const body = document.createElement('div')
-  body.className = 'depart ' + (meal ? 'delighted' : 'disappointed')
-  body.dataset.from = el.dataset.from
-  body.setAttribute('aria-hidden', 'true')
-  body.style.cssText = el.style.cssText
-  body.style.left = (el.offsetLeft / el.parentElement!.clientWidth) * 100 + '%'
-  const face = Number(el.dataset.face)
-  const portrait = el.querySelector('.person')!.cloneNode(true) as HTMLElement
-  portrait.querySelectorAll('.speakingMouth,.sample').forEach((e) => e.remove())
-  body.append(portrait)
-  const reaction = expression(face, !!meal)
-  reaction.insertAdjacentHTML(
-    'beforeend',
-    meal
-      ? '<svg class="mood" viewBox="0 0 50 50"><path d="M25 44C-18 16 16 -3 25 14C36 -3 68 16 25 44" fill="#ff4264" stroke="#921a35" stroke-width="3"/><path d="M10 20q1-6 7-6" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>'
-      : '<svg class="mood" viewBox="0 0 50 50"><path d="M6 20Q21 21 20 5M30 5Q29 21 45 20M6 30Q21 29 20 45M30 45Q29 29 45 30" stroke="#fff" stroke-width="11" fill="none"/><path d="M6 20Q21 21 20 5M30 5Q29 21 45 20M6 30Q21 29 20 45M30 45Q29 29 45 30" stroke="#ef381d" stroke-width="7" fill="none"/></svg>',
-  )
-  body.append(reaction)
-  turn(body, face)
-  if (meal) taste(portrait, meal)
-  el.parentElement!.prepend(body)
-  walk(body, face, el.dataset.from === 'right' ? -1 : 1, true, meal ? 2020 : 780)
+export function leaveCart(el: HTMLElement) {
+  active.get(el.querySelector('.actor')!)?.exit(el, false)
 }

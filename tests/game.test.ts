@@ -19,6 +19,8 @@ test('tutorial waits indefinitely, splits bread onto free plates and pays exactl
   assert.equal(g.served, 1)
   assert.equal(g.coins, 14)
   time(g, 2)
+  assert.equal(Boolean(g.guests[0]), false)
+  time(g, 0.4)
   assert.equal(g.guests[0]?.id, 3)
 })
 test('fryer has a deadline, can burn and recover, provides two servings', () => {
