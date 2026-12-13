@@ -223,6 +223,21 @@ function settings() {
     'prefs',
   )
 }
+function confirmLeave(action: 'home' | 'retry') {
+  panel = 'leave'
+  const retry = action === 'retry'
+  const label = retry ? 'ابدأ من جديد' : 'اخرج'
+  show(
+    retry ? 'تعيد اليوم؟' : 'ترجع للرئيسية؟',
+    close() +
+      '<p>لو ' + (retry ? 'بدأت من جديد' : 'خرجت') +
+      '، هتخسر طلبات وفلوس اليوم ده.</p><div class="row">' +
+      btn('leave:' + action, label, label, 'red') +
+      btn('close', 'كمّل اللعب', 'كمّل اللعب', 'green') + '</div>',
+    'leave',
+  )
+  overlay.querySelector<HTMLButtonElement>('.green')?.focus({ preventScroll: true })
+}
 function help() {
   panel = 'help'
   const tips = [
@@ -892,7 +907,13 @@ function act(action: string) {
     return
   }
   audio.effect('button', 0.28)
+  if ((a === 'home' || a === 'retry') && game?.hasUnsavedShift) return confirmLeave(a)
   switch (a) {
+    case 'leave':
+      if (panel !== 'leave' || !game) return
+      if (k === 'retry') start(game.day)
+      else if (k === 'home') home()
+      break
     case 'play':
       start(save.day)
       break

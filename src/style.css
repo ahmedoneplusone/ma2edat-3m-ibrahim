@@ -2279,3 +2279,9 @@ nav .active {
   72% { transform: translateX(-0.3em) scale(1.08); }
   to { transform: none; }
 }
+
+.sheet.leave p {
+  font-size: 5.6em;
+  text-align: center;
+  margin: 0.6em 0 1em;
+}

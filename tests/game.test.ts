@@ -381,3 +381,12 @@ test('a spare pita half leaves space for a boiled egg or bowl when opening bread
   g.use('egg')
   assert.equal(g.plates[2], 'egg')
 })
+test('only an unfinished shift with player actions needs exit confirmation', () => {
+  const g = new Shift(1)
+  assert.equal(g.hasUnsavedShift, false)
+  g.use('bread')
+  assert.equal(g.hasUnsavedShift, true)
+  time(g, 300)
+  assert.equal(g.done, true)
+  assert.equal(g.hasUnsavedShift, false)
+})

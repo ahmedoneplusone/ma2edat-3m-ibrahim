@@ -152,6 +152,9 @@ export class Shift {
   comboLeft = 0
   started = false
   done = false
+  get hasUnsavedShift() {
+    return this.started && !this.done
+  }
   events: Event[] = []
   readonly visitor?: Customer['special']
   constructor(
