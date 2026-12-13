@@ -24,3 +24,6 @@ Reproduced bread disappearing after sliding 30 CSS pixels during a hold on a 568
 
 ### 05:41 UTC • Speech clarity
 Frying now fades under dialogue and returns smoothly. A late-decoding pan loop can start during active cooking. Chef mouth and caption wait for playback rather than appearing during pre-roll. Production build and 21 unit tests passed. Chromium and WebKit smoke tests measured pan gain below 0.10 during speech and above 0.19 afterward, plus pause/resume, victory, shop and portrait tea. No device test.
+
+### 06:11 UTC • Portion feedback
+Arabic accessibility labels distinguish cooking, idle, refill, remaining servings and burnt pans. Two ready portions bounce in sequence and the final portion settles centrally, respecting reduced motion. Production build and all 22 unit tests passed. Chromium and WebKit tests/hold.mjs verified the fries 2→1→0 sequence, labels and reduced-motion switch at 568×320. No physical VoiceOver test.

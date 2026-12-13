@@ -2251,3 +2251,31 @@ nav .active {
 [data-state='ready'] .timer.hot b {
   font-size: 5.1em;
 }
+
+/* The remaining portion settles into the middle after a transfer. */
+.slots {
+  direction: rtl;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-state='ready'][data-amount='2'] .slots i {
+    animation: portionReady 340ms ease-out;
+  }
+  [data-state='ready'][data-amount='2'] .slots i:last-child {
+    animation-delay: 65ms;
+  }
+  [data-state='ready'][data-amount='1'] .slots i:first-child {
+    animation: lastPortion 260ms ease-out;
+  }
+}
+@keyframes portionReady {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.06, 0.86); }
+  60% { transform: translateY(-1.3em) scale(0.97, 1.09); }
+  85% { transform: scale(1.06, 0.94); }
+  100% { transform: none; }
+}
+@keyframes lastPortion {
+  from { transform: translateX(3.375em); }
+  72% { transform: translateX(-0.3em) scale(1.08); }
+  to { transform: none; }
+}

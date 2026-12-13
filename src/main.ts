@@ -1,3 +1,4 @@
+import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
 import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
@@ -515,7 +516,8 @@ function update() {
           (_, i) => '<i class="' + (i < r.left ? 'filled' : '') + '"></i>',
         ).join('')
       }
-      el.setAttribute('aria-label', labels[key] + ' ' + r.left + ' / ' + r.capacity)
+      const status = r.left ? r.left + ' من ' + r.capacity : el.querySelector('.tag')!.textContent
+      el.setAttribute('aria-label', labels[key] + '، ' + status)
       return
     }
     const s = g.stoves[key]
@@ -533,7 +535,7 @@ function update() {
       pop(el)
     }
     el.dataset.amount = String(s.amount)
-    el.setAttribute('aria-label', labels[key] + ' ' + s.amount + ' / 2')
+    el.setAttribute('aria-label', labels[key] + '، ' + panStatus(key, s))
     if (s.state !== 'ready') {
       const meter = el.querySelector<HTMLElement>('.timer')!
       meter.classList.remove('hot')
