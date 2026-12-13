@@ -16,6 +16,8 @@ for (const name of ['Package.swift', 'ios', 'LICENSE'])
   copy('node_modules/@capacitor/app/' + name, 'Vendor/app/' + name)
 copy('scripts/build-unsigned.sh', 'build-unsigned.sh')
 copy('notices', 'Notices')
+copy('ios/App/Cart.storekit', 'Cart.storekit')
+copy('MONETIZATION.md', 'MONETIZATION.md')
 const replace = (p, a, b) => {
   const file = join(dir, p),
     source = readFileSync(file, 'utf8')
@@ -25,6 +27,12 @@ const replace = (p, a, b) => {
 copy('ios/debug.xcconfig', 'debug.xcconfig')
 replace('App.xcodeproj/project.pbxproj', '../debug.xcconfig', 'debug.xcconfig')
 replace('CapApp-SPM/Package.swift', '../../../node_modules/@capacitor/app', '../Vendor/app')
+for (const pkg of ['@capacitor-community/admob', '@capgo/native-purchases']) {
+  const vendor = 'Vendor/' + pkg.split('/')[1]
+  for (const name of ['Package.swift', 'ios', 'LICENSE'])
+    copy('node_modules/' + pkg + '/' + name, vendor + '/' + name)
+  replace('CapApp-SPM/Package.swift', '../../../node_modules/' + pkg, '../' + vendor)
+}
 writeFileSync(
   join(dir, 'README.txt'),
   'Open App.xcodeproj with Xcode 26 or newer. Select scheme App. Resolve Swift packages over the internet. Choose an iPhone simulator to play or configure a signing team for a device. The game assets are included. To package an unsigned IPA on a Mac, run sh build-unsigned.sh in this folder. A device requires a signed build.\n',

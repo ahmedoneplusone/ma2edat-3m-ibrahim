@@ -1,3 +1,4 @@
+import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift} from './store'
 import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
 import { cairo } from './cairo'
@@ -122,6 +123,7 @@ function pop(el: HTMLElement) {
 const gold = (amount: number) =>
   `<div class="counter gold">${icon('coin')}<b id="gold">${amount}</b></div>`
 function clear() {
+  cancelBreak()
   clearTimeout(poseTimer)
   reaction?.cancel()
   audio.reset()
@@ -202,6 +204,32 @@ function shop() {
     'store',
   )
 }
+let busy=false
+function support(message=''){
+  panel='support'
+  const {owned,price}=offer()
+  show('اللعب من غير إعلانات',`${close()}
+  <p>${owned?'شكرًا لدعمك يا معلم! اللعبة من غير إعلانات.':'كل المراحل مفتوحة باللعب. شيل الإعلانات للأبد بدفعة واحدة، من غير اشتراك.'}</p>
+  <div class="row">${owned?'':price && owned===false?btn('remove','إزالة الإعلانات','شيل الإعلانات · <bdi id="localPrice"></bdi>','green'):btn('catalog','تحديث السعر','تحديث السعر','blue')}</div>
+  <div class="row">${btn('restore','استعادة الشراء','استعادة الشراء','blue')}${btn('privacy','خصوصية الإعلانات','خصوصية الإعلانات','blue')}</div>
+  <small role="status">${message}</small>`,'support')
+  const el=document.getElementById('localPrice')
+  if(el)el.textContent=price
+}
+async function storeAction(action:string){
+  if(busy)return
+  busy=true
+  let message=''
+  try{
+    if(action==='catalog'){await catalog()}
+    else message=await checkout(action)
+  }catch{
+    message=action==='remove'?'الشراء ما تمّش. تقدر تكمّل لعب عادي.':'الخدمة مش متاحة دلوقتي. جرّب تاني بعدين.'
+  }finally{
+    busy=false
+    if(panel==='support')support(message)
+  }
+}
 function settings() {
   panel = 'settings'
   show(
@@ -219,6 +247,7 @@ function settings() {
       )
       .join('')}
     </div><div class="row">${paused ? round('home', 'الرئيسية', 'home') + round('retry', 'إعادة اليوم', 'retry', 'orange') : ''}
+    ${iosStore && !paused ? btn('support','اللعب من غير إعلانات','من غير إعلانات','green'):''}
     ${btn('help', 'طريقة اللعب', 'طريقة اللعب', 'blue')}
     ${paused ? round('close', 'كمّل', 'play', 'green') : ''}</div>`,
     'prefs',
@@ -315,6 +344,7 @@ function summary() {
   audio.sizzle(false)
   audio.effect(won ? 'win' : 'lose', 0.34)
   audio.say(!won ? 'fail' : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
+  prepareBreak(g.day,won && !save.stars[g.day-1] && g.day<days)
   save.cash += g.coins
   save.stars[g.day - 1] = Math.max(save.stars[g.day - 1], g.stars)
   if (won) save.day = Math.max(save.day, Math.min(days, g.day + 1))
@@ -893,6 +923,7 @@ function events() {
   update()
 }
 function act(action: string) {
+  if(busy)return
   const [a, k] = action.split(':')
   if (a === 'street' && game && !paused && !game.done) {
     if (stage.classList.contains('strolling')) stage.classList.remove('strolling')
@@ -944,6 +975,16 @@ function act(action: string) {
     case 'retry':
       start(game!.day)
       break
+    case 'support':
+      support()
+      void catalog().then(()=>{if(panel==='support'&&!busy)support()}).catch(()=>{})
+      break
+    case 'remove':
+    case 'restore':
+    case 'privacy':
+    case 'catalog':
+      void storeAction(a)
+      break
     case 'settings':
       settings()
       break
@@ -959,7 +1000,11 @@ function act(action: string) {
       levels()
       break
     case 'day':
-      if (+k <= save.day) start(+k)
+      if (panel==='end' && game?.done && +k===game.day+1 && +k<=save.day && iosStore){
+        busy=true
+        audio.reset()
+        void nextShift().finally(()=>{busy=false;start(+k)})
+      } else if (+k <= save.day) start(+k)
       else toast('خلّص اليوم اللي قبله الأول')
       break
     case 'toggle': {
@@ -987,7 +1032,7 @@ function act(action: string) {
       break
     }
     case 'close':
-      if (panel === 'help') {
+      if (panel === 'help' || panel==='support') {
         settings()
         break
       }
@@ -1096,6 +1141,7 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 home()
+bootStore()
 requestAnimationFrame(frame)
 for (const name of [
   'joy',

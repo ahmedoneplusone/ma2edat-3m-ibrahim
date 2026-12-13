@@ -57,6 +57,7 @@ svg {
   left: 50%;
   font-size: var(--u);
   overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   background: #28c7ea;
 }
@@ -2334,3 +2335,10 @@ nav .active {
 .playing #plates {left:23%;right:24%;height:17%;top:50.8%}
 .playing .sauces {left:75%;width:11%;height:18%}
 .playing .kitchen .prep:has(.lettuce) .tag {font-size:3.05em}
+
+.sheet.support {width: 131em; text-align:center}
+.support p {font-size:5em; max-width:21em; margin:.5em auto; line-height:1.45}
+.support small {display:block; min-height:1.6em; font-size:3.8em; margin-top:.6em}
+.support .row button:not(.round) {font-size:4.6em; width:auto; padding-inline:1em}
+.support .row:empty {display:none}
+.support .row + .row {margin-top:3em}

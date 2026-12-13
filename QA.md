@@ -60,3 +60,6 @@ Restored full-width steel counter, floral front and foreground pot. Waist-up cus
 
 ## Build 23 — customer turns
 Changed torso profiles, waist taper and arm depth ordering. Reviewed six turn angles on three customers with tests/turn.mjs against Vite and recorded level 22 from the unpacked IPA. All 29 unit tests and Chromium visitor and cart checks passed at four cart sizes. Verified unsigned package using the existing native shell. No physical device test.
+
+## Build 24 — optional permanent ad removal
+Added iOS StoreKit and AdMob plugins, a local StoreKit catalog and a first-win-only ad policy. All 32 unit checks, 24 Chromium campaign days, smoke checks and simulated iOS cancellation, purchase, restoration, dismissal and suppression passed. Verified exported Swift package paths and plugin registration. No Xcode or authenticated GitHub runner available. Native SDK behavior, sandbox purchases and ad presentation still require iOS testing. Test IDs only.
