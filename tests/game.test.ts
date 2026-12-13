@@ -403,3 +403,24 @@ test('misplaced lettuce suggests the matching sandwich without spending or movin
   assert.match(String(g.events.at(-1)?.value), /موجودة/)
   assert.equal(g.supplies.lettuce.left, 2)
 })
+test('plate preview follows urgency and gift priority, while explicit guest taps stay direct', () => {
+  const g = new Shift(19)
+  for (const guest of g.guests) {
+    guest!.items = ['foul']
+    guest!.special = undefined
+    guest!.patience = 15
+  }
+  g.guests[2]!.patience = 2
+  g.plates[0] = 'foul'
+  assert.equal(g.recipient(0), 2)
+  assert.equal(g.recipient(1), -1)
+  g.guests[1]!.special = 'gift'
+  assert.equal(g.recipient(0), 1)
+  g.serve(0)
+  assert.equal(g.guests[1], null)
+  g.plates[0] = 'foul'
+  assert.equal(g.recipient(0), 2)
+  g.guest(0)
+  assert.equal(g.guests[0], null)
+  assert.ok(g.guests[2])
+})

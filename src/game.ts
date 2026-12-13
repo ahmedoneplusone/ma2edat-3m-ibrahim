@@ -275,6 +275,10 @@ export class Shift {
       }
     }
   }
+  recipient(plate: number) {
+    const item = this.plates[plate]
+    return isMeal(item) ? this.match(item) : -1
+  }
   match(item: Order) {
     let best = -1
     this.guests.forEach((g, i) => {
@@ -326,7 +330,7 @@ export class Shift {
     if (this.done) return
     const p = this.plates[i]
     if (isMeal(p)) {
-      const target = this.match(p)
+      const target = this.recipient(i)
       if (target >= 0) return this.sell(p, target, i)
       this.hint('كمّل الطلب أو اضغط مطوّل عشان تشيله')
     } else if (!p) this.hint(this.day >= 7 ? 'اختار عيش أو حط فول في الطبق' : 'دوس على سلة العيش')

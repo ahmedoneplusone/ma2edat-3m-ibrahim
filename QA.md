@@ -36,3 +36,6 @@ Switches expose checked state and keep keyboard focus without rebuilding the pau
 
 ### 09:44 UTC • Topping guidance
 Invalid toppings now suggest a different plate only when the addition would finish a requested item. Duplicate toppings get their own Arabic hint. The glow respects reduced motion and does not move selection or spend stock. Production build and 24 unit tests passed. Chromium and WebKit tests/hold.mjs verified the lettuce suggestion, selection and correction at 568×320.
+
+### 10:14 UTC • Serving preview
+Selected ready plates mark the recipient with a green check and Arabic accessibility label using the same priority as serving. Production build and 25 unit tests passed, including duplicate requests, urgency, charity and direct taps. Chromium and WebKit tests/hold.mjs confirmed selection changes and clearing after service at 568×320. Inspected the Chromium preview.

@@ -2297,3 +2297,31 @@ nav .active {
 @keyframes suggestFood {
   50% { translate: 0 -1.2em; scale: 1.09; }
 }
+
+.guest.recipient .bubble {
+  background: linear-gradient(#fff, #edffd4);
+  box-shadow:
+    0 0 0 0.85em #a2f341,
+    0 0 0 1.25em #236326,
+    0 1.4em 0.6em #37261085,
+    inset 0 -1em 0.36em #c4ea82;
+}
+.guest.recipient .bubble:after {
+  content: '';
+  position: absolute;
+  left: -3em;
+  top: 0;
+  width: 6.8em;
+  height: 6.8em;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 39%, white 40% 60%, transparent 61%) 21% 63% / 34% 36% no-repeat,
+    linear-gradient(-45deg, transparent 41%, white 42% 58%, transparent 59%) 71% 50% / 52% 52% no-repeat,
+    linear-gradient(#73cb25, #27821d);
+  box-shadow: 0 0 0 0.45em white, 0 0.55em 0.35em #214d22;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guest.recipient .bubble:after {
+    animation: enter 220ms ease-out;
+  }
+}

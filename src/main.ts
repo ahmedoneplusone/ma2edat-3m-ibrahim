@@ -459,8 +459,10 @@ function update() {
   const g = game!
   $('gold').textContent = String(g.coins)
   $('count').textContent = Math.min(g.config.goal, g.served) + '/' + g.config.goal
+  const recipient = g.recipient(g.selected)
   buttons('.guest').forEach((el, i) => {
     const guest = g.guests[i]
+    el.classList.toggle('recipient', recipient === i)
     ;(el as HTMLButtonElement).disabled = !guest
     if (!guest) {
       if (!el.classList.contains('leaving'))
@@ -473,7 +475,7 @@ function update() {
       el.innerHTML =
         img('c' + guest.face, 'person') +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
-      el.className = 'guest arriving'
+      el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
       if (guest.special) {
         const label = guest.special === 'gift' ? 'صدقة لله' : 'مستعجل'
         el.querySelector('.bubble')!.insertAdjacentHTML(
@@ -485,8 +487,11 @@ function update() {
     }
     el.dataset.face = String(guest.face)
     const ticket = guest.items.join(',')
+    const visitor = guest.special === 'gift' ? 'صدقة لله، ' : guest.special === 'driver' ? 'مستعجل، ' : ''
+    const label = visitor + guest.items.map(describe).join('، ') +
+      (recipient === i ? '، الطبق المختار جاهز للزبون ده' : '')
+    if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label)
     if (el.dataset.ticket === ticket) return
-    el.setAttribute('aria-label', guest.items.map(describe).join('، '))
     el.dataset.ticket = ticket
     el.querySelector('.ticket')!.innerHTML = guest.items.map((p) => `<span>${food(p)}</span>`).join('')
   })
