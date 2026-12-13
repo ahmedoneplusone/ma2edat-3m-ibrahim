@@ -45,3 +45,6 @@ Failed shifts show the passing target and Egyptian Arabic guidance for lost cust
 
 ### 11:11 UTC • Direct tea service
 A customer waiting only for tea gets a ready check and can be tapped to pour one cup. Mixed orders retain recipe help and kettle taps retain automatic routing. Arabic tea help describes the current kettle state. Production build and 27 unit tests passed. Chromium and WebKit smoke tests verified portrait direct service and one cup left.
+
+### Build 18 • Customer motion and vocals
+The counter hides the lower body. Alternating upper-body steps enter from the sides, then the tickets appear. Per-portrait bite anchors, cup tilts, heart and disappointed poses lead into opposite-side exits. New 32-bar synthetic voice-only music and vocal stings, updated kitchen effects. tests/visitors.mjs passed in Chromium landscape and WebKit portrait. All 27 unit tests passed. Repacked the unchanged Build 17 shell with 115 verified dist files, tested the extracted IPA in the WebKit campaign (24 wins, accelerated, upgraded) and Chromium smoke suite. GitHub token invalid. No physical iPhone test.

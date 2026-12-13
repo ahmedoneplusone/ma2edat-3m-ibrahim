@@ -571,25 +571,7 @@ svg {
 .impatient .person {
   filter: sepia(0.3) saturate(2);
 }
-.arriving {
-  animation: arrive 0.45s cubic-bezier(0.14, 0.86, 0.48, 1.16);
-}
-.leaving {
-  animation: leave 0.38s forwards;
-  pointer-events: none;
-}
-@keyframes arrive {
-  from {
-    transform: translateY(90%);
-    opacity: 0;
-  }
-}
-@keyframes leave {
-  to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-}
+.leaving { pointer-events:none; }
 @keyframes jiggle {
   30% {
     translate: -0.7em;
@@ -1400,9 +1382,7 @@ nav .active {
   bottom: 30%;
   height: 7.5em;
 }
-.arriving .bubble {
-  animation: enter 0.32s 0.15s backwards;
-}
+
 .station .portion {
   height: auto;
   aspect-ratio: 1;
@@ -2190,37 +2170,6 @@ nav .active {
 }
 .sauce b {
   font-size: 3.1em;
-}
-.leaving.happyExit {
-  animation: satisfied 0.72s cubic-bezier(0.2, 0.7, 0.46, 1) forwards;
-}
-.leaving.happyExit .bubble {
-  animation: ticketTaken 0.28s ease-in forwards;
-}
-@keyframes satisfied {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  26% {
-    opacity: 1;
-    transform: translateY(3%);
-  }
-  45% {
-    opacity: 1;
-    transform: translateY(-4%) rotate(-2deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(8%, 65%);
-  }
-}
-@keyframes ticketTaken {
-  to {
-    opacity: 0;
-    scale: 0.52;
-    translate: -17% 12%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .leaving {

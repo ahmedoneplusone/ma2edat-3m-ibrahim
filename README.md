@@ -32,7 +32,7 @@ The shared game, Capacitor Android dependency, adaptive orientation, app-state h
 
 ## Art and sound
 
-Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The triple call is extracted from madad and the second يا in ya_sater is lengthened at original pitch. The game uses AAC audio with short edge fades. The new music is a 16-bar loop rendered by scripts/music.py (NumPy and FFmpeg). The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
+Original artwork with a new illustrated version of the chef sprite from Assets/_Game/Resources/Art/Characters/AmIbrahim/am_ibrahim_point.png. Voice recordings and selected kitchen effects are adapted from the user's repository ahmedoneplusone/ma2edat-3m-ibrahim at dcc36e43c8a0eed059aa08db7828e4718091536d. The triple call is extracted from madad and the second يا in ya_sater is lengthened at original pitch. The game uses AAC audio with short edge fades. The 32-bar vocal-only loop and short vocal rewards use synthetic Piper Kareem syllables, arranged and pitch-shaped with scripts/music.py (Praat, NumPy, SciPy and FFmpeg). Run scripts/foley.py for the procedural kitchen sounds. The Arabic font is Baloo Bhaijaan 2. See notices for third-party licenses.
 
 ### Voice direction
 

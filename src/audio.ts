@@ -69,7 +69,7 @@ export class Director {
 export type Settings = { music: boolean; voice: boolean; sfx: boolean; street?: boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
-  'boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
+  'bite pour boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
     ' ',
   )
 export class Mixer {
@@ -195,8 +195,8 @@ export class Mixer {
       this.frying = undefined
     }
   }
-  effect(name: string, volume = 0.47) {
-    if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1))
+  effect(name: string, volume = 0.47, delay = 0) {
+    if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1), false, delay)
   }
   say(cue: Cue) {
     if (!this.ctx || !this.settings.voice) return

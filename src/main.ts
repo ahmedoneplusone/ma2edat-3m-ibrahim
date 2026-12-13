@@ -3,6 +3,8 @@ import { describe, recipe } from './recipes'
 import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
+import './customers.css'
+import { enterCart, leaveCart, taste } from './customers'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Mixer, type Settings } from './audio'
@@ -470,16 +472,20 @@ function update() {
     ;(el as HTMLButtonElement).disabled = !guest
     if (!guest) {
       if (!el.classList.contains('leaving'))
-        el.className = 'guest leaving' + (el.classList.contains('happyExit') ? ' happyExit' : '')
+        el.className = 'guest leaving'
       return
     }
     if (el.dataset.id !== String(guest.id)) {
       el.dataset.id = String(guest.id)
       el.dataset.ticket = ''
       el.innerHTML =
-        img('c' + guest.face, 'person') +
+        '<div class="walker"><div class="person">' + img('c' + guest.face) + '</div></div>' +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
+      enterCart(el, i, guest.id, guest.face, () => {
+        if (game === g && !paused && !g.done && g.guests[i] === guest && guest.id >= 3)
+          audio.say('arrive')
+      })
       if (guest.special) {
         const label = guest.special === 'gift' ? 'صدقة لله' : 'مستعجل'
         el.querySelector('.bubble')!.insertAdjacentHTML(
@@ -806,9 +812,6 @@ function events() {
         )
         audio.effect(value === 'foul' ? 'scoop' : 'place')
         break
-      case 'arrive':
-        audio.say('arrive')
-        break
       case 'trash':
         audio.effect('trash')
         break
@@ -824,12 +827,13 @@ function events() {
         break
       case 'serve': {
         const i = Number(value)
-        fly(
-          i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i],
-          guest,
-          i < 0 ? img('tea') : buttons('.plate')[i].querySelector('.food')!.innerHTML,
-        )
-        audio.effect('serve')
+        const meal = i < 0 ? img('tea') : buttons('.plate')[i].querySelector('.food')!.innerHTML
+        const portrait = guest.querySelector<HTMLElement>('.person')!
+        fly(i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i], portrait, meal, 330)
+        if (g.guests[slot!]) taste(portrait, meal)
+        else leaveCart(guest, meal)
+        audio.effect(i < 0 ? 'pour' : 'serve')
+        if (i >= 0) audio.effect('bite', 0.28, 0.51)
         break
       }
       case 'gift':
@@ -837,7 +841,6 @@ function events() {
         if (!g.done) audio.say('blessing')
         break
       case 'paid':
-        guest.classList.add('happyExit')
         fly(guest, $('gold'), icon('coin') + '+' + value)
         pop($('gold'))
         audio.effect(g.combo >= 3 ? 'combo_3' : 'coin')
@@ -886,6 +889,7 @@ function events() {
         toast('اتحرقت! دوس على الطاسة عشان تنضّفها')
         break
       case 'lost':
+        leaveCart(guest)
         audio.effect('huff')
         if (!g.done) audio.say('lost')
         break
