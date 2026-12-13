@@ -78,6 +78,14 @@ export class Mixer {
   director = new Director()
   music?: Source
   voice?: Source
+  get audibleCue() {
+    if (!this.voice || !this.ctx) return null
+    const remaining = this.director.until - this.ctx.currentTime
+    return remaining > 0 && remaining <= this.voice.node.buffer!.duration
+      ? this.director.current
+      : null
+  }
+  private panActive = false
   frying?: Source
   ambience?: Source
   inStreet = false
@@ -103,6 +111,7 @@ export class Mixer {
           .then((b) => this.ctx!.decodeAudioData(b))
           .then((b) => {
             this.buffers.set(name, b)
+            if (name === 'fry_loop') this.sizzle(this.panActive)
             if (name === 'cairo' || name === 'lane') this.sync()
           })
           .catch((e) => console.warn('Audio unavailable', name, e))
@@ -138,6 +147,12 @@ export class Mixer {
     src.node.stop(t + 0.09)
   }
   private duck() {
+    if (this.frying && this.ctx)
+      this.frying.gain.gain.setTargetAtTime(
+        this.voice ? 0.065 : 0.22,
+        this.ctx.currentTime,
+        this.voice ? 0.025 : 0.19,
+      )
     if (this.ambience && this.ctx)
       this.ambience.gain.gain.setTargetAtTime(
         this.voice ? 0.055 : 0.31,
@@ -172,8 +187,9 @@ export class Mixer {
     this.duck()
   }
   sizzle(on: boolean) {
-    if (on && this.settings.sfx) {
-      this.frying ??= this.source('fry_loop', 0.22, true)
+    this.panActive = on && this.settings.sfx
+    if (this.panActive) {
+      this.frying ??= this.source('fry_loop', this.voice ? 0.065 : 0.22, true)
     } else if (this.frying) {
       this.fade(this.frying)
       this.frying = undefined

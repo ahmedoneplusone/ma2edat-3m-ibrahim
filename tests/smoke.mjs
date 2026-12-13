@@ -35,6 +35,12 @@ await page.addInitScript(() => {
     files.set(decoded, name)
     return decoded
   }
+  const connect = AudioNode.prototype.connect
+  AudioNode.prototype.connect = function (...args) {
+    if (this instanceof AudioBufferSourceNode && files.get(this.buffer) === 'fry_loop.m4a')
+      window.pan = args[0].gain
+    return connect.apply(this, args)
+  }
   const original = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.lines.push([this.buffer.duration, this.loop, files.get(this.buffer)])
@@ -109,7 +115,10 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(500)
   await tap('play')
-  await page.waitForTimeout(800)
+  await page.waitForFunction(() => document.querySelector('#call')?.textContent, null, { timeout: 4000 })
+  await tap('use:fries')
+  await page.waitForFunction(() => window.pan?.value < 0.1, null, { timeout: 2000 })
+  await page.waitForFunction(() => window.pan?.value > 0.19, null, { timeout: 3000 })
   await tap('use:tea')
   await page.locator('.tea[data-mode=full]').waitFor({ timeout: 10000 })
   assert.equal(await page.locator('.tea .stock .filled').count(), 2)

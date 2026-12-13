@@ -21,3 +21,6 @@ The comparison build is 16 (47586ed). The finite follow-up series runs on Dec 13
 
 ### 05:11 UTC • Plate gestures
 Reproduced bread disappearing after sliding 30 CSS pixels during a hold on a 568×320 viewport. Movement over 16 pixels now cancels clearing, as do blur and resize. Updated Arabic help. All 20 unit tests and production build passed. tests/hold.mjs passed in Chromium and WebKit at 568×320 and 320×568 with mouse pointer drags and deliberate holds on touch-enabled pages. No device test. Include in final iOS build.
+
+### 05:41 UTC • Speech clarity
+Frying now fades under dialogue and returns smoothly. A late-decoding pan loop can start during active cooking. Chef mouth and caption wait for playback rather than appearing during pre-roll. Production build and 21 unit tests passed. Chromium and WebKit smoke tests measured pan gain below 0.10 during speech and above 0.19 afterward, plus pause/resume, victory, shop and portrait tea. No device test.

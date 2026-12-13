@@ -595,11 +595,8 @@ function guide() {
   el.innerHTML = '<b>' + msg + '</b>'
 }
 function progress() {
-  view.classList.toggle(
-    'speaking',
-    !!audio.voice && !['thanks', 'blessing'].includes(audio.director.current ?? ''),
-  )
-  const cue = audio.voice ? audio.director.current : null
+  const cue = audio.audibleCue
+  view.classList.toggle('speaking', !!cue && !['thanks', 'blessing'].includes(cue))
   const line = cue
     ? ((
         {
