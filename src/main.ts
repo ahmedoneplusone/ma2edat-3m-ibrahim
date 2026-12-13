@@ -83,7 +83,8 @@ let game: Shift | null = null,
   panel = '',
   page = 0,
   paused = false
-let toastTimer = 0,
+let suggestionTimer = 0,
+  toastTimer = 0,
   holdTimer = 0,
   held = false
 let platePress: { id: number; x: number; y: number; button: HTMLButtonElement } | undefined
@@ -803,6 +804,12 @@ function events() {
         break
       case 'hint':
         audio.effect('wrong', 0.24)
+        if (slot !== undefined) {
+          const target = buttons('.plate')[slot]
+          target.dataset.suggested = 'true'
+          clearTimeout(suggestionTimer)
+          suggestionTimer = window.setTimeout(() => delete target.dataset.suggested, 1750)
+        }
         toast(String(value))
         break
       case 'serve': {
@@ -889,6 +896,7 @@ function act(action: string) {
   stage.classList.remove('strolling')
   if (['plate', 'serve', 'use', 'guest'].includes(a)) {
     if (paused || game?.done || !game) return
+    for (const plate of buttons('[data-suggested]')) delete plate.dataset.suggested
     if (a === 'serve') game.serve(+k)
     if (a === 'plate') {
       game.plate(+k)

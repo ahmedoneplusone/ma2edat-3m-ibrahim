@@ -354,17 +354,7 @@ export class Shift {
       this.started = true
       this.emit('start')
     }
-    if (key === 'tahini' || key === 'chili') {
-      const i = this.selected,
-        p = this.plates[i],
-        code = key === 'tahini' ? 'A' : 'H'
-      if (this.day < unlock[key]) return
-      if (!isMeal(p) || ['egg', 'bowl'].includes(baseFood(p))) return this.hint('حط حشو السندوتش الأول')
-      if (p.includes(code)) return this.hint('موجودة على السندوتش')
-      this.plates[i] = dress(p, code)
-      this.emit('drizzle', i, key)
-      return
-    }
+    if ((key === 'tahini' || key === 'chili') && this.day < unlock[key]) return
     if (key === 'lettuce' && this.day < unlock.lettuce) return
     if (key === 'tea' || key === 'lettuce' || key === 'tomato' || key === 'foul') {
       const stock = this.supplies[key]
@@ -393,19 +383,24 @@ export class Shift {
       this.emit('cut', undefined, free.join(','))
       return
     }
-    if (key === 'tomato' || key === 'lettuce') {
-      const code = key === 'tomato' ? 'T' : 'L'
-      const i = [this.selected].find(
-        (i) =>
-          isMeal(this.plates[i]) &&
-          !this.plates[i].includes(code) &&
-          !['bowl', 'egg', 'foulEgg'].includes(baseFood(this.plates[i])),
-      )
-      if (i === undefined) return this.hint('حط الحشو الأول')
-      this.supplies[key].left--
-      this.plates[i] = dress(this.plates[i], code)
-      this.selected = i
-      this.emit('place', i, key)
+    if (key === 'tomato' || key === 'lettuce' || key === 'tahini' || key === 'chili') {
+      const code = ({ tomato: 'T', lettuce: 'L', tahini: 'A', chili: 'H' } as const)[key]
+      const veg = key === 'tomato' || key === 'lettuce'
+      const i = this.selected
+      const p = this.plates[i]
+      const accepts = (food: Plate) =>
+        isMeal(food) && !food.includes(code) &&
+        !['bowl', 'egg'].includes(baseFood(food)) && !(veg && baseFood(food) === 'foulEgg')
+      if (!accepts(p)) {
+        const target = this.plates.findIndex((food) => accepts(food) && this.match(dress(food, code) as Order) >= 0)
+        if (target >= 0) return this.emit('hint', target, 'اختار السندوتش المنوّر الأول')
+        if (p.includes(code)) return this.hint('الإضافة دي موجودة بالفعل')
+        if (isMeal(p)) return this.hint('الإضافة دي محتاجة سندوتش تاني')
+        return this.hint(p === 'loaf' ? 'حط الحشو الأول' : 'اختار سندوتش الأول')
+      }
+      if (veg) this.supplies[key].left--
+      this.plates[i] = dress(p, code)
+      this.emit(veg ? 'place' : 'drizzle', i, key)
       return
     }
     const stove = key === 'foul' ? null : this.stoves[key]

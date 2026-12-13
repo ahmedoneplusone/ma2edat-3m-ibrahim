@@ -2285,3 +2285,15 @@ nav .active {
   text-align: center;
   margin: 0.6em 0 1em;
 }
+
+.plate[data-suggested] .food {
+  filter: drop-shadow(0 0 0.55em #fff) drop-shadow(0 0 1.1em #00ffff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plate[data-suggested] .food {
+    animation: suggestFood 560ms ease-in-out 3;
+  }
+}
+@keyframes suggestFood {
+  50% { translate: 0 -1.2em; scale: 1.09; }
+}

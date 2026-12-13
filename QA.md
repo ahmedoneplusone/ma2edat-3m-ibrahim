@@ -33,3 +33,6 @@ Home and retry now confirm before losing in-progress orders. All 23 unit tests a
 
 ### 09:12 UTC • Audio setting accessibility
 Switches expose checked state and keep keyboard focus without rebuilding the pause menu. All 23 unit tests and production build passed. A forced tap missed Home during menu animation in Chromium. Test now waits for menu controls to settle. Chromium and WebKit then passed full touch suite including keyboard and touch switch changes. Physical VoiceOver untested.
+
+### 09:44 UTC • Topping guidance
+Invalid toppings now suggest a different plate only when the addition would finish a requested item. Duplicate toppings get their own Arabic hint. The glow respects reduced motion and does not move selection or spend stock. Production build and 24 unit tests passed. Chromium and WebKit tests/hold.mjs verified the lettuce suggestion, selection and correction at 568×320.
