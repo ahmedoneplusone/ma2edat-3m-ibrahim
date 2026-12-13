@@ -182,6 +182,16 @@ export class Shift {
     if (this.served === this.menu.length && this.burnt === 0) return 3
     return this.served >= this.menu.length - 1 ? 2 : 1
   }
+  get resultTip() {
+    if (this.guests.some((g) => g?.special === 'gift')) return 'قدّم طلب الصدقة عشان تكمّل اليوم'
+    if (!this.stars) return this.left <= 0
+      ? 'الوقت خلص! حضّر الطاسات من بدري'
+      : 'الزباين مشيوا! ابدأ باللي شريطه أحمر'
+    if (this.stars === 3) return 'كل الزباين مبسوطة!'
+    if (this.served === this.menu.length) return 'لـ ٣ نجوم، شيل الأكل قبل ما يتحرق'
+    if (this.burnt) return 'لـ ٣ نجوم، خلّص كل الطلبات من غير حرق'
+    return 'لـ ٣ نجوم، قدّم لكل الزباين قبل ما يمشوا'
+  }
   get left() {
     return Math.max(0, this.config.seconds - this.elapsed)
   }

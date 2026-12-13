@@ -43,6 +43,19 @@ await page.addInitScript(
 )
 try {
   await page.goto(process.env.BASE_URL || 'http://localhost:3000')
+  const failure = await page.evaluate(() => {
+    const click = (key) => document.querySelector('[data-act="' + key + '"]').click()
+    click('play')
+    advance(4)
+    click('use:bread')
+    advance(95)
+    const message = document.querySelector('.result p').textContent
+    const score = document.querySelector('.result .score').textContent
+    click('home')
+    return { message, score }
+  })
+  assert.match(failure.message, /شريطه أحمر/)
+  assert.match(failure.score, /0 \/ 4/)
   for (let day = 1; day <= 24; day++) {
     const outcome = await page.evaluate((day) => {
       const get = (sel) => document.querySelector(sel)

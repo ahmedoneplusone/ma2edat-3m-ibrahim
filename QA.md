@@ -39,3 +39,6 @@ Invalid toppings now suggest a different plate only when the addition would fini
 
 ### 10:14 UTC • Serving preview
 Selected ready plates mark the recipient with a green check and Arabic accessibility label using the same priority as serving. Production build and 25 unit tests passed, including duplicate requests, urgency, charity and direct taps. Chromium and WebKit tests/hold.mjs confirmed selection changes and clearing after service at 568×320. Inspected the Chromium preview.
+
+### 10:43 UTC • Results guidance
+Failed shifts show the passing target and Egyptian Arabic guidance for lost customers, timeouts and unserved charity orders. Winning tips distinguish missed orders from burns. Ratings expose accessible star counts. Production build and 26 unit tests passed. Accelerated Chromium (568×320) and WebKit campaign tests confirmed a deliberate day-one loss and all 24 wins with upgraded equipment.

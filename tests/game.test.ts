@@ -424,3 +424,18 @@ test('plate preview follows urgency and gift priority, while explicit guest taps
   assert.equal(g.guests[0], null)
   assert.ok(g.guests[2])
 })
+test('results explain charity, timeouts, missed customers and lost perfect ratings', () => {
+  const g = new Shift(8)
+  g.served = g.config.goal
+  assert.match(g.resultTip, /الصدقة/)
+  g.guests[1] = null
+  assert.match(g.resultTip, /لكل الزباين/)
+  g.served = g.menu.length
+  g.burnt = 1
+  assert.match(g.resultTip, /يتحرق/)
+  g.burnt = 0
+  assert.match(g.resultTip, /مبسوطة/)
+  g.served = 0
+  g.elapsed = g.config.seconds
+  assert.match(g.resultTip, /الوقت خلص/)
+})

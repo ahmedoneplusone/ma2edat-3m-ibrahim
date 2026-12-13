@@ -162,7 +162,7 @@ function show(title: string, html: string, cls = '') {
 }
 const close = () => round('close', 'إغلاق', 'close', 'red exit')
 const ratings = (n: number) =>
-  `<div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
+  `<div class="stars" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
 function levels() {
   panel = 'levels'
   show(
@@ -327,10 +327,10 @@ function summary() {
     title,
     `${won ? img('chef', 'winner') : ''}
     ${ratings(g.stars)}
-    <div class="score">${icon('smile')} ${g.served} / ${g.config.total} ${icon('coin')} +${g.coins}</div>
-    <p>${!won ? 'الهدف ' + g.config.goal + ' زباين قبل الوقت ما يخلص' : g.stars === 3 ? 'كل الزباين مبسوطة!' : 'خلّص كل الطلبات من غير حرق لـ ٣ نجوم'}</p>
+    <div class="score">${icon('smile')} ${g.served} / ${won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
+    <p>${g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
-    ${btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', 'متابعة', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
+    ${btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
   )
   if (won && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
