@@ -72,3 +72,6 @@ Six equipment tracks replace the generic perks. Legacy cooking ranks and timers 
 
 ## Cart audio and order readability
 40 unit tests, production web build, Chromium smoke and WebKit visitor sequence passed. Compared plain, tomato, lettuce and double-topped falafel at ticket scale. Two preview greetings for face 7 only. Remaining cast needs generation, review and device listening. No new IPA.
+
+## Falafel variants
+Three dedicated tomato, lettuce and combined sprites share the plain sandwich's proportions. Chromium and WebKit rendered all eight plain/topped and sauced combinations without duplicate vegetable overlays. Web build and 40 unit tests passed.

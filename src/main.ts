@@ -553,17 +553,19 @@ const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLEleme
 function food(p: Plate | Order) {
   if (!p) return ''
   const base = baseFood(p)
-  const filling = base === 'falafel'
+  const vegetables = (p.includes('L') ? 'L' : '') + (p.includes('T') ? 'T' : '')
+  const baked = base === 'falafel' && vegetables.length > 0
+  const filling = baked ? img(base + vegetables) : base === 'falafel'
     ? `<img draggable="false" class="plainFalafel" src="${falafelURL}" alt="">`
     : img(base)
-  if (!/[AHLT]/.test(p)) return filling
+  if (!(baked ? /[AH]/ : /[AHLT]/).test(p)) return filling
   const ribbon = (color: string, offset: number) =>
     `<path transform="translate(0 ${offset})" d="M22 38q4 -10 9 -4t8 -2t9 -2t9 -3t9 -2t9 -3" stroke="${color}" stroke-width="3.1" stroke-linecap="round" fill="none" pathLength="1"/>`
   const sauce = p.includes('A') ? ribbon('#ffedbc', 0) : ''
   const chili = p.includes('H') ? ribbon('#f12b09', p.includes('A') ? 5 : 0) : ''
   return (
     filling +
-    `<div class="inside ${base}">${p.includes('L') ? img('lettuce', 'leaf') : ''}${p.includes('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
+    `<div class="inside ${base}">${!baked && p.includes('L') ? img('lettuce', 'leaf') : ''}${!baked && p.includes('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
     (p.includes('A') ? '<i class="condiment tahini">' + img('tahini') + '</i>' : '') +
     (p.includes('H') ? '<i class="condiment chili">' + img('chili') + '</i>' : '')
   )
@@ -1266,6 +1268,9 @@ for (const name of [
   'fries',
   'kettle',
   'loaf',
+  'falafelL',
+  'falafelT',
+  'falafelLT',
 ]) {
   new Image().src = '/art/' + name + '.webp'
 }
