@@ -1234,11 +1234,6 @@ nav .active {
   background-repeat: no-repeat;
   pointer-events: none;
 }
-.fries[data-amount='2'] .portion {
-  background-image: url(/art/friesone.webp);
-  clip-path: ellipse(26% 13% at 50% 48%);
-  transform: translateY(-7%);
-}
 .falafel[data-amount='2'] .portion {
   background-image: url(/art/falafelone.webp);
   clip-path: ellipse(28% 15% at 50% 62%);

@@ -147,7 +147,7 @@ function levels() {
   )
 }
 const upgrades = [
-  ['heat', 'fryer', 'قلاية أسرع', 'وقت أقل للقلي'],
+  ['heat', 'fryer', 'طاسة أسرع', 'وقت أقل للقلي'],
   ['charm', 'tea', 'ضيافة', 'صبر أطول للزباين'],
   ['tips', 'basket', 'عيش طازة', 'بقشيش أكتر'],
 ] as const
@@ -415,7 +415,9 @@ function update() {
       s.state === 'ready'
         ? key === 'egg'
           ? 'eggready'
-          : key + 'one'
+          : key === 'fries' && s.amount === 2
+            ? 'friestwo'
+            : key + 'one'
         : key + (s.state === 'burnt' ? 'one' : s.state)
     if (el.dataset.art !== art) {
       el.dataset.art = art
@@ -834,6 +836,7 @@ for (const name of [
   'c11',
   'plate',
   'fryer',
+  'friestwo',
   'foul',
   'fries',
   'kettle',
