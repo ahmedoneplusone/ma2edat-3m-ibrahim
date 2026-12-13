@@ -2298,7 +2298,7 @@ nav .active {
   50% { translate: 0 -1.2em; scale: 1.09; }
 }
 
-.guest.recipient .bubble {
+.guest:is(.recipient, .teaReady) .bubble {
   background: linear-gradient(#fff, #edffd4);
   box-shadow:
     0 0 0 0.85em #a2f341,
@@ -2306,7 +2306,7 @@ nav .active {
     0 1.4em 0.6em #37261085,
     inset 0 -1em 0.36em #c4ea82;
 }
-.guest.recipient .bubble:after {
+.guest:is(.recipient, .teaReady) .bubble:after {
   content: '';
   position: absolute;
   left: -3em;
@@ -2321,7 +2321,7 @@ nav .active {
   box-shadow: 0 0 0 0.45em white, 0 0.55em 0.35em #214d22;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .guest.recipient .bubble:after {
+  .guest:is(.recipient, .teaReady) .bubble:after {
     animation: enter 220ms ease-out;
   }
 }

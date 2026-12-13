@@ -42,3 +42,6 @@ Selected ready plates mark the recipient with a green check and Arabic accessibi
 
 ### 10:43 UTC • Results guidance
 Failed shifts show the passing target and Egyptian Arabic guidance for lost customers, timeouts and unserved charity orders. Winning tips distinguish missed orders from burns. Ratings expose accessible star counts. Production build and 26 unit tests passed. Accelerated Chromium (568×320) and WebKit campaign tests confirmed a deliberate day-one loss and all 24 wins with upgraded equipment.
+
+### 11:11 UTC • Direct tea service
+A customer waiting only for tea gets a ready check and can be tapped to pour one cup. Mixed orders retain recipe help and kettle taps retain automatic routing. Arabic tea help describes the current kettle state. Production build and 27 unit tests passed. Chromium and WebKit smoke tests verified portrait direct service and one cup left.

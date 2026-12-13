@@ -281,7 +281,11 @@ function explain(slot: number) {
         .join('<em>‹</em>')
       const note =
         item === 'tea'
-          ? 'اغلي الميّه وبعدها صبّ الشاي'
+          ? game!.supplies.tea.remaining
+            ? 'الميّه بتغلي، استنى لحد ما البخار يطلع'
+            : game!.supplies.tea.left
+              ? 'الشاي جاهز، دوس على البرّاد عشان تصبّ'
+              : 'دوس على البرّاد عشان تغلي الميّه'
           : item === 'egg'
             ? 'اسلق البيض واختار طبق فاضي'
             : item === 'bowl'
@@ -487,9 +491,10 @@ function update() {
     }
     el.dataset.face = String(guest.face)
     const ticket = guest.items.join(',')
+    el.classList.toggle('teaReady', g.canPourFor(i))
     const visitor = guest.special === 'gift' ? 'صدقة لله، ' : guest.special === 'driver' ? 'مستعجل، ' : ''
     const label = visitor + guest.items.map(describe).join('، ') +
-      (recipient === i ? '، الطبق المختار جاهز للزبون ده' : '')
+      (g.canPourFor(i) ? '، دوس عشان تصبّ الشاي' : recipient === i ? '، الطبق المختار جاهز للزبون ده' : '')
     if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label)
     if (el.dataset.ticket === ticket) return
     el.dataset.ticket = ticket
@@ -911,7 +916,8 @@ function act(action: string) {
     if (a === 'guest') {
       const order = game.guests[+k]
       if (!order) return
-      if (!game.plates.some((p) => isMeal(p) && order.items.includes(p))) return explain(+k)
+      if (!game.canPourFor(+k) && !game.plates.some((p) => isMeal(p) && order.items.includes(p)))
+        return explain(+k)
       game.guest(+k)
     }
     if (a === 'use') game.use(k as Station)

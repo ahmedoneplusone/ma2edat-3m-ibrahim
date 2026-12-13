@@ -345,9 +345,18 @@ export class Shift {
       this.hint('كمّل الطلب أو اضغط مطوّل عشان تشيله')
     } else if (!p) this.hint(this.day >= 7 ? 'اختار عيش أو حط فول في الطبق' : 'دوس على سلة العيش')
   }
+  canPourFor(i: number) {
+    const items = this.guests[i]?.items
+    return !this.done && this.supplies.tea.left > 0 && items?.length === 1 && items[0] === 'tea'
+  }
+  private pourTea(slot: number) {
+    this.supplies.tea.left--
+    this.sell('tea', slot)
+  }
   guest(i: number) {
     const g = this.guests[i]
     if (this.done || !g) return
+    if (this.canPourFor(i)) return this.pourTea(i)
     const index =
       [this.selected, 0, 1, 2].find((i) => {
         const p = this.plates[i]
@@ -382,10 +391,8 @@ export class Shift {
     }
     if (key === 'tea') {
       const target = this.match('tea')
-      if (target >= 0) {
-        this.supplies.tea.left--
-        this.sell('tea', target)
-      } else this.hint('مفيش طلب شاي دلوقتي')
+      if (target >= 0) this.pourTea(target)
+      else this.hint('مفيش طلب شاي دلوقتي')
       return
     }
     const indexes = [this.selected, (this.selected + 1) % 3, (this.selected + 2) % 3]

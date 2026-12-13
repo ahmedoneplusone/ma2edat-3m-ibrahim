@@ -439,3 +439,24 @@ test('results explain charity, timeouts, missed customers and lost perfect ratin
   g.elapsed = g.config.seconds
   assert.match(g.resultTip, /الوقت خلص/)
 })
+test('direct tea service waits for boiling, respects tapped guest and keeps mixed orders intact', () => {
+  const g = new Shift(8)
+  g.guests[0]!.items = ['tea']
+  g.guests[2]!.items = ['fries', 'tea']
+  g.use('tea')
+  g.guest(0)
+  assert.equal(g.served, 0)
+  time(g, 3.1)
+  g.guest(2)
+  assert.equal(g.supplies.tea.left, 2)
+  g.plates[0] = 'fries'
+  g.guest(2)
+  assert.ok(g.canPourFor(2))
+  g.guest(2)
+  assert.equal(g.guests[2], null)
+  assert.equal(g.supplies.tea.left, 1)
+  assert.ok(g.canPourFor(0))
+  g.guest(0)
+  assert.equal(g.supplies.tea.left, 0)
+  assert.equal(g.served, 2)
+})
