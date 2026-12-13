@@ -1,3 +1,5 @@
+import {buyCoins,coinCatalog,recover} from './store'
+import {prices,seconds,complete,upgrade,credit,remaining,keys,skipCost,type Timers} from './economy'
 import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift} from './store'
 import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
@@ -42,6 +44,8 @@ const round = (act: string, label: string, symbol: string, cls = '') =>
 const storage = 'ibrahim.cart.v1'
 const blank = {
   cash: 0,
+  timers:{} as Timers,
+  receipts:[] as string[],
   day: 1,
   stars: Array<number>(days).fill(0),
   perks: newPerks(),
@@ -54,6 +58,8 @@ function load(): typeof blank {
     const integer = (v: unknown, min: number, max: number) =>
       typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
     return {
+      timers:Object.fromEntries(keys.map(k=>[k,integer(saved.timers?.[k],0,Number.MAX_SAFE_INTEGER)])),
+      receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
       day: integer(saved.day, 1, days),
       stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
@@ -77,8 +83,10 @@ const save = load(),
 function persist() {
   try {
     localStorage.setItem(storage, JSON.stringify(save))
+    return true
   } catch {
     toast('المساحة مش كفاية لحفظ التقدم')
+    return false
   }
 }
 let game: Shift | null = null,
@@ -188,21 +196,91 @@ const upgrades = [
   ['charm', 'tea', 'ضيافة', 'صبر أطول للزباين'],
   ['tips', 'basket', 'عيش طازة', 'بقشيش أكتر'],
 ] as const
-const price = (k: keyof Perks) => [65, 160, 320][save.perks[k]]
+const price = (k:keyof Perks)=>prices[save.perks[k]]
+function settle(){
+ if(!complete(save))return false
+ persist()
+ return true
+}
 function shop() {
+  settle()
   panel = 'shop'
   show(
     'طوّر العربية',
-    `${close()}<div class="funds">${icon('coin')} ${save.cash}</div>
-  <div class="perks">${upgrades
-    .map(
-      ([k, art, label, info]) => `<div>
-  ${img(art)}<b>${label}</b><small>${info}</small>${ratings(save.perks[k])}
-  ${btn('buy:' + k, label, price(k) ? icon('coin') + price(k) : 'تمام', price(k) ? 'green' : 'locked')}</div>`,
-    )
-    .join('')}</div>`,
+    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
+  <div class="perks">${upgrades.map(([k,art,label,info])=>{
+    const rank=save.perks[k], time=seconds[rank], running=save.timers[k]
+    return `<div>${img(art)}<b>${label}</b><small>${info}</small>${ratings(rank)}
+    ${running?btn('rush:'+k,'تسريع '+label,'','orange rush'):btn('buy:'+k,label,price(k)? icon('coin')+price(k):'تمام',price(k)?'green':'locked')}
+    <small class="duration">${running?'تسريع':time?clock(time):rank===0?'فوري':'أعلى مستوى'}</small></div>`
+  }).join('')}</div>`,
     'store',
   )
+  updateTimers()
+}
+function updateTimers(){
+ for(const key of keys){
+   const button=overlay.querySelector<HTMLButtonElement>('[data-act="rush:'+key+'"]')
+   if(button)button.textContent=clock(remaining(save,key))
+ }
+}
+let skipKey:keyof Perks='heat'
+function rush(key:keyof Perks){
+ if(settle()&&!save.timers[key])return shop()
+ if(!save.timers[key])return
+ skipKey=key
+ panel='rush'
+ show('تسريع التطوير',`${close()}<p>${upgrades.find(u=>u[0]===key)![2]} · <b id="left25" dir="ltr"></b></p>
+ <p>الوقت بيعدّي حتى لو قفلت اللعبة. آخر ١٥ ثانية مجانًا.</p>
+ <div class="row">${btn('close','استنى','استنى','blue')}${btn('skip:'+key,'خلّص دلوقتي','', 'green')}</div>`,'support')
+ refreshRush()
+}
+function refreshRush(){
+ const left=remaining(save,skipKey),cost=skipCost(left)
+ $('left25').textContent=clock(left)
+ overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?'خلّص بـ '+cost+' عملة':'خلّص مجانًا'
+}
+setInterval(()=>{
+ if(panel!=='shop' && panel!=='rush')return
+ if(settle() && (panel==='shop'||!save.timers[skipKey])){
+   audio.effect('unlock')
+   shop()
+   toast('التطوير جاهز!')
+ }else if(panel==='rush')refreshRush()
+ else updateTimers()
+},500)
+async function coinShop(){
+ panel='packs'
+ show('عملات العربية',`${close()}<p>رصيدك <b id="balance25">${save.cash}</b> عملة</p>
+ <div id="bundles" class="row"></div>
+ <p role="status">بنحمّل الأسعار…</p><small>شراء اختياري بفلوس حقيقية. الرصيد على الجهاز ده بس.</small>`,'support bundles')
+ const host=$('bundles'),status=overlay.querySelector('[role=status]')!
+ try{
+  const offers=await coinCatalog()
+  if(!host.isConnected)return
+  if(!offers.size)throw Error()
+  for(const [n,label] of offers){
+    host.insertAdjacentHTML('beforeend',btn('coins:'+n,'شراء '+n+' عملة',icon('coin')+'<b>'+n+'</b><bdi></bdi>','green'))
+    host.lastElementChild!.querySelector('bdi')!.textContent=label
+    host.lastElementChild!.setAttribute('aria-label','شراء '+n+' عملة بسعر '+label)
+  }
+  status.textContent='تقدر تكسب نفس العملات باللعب'
+ }catch{
+  status.textContent='المتجر مش متاح دلوقتي'
+  host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
+ }
+}
+async function purchaseCoins(n:number){
+ if(panel!=='packs'||busy)return
+ busy=true
+ const status=overlay.querySelector('[role=status]')!
+ status.textContent='في انتظار تأكيد Apple…'
+ try{
+   const paid=await buyCoins(n)
+   status.textContent=paid?'تمت إضافة '+n+' عملة':'الشراء لسه ما اتأكدش'
+   if(paid)audio.effect('coin')
+ }catch{status.textContent='الشراء ما اتأكدش. راجع رصيدك قبل ما تحاول تاني.'}
+ finally{busy=false}
 }
 let busy=false
 function support(message=''){
@@ -427,6 +505,7 @@ const sceneOffset = (() => {
 })()
 function start(day: number) {
   clear()
+  settle()
   game = new Shift(day, { ...save.perks })
   audio.start()
   const scene = (Math.floor((day - 1) / 8) + sceneOffset) % 3
@@ -1018,20 +1097,23 @@ function act(action: string) {
       control.querySelector('.switch')!.classList.toggle('on', save.settings[key])
       break
     }
+    case 'packs':void coinShop();break
+    case 'coins':void purchaseCoins(+k);break
+    case 'rush':rush(k as keyof Perks);break
+    case 'skip':
     case 'buy': {
-      const key = k as keyof Perks,
-        cost = price(key)
-      if (!cost) return
-      if (save.cash < cost) return toast('محتاج ' + (cost - save.cash) + ' عملة كمان')
-      save.cash -= cost
-      save.perks[key]++
+      const key=k as keyof Perks
+      if(a==='skip' ? panel!=='rush'||key!==skipKey : panel!=='shop')return
+      if(!price(key))return
+      if(!upgrade(save,key,a==='skip'))return toast('العملات مش كفاية، كمّل لعب واكسب أكتر')
       persist()
-      audio.effect('unlock')
+      audio.effect(save.timers[key]?'button':'unlock')
       shop()
-      $('gold').textContent = String(save.cash)
+      $('gold').textContent=String(save.cash)
       break
     }
     case 'close':
+      if(panel==='packs'||panel==='rush'){shop();break}
       if (panel === 'help' || panel==='support') {
         settings()
         break
@@ -1096,6 +1178,7 @@ stage.addEventListener('click', (e) => {
   act(b.dataset.act!)
 })
 function visibility(active: boolean) {
+  if(active)void recover().catch(()=>{})
   if (!active) {
     pause()
     audio.reset()
@@ -1141,7 +1224,12 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 home()
-bootStore()
+bootStore((id,n)=>{
+ if(!credit(save,id,n,persist))return false
+ for(const key of ['gold','balance25'])if($(key))$(key).textContent=String(save.cash)
+ if(panel==='shop')shop()
+ return true
+})
 requestAnimationFrame(frame)
 for (const name of [
   'joy',

@@ -1,3 +1,5 @@
+import { packs, packId } from './economy'
+import type { Transaction } from '@capgo/native-purchases'
 import { Capacitor } from '@capacitor/core'
 import { NativePurchases as apple, PURCHASE_TYPE } from '@capgo/native-purchases'
 import { AdMob, InterstitialAdPluginEvents as Event } from '@capacitor-community/admob'
@@ -30,13 +32,55 @@ export async function catalog() {
   if (!owned && !price)
     price = (await apple.getProduct({ productIdentifier, productType })).product.priceString
 }
-export function bootStore() {
+let grant: (id: string, amount: number) => boolean = () => false
+const offered = new Map<number, string>()
+export async function coinCatalog() {
+  const { products } = await apple.getProducts({ productType, productIdentifiers: packs.map(packId) })
+  offered.clear()
+  for (const amount of packs) {
+    const item = products.find((p) => p.identifier === packId(amount))
+    if (item?.priceString) offered.set(amount, item.priceString)
+  }
+  return offered
+}
+async function deliver(t: Transaction) {
+  if (!t?.transactionId || t.revocationDate) return false
+  const amount = packs.find((n) => packId(n) === t.productIdentifier)
+  if (amount) {
+    if (!grant(t.transactionId, amount)) return false
+  } else if (t.productIdentifier === productIdentifier) {
+    await refresh()
+    if (!owned) return false
+  } else return false
+  await apple.finishTransaction({ transactionId: t.transactionId }).catch(() => {})
+  return true
+}
+export async function buyCoins(amount: number) {
+  if (!offered.has(amount)) return false
+  const t = await apple.purchaseProduct({
+    productIdentifier: packId(amount),
+    productType,
+    isConsumable: true,
+    quantity: 1,
+    autoAcknowledgePurchases: false,
+  })
+  return t.productIdentifier === packId(amount) && deliver(t)
+}
+export async function recover() {
   if (!iosStore) return
+  const result = await apple.getUnfinishedTransactions({ includeUnverified: false })
+  for (const t of result.transactions) await deliver(t)
+}
+export function bootStore(onCredit: typeof grant) {
+  if (!iosStore) return
+  grant = onCredit
   void apple
-    .addListener('transactionUpdated', () => {
-      void refresh().catch(() => {})
+    .addListener('transactionUpdated', (t) => {
+      if (t.revocationDate) void refresh().catch(() => {})
+      else void deliver(t).catch(() => {})
     })
     .catch(() => {})
+  void recover().catch(() => {})
   void catalog().catch(() => {})
 }
 export async function checkout(action: string) {
@@ -50,7 +94,7 @@ export async function checkout(action: string) {
   }
   if (action === 'restore') await apple.restorePurchases()
   else if (action === 'remove' && price && owned === false)
-    await apple.purchaseProduct({ productIdentifier, productType, isConsumable: false })
+    await deliver(await apple.purchaseProduct({ productIdentifier, productType, isConsumable: false }))
   await refresh()
   return owned
     ? 'خلاص، اللعبة من غير إعلانات'

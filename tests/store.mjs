@@ -15,6 +15,9 @@ try {
         name,
         methods: [
           'getProduct',
+          'getProducts',
+          'getUnfinishedTransactions',
+          'finishTransaction',
           'getPurchases',
           'restorePurchases',
           'purchaseProduct',
@@ -32,6 +35,27 @@ try {
       },
       nativePromise: async (_, name, o) => {
         window.calls.push(name)
+        if (name === 'getProducts')
+          return {
+            products: o.productIdentifiers.map((identifier, i) => ({
+              identifier,
+              priceString: ['$0.99', '$1.99', '$3.99'][i],
+            })),
+          }
+        if (name === 'getUnfinishedTransactions')
+          return { transactions: JSON.parse(sessionStorage.pending || '[]') }
+        if (name === 'finishTransaction') {
+          const data = JSON.parse(localStorage.getItem('ibrahim.cart.v1') || '{}')
+          if (o.transactionId === 'coin-1' && !data.receipts?.includes(o.transactionId))
+            window.badFinish = true
+          return
+        }
+        if (name === 'purchaseProduct' && o.isConsumable) {
+          const t = { productIdentifier: o.productIdentifier, transactionId: 'coin-1' }
+          sessionStorage.pending = JSON.stringify([t])
+          listeners.transactionUpdated(t)
+          return t
+        }
         if (name === 'getProduct') return { product: { priceString: 'EGP 99.99' } }
         if (name === 'getPurchases')
           return {
@@ -56,6 +80,35 @@ try {
       .locator('[data-act="' + k + '"]')
       .last()
       .click({ timeout: 4000 })
+  const check = async (name) => {
+    await page.waitForTimeout(340)
+    const rect = await page.locator('.sheet').boundingBox()
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= 375)
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
+  }
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('ibrahim.cart.v1')))
+  await tap('shop')
+  await tap('packs')
+  await page.waitForSelector('[data-act="coins:400"]', { timeout: 3000 })
+  await check('Coins25')
+  await tap('coins:400')
+  await page.waitForFunction(() => document.getElementById('balance25')?.textContent === '400')
+  assert.equal(await page.evaluate(() => !!window.badFinish), false)
+  await page.reload()
+  await tap('shop')
+  assert.equal((await saved()).cash, 400)
+  await tap('buy:heat')
+  await tap('buy:heat')
+  await check('Upgrades25')
+  assert.equal((await saved()).cash, 175)
+  await page.reload()
+  await tap('shop')
+  await tap('rush:heat')
+  await check('Skip25')
+  await tap('skip:heat')
+  assert.equal((await saved()).perks.heat, 2)
+  assert.equal((await saved()).cash, 167)
+  await tap('close')
   await tap('settings')
   await tap('support')
   await page.waitForSelector('#localPrice', { timeout: 3000 })
@@ -70,7 +123,9 @@ try {
   assert.equal(await page.locator('#localPrice').count(), 1)
   const breaks = async () =>
     page.evaluate(async () => {
-      const url=performance.getEntriesByType('resource').find(e=>e.name.includes('/src/store.ts')).name
+      const url = performance
+        .getEntriesByType('resource')
+        .find((e) => e.name.includes('/src/store.ts')).name
       const store = await import(url)
       await store.catalog()
       store.prepareBreak(5, true)

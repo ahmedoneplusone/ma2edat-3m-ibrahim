@@ -63,3 +63,6 @@ Changed torso profiles, waist taper and arm depth ordering. Reviewed six turn an
 
 ## Build 24 — optional permanent ad removal
 Added iOS StoreKit and AdMob plugins, a local StoreKit catalog and a first-win-only ad policy. All 32 unit checks, 24 Chromium campaign days, smoke checks and simulated iOS cancellation, purchase, restoration, dismissal and suppression passed. Verified exported Swift package paths and plugin registration. No Xcode or authenticated GitHub runner available. Native SDK behavior, sandbox purchases and ad presentation still require iOS testing. Test IDs only.
+
+## Build 25 — consumable packs and upgrade timers
+35 unit tests passed. Chromium simulated StoreKit checkout, duplicate delivery, recovery on reload, timed upgrade and skip, purchase cancellation, restore and ad suppression passed. Production web smoke passed including shop persistence and tea service. Validated four catalog products, manual transaction finishing and ZIP integrity in the standalone Xcode export. No live purchases, native compilation or device testing. Balances and timers use local storage.

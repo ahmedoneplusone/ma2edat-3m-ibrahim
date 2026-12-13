@@ -1,19 +1,97 @@
 {
- "identifier":"4D495418-8C13-4D66-9074-15C35A19724B",
- "nonRenewingSubscriptions":[],
- "products":[{
-  "displayPrice":"2.99",
-  "familyShareable":false,
-  "internalID":"6400000001",
-  "localizations":[
-   {"description":"Remove between-level ads permanently.","displayName":"Remove ads","locale":"en_US"},
-   {"description":"العب من غير إعلانات بين المراحل للأبد.","displayName":"إزالة الإعلانات","locale":"ar_SA"}
+  "identifier": "4D495418-8C13-4D66-9074-15C35A19724B",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6400000001",
+      "localizations": [
+        {
+          "description": "Remove between-level ads permanently.",
+          "displayName": "Remove ads",
+          "locale": "en_US"
+        },
+        {
+          "description": "العب من غير إعلانات بين المراحل للأبد.",
+          "displayName": "إزالة الإعلانات",
+          "locale": "ar_SA"
+        }
+      ],
+      "productID": "com.aw.ma2edat3mibrahim.noads",
+      "referenceName": "Remove ads permanently",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6400000002",
+      "localizations": [
+        {
+          "description": "Use on upgrades or finish them sooner.",
+          "displayName": "150 coins",
+          "locale": "en_US"
+        },
+        {
+          "description": "طوّر العربية أو سرّع التطوير",
+          "displayName": "150 عملة",
+          "locale": "ar_SA"
+        }
+      ],
+      "productID": "com.aw.ma2edat3mibrahim.coins150",
+      "referenceName": "150 coins",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6400000003",
+      "localizations": [
+        {
+          "description": "Use on upgrades or finish them sooner.",
+          "displayName": "400 coins",
+          "locale": "en_US"
+        },
+        {
+          "description": "طوّر العربية أو سرّع التطوير",
+          "displayName": "400 عملة",
+          "locale": "ar_SA"
+        }
+      ],
+      "productID": "com.aw.ma2edat3mibrahim.coins400",
+      "referenceName": "400 coins",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6400000004",
+      "localizations": [
+        {
+          "description": "Use on upgrades or finish them sooner.",
+          "displayName": "900 coins",
+          "locale": "en_US"
+        },
+        {
+          "description": "طوّر العربية أو سرّع التطوير",
+          "displayName": "900 عملة",
+          "locale": "ar_SA"
+        }
+      ],
+      "productID": "com.aw.ma2edat3mibrahim.coins900",
+      "referenceName": "900 coins",
+      "type": "Consumable"
+    }
   ],
-  "productID":"com.aw.ma2edat3mibrahim.noads",
-  "referenceName":"Remove ads permanently",
-  "type":"NonConsumable"
- }],
- "settings":{"_failTransactionsEnabled":false,"_locale":"en_US","_storefront":"USA","_storeKitErrors":[]},
- "subscriptionGroups":[],
- "version":{"major":3,"minor":0}
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
 }

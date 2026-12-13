@@ -2342,3 +2342,18 @@ nav .active {
 .support .row button:not(.round) {font-size:4.6em; width:auto; padding-inline:1em}
 .support .row:empty {display:none}
 .support .row + .row {margin-top:3em}
+
+.store .packLink {
+  font-size:.72em;
+  padding:.25em .95em;
+  border-radius:1.3em;
+  border-width:.12em;
+  box-shadow:0 0 0 .09em #703514,0 .17em 0 .09em #7e270b,inset 0 .12em .12em #fff8;
+}
+.store .perks img {height:15em}
+.store .duration {font-size:3.6em;color:#834111}
+.bundles #bundles {gap:3em}
+.bundles #bundles button {border-radius:1.4em;max-width:31%;overflow-wrap:anywhere;display:grid;justify-items:center;gap:.3em;min-width:7em;padding:.55em}
+.bundles #bundles svg {width:2em;height:2em}
+.bundles #bundles b {font-size:1.35em}
+.bundles #bundles bdi {font-size:.85em}

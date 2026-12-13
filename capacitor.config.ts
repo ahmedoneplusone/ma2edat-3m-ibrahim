@@ -1,5 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 const config: CapacitorConfig = {
+  plugins: {NativePurchases:{autoFinishTransactions:false}},
   appId: 'com.aw.ma2edat3mibrahim',
   appName: 'عربية عم إبراهيم',
   webDir: 'dist',
