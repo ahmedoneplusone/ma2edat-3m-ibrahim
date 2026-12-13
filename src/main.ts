@@ -214,7 +214,7 @@ function settings() {
       ] as const
     )
       .map(([k, l]) =>
-        btn('toggle:' + k, l, l + `<span class="switch ${save.settings[k] ? 'on' : ''}"></span>`),
+        `<button data-act="toggle:${k}" role="switch" aria-checked="${!!save.settings[k]}">${l}<span class="switch ${save.settings[k] ? 'on' : ''}"></span></button>`,
       )
       .join('')}
     </div><div class="row">${paused ? round('home', 'الرئيسية', 'home') + round('retry', 'إعادة اليوم', 'retry', 'orange') : ''}
@@ -953,7 +953,9 @@ function act(action: string) {
       persist()
       audio.sync()
       if (key === 'voice' && save.settings.voice) audio.say('arrive')
-      settings()
+      const control = overlay.querySelector(`[data-act="toggle:${key}"]`)!
+      control.setAttribute('aria-checked', String(save.settings[key]))
+      control.querySelector('.switch')!.classList.toggle('on', save.settings[key])
       break
     }
     case 'buy': {

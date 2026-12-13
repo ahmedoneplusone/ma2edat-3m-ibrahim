@@ -30,3 +30,6 @@ Arabic accessibility labels distinguish cooking, idle, refill, remaining serving
 
 ### 06:43 UTC • Protect active shifts
 Home and retry now confirm before losing in-progress orders. All 23 unit tests and production build passed. Chromium and WebKit touch tests confirmed cancellation, retry, exit and frozen timers during the prompt at 568×320.
+
+### 09:12 UTC • Audio setting accessibility
+Switches expose checked state and keep keyboard focus without rebuilding the pause menu. All 23 unit tests and production build passed. A forced tap missed Home during menu animation in Chromium. Test now waits for menu controls to settle. Chromium and WebKit then passed full touch suite including keyboard and touch switch changes. Physical VoiceOver untested.

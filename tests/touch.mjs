@@ -20,7 +20,7 @@ page.on('response', (r) => {
 const act = (k) => page.locator('[data-act="' + k + '"]').last()
 const wait = (n) => page.waitForTimeout(n)
 const tap = async (k) => {
-  await act(k).tap({ timeout: 6000, force: true })
+  await act(k).tap({ timeout: 6000, force: !(await act(k).evaluate((el) => el.closest(".sheet") !== null)) })
   await wait(125)
 }
 const snap = async (n) => {
@@ -71,6 +71,14 @@ try {
   assert.equal(await page.locator('#count').textContent(), '1/14')
   await tap('pause')
   await snap('paused')
+  const music = page.getByRole('switch', { name: 'الموسيقى' })
+  await music.focus()
+  await page.keyboard.press('Space')
+  assert.equal(await music.getAttribute('aria-checked'), 'true')
+  assert.ok(await music.evaluate((el) => document.activeElement === el))
+  await tap('toggle:music')
+  assert.equal(await music.getAttribute('aria-checked'), 'false')
+  assert.equal(await music.locator('.on').count(), 0)
   await tap('help')
   await snap('help')
   await tap('close')
