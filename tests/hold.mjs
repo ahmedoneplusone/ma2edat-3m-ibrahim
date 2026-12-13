@@ -36,7 +36,7 @@ const load = async (day, width = 844, height = 390) => {
           cash: 50,
           stars: Array(24).fill(0),
           settings: { music: false, sfx: false, voice: false },
-          perks: { heat: 3, charm: 0, tips: 0 },
+          perks: { fries: 0 },
         }),
       ),
     day,

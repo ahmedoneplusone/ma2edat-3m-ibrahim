@@ -1,3 +1,5 @@
+import {newPerks,specs,type Perks} from './equipment'
+export {newPerks,type Perks} from './equipment'
 export type Filling = 'foul' | 'fries' | 'falafel' | 'egg'
 export type Meal = Filling | 'foulEgg' | 'bowl' | 'mix'
 export type Sauce = 'tahini' | 'chili'
@@ -28,14 +30,12 @@ export type Customer = {
   paid: number
 }
 export type Event = { kind: string; slot?: number; value?: string | number }
-export type Perks = { heat: number; charm: number; tips: number }
-export const newPerks = (): Perks => ({ heat: 0, charm: 0, tips: 0 })
 export const days = 24
 export const neighborhoods = ['الحسين', 'السيدة زينب', 'العتبة']
 export const district = (day: number) => neighborhoods[Math.floor((day - 1) / 8)]
 export const openings: Record<number, string> = {
   1: 'افتح العيش وحط الفول وقدّم السندوتش',
-  2: 'كل غلوة بكوبايتين، دوس لكل كوباية',
+  2: 'دوس على البرّاد لكل كوباية بعد الغليان',
   3: 'حط الطماطم بعد الحشو',
   5: 'للسندوتش المشكّل حط فول وبطاطس مع بعض',
   7: 'لطبق الفول اختار طبق فاضي من غير عيش',
@@ -47,7 +47,7 @@ export const openings: Record<number, string> = {
   16: 'لو الطلب فيه الإزازتين حط طحينة وشطة',
   13: 'الطلب الكبير فيه سندوتشين',
   19: 'حط الفول في العيش وبعده الخس من الصينية الخضرا',
-  20: 'صينية الخس تكفي ٣ مرات، دوس عليها لو فضيت',
+  20: 'دوس على صينية الخس لما تفضى عشان تملاها',
   21: 'جرّب الخس مع الطحينة',
   22: 'الخس والطماطم ينفعوا مع بعض بأي ترتيب',
   17: 'في العتبة الزحمة بتزيد، جهّز من بدري',
@@ -163,6 +163,11 @@ export class Shift {
     public perks: Perks = newPerks(),
     random = Math.random,
   ) {
+    for(const k of ['tea','foul','tomato','lettuce'] as const){
+      const key=k==='tomato'||k==='lettuce'?'greens':k
+      const spec=specs(key,perks[key])
+      Object.assign(this.supplies[k],spec,{left:k==='tea'?0:spec.capacity})
+    }
     this.config = rules(day)
     this.menu = makeMenu(day, random)
     this.visitor =
@@ -206,7 +211,6 @@ export class Shift {
     const special = id === 1 ? this.visitor : undefined
     const max =
       this.config.patience * (special === 'driver' ? 0.78 : 1) +
-      this.perks.charm * 2.5 +
       (items.length - 1) * 4 +
       (items[0].length - baseFood(items[0]).length) * 1.5 +
       (this.day === 1 ? 18 : 0)
@@ -267,8 +271,8 @@ export class Shift {
         if (s.remaining <= 0) {
           if (s.state === 'cooking') {
             s.state = 'ready'
-            s.duration = s.remaining = (this.day < 4 ? 15 : 21) + this.perks.heat * 6
-            s.amount = 2
+            s.duration = s.remaining = (this.day < 4 ? 15 : 21) + Math.min(2,this.perks[key]) * 10
+            s.amount = specs(key,this.perks[key]).capacity
             this.emit('ready', undefined, key)
           } else {
             s.state = 'burnt'
@@ -332,7 +336,7 @@ export class Shift {
     }
     this.combo = Math.min(5, this.combo + 1)
     this.comboLeft = 5.5
-    const pay = g.paid + Math.ceil((g.patience / g.max) * 5) + this.perks.tips * 2 + (this.combo - 1) * 2
+    const pay = g.paid + Math.ceil((g.patience / g.max) * 5) + (this.combo - 1) * 2
     this.coins += pay
     this.emit('paid', slot, pay)
     this.leave(slot)
@@ -441,7 +445,7 @@ export class Shift {
       }
       if (stove.state === 'idle') {
         stove.state = 'cooking'
-        stove.remaining = stove.duration = (key === 'fries' ? 3.5 : 4.2) - 0.55 * this.perks.heat
+        stove.remaining = stove.duration = specs(key,this.perks[key]).duration
         this.emit('cook', undefined, key)
         return
       }

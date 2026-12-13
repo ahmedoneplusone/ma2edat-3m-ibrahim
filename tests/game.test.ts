@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Shift, days, makeMenu, type Order } from '../src/game'
+import { newPerks, Shift, days, makeMenu, type Order } from '../src/game'
 import { Director } from '../src/audio'
 const time = (g: Shift, n: number) => {
   for (let i = 0; i < n * 10; i++) g.tick(0.1)
@@ -96,7 +96,7 @@ test('all 24 days can reach three stars through player actions', () => {
     let seed = day
     const g = new Shift(
       day,
-      { heat: 3, charm: 3, tips: 3 },
+      newPerks(3),
       () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     )
     const restock = (k: keyof typeof g.supplies) => {

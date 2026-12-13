@@ -5,7 +5,8 @@ export const prices = [65, 160, 320]
 export const seconds = [0, 90, 300]
 export type Timers = Partial<Record<keyof Perks, number>>
 type Wallet = { cash: number; perks: Perks; timers: Timers }
-export const keys = ['heat', 'charm', 'tips'] as const
+import {keys} from './equipment'
+export {keys}
 export function remaining(w: Wallet, key: keyof Perks, now = Date.now()) {
   return Math.max(0, Math.ceil(((w.timers[key] ?? 0) - now) / 1000))
 }

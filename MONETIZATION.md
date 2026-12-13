@@ -1,4 +1,4 @@
-# iOS build 25
+# iOS build 26
 The game is playable offline. All 24 levels, coins and upgrades are available through regular play. Coins earned in play and optional consumable coin packs share the same balance. No energy system or subscriptions.
 
 An interstitial can appear only on Next Day after the first win of day 5, 10, 15 or 20. Two per app session at most, with a ten-minute cooldown saved across restarts. No delayed placements. No ads when offline, when entitlement or price is unavailable, or while consent is required. Only non-personalized ads are requested. Players can access purchase, restore and privacy options in the home settings under من غير إعلانات.

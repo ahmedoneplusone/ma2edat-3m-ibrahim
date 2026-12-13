@@ -1,5 +1,5 @@
 // A deliberately sequential player. No knowledge of later arrivals or parallel cooking.
-import { Shift, type Station } from '../src/game'
+import { newPerks, Shift, type Station } from '../src/game'
 import { recipe } from '../src/recipes'
 const repeats = Number(process.argv[2] ?? 100)
 const latency = Number(process.argv[3] ?? 0.42)
@@ -16,7 +16,7 @@ for (let day = 1; day <= 24; day++) {
     lost = 0,
     burnt = 0
   for (let pass = 0; pass < repeats; pass++) {
-    const g = new Shift(day, { heat: tier, charm: tier, tips: 0 }, random)
+    const g = new Shift(day, newPerks(tier), random)
     const elapse = (n: number) => {
       while (n > 1e-6 && !g.done) {
         g.tick(Math.min(0.1, n))

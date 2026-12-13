@@ -1361,21 +1361,6 @@ nav .active {
 .station.egg[data-state='ready'] .timer {
   display: none;
 }
-.station .portion {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 100%;
-  background-position: center bottom;
-  background-size: contain;
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-.falafel[data-amount='2'] .portion {
-  background-image: url(/art/falafelone.webp);
-  clip-path: ellipse(28% 15% at 50% 62%);
-  transform: translateY(-14%);
-}
 #guide {
   max-width: 90%;
 }
@@ -1384,11 +1369,6 @@ nav .active {
   height: 7.5em;
 }
 
-.station .portion {
-  height: auto;
-  aspect-ratio: 1;
-  max-width: 23.4em;
-}
 .playing #street {
   filter: blur(0.32em) saturate(0.9);
 }
@@ -1415,14 +1395,6 @@ nav .active {
   height: 5em;
   background: #665959;
 }
-[data-state='ready'] .portion {
-  animation: serveBounce 0.35s ease-out;
-}
-@keyframes serveBounce {
-  50% {
-    translate: 0 -1em;
-  }
-}
 #view .station {
   touch-action: none;
 }
@@ -1445,12 +1417,6 @@ nav .active {
 }
 #call:empty {
   display: none;
-}
-.egg[data-amount='1'] .portion {
-  background: url('/art/one.svg') center/contain no-repeat;
-}
-.egg[data-amount='1'] > img {
-  visibility: hidden;
 }
 .cookHost {
   left: 1.5%;
@@ -1617,9 +1583,6 @@ nav .active {
 }
 [data-state='ready'] .slots i {
   border-color: #baff60;
-}
-[data-amount='1'] .slots i:last-child {
-  display: none;
 }
 .stock {
   padding: 0.5em 0.85em;
@@ -2357,3 +2320,30 @@ nav .active {
 .bundles #bundles svg {width:2em;height:2em}
 .bundles #bundles b {font-size:1.35em}
 .bundles #bundles bdi {font-size:.85em}
+
+.store .gearTabs {display:flex;justify-content:center;gap:2.5em;margin:1.6em 0}
+.gearTabs button {font-size:4em; padding:.3em 1.1em; border-width:.13em;box-shadow:0 0 0 .09em #703514,0 .15em 0 .09em #7e270b}
+.store .perks {margin-top:1em}
+.store .perks img {height:12em}
+.store .perks > div {gap:.5em}
+.store .perks small {font-size:3.65em}
+.store .perks b {font-size:4.8em}
+.store .perks .duration {font-size:3.4em}
+.station .batch {position:absolute;inset:0;transform:scaleX(1.08);pointer-events:none}
+.station .slots {max-width:101%;gap:.3em;z-index:1;bottom:9%}
+.station .slots i {min-width:0;aspect-ratio:1;height:auto;max-width:4.65em}
+.station[data-portions='4'] .slots i {width:4.35em}
+.station[data-portions='3'] .slots i {width:5.15em}
+.tea[data-capacity='4'] .stock .filled {width:5.3em;height:6.3em}
+.station .extraVeg {position:absolute;left:7%;bottom:28%;width:56%;height:48%;pointer-events:none;transform:rotate(-14deg);filter:drop-shadow(0 .45em .4em #51170788)}
+.station .veg4 {left:40%;transform:rotate(21deg)}
+@media (prefers-reduced-motion:no-preference){
+  .egg[data-state='cooking'] .shell {animation:simmer .6s ease-in-out infinite alternate}
+  .shell:nth-child(even) {animation-delay:-.36s!important}
+  @keyframes simmer {to{translate:0 -4px}}
+}
+.station.falafel .slots i:before {background:radial-gradient(circle at 35% 25%,#ffbd4b,#a33705 78%)}
+.station.falafel[data-state=cooking] .slots i:before {background:#aaca32}
+.station.fries[data-state=cooking] .batch {filter:saturate(.62) brightness(1.13)}
+.prep .station .timer {top:5%; right:1%;width:6.6em;height:6.6em;z-index:2;pointer-events:none}
+.prep .station .timer.hot b {font-size:4.5em}

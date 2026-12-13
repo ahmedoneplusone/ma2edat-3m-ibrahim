@@ -107,10 +107,10 @@ try {
   await tap('home')
   await tap('shop')
   await page.waitForTimeout(450)
-  await tap('buy:heat')
+  await tap('buy:fries')
   await page.reload()
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.getItem('ibrahim.cart.v1')).perks.heat),
+    await page.evaluate(() => JSON.parse(localStorage.getItem('ibrahim.cart.v1')).perks.fries),
     1,
   )
   await page.setViewportSize({ width: 390, height: 844 })

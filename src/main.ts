@@ -1,3 +1,5 @@
+import {batchArt} from './batches'
+import {equipment,benefit,specs,migrate} from './equipment'
 import {buyCoins,coinCatalog,recover} from './store'
 import {prices,seconds,complete,upgrade,credit,remaining,keys,skipCost,type Timers} from './economy'
 import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift} from './store'
@@ -58,16 +60,12 @@ function load(): typeof blank {
     const integer = (v: unknown, min: number, max: number) =>
       typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
     return {
-      timers:Object.fromEntries(keys.map(k=>[k,integer(saved.timers?.[k],0,Number.MAX_SAFE_INTEGER)])),
+      timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
       day: integer(saved.day, 1, days),
       stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
-      perks: {
-        heat: integer(saved.perks?.heat, 0, 3),
-        tips: integer(saved.perks?.tips, 0, 3),
-        charm: integer(saved.perks?.charm, 0, 3),
-      },
+      perks:migrate(saved.perks,3),
       settings: {
         voice: saved.settings?.voice !== false,
         sfx: saved.settings?.sfx !== false,
@@ -191,11 +189,7 @@ function levels() {
     'mapbox',
   )
 }
-const upgrades = [
-  ['heat', 'fryer', 'طاسة أسرع', 'وقت أقل للقلي'],
-  ['charm', 'tea', 'ضيافة', 'صبر أطول للزباين'],
-  ['tips', 'basket', 'عيش طازة', 'بقشيش أكتر'],
-] as const
+let equipmentPage=0
 const price = (k:keyof Perks)=>prices[save.perks[k]]
 function settle(){
  if(!complete(save))return false
@@ -208,7 +202,9 @@ function shop() {
   show(
     'طوّر العربية',
     `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
-  <div class="perks">${upgrades.map(([k,art,label,info])=>{
+  <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}</div>
+  <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
+    const {art,label}=equipment[k],info=benefit(k,save.perks[k])
     const rank=save.perks[k], time=seconds[rank], running=save.timers[k]
     return `<div>${img(art)}<b>${label}</b><small>${info}</small>${ratings(rank)}
     ${running?btn('rush:'+k,'تسريع '+label,'','orange rush'):btn('buy:'+k,label,price(k)? icon('coin')+price(k):'تمام',price(k)?'green':'locked')}
@@ -224,13 +220,13 @@ function updateTimers(){
    if(button)button.textContent=clock(remaining(save,key))
  }
 }
-let skipKey:keyof Perks='heat'
+let skipKey:keyof Perks='fries'
 function rush(key:keyof Perks){
  if(settle()&&!save.timers[key])return shop()
  if(!save.timers[key])return
  skipKey=key
  panel='rush'
- show('تسريع التطوير',`${close()}<p>${upgrades.find(u=>u[0]===key)![2]} · <b id="left25" dir="ltr"></b></p>
+ show('تسريع التطوير',`${close()}<p>${equipment[key].label} · <b id="left25" dir="ltr"></b></p>
  <p>الوقت بيعدّي حتى لو قفلت اللعبة. آخر ١٥ ثانية مجانًا.</p>
  <div class="row">${btn('close','استنى','استنى','blue')}${btn('skip:'+key,'خلّص دلوقتي','', 'green')}</div>`,'support')
  refreshRush()
@@ -352,7 +348,7 @@ function help() {
     ['basket', 'دوس على العيش عشان تفتح رغيف في طبقين فاضيين.'],
     ['fryer', 'اقلي البطاطس أو الطعمية، ودوس تاني لما تستوي.'],
     ['pot', 'اختار الطبق وحط الحشو. الفول لوحده ينفع لطلب طبق فول.'],
-    ['tea', 'كل غلوة تكفي كوبايتين. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
+    ['tea', 'كل علامة شاي بكوباية. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
     ['lettuce', 'الخس والطماطم والصوصات بعد الحشو، بأي ترتيب.'],
     ['plate', 'دوس على الطلب عشان تشوف مكوناته أو تقدّمه لو جاهز.'],
   ]
@@ -481,9 +477,9 @@ function station(key: Station, art: string) {
     'use:' + key,
     labels[key],
     `${key === 'tea' ? `<div class="kettleBody">${img(art)}${img(art, 'lid')}${['spout', 'rimLeft', 'rimRight'].map((place) => `<div class="vapour ${place}"><i></i><i></i><i></i></div>`).join('')}</div>` : img(art)}${key === 'foul' ? steam() : ''}
-  ${key === 'bread' ? '' : stove ? '<div class="slots"><i></i><i></i></div>' : '<div class="timer"></div><div class="stock"></div>'}
+  ${key === 'bread' ? '' : stove ? '<svg class="batch" viewBox="0 0 240 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><div class="slots"></div>' : '<div class="timer"></div><div class="stock"></div>'}
   ${key === 'tea' ? '<div class="burner"><i></i><i></i><i></i><i></i><i></i></div>' : ''}
-  ${stove ? '<i class="portion"></i><div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
+  ${stove ? '<div class="foam"><i></i><i></i><i></i><i></i><i></i></div><div class="timer"></div>' : ''}<div class="tag">${labels[key]}</div>`,
     'station ' + key,
   )
 }
@@ -650,6 +646,11 @@ function update() {
               : 'املأ تاني'
       if (el.dataset.stock !== String(r.left)) {
         el.dataset.stock = String(r.left)
+        el.dataset.capacity = String(r.capacity)
+        if(key==='tomato'||key==='lettuce'){
+          el.querySelectorAll('.extraVeg').forEach(node=>node.remove())
+          for(let i=3;i<r.left;i++)el.insertAdjacentHTML('beforeend','<span class="extraVeg veg'+i+'">'+img(key)+'</span>')
+        }
         el.querySelector('.stock')!.innerHTML = Array.from(
           { length: r.capacity },
           (_, i) => '<i class="' + (i < r.left ? 'filled' : '') + '"></i>',
@@ -664,7 +665,7 @@ function update() {
       s.state === 'ready'
         ? key === 'egg'
           ? 'eggready'
-          : key === 'fries' && s.amount === 2
+          : key === 'fries' && s.amount >= 2
             ? 'friestwo'
             : key + 'one'
         : key + (s.state === 'burnt' ? 'one' : s.state)
@@ -672,6 +673,15 @@ function update() {
       el.dataset.art = art
       el.querySelector('img')!.src = '/art/' + art + '.webp'
       pop(el)
+    }
+    const portions=s.state==='cooking'?specs(key,g.perks[key]).capacity:s.amount
+    if(el.dataset.amount!==String(s.amount)||el.dataset.state!==s.state||el.dataset.portions!==String(portions)){
+      el.dataset.portions=String(portions)
+      el.querySelector('.slots')!.innerHTML='<i></i>'.repeat(portions)
+      const capacity=specs(key,g.perks[key]).capacity
+      el.querySelector('.batch')!.innerHTML=key==='egg'&&s.state==='idle'
+        ?Array.from({length:capacity-2},(_,i)=>`<image href="/art/rawEgg.webp" x="${60-i*44}" y="${167-i*13}" width="69" height="78"/>`).join('')
+        :batchArt(key,portions,s.state==='cooking')
     }
     el.dataset.amount = String(s.amount)
     el.setAttribute('aria-label', labels[key] + '، ' + panStatus(key, s))
@@ -1097,6 +1107,7 @@ function act(action: string) {
       control.querySelector('.switch')!.classList.toggle('on', save.settings[key])
       break
     }
+    case 'gear':equipmentPage=Number(k);shop();break
     case 'packs':void coinShop();break
     case 'coins':void purchaseCoins(+k);break
     case 'rush':rush(k as keyof Perks);break

@@ -5,35 +5,35 @@ import { newPerks } from '../src/game'
 const base = () => ({ cash: 2000, perks: newPerks(), timers: {}, receipts: [] })
 test('instant first rank and parallel offline work survive reload and settle once', () => {
   const w = base()
-  for (const k of ['heat', 'tips'] as const) {
+  for (const k of ['fries', 'foul'] as const) {
     assert.ok(upgrade(w, k, false, 1000))
     assert.equal(w.perks[k], 1)
     assert.ok(upgrade(w, k, false, 1000))
     assert.equal(upgrade(w, k, false, 1000), false)
   }
   const copy = JSON.parse(JSON.stringify(w))
-  assert.equal(remaining(copy, 'tips', 31000), 60)
+  assert.equal(remaining(copy, 'foul', 31000), 60)
   assert.equal(complete(copy, 90000), false)
   assert.ok(complete(copy, 91000))
   assert.equal(complete(copy, 91001), false)
-  assert.deepEqual(copy.perks, { heat: 2, tips: 2, charm: 0 })
+  assert.deepEqual(copy.perks, { ...newPerks(), fries: 2, foul: 2 })
   assert.equal(copy.cash, 1550)
 })
 test('skip charges once, never overspends and last 15 seconds are free', () => {
   const w = base()
   assert.deepEqual([300, 90, 16, 15, 1, 0].map(skipCost), [29, 8, 1, 0, 0, 0])
-  upgrade(w, 'heat', false, 100)
-  upgrade(w, 'heat', false, 100)
+  upgrade(w, 'fries', false, 100)
+  upgrade(w, 'fries', false, 100)
   const cash = w.cash
-  assert.ok(upgrade(w, 'heat', true, 100))
+  assert.ok(upgrade(w, 'fries', true, 100))
   assert.equal(w.cash, cash - 8)
-  assert.equal(upgrade(w, 'heat', true, 100), false)
-  upgrade(w, 'heat', false, 100)
+  assert.equal(upgrade(w, 'fries', true, 100), false)
+  upgrade(w, 'fries', false, 100)
   w.cash = 0
-  assert.equal(upgrade(w, 'heat', true, 100), false)
-  assert.ok(upgrade(w, 'heat', true, 285100))
-  assert.equal(w.perks.heat, 3)
-  assert.equal(upgrade(w, 'heat', false, 300100), false)
+  assert.equal(upgrade(w, 'fries', true, 100), false)
+  assert.ok(upgrade(w, 'fries', true, 285100))
+  assert.equal(w.perks.fries, 3)
+  assert.equal(upgrade(w, 'fries', false, 300100), false)
 })
 test('receipt and balance roll back together, redelivery grants exactly once', () => {
   const w = base()
