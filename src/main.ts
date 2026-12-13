@@ -285,12 +285,23 @@ function showStreet(ms: number) {
   $('street').querySelector('svg')?.setCurrentTime(0)
   stage.classList.add('strolling')
 }
+const sceneOffset = (() => {
+  try {
+    const key = 'ibrahim.scene'
+    const next = (Number(localStorage.getItem(key) ?? -1) + 1) % 3
+    localStorage.setItem(key, String(next))
+    return next
+  } catch {
+    return 0
+  }
+})()
 function start(day: number) {
   clear()
   game = new Shift(day, { ...save.perks })
   audio.start()
-  stage.className = 'playing zone' + Math.floor((day - 1) / 8)
-  $('street').innerHTML = cairo(Math.floor((day - 1) / 8))
+  const scene = (Math.floor((day - 1) / 8) + sceneOffset) % 3
+  stage.className = 'playing zone' + scene
+  $('street').innerHTML = cairo(scene)
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
     <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • يوم ${day}</button>
@@ -311,13 +322,17 @@ function start(day: number) {
   else $('street').querySelector('svg')?.pauseAnimations()
   if (day > 1) {
     const tip =
-      openings[day] ??
-      [
-        'قدّم للزبون اللي صبره قرب يخلص الأول',
-        'كل قلية تكفي سندوتشين',
-        'اضغط مطوّل على طبق غلط عشان تفضّيه',
-        'قدّم بسرعة ورا بعض عشان تكسب أكتر',
-      ][day % 4]
+      game.visitor === 'gift'
+        ? 'الراجل طالب صدقة، قدّم له فول على حسابنا'
+        : game.visitor === 'driver'
+          ? 'السواق مستعجل، ابدأ بقلي البطاطس'
+          : (openings[day] ??
+            [
+              'قدّم للزبون اللي صبره قرب يخلص الأول',
+              'كل قلية تكفي سندوتشين',
+              'اضغط مطوّل على طبق غلط عشان تفضّيه',
+              'قدّم بسرعة ورا بعض عشان تكسب أكتر',
+            ][day % 4])
     $('guide').innerHTML = '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
   }
 }
@@ -342,6 +357,14 @@ function update() {
         img('c' + guest.face, 'person') +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving'
+      if (guest.special) {
+        const label = guest.special === 'gift' ? 'صدقة لله' : 'مستعجل'
+        el.querySelector('.bubble')!.insertAdjacentHTML(
+          'afterbegin',
+          '<strong class="visitor ' + guest.special + '">' + label + '</strong>',
+        )
+        if (guest.special === 'gift') el.querySelector<HTMLElement>('.wait')!.style.display = 'none'
+      }
     }
     const ticket = guest.items.join(',')
     if (el.dataset.ticket === ticket) return
@@ -409,9 +432,7 @@ function update() {
           ? key === 'egg'
             ? 'بيتسلق'
             : 'بتستوي'
-          : s.state === 'ready'
-            ? 'جاهز'
-            : labels[key]
+          : labels[key]
   })
   audio.sizzle(
     !paused && !g.done && [g.stoves.fries, g.stoves.falafel].some((s) => s.state === 'cooking'),
@@ -590,6 +611,10 @@ function events() {
         audio.effect('serve')
         break
       }
+      case 'gift':
+        toast('ربنا يبارك لك يا عم إبراهيم')
+        if (!g.done) audio.say('paid')
+        break
       case 'paid':
         fly(guest, $('gold'), icon('coin') + '+' + value)
         pop($('gold'))

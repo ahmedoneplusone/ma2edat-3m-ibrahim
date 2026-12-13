@@ -255,7 +255,7 @@ test('selecting food never sells it or redirects ingredients to a different plat
   g.use('tomato')
   assert.equal(g.plates[0], 'foulT')
 })
-test('regulars rotate through twelve portraits without repeating a face in the opening queue', () => {
+test('regulars rotate through fourteen portraits without repeating a face in the opening queue', () => {
   const faces = new Set<number>()
   for (let day = 1; day <= 12; day++) {
     const g = new Shift(day)
@@ -263,5 +263,24 @@ test('regulars rotate through twelve portraits without repeating a face in the o
     assert.equal(new Set(ids).size, 3)
     ids.forEach((id) => faces.add(id))
   }
-  assert.equal(faces.size, 12)
+  assert.equal(faces.size, 14)
+})
+test('a free sandwich is mandatory, has no patience deadline and earns no cash', () => {
+  const g = new Shift(8)
+  g.started = true
+  const guest = g.guests[1]!
+  time(g, 5)
+  assert.equal(guest.patience, guest.max)
+  g.served = g.config.goal
+  assert.equal(g.stars, 0)
+  g.plates[0] = 'foul'
+  g.serve(0)
+  assert.equal(g.guests[1], null)
+  assert.equal(g.coins, 0)
+  assert.ok(g.stars > 0)
+})
+test('driver has a shorter wait and one clear order', () => {
+  const g = new Shift(10)
+  assert.deepEqual(g.guests[1]?.items, ['fries'])
+  assert.ok(g.guests[1]!.max < g.config.patience)
 })

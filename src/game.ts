@@ -12,6 +12,7 @@ export type Stove = {
 }
 export type Customer = {
   id: number
+  special?: 'gift' | 'driver'
   face: number
   items: Order[]
   patience: number
@@ -102,6 +103,7 @@ export class Shift {
   started = false
   done = false
   events: Event[] = []
+  readonly visitor?: Customer['special']
   constructor(
     public day: number,
     public perks: Perks = newPerks(),
@@ -109,10 +111,20 @@ export class Shift {
   ) {
     this.config = rules(day)
     this.menu = makeMenu(day, random)
+    this.visitor =
+      day === 8
+        ? 'gift'
+        : day === 10
+          ? 'driver'
+          : day > 10 && !openings[day]
+            ? (['gift', 'driver', undefined] as const)[Math.floor(random() * 3)]
+            : undefined
+    if (this.visitor) this.menu[1] = [this.visitor === 'gift' ? 'foul' : 'fries']
     for (let i = 0; i < 3; i++) this.spawn(i)
     this.events = []
   }
   get stars() {
+    if (this.guests.some((g) => g?.special === 'gift')) return 0
     if (this.served < this.config.goal) return 0
     if (this.served === this.menu.length && this.burnt === 0) return 3
     return this.served >= this.menu.length - 1 ? 2 : 1
@@ -127,11 +139,21 @@ export class Shift {
     if (this.arrived >= this.menu.length) return
     const id = this.arrived++,
       items = this.menu[id].slice()
+    const special = id === 1 ? this.visitor : undefined
     const max =
-      this.config.patience + this.perks.charm * 2.5 + (items.length - 1) * 4 + (this.day === 1 ? 18 : 0)
+      this.config.patience * (special === 'driver' ? 0.78 : 1) +
+      this.perks.charm * 2.5 +
+      (items.length - 1) * 4 +
+      (this.day === 1 ? 18 : 0)
     this.guests[i] = {
       id,
-      face: [6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5][(id + this.day - 1) % 12],
+      special,
+      face:
+        special === 'gift'
+          ? 13
+          : special === 'driver'
+            ? 12
+            : [6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5][(id + this.day - 1) % 12],
       items,
       patience: max,
       max,
@@ -189,7 +211,7 @@ export class Shift {
       const g = this.guests[i]
       if (!g) {
         if ((this.respawn[i] -= dt) <= 0) this.spawn(i)
-      } else if ((g.patience -= dt) <= 0) {
+      } else if (g.special !== 'gift' && (g.patience -= dt) <= 0) {
         this.lost++
         this.combo = 0
         this.emit('lost', i)
@@ -200,7 +222,13 @@ export class Shift {
   match(item: Order) {
     let best = -1
     this.guests.forEach((g, i) => {
-      if (g?.items.includes(item) && (best < 0 || g.patience < this.guests[best]!.patience)) best = i
+      if (g?.special === 'gift' && g.items.includes(item)) best = i
+      else if (
+        this.guests[best]?.special !== 'gift' &&
+        g?.items.includes(item) &&
+        (best < 0 || g.patience < this.guests[best]!.patience)
+      )
+        best = i
     })
     return best
   }
@@ -219,6 +247,11 @@ export class Shift {
       return
     }
     this.served++
+    if (g.special === 'gift') {
+      this.emit('gift', slot)
+      this.leave(slot)
+      return
+    }
     this.combo = Math.min(5, this.combo + 1)
     this.comboLeft = 5.5
     const pay = g.paid + Math.ceil((g.patience / g.max) * 5) + this.perks.tips * 2 + (this.combo - 1) * 2

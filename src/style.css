@@ -1633,3 +1633,89 @@ nav .active {
 .strolling .day {
   cursor: pointer;
 }
+.visitor {
+  display: block;
+  font-size: 3.3em;
+  line-height: 1.35;
+  color: #006652;
+  white-space: nowrap;
+}
+.visitor.driver {
+  color: #ac3314;
+}
+.playing .table {
+  left: 19.5%;
+  border-radius: 4em 0 0 0;
+  background: linear-gradient(110deg, #c2d5d7, #fffae9 23%, #dbdfd9 52%, #f6f1df 76%, #b7cecf);
+  border-top: 1.2em solid #287775;
+  box-shadow:
+    0 -0.55em #ffca65,
+    -0.6em -0.9em #723713,
+    inset 0 1em 1em #43535666;
+}
+.playing .table:before {
+  content: '';
+  position: absolute;
+  right: 98%;
+  width: 27%;
+  height: 63%;
+  bottom: 0;
+  background: linear-gradient(110deg, #c3d6d7, #f7efdf);
+  border-radius: 0 3em 0 0;
+  border-top: 1em solid #287775;
+  box-shadow: 0 -0.5em #ffc459;
+}
+.playing .table:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 125%;
+  height: 19%;
+  background: url(/art/wood.webp) bottom/100% 680%;
+  border-top: 1em solid #126569;
+}
+.playing .cookHost:after {
+  display: none;
+}
+.playing .cookHost {
+  left: 0;
+  width: 19.4%;
+  bottom: 31%;
+  height: 41%;
+}
+.playing .cookHost:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  width: 60%;
+  height: 28%;
+  background: #116759;
+  border-radius: 22%;
+}
+.playing .station .tag {
+  font-size: 3.55em;
+  border-radius: 0.38em;
+  box-shadow: 0 0.12em 0.12em #48241788;
+}
+.playing #street {
+  background: #724748;
+  box-shadow: 0 14em 0 #724748;
+}
+.visitor {
+  position: absolute;
+  bottom: 6%;
+  z-index: 1;
+}
+.visitor.driver {
+  bottom: 22%;
+  font-size: 3em;
+}
+.visitor.driver + .ticket {
+  bottom: 39%;
+}
+.playing:not(.lesson) #guide {
+  bottom: 27%;
+  font-size: 0.9em;
+}

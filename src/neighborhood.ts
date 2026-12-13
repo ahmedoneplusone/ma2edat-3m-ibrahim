@@ -41,44 +41,52 @@ function breadBike() {
  <circle cx="69" cy="-13" r="13" fill="#ecd092" stroke="#302039" stroke-width="5"/>
  <path d="M28 -78H62M102 -96H127" stroke="#38223d" stroke-width="11" stroke-linecap="round"/>
  <g>${move('0 0;0 -2;0 0', 0.455)}
- <path d="M31 -86L39 -147Q60 -170 78 -141L72 -86Z" fill="#159997" stroke="#283044" stroke-width="4"/>
- <path d="M39 -127L72 -122M38 -115L72 -110" stroke="#fbd057" stroke-width="6"/>
- <path d="M57 -138L82 -105L114 -97" stroke="#743831" stroke-width="19" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
- <path d="M57 -138L82 -105L114 -97" stroke="#da8451" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
- <path d="M57 -139L70 -120" stroke="#20b5ac" stroke-width="24"/>
- <ellipse cx="60" cy="-176" rx="27" ry="30" fill="#d88750" stroke="#69332a" stroke-width="4"/>
- <path d="M34 -158Q16 -189 41 -202Q67 -222 87 -193L56 -184L49 -159Z" fill="#33213b"/>
- <circle cx="48" cy="-169" r="8" fill="#e89a60"/><path d="M84 -180L95 -171L84 -168" fill="#da8050"/>
- <ellipse cx="77" cy="-179" rx="3" ry="5" fill="#25182b"/><path d="M69 -163q8 7 15 1" stroke="#5d2925" fill="none" stroke-width="3"/>
- <path d="M29 -195Q56 -207 82 -197" stroke="#fff2ca" stroke-width="10" fill="none"/>
- <g transform="translate(54 -206)"><g>${move('-2;1;-2', 1.82, 'rotate')}
- ${seq(3, (j) => seq(6 + j, (i) => `<g transform="translate(${(i - (5 + j) / 2) * 29} ${-39 + j * 15}) rotate(${((i % 3) - 1) * 9})"><ellipse rx="21" ry="12" fill="#ffbf4b" stroke="#9e491b" stroke-width="3"/><path d="M-15 -3Q0 -14 15 -4" fill="none" stroke="#fff2a4" stroke-width="5"/><path d="M-9 2h5m7 2h6" stroke="#b95a21" stroke-width="3"/></g>`))}
- <path d="M-134 -16H134L118 4H-118Z" fill="#d98137" stroke="#74321c" stroke-width="5"/>
- <path d="M-121 -8H121" stroke="#ffe295" stroke-width="8" stroke-dasharray="5 7"/></g></g></g>
+ <image href="/art/rider.webp" x="24" y="-213" width="103" height="133"/>
+ <g transform="translate(70 -210)"><g>${move('-1.2;1;-1.2', 1.82, 'rotate')}
+ <image href="/art/tray.webp" x="-95" y="-57" width="190" height="60"/></g></g></g>
  ${leg(0, '#264980')}</g>
  </g>`
 }
-function walker(dir: number, offset: number, shirt: string, scarf: boolean) {
-  const step = scarf ? 0.95 : 0.81
-  const limb = (
-    back: boolean,
-  ) => `<g transform="translate(0 -63)">${move(back ? '25;-25;25' : '-25;25;-25', step, 'rotate')}
- <path d="M0 0v29l-4 29" stroke="${back ? '#32213e' : '#494065'}" fill="none" stroke-width="15" stroke-linejoin="round"/>
- <path d="M-10 58H6" stroke="#332334" stroke-width="10" stroke-linecap="round"/></g>`
-  return `<g><animateTransform attributeName="transform" type="translate" from="${dir === 1 ? -130 : 1630} 327" to="${dir === 1 ? 1630 : -130} 327" begin="-${offset}s" dur="${scarf ? 22 : 17}s" repeatCount="indefinite"/>
- <g transform="scale(${dir} 1)"><ellipse rx="37" ry="6" fill="#581d3c" opacity=".24"/>${limb(true)}${limb(false)}
- <g>${move('0 0;0 -4;0 0', step / 2)}
- <path d="M-16 -105Q0 -119 16 -103L${scarf ? '29 -18H-31' : '21 -53H-22'}Z" fill="${shirt}" stroke="#552b50" stroke-width="3"/>
- <ellipse cy="-128" rx="19" ry="23" fill="#b96740"/>
- <circle cx="13" cy="-130" r="2.7" fill="#281735"/>
- <path d="M16 -124l8 -2 -7 -6" fill="#b86741"/>
- ${scarf ? '<path d="M20 -141Q-8 -171 -24 -138L-32 -94Q-9 -85 17 -107Q-8 -114 3 -138Z" fill="#ffb334" stroke="#a45330" stroke-width="3"/>' : '<path d="M-17 -116Q-32 -146 -7 -154Q21 -162 21 -141L-3 -137L-7 -118Z" fill="#38233d"/>'}
- <g transform="translate(-5 -94)">${move('26;-25;26', step, 'rotate')}
- <path d="M0 0V26L8 42" stroke="#b96644" stroke-width="12" fill="none" stroke-linecap="round"/>
- <path d="M0 0v19" stroke="${shirt}" stroke-width="18" stroke-linecap="round"/>
- <g transform="translate(8 42)">${move('-23;23;-23', step, 'rotate')}<path d="M0 0L-14 19L14 19Z" fill="none" stroke="#fdf0c1" stroke-width="3"/><path d="M-17 14H17L14 41H-14Z" fill="#eb9c42" stroke="#a04d2f" stroke-width="3"/><path d="M-11 17v21M1 17v21M11 17v21" stroke="#ffda76" stroke-width="4"/></g></g>
- </g></g></g>`
+// A planted foot travels backwards at street speed until toe-off.
+// During recovery the heel lifts, with a bent knee and a short forward swing.
+function stride(back: boolean, step: number, speed: number) {
+  const foot = (a: number) => {
+    const u = ((a / tau + (back ? 0.5 : 0)) % 1) * 2
+    const span = (speed * step) / 4
+    return u < 1
+      ? [span * (1 - 2 * u), -5]
+      : [-span * Math.cos(Math.PI * (u - 1)), -5 - 15 * Math.sin(Math.PI * (u - 1))]
+  }
+  const knees = frame((a) => {
+    const [x, y] = foot(a),
+      dy = y + 63
+    const k = Math.sqrt(Math.max(0, 32 ** 2 / (x * x + dy * dy) - 0.25))
+    return `M0 -63L${x / 2 + dy * k} ${dy / 2 - 63 - x * k}L${x} ${y}`
+  })
+  return `<path fill="none" stroke="${back ? '#27203d' : '#40426b'}" stroke-width="15" stroke-linejoin="round">
+ <animate attributeName="d" dur="${step}s" values="${knees}" repeatCount="indefinite"/></path>
+ <g>${move(
+   frame((a) => foot(a).join(' ')),
+   step,
+ )}
+ <path d="M-8 -5H6Q18 -3 15 5H-8Z" stroke="#392337" stroke-width="2" fill="#713f33"/></g>`
+}
+function walker(dir: number, offset: number, scarf: boolean) {
+  const step = scarf ? 0.95 : 0.81,
+    duration = scarf ? 22 : 17
+  const speed = 1760 / duration
+  return `<g><animateTransform attributeName="transform" type="translate" from="${dir === 1 ? -130 : 1630} 359" to="${dir === 1 ? 1630 : -130} 359" begin="-${offset}s" dur="${duration}s" repeatCount="indefinite"/>
+ <g transform="scale(${dir} 1)"><ellipse rx="37" ry="6" fill="#581d3c" opacity=".24"/>
+ ${stride(true, step, speed)}${stride(false, step, speed)}
+ <g>${move('0 0;0 -3;0 0', step / 2)}
+ ${scarf ? '<path fill="#bd3840" stroke="#742636" stroke-width="2" d="M-18 -72H19L28 -20Q0 -14 -30 -20Z"/>' : '<rect x="-22" y="-71" width="45" height="23" rx="9" fill="#343351"/>'}
+ <image href="/art/${scarf ? 'shopper' : 'neighbor'}.webp" x="-29" y="-168" width="57" height="111"/>
+ <g transform="translate(-5 -59)"><g>${move('-14;14;-14', step, 'rotate')}
+ <path d="M0 0L-14 19L14 19Z" fill="none" stroke="#fff4c8" stroke-width="3"/>
+ <path d="M-17 14H17L14 41H-14Z" fill="#eb9c42" stroke="#925027" stroke-width="3"/>
+ <path d="M-11 17v21M1 17v21M11 17v21" stroke="#ffda76" stroke-width="4"/>
+ </g><circle r="6" fill="#cf7542"/></g></g></g></g>`
 }
 export function traffic() {
-  return walker(-1, 4.2, '#da4853', true) + walker(1, 11.65, '#2c7bb3', false) + breadBike()
+  return walker(-1, 4.2, true) + walker(1, 11.65, false) + breadBike()
 }
