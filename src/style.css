@@ -675,7 +675,7 @@ svg {
 }
 .station.tea .steam {
   top: 24%;
-  left: 55%;
+  left: 20%;
 }
 .station .tag {
   font-size: 4.25em;
@@ -1541,9 +1541,6 @@ nav .active {
   clip-path: polygon(12% 5%, 88% 5%, 96% 74%, 4% 74%);
   background: linear-gradient(130deg, #524357, #eee4dd, #a19399);
 }
-.station.tea:not([data-mode='full']) > img {
-  clip-path: polygon(0 0, 100% 0, 100% 30%, 74% 32%, 66% 80%, 60% 100%, 0 100%);
-}
 .station.tea[data-mode='loading'] > img {
   animation: boiling 0.27s infinite alternate;
 }
@@ -1557,7 +1554,7 @@ nav .active {
   display: none;
   position: absolute;
   bottom: 9%;
-  left: 12%;
+  left: 25%;
   width: 50%;
   height: 15%;
   background: #233042;

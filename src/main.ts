@@ -434,7 +434,9 @@ function update() {
           ? key === 'egg'
             ? 'بيتسلق'
             : 'بتستوي'
-          : labels[key]
+          : key === 'fries' && s.state === 'idle'
+            ? 'اقلي بطاطس'
+            : labels[key]
   })
   audio.sizzle(
     !paused && !g.done && [g.stoves.fries, g.stoves.falafel].some((s) => s.state === 'cooking'),
