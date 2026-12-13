@@ -6,6 +6,8 @@ import { Capacitor } from '@capacitor/core'
 import { Mixer, type Settings } from './audio'
 import {
   Shift,
+  baseFood,
+  unlock,
   days,
   district,
   openings,
@@ -215,6 +217,7 @@ function pause() {
 function summary() {
   const g = game!,
     won = g.stars > 0
+  audio.street(false)
   audio.sizzle(false)
   audio.effect(won ? 'win' : 'lose', 0.34)
   audio.say(!won ? 'fail' : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
@@ -263,6 +266,8 @@ const labels: Record<Station, string> = {
   foul: 'فول',
   fries: 'بطاطس',
   tomato: 'طماطم',
+  tahini: 'طحينة',
+  chili: 'شطة',
   tea: 'شاي',
   falafel: 'طعمية',
   egg: 'بيض',
@@ -309,8 +314,14 @@ function start(day: number) {
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"></div>
-    <div class="cookHost">${img('chef')}</div>
+    <div class="cookHost">${img('host')}</div>
     <div id="plates">${[0, 1, 2].map((i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
+    <div class="sauces">${(['tahini', 'chili'] as const)
+      .filter((k) => day >= unlock[k])
+      .map((k) =>
+        btn('use:' + k, labels[k], '<span>' + img(k) + '<b>' + labels[k] + '</b></span>', 'sauce ' + k),
+      )
+      .join('')}</div>
     <div class="kitchen">
       ${station('bread', 'basket')}
       <div class="prep">${station('foul', 'pot')}${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}</div>
@@ -337,8 +348,21 @@ function start(day: number) {
   }
 }
 const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLElement>(selector))
-const food = (p: Plate | Order) =>
-  p ? img(p.replace(/T$/, '')) + (p.endsWith('T') ? img('tomato', 'slice') : '') : ''
+function food(p: Plate | Order) {
+  if (!p) return ''
+  const base = baseFood(p)
+  if (!/[AHT]/.test(p)) return img(base)
+  const ribbon = (color: string, offset: number) =>
+    `<path transform="translate(0 ${offset})" d="M22 38q4 -10 9 -4t8 -2t9 -2t9 -3t9 -2t9 -3" stroke="${color}" stroke-width="3.1" stroke-linecap="round" fill="none" pathLength="1"/>`
+  const sauce = p.includes('A') ? ribbon('#ffedbc', 0) : ''
+  const chili = p.includes('H') ? ribbon('#f12b09', p.includes('A') ? 5 : 0) : ''
+  return (
+    img(base) +
+    `<div class="inside ${base}">${p.endsWith('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
+    (p.includes('A') ? '<i class="condiment tahini">' + img('tahini') + '</i>' : '') +
+    (p.includes('H') ? '<i class="condiment chili">' + img('chili') + '</i>' : '')
+  )
+}
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
 function update() {
   const g = game!
@@ -385,7 +409,7 @@ function update() {
   })
   buttons('.station').forEach((el) => {
     const key = el.dataset.act!.split(':')[1] as Station
-    if (key === 'bread') return
+    if (key === 'bread' || key === 'tahini' || key === 'chili') return
     if (key === 'tea' || key === 'foul' || key === 'tomato') {
       const r = g.supplies[key]
       const mode = r.remaining ? 'loading' : r.left ? 'full' : 'empty'
@@ -434,9 +458,7 @@ function update() {
           ? key === 'egg'
             ? 'بيتسلق'
             : 'بتستوي'
-          : key === 'fries' && s.state === 'idle'
-            ? 'اقلي بطاطس'
-            : labels[key]
+          : labels[key]
   })
   audio.sizzle(
     !paused && !g.done && [g.stoves.fries, g.stoves.falafel].some((s) => s.state === 'cooking'),
@@ -585,6 +607,17 @@ function events() {
         for (const i of String(value).split(','))
           fly(buttons('.bread')[0], buttons('.plate')[+i], img('loaf'), 175)
         pop(buttons('.bread')[0])
+        break
+      case 'drizzle':
+        buttons('.sauce.' + value)[0].animate(
+          [
+            { transform: 'rotate(0)' },
+            { transform: 'translateY(-9%) rotate(-48deg)' },
+            { transform: 'rotate(0)' },
+          ],
+          { duration: 375 },
+        )
+        audio.effect('place')
         break
       case 'place':
         fly(
@@ -743,6 +776,7 @@ function act(action: string) {
       panel = ''
       overlay.replaceChildren()
       paused = false
+      if (game && !game.done) audio.street(true)
       if (game) update()
       break
   }

@@ -1,8 +1,16 @@
 export type Filling = 'foul' | 'fries' | 'falafel' | 'egg'
 export type Meal = Filling | 'foulEgg' | 'bowl' | 'mix'
-export type Plate = '' | 'loaf' | Meal | `${Meal}T`
+export type Sauce = 'tahini' | 'chili'
+export const unlock = { tahini: 11, chili: 14, both: 16 }
+type Sandwich = Exclude<Meal, 'egg' | 'bowl'>
+export type Plate = '' | 'loaf' | Meal | `${Sandwich}${'' | 'A' | 'H' | 'AH'}${'' | 'T'}`
+export const baseFood = (item: string) => item.replace(/[AHT]+$/, '')
+export function dress(item: string, topping: 'A' | 'H' | 'T') {
+  return (baseFood(item) +
+    ['A', 'H', 'T'].filter((k) => item.includes(k) || k === topping).join('')) as Plate
+}
 export type Order = Exclude<Plate, '' | 'loaf'> | 'tea'
-export type Station = Filling | 'bread' | 'tomato' | 'tea'
+export type Station = Sauce | Filling | 'bread' | 'tomato' | 'tea'
 export type Cook = 'fries' | 'falafel' | 'egg'
 export type Stove = {
   state: 'idle' | 'cooking' | 'ready' | 'burnt'
@@ -34,6 +42,9 @@ export const openings: Record<number, string> = {
   9: 'اقلي الطعمية وخدها قبل ما تتحرق',
   4: 'اسلق البيض، وبعدها دوس على الحلّة وطبق فاضي هيستقبل البيضة',
   6: 'عيش، بعده فول، وبعده بيضة مسلوقة على نفس الطبق',
+  11: 'بعد الحشو دوس على إزازة الطحينة الخضرا',
+  14: 'الغطا الأحمر للشطة، حطها بعد الحشو',
+  16: 'لو الطلب فيه الإزازتين حط طحينة وشطة',
   13: 'الطلب الكبير فيه سندوتشين',
   17: 'في العتبة الزحمة بتزيد، جهّز من بدري',
 }
@@ -58,6 +69,9 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
   const pick = () => meals[Math.floor(random() * meals.length)]
   const first: Record<number, Order> = {
     2: 'tea',
+    11: 'foulA',
+    14: 'friesH',
+    16: 'falafelAH',
     3: 'foulT',
     4: 'egg',
     6: 'foulEgg',
@@ -72,7 +86,14 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
       day >= 3 &&
       !['egg', 'foulEgg', 'bowl'].includes(main) &&
       random() < Math.min(0.45, 0.1 + day * 0.016)
-    const order: Order[] = [garnish ? ((main + 'T') as Order) : main]
+    let meal: Order = garnish ? ((main + 'T') as Order) : main
+    if (day >= unlock.tahini && !['egg', 'bowl'].includes(main) && random() < 0.32) {
+      const roll = random()
+      const sauce =
+        day >= unlock.both && roll < 0.2 ? 'AH' : day >= unlock.chili && roll < 0.55 ? 'H' : 'A'
+      meal = (main + sauce + (garnish ? 'T' : '')) as Order
+    }
+    const order: Order[] = [meal]
     if (day >= 13 && (random() < 0.28 || !i)) order.push(pick())
     else if (random() < Math.min(0.56, 0.18 + day * 0.023)) order.push('tea')
     return order
@@ -236,7 +257,7 @@ export class Shift {
     const g = this.guests[slot]!
     g.items.splice(g.items.indexOf(item), 1)
     g.paid += item === 'tea' ? 4 : item.startsWith('mix') ? 14 : 9
-    if (item.endsWith('T')) g.paid += 2
+    g.paid += 2 * (item.length - baseFood(item).length)
     if (plate >= 0) {
       this.plates[plate] = ''
       this.selected = Math.max(0, this.plates.indexOf('loaf'))
@@ -298,6 +319,17 @@ export class Shift {
       this.started = true
       this.emit('start')
     }
+    if (key === 'tahini' || key === 'chili') {
+      const i = this.selected,
+        p = this.plates[i],
+        code = key === 'tahini' ? 'A' : 'H'
+      if (this.day < unlock[key]) return
+      if (!isMeal(p) || ['egg', 'bowl'].includes(baseFood(p))) return this.hint('حط حشو السندوتش الأول')
+      if (p.includes(code)) return this.hint('موجودة على السندوتش')
+      this.plates[i] = dress(p, code)
+      this.emit('drizzle', i, key)
+      return
+    }
     if (key === 'tea' || key === 'tomato' || key === 'foul') {
       const stock = this.supplies[key]
       if (stock.left === 0) {
@@ -330,11 +362,11 @@ export class Shift {
         (i) =>
           isMeal(this.plates[i]) &&
           !this.plates[i].endsWith('T') &&
-          !['bowl', 'egg', 'foulEgg'].includes(this.plates[i]),
+          !['bowl', 'egg', 'foulEgg'].includes(baseFood(this.plates[i])),
       )
       if (i === undefined) return this.hint('حط الحشو الأول')
       this.supplies.tomato.left--
-      this.plates[i] = (this.plates[i] + 'T') as Plate
+      this.plates[i] = dress(this.plates[i], 'T')
       this.selected = i
       this.emit('place', i, key)
       return
@@ -358,7 +390,7 @@ export class Shift {
       const target = [this.selected].find(
         (i) =>
           this.plates[i] === 'foul' &&
-          this.match('foulEgg') >= 0 &&
+          this.guests.some((g) => g?.items.some((p) => baseFood(p) === 'foulEgg')) &&
           (i === this.selected || this.match('egg') < 0),
       )
       const i = target ?? [this.selected].find((i) => !this.plates[i])
@@ -370,7 +402,8 @@ export class Shift {
       return
     }
     const opposite = key === 'fries' ? 'foul' : key === 'foul' ? 'fries' : null
-    const wantsMix = this.day >= 5 && (this.match('mix') >= 0 || this.match('mixT') >= 0)
+    const wantsMix =
+      this.day >= 5 && this.guests.some((g) => g?.items.some((p) => baseFood(p) === 'mix'))
     const canMix = (i: number) => opposite && this.plates[i] === opposite && wantsMix
     const wantsBowl = key === 'foul' && this.match('bowl') >= 0
     const i = [this.selected].find(

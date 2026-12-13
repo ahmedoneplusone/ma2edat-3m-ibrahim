@@ -6,9 +6,9 @@ const cues = {
   combo: ['ya_waly', 'ya_waly_1', 'ya_waly_2'],
   burn: ['ya_sater_ya_rab'],
   lost: ['maalesh'],
-  win: ['kol_elneam', 'kol_elneam_1'],
-  perfect: ['madad_three'],
-  finale: ['madad_three'],
+  win: ['madad_win'],
+  perfect: ['madad_win'],
+  finale: ['madad_win'],
   fail: ['maalesh'],
 }
 type Cue = keyof typeof cues
@@ -64,6 +64,8 @@ export class Mixer {
   music?: Source
   voice?: Source
   frying?: Source
+  ambience?: Source
+  inStreet = false
   generation = 0
   settings: Settings
   constructor(settings: Settings) {
@@ -73,15 +75,20 @@ export class Mixer {
     if (!window.AudioContext) return
     if (!this.ctx) {
       this.ctx = new AudioContext()
-      for (const name of ['yalla', 'button', 'cairo', ...Object.values(cues).flat(), ...effects].filter(
-        (n, i, a) => a.indexOf(n) === i,
-      )) {
+      for (const name of [
+        'yalla',
+        'button',
+        'cairo',
+        'lane',
+        ...Object.values(cues).flat(),
+        ...effects,
+      ].filter((n, i, a) => a.indexOf(n) === i)) {
         fetch('/audio/' + name + '.m4a')
           .then((r) => r.arrayBuffer())
           .then((b) => this.ctx!.decodeAudioData(b))
           .then((b) => {
             this.buffers.set(name, b)
-            if (name === 'cairo') this.sync()
+            if (name === 'cairo' || name === 'lane') this.sync()
           })
           .catch((e) => console.warn('Audio unavailable', name, e))
       }
@@ -116,13 +123,30 @@ export class Mixer {
     src.node.stop(t + 0.09)
   }
   private duck() {
+    if (this.ambience && this.ctx)
+      this.ambience.gain.gain.setTargetAtTime(
+        this.voice ? 0.055 : 0.31,
+        this.ctx.currentTime,
+        this.voice ? 0.03 : 0.32,
+      )
     if (!this.music || !this.ctx) return
     const p = this.music.gain.gain,
       t = this.ctx.currentTime
     p.cancelScheduledValues(t)
     p.setTargetAtTime(this.voice ? 0.075 : 0.27, t, this.voice ? 0.04 : 0.23)
   }
+  street(on: boolean) {
+    this.inStreet = on
+    if (on && this.settings.sfx) {
+      this.ambience ??= this.source('lane', 0.05, true)
+    } else if (this.ambience) {
+      this.fade(this.ambience)
+      this.ambience = undefined
+    }
+    this.duck()
+  }
   sync() {
+    this.street(this.inStreet)
     if (this.settings.music && !this.music) this.music = this.source('cairo', 0.25, true)
     if (!this.settings.music) {
       this.fade(this.music)
@@ -164,6 +188,7 @@ export class Mixer {
     })
   }
   start() {
+    this.street(true)
     this.stopVoice()
     const id = this.generation
     const run = (n: number) => {
@@ -181,6 +206,7 @@ export class Mixer {
     this.duck()
   }
   reset() {
+    this.street(false)
     this.sizzle(false)
     this.stopVoice()
   }

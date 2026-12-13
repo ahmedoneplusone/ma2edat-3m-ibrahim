@@ -113,11 +113,11 @@ test('all 24 days can reach three stars through player actions', () => {
         g.use('tea')
         return
       }
-      if (item === 'egg' || item === 'foulEgg') {
+      if (item === 'egg' || item.startsWith('foulEgg')) {
         const i = item === 'egg' ? 2 : 0
         if (g.plates[i] && item === 'egg') g.discard(i)
         g.plate(i)
-        if (item === 'foulEgg') {
+        if (item.startsWith('foulEgg')) {
           if (!g.plates[i]) g.use('bread')
           useStock('foul')
         }
@@ -126,6 +126,8 @@ test('all 24 days can reach three stars through player actions', () => {
           time(g, 2.7)
         }
         g.use('egg')
+        if (item.includes('A')) g.use('tahini')
+        if (item.includes('H')) g.use('chili')
         assert.equal(g.plates[i], item)
         g.serve(i)
         return
@@ -147,6 +149,8 @@ test('all 24 days can reach three stars through player actions', () => {
         g.use(k)
       }
       if (item.endsWith('T')) useStock('tomato')
+      if (item.includes('A')) g.use('tahini')
+      if (item.includes('H')) g.use('chili')
       assert.equal(g.plates[i], item)
       g.serve(i)
     }
@@ -173,7 +177,7 @@ test('speech priority, cooldown, variant rotation and scene reset', () => {
   assert.equal(d.choose('burn', 9), undefined)
   assert.equal(d.choose('combo', 13), 'ya_waly_1')
   d.record('combo', 13, 1.8)
-  assert.equal(d.choose('perfect', 13.1), 'madad_three')
+  assert.equal(d.choose('perfect', 13.1), 'madad_win')
   d.record('perfect', 13.1, 7)
   assert.equal(d.choose('arrive', 18), undefined)
   d.reset()
@@ -283,4 +287,26 @@ test('driver has a shorter wait and one clear order', () => {
   const g = new Shift(10)
   assert.deepEqual(g.guests[1]?.items, ['fries'])
   assert.ok(g.guests[1]!.max < g.config.patience)
+})
+test('sauces unlock gradually and stay on the chosen sandwich in either order', () => {
+  for (const meal of ['falafel', 'fries', 'foul'] as const) {
+    const g = new Shift(16)
+    g.plates[0] = 'egg'
+    g.use('chili')
+    assert.equal(g.plates[0], 'egg')
+    g.plates[1] = meal
+    g.plate(1)
+    g.use('chili')
+    g.use('tomato')
+    g.use('tahini')
+    g.use('chili')
+    assert.equal(g.plates[1], meal + 'AHT')
+    assert.equal(g.plates[0], 'egg')
+  }
+  const early = new Shift(10)
+  early.plates[0] = 'foul'
+  early.use('tahini')
+  assert.equal(early.plates[0], 'foul')
+  for (const cue of ['win', 'perfect', 'finale'] as const)
+    assert.equal(new Director().choose(cue, 0), 'madad_win')
 })

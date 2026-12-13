@@ -1808,12 +1808,15 @@ nav .active {
 .playing .table {
   left: 19.5%;
   border-radius: 4em 0 0 0;
-  background: linear-gradient(110deg, #c2d5d7, #fffae9 23%, #dbdfd9 52%, #f6f1df 76%, #b7cecf);
-  border-top: 1.2em solid #287775;
+  --paint: linear-gradient(102deg, #026467ef, #169b99e5 30%, #06888be5 65%, #0a666aef);
+  background:
+    var(--paint),
+    url(/art/wood.webp) center 37%/100% 152%;
+  border-top: 1.2em solid #074c4b;
   box-shadow:
     0 -0.55em #ffca65,
     -0.6em -0.9em #723713,
-    inset 0 1em 1em #43535666;
+    inset 0 1.3em 1.8em #073c42aa;
 }
 .playing .table:before {
   content: '';
@@ -1822,9 +1825,11 @@ nav .active {
   width: 27%;
   height: 63%;
   bottom: 0;
-  background: linear-gradient(110deg, #c3d6d7, #f7efdf);
+  background:
+    var(--paint),
+    url(/art/wood.webp) center 37%/380% 240%;
   border-radius: 0 3em 0 0;
-  border-top: 1em solid #287775;
+  border-top: 1em solid #074c4b;
   box-shadow: 0 -0.5em #ffc459;
 }
 .playing .table:after {
@@ -1835,7 +1840,8 @@ nav .active {
   width: 125%;
   height: 19%;
   background: url(/art/wood.webp) bottom/100% 680%;
-  border-top: 1em solid #126569;
+  border-top: 1em solid #094447;
+  box-shadow: 0 -0.45em #eeb355;
 }
 .playing .cookHost:after {
   display: none;
@@ -1897,4 +1903,156 @@ nav .active {
   background: url(/art/tea.webp) center/contain no-repeat;
   filter: drop-shadow(0 0 0.4em white);
   animation: enter 0.23s ease-out;
+}
+.plate[data-food='bowl'] > img {
+  visibility: hidden;
+}
+.plate[data-food='bowl'] .food {
+  width: 100%;
+  height: 100%;
+  bottom: 0;
+}
+.plate[data-food='bowl'] .food img {
+  object-fit: fill;
+}
+.sauces {
+  position: absolute;
+  top: 50%;
+  left: 75%;
+  height: 19%;
+  width: 13%;
+  display: flex;
+  z-index: 3;
+}
+.sauce {
+  width: 50%;
+  height: 100%;
+  filter: drop-shadow(0 0.6em 0.4em #40190599);
+}
+.sauce span {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 0.51;
+  display: block;
+  pointer-events: none;
+}
+.sauce img {
+  object-fit: fill;
+}
+.sauce b {
+  position: absolute;
+  top: 43%;
+  height: 35%;
+  width: 114%;
+  left: -7%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, #f4ca88, #fffde0, #ffdc9e);
+  color: #15501e;
+  font-size: 3.25em;
+  border-radius: 0.35em;
+  border: 0.1em solid #8e550e;
+  text-shadow: none;
+}
+.chili b {
+  color: #971c07;
+}
+.playing:has(.sauce) #plates {
+  left: 20%;
+  right: 26%;
+}
+.playing:has(.sauce) .station.tea {
+  transform: translateX(19%);
+  height: 80%;
+}
+.pour,
+.condiment {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 0.2em 0.25em #632210);
+}
+.pour {
+  inset: 0;
+  color: #ffefae;
+}
+.pour.chili {
+  color: #e52300;
+  translate: 2% 9%;
+}
+.plate .pour path {
+  stroke-dasharray: 1;
+  animation: drawSauce 0.4s ease-out;
+}
+@keyframes drawSauce {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.condiment {
+  left: -7%;
+  bottom: 0;
+  width: 32%;
+  height: 54%;
+  filter: drop-shadow(0 0 0.32em white);
+}
+.condiment.tahini ~ .condiment.chili {
+  left: 15%;
+}
+.playing .table {
+  --paint: linear-gradient(105deg, #62625ef2, #a39988ed 35%, #827d70ee 65%, #565d5bf5);
+}
+.playing .table:after {
+  background:
+    linear-gradient(#096143 0 9%, #edb446 10% 15%, transparent 16% 88%, #e4a339 89% 94%, #762015 95%),
+    repeating-linear-gradient(
+      90deg,
+      #0a6044 0 1%,
+      #e7a237 1% 1.6%,
+      #a62f20 1.6% 19.4%,
+      #e7a237 19.4% 20%
+    );
+  border-color: #084e36;
+}
+.plate .condiment {
+  display: none;
+}
+.inside {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(10% 67%, 26% 43%, 56% 25%, 81% 19%, 92% 38%, 73% 63%, 33% 79%, 12% 77%);
+}
+.inside.falafel,
+.inside.mix {
+  clip-path: polygon(8% 65%, 27% 37%, 68% 25%, 89% 46%, 87% 64%, 25% 75%);
+}
+.inside .slice {
+  width: 47%;
+  height: 47%;
+  right: 22%;
+  bottom: 29%;
+  transform: rotate(-13deg);
+  filter: drop-shadow(0 0.35em 0.3em #621f0d);
+}
+.inside .pour {
+  width: 100%;
+  height: 100%;
+}
+.inside .pour g {
+  animation: enter 0.26s ease-out;
+}
+.playing .cookHost {
+  height: 53%;
+  bottom: 30%;
+  left: 0;
+  width: 20%;
+}
+.playing .cookHost:before {
+  display: none;
+}
+.station.foul:not([data-mode='full']):before {
+  clip-path: ellipse(22% 5% at 50% 8%);
+  z-index: 1;
 }
