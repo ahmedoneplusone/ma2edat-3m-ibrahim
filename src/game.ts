@@ -59,7 +59,7 @@ export function rules(day: number) {
     total,
     goal: total - (day < 4 ? 1 : 2),
     seconds: day === 1 ? 90 : Math.round(72 + day * 1.33),
-    patience: Math.max(19, 32 - day * 0.72),
+    patience: Math.max(19, 32 - day * 0.67),
   }
 }
 export function makeMenu(day: number, random = Math.random): Order[][] {
@@ -89,6 +89,7 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
     7: 'bowl',
     9: 'falafel',
   }
+  let lastHeavy = -3
   return Array.from({ length: rules(day).total }, (_, i) => {
     if (!i && first[day]) return [first[day]]
     if (day >= 11 && first[day] && i < 3) return [i === 1 ? 'foul' : 'fries']
@@ -99,7 +100,7 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
       random() < Math.min(0.45, 0.1 + day * 0.016)
     // Introduce lettuce alone, then allow one other topping. Never stack a complex side order.
     const leafy = day >= unlock.lettuce && !['egg', 'foulEgg', 'bowl'].includes(main) && random() < 0.24
-    let veg = leafy ? (day >= 22 && garnish ? 'LT' : 'L') : garnish ? 'T' : ''
+    const veg = leafy ? (day >= 22 && garnish ? 'LT' : 'L') : garnish ? 'T' : ''
     let sauce = ''
     if (
       day >= unlock.tahini &&
@@ -116,6 +117,12 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
     if (veg.length + sauce.length < 2 && !(leafy && day < 21)) {
       if (day >= 13 && !veg && !sauce && (random() < 0.28 || !i)) order.push(pick())
       else if (random() < Math.min(0.46, 0.18 + day * 0.019)) order.push('tea')
+    }
+    // Leave one lighter ticket between double mains and avoid three complex tickets at once.
+    if (order.length > 1) {
+      const heavy = order[1] !== 'tea' || main === 'foulEgg' || main === 'mix'
+      if (heavy && i - lastHeavy < 2) order.pop()
+      else if (heavy) lastHeavy = i
     }
     return order
   })
@@ -234,11 +241,13 @@ export class Shift {
       const s = this.stoves[key]
       if (s.state === 'cooking' || s.state === 'ready') {
         if (key === 'egg' && s.state === 'ready') continue
+        if (s.state === 'ready' && s.remaining > 4 && s.remaining - dt <= 4 && s.remaining - dt > 0)
+          this.emit('warning', undefined, key)
         s.remaining -= dt
         if (s.remaining <= 0) {
           if (s.state === 'cooking') {
             s.state = 'ready'
-            s.duration = s.remaining = (this.day < 4 ? 15 : 19) + this.perks.heat * 6
+            s.duration = s.remaining = (this.day < 4 ? 15 : 21) + this.perks.heat * 6
             s.amount = 2
             this.emit('ready', undefined, key)
           } else {
@@ -374,7 +383,7 @@ export class Shift {
     }
     const indexes = [this.selected, (this.selected + 1) % 3, (this.selected + 2) % 3]
     if (key === 'bread') {
-      const free = indexes.filter((i) => !this.plates[i]).slice(0, 2)
+      const free = indexes.filter((i) => !this.plates[i]).slice(0, this.plates.includes('loaf') ? 1 : 2)
       if (!free.length) return this.hint('كل الأطباق مشغولة')
       for (const i of free) this.plates[i] = 'loaf'
       this.selected = free[0]

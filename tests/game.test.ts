@@ -356,3 +356,28 @@ test('new meals ease into combinations and cap topping and side load', () => {
       }
     }
 })
+test('one four-second warning per batch and boiled eggs keep safely', () => {
+  const g = new Shift(4)
+  g.use('fries')
+  g.use('egg')
+  time(g, 21)
+  assert.equal(g.events.filter((e) => e.kind === 'warning').length, 1)
+  assert.equal(g.stoves.fries.state, 'ready')
+  time(g, 4)
+  assert.equal(g.stoves.fries.state, 'burnt')
+  assert.equal(g.stoves.egg.state, 'ready')
+  assert.equal(g.events.filter((e) => e.kind === 'warning').length, 1)
+})
+test('a spare pita half leaves space for a boiled egg or bowl when opening bread again', () => {
+  const g = new Shift(7)
+  g.use('bread')
+  g.plates[0] = ''
+  g.plate(0)
+  g.use('bread')
+  assert.deepEqual(g.plates, ['loaf', 'loaf', ''])
+  g.plate(2)
+  g.use('egg')
+  time(g, 5)
+  g.use('egg')
+  assert.equal(g.plates[2], 'egg')
+})

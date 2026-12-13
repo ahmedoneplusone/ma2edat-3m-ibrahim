@@ -4,13 +4,15 @@ An Egyptian Arabic time-management game built with TypeScript, Capacitor 8 and l
 
 ## Play
 
-Tap **العب**. The clock starts on the first station tap. Split bread onto two free plates. Tap the copper pot to fill bread, or tap a fryer to start a batch. Tap the fryer again once ready for each of the two portions. Empty a burnt fryer with a tap. Tap anywhere on a dish to select it. Only the highlighted plate receives fillings. Use the green check to send the food to the least patient matching customer, or tap a particular customer. Hold a plate for 520 ms to clear it.
+Tap **العب**. The clock starts on the first station tap. Split bread onto two free plates. Tap the aluminum edra to fill bread, or tap a fryer to start a batch. Tap the fryer again once ready for each of the two portions. Empty a burnt fryer with a tap. Tap anywhere on a dish to select it. Only the highlighted plate receives fillings. Use the green check to send the food to the least patient matching customer, or tap a particular customer. Hold a plate for 520 ms to clear it.
 
 Day 4 introduces eggs. Tap the blue saucepan to boil two. When ready, tap again to transfer one to an empty plate. Day 6 adds ful with egg. Fill bread with ful first and add a boiled egg before serving. Boiled eggs hold until used.
 
-Tap the kettle to boil water for three seconds, then tap again to serve a single cup. Tap an empty ful pot (five servings) or tomato tray (three servings) to refill in 2.5 or 2 seconds respectively. Add tomato after filling a sandwich. For a mixed order, add both beans and fries to the same piece of bread. For a bowl order, choose an empty plate and tap the pot. The picture on the ticket shows each outstanding item.
+Tap the kettle to boil water for three seconds, then tap once per cup for up to two cups. Tap an empty ful pot (five servings) or tomato or lettuce tray (three servings) to refill in 2.5 or 2 seconds respectively. Add tomato after filling a sandwich. For a mixed order, add both beans and fries to the same piece of bread. For a bowl order, choose an empty plate and tap the pot. The picture on the ticket shows each outstanding item.
 
 Serve the displayed smile goal before closing. Clear every ticket without burning anything for three stars. Serve within 5.5 seconds of the previous sale for extra coins, up to a 5× streak. The shop upgrades frying speed, customer patience and tips. There are 24 shifts across الحسين, السيدة زينب and العتبة. The first day is scripted. Later days mix level-specific recipes.
+
+Tahini unlocks on day 11, chili on day 14 and the first combined sauce ticket on day 16. Lettuce starts on day 19 and shares the three-portion, two-second refill behavior of tomatoes. Tap a customer with an unfinished order to read the recipe while the clock is paused. Guests asking for a free meal must be served for the day to count. They wait without a patience limit and pay nothing.
 
 ## Development
 
@@ -42,11 +44,13 @@ Original artwork with a new illustrated version of the chef sprite from Assets/_
 | Streak | يا ولي النعم (three takes) | 1.67–1.84 s, at least 8 s apart |
 | Burn | يا ساتر يااا رب | 2.32 s |
 | Lost customer or failed day | maalesh | 1.07 s |
-| One or two stars | kol_elneam, two takes | 2.95–3.23 s |
-| Three stars | مدد مدد مدد | 2.27 s |
-| Three stars at the end of a district | مدد مدد مدد | 2.27 s |
+| Four or more in a row | kol_elneam, two takes | 2.95–3.23 s |
+| Winning any day | مدد مدد مدد يا الله | about 3.9 s |
+| Customer reactions | تسلم إيدك يا عم إبراهيم and ربنا يبارك لك | synthesized, occasional |
 
-The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech and effects have independent saved switches.
+The extra customer reactions and distant vendor and chatter layer use offline Arabic synthesis with the Piper ar_JO Kareem medium voice. These are separate from the supplied original recordings. The street mix includes the gas seller and traffic from the original street ambience. See QA.md for the test matrix.
+
+The director measures decoded audio buffer lengths. Routine lines need a quiet gap of 2.4 s. Stale lines are dropped. Urgent events may fade out a routine line over 85 ms. An urgent line cannot interrupt another urgent line. Results take priority after a half-second beat. Pausing, leaving the screen, disabling voice, or starting a day cancels speech and stale callbacks. Music ducks during speech. Music, speech, street ambience and effects have independent saved switches.
 
 ### Street view
-A 3.1-second introduction shows the neighborhood before service. Tap a station to start immediately. Tap the neighborhood name to look outside for six seconds without spending shift time or customer patience. Tap again to return early. The street includes a bread cyclist, shoppers and a microbus. Twelve customer portraits rotate across shifts.
+A 3.1-second introduction shows the neighborhood before service. Tap a station to start immediately. Tap the neighborhood name to look outside for six seconds without spending shift time or customer patience. Tap again to return early. The street includes a bread cyclist, shoppers and a microbus. Fourteen customer portraits rotate across shifts.

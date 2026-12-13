@@ -1,3 +1,4 @@
+import { describe, recipe } from './recipes'
 import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
@@ -6,6 +7,7 @@ import { Capacitor } from '@capacitor/core'
 import { Mixer, type Settings } from './audio'
 import {
   Shift,
+  isMeal,
   baseFood,
   unlock,
   days,
@@ -39,11 +41,30 @@ const blank = {
   day: 1,
   stars: Array<number>(days).fill(0),
   perks: newPerks(),
-  settings: { voice: true, sfx: true, music: true },
+  settings: { voice: true, sfx: true, music: true, street: true },
 }
 function load(): typeof blank {
   try {
-    return JSON.parse(localStorage.getItem(storage) ?? 'null') ?? blank
+    const saved = JSON.parse(localStorage.getItem(storage) ?? 'null')
+    if (!saved) return blank
+    const integer = (v: unknown, min: number, max: number) =>
+      typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
+    return {
+      cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
+      day: integer(saved.day, 1, days),
+      stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
+      perks: {
+        heat: integer(saved.perks?.heat, 0, 3),
+        tips: integer(saved.perks?.tips, 0, 3),
+        charm: integer(saved.perks?.charm, 0, 3),
+      },
+      settings: {
+        voice: saved.settings?.voice !== false,
+        sfx: saved.settings?.sfx !== false,
+        music: saved.settings?.music !== false,
+        street: saved.settings?.street ?? saved.settings?.sfx !== false,
+      },
+    }
   } catch {
     return blank
   }
@@ -91,6 +112,8 @@ function pop(el: HTMLElement) {
 const gold = (amount: number) =>
   `<div class="counter gold">${icon('coin')}<b id="gold">${amount}</b></div>`
 function clear() {
+  clearTimeout(poseTimer)
+  reaction?.cancel()
   audio.reset()
   paused = false
   panel = ''
@@ -177,7 +200,8 @@ function settings() {
     ${(
       [
         ['music', 'الموسيقى'],
-        ['voice', 'صوت عم إبراهيم'],
+        ['voice', 'الأصوات والكلام'],
+        ['street', 'صوت الشارع'],
         ['sfx', 'المؤثرات'],
       ] as const
     )
@@ -194,16 +218,58 @@ function settings() {
 function help() {
   panel = 'help'
   const tips = [
-    ['basket', 'دوس على العيش عشان تحط نص رغيف في كل طبق.'],
+    ['basket', 'دوس على العيش عشان تفتح رغيف في طبقين فاضيين.'],
     ['fryer', 'اقلي البطاطس أو الطعمية، ودوس تاني لما تستوي.'],
     ['pot', 'اختار الطبق وحط الحشو. الفول لوحده ينفع لطلب طبق فول.'],
     ['tea', 'كل غلوة تكفي كوبايتين. دوس على القدرة أو الصينية الفاضية عشان تملاها.'],
-    ['plate', 'دوس على الأكل لتحديده، الصح للتقديم، وضغطة طويلة للمسح.'],
+    ['lettuce', 'الخس والطماطم والصوصات بعد الحشو، بأي ترتيب.'],
+    ['plate', 'دوس على الطلب عشان تشوف مكوناته أو تقدّمه لو جاهز.'],
   ]
   show(
     'طريقة اللعب',
     close() + tips.map(([a, t]) => `<div class="tip">${img(a)}${t}</div>`).join(''),
     'how',
+  )
+}
+function explain(slot: number) {
+  const guest = game?.guests[slot]
+  if (!guest) return
+  paused = true
+  panel = 'recipe'
+  audio.reset()
+  clearTimeout(holdTimer)
+  const art: Record<Station, string> = {
+    bread: 'basket',
+    foul: 'pot',
+    egg: 'egg',
+    tea: 'kettle',
+    fries: 'friestwo',
+    falafel: 'falafelone',
+    tomato: 'tomato',
+    lettuce: 'lettuce',
+    tahini: 'tahini',
+    chili: 'chili',
+  }
+  const rows = guest.items
+    .map((item) => {
+      const steps = recipe(item)
+        .map((key) => `<div>${img(art[key])}<b>${labels[key]}</b></div>`)
+        .join('<em>‹</em>')
+      const note =
+        item === 'tea'
+          ? 'اغلي الميّه وبعدها صبّ الشاي'
+          : item === 'egg'
+            ? 'اسلق البيض واختار طبق فاضي'
+            : item === 'bowl'
+              ? 'اختار طبق فاضي من غير عيش'
+              : describe(item)
+      return `<article><small>${note}</small><div class="recipeSteps">${steps}</div></article>`
+    })
+    .join('')
+  show(
+    guest.special === 'gift' ? 'على حسابنا' : 'طلب الزبون',
+    close() + rows + '<div class="row">' + btn('close', 'كمّل', 'كمّل', 'green') + '</div>',
+    'recipe',
   )
 }
 function pause() {
@@ -243,7 +309,7 @@ function summary() {
     ${btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', 'متابعة', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
   )
-  if (won) confetti()
+  if (won && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
 }
 function confetti() {
   for (let i = 0; i < 52; i++) {
@@ -371,8 +437,10 @@ function update() {
   $('count').textContent = Math.min(g.config.goal, g.served) + '/' + g.config.goal
   buttons('.guest').forEach((el, i) => {
     const guest = g.guests[i]
+    ;(el as HTMLButtonElement).disabled = !guest
     if (!guest) {
-      el.className = 'guest leaving'
+      if (!el.classList.contains('leaving'))
+        el.className = 'guest leaving' + (el.classList.contains('happyExit') ? ' happyExit' : '')
       return
     }
     if (el.dataset.id !== String(guest.id)) {
@@ -391,8 +459,10 @@ function update() {
         if (guest.special === 'gift') el.querySelector<HTMLElement>('.wait')!.style.display = 'none'
       }
     }
+    el.dataset.face = String(guest.face)
     const ticket = guest.items.join(',')
     if (el.dataset.ticket === ticket) return
+    el.setAttribute('aria-label', guest.items.map(describe).join('، '))
     el.dataset.ticket = ticket
     el.querySelector('.ticket')!.innerHTML = guest.items.map((p) => `<span>${food(p)}</span>`).join('')
   })
@@ -400,8 +470,11 @@ function update() {
     const p = g.plates[i],
       match = isReady(p)
     el.className = 'plate' + (g.selected === i ? ' selected' : '') + (match ? ' matched' : '')
+    el.setAttribute('aria-label', 'طبق ' + (i + 1) + '، ' + describe(p))
     el.setAttribute('aria-pressed', String(g.selected === i))
     ;(el.nextElementSibling as HTMLButtonElement).hidden = !match
+    const serve = el.nextElementSibling as HTMLButtonElement
+    serve.setAttribute('aria-label', 'قدّم ' + describe(p))
     if (el.dataset.food !== p) {
       el.dataset.food = p
       el.querySelector('.food')!.innerHTML = food(p)
@@ -428,10 +501,13 @@ function update() {
             : r.left
               ? labels[key]
               : 'املأ تاني'
-      el.querySelector('.stock')!.innerHTML = Array.from(
-        { length: r.capacity },
-        (_, i) => '<i class="' + (i < r.left ? 'filled' : '') + '"></i>',
-      ).join('')
+      if (el.dataset.stock !== String(r.left)) {
+        el.dataset.stock = String(r.left)
+        el.querySelector('.stock')!.innerHTML = Array.from(
+          { length: r.capacity },
+          (_, i) => '<i class="' + (i < r.left ? 'filled' : '') + '"></i>',
+        ).join('')
+      }
       el.setAttribute('aria-label', labels[key] + ' ' + r.left + ' / ' + r.capacity)
       return
     }
@@ -451,6 +527,11 @@ function update() {
     }
     el.dataset.amount = String(s.amount)
     el.setAttribute('aria-label', labels[key] + ' ' + s.amount + ' / 2')
+    if (s.state !== 'ready') {
+      const meter = el.querySelector<HTMLElement>('.timer')!
+      meter.classList.remove('hot')
+      meter.textContent = ''
+    }
     el.dataset.state = s.state
     el.querySelector('.tag')!.textContent =
       s.state === 'burnt'
@@ -487,6 +568,10 @@ function guide() {
   } else if (!g.plates.includes('loaf')) {
     msg = 'دوس على العيش'
     sel = '.bread'
+  } else if (g.plates[g.selected] !== 'loaf') {
+    const next = g.plates.indexOf('loaf')
+    msg = 'اختار العيش المفتوح'
+    sel = '[data-act="plate:' + next + '"]'
   } else if (!g.served) {
     msg = 'حط الفول'
     sel = '.foul'
@@ -503,11 +588,15 @@ function guide() {
   el.innerHTML = '<b>' + msg + '</b>'
 }
 function progress() {
-  view.classList.toggle('speaking', !!audio.voice)
+  view.classList.toggle(
+    'speaking',
+    !!audio.voice && !['thanks', 'blessing'].includes(audio.director.current ?? ''),
+  )
   const cue = audio.voice ? audio.director.current : null
   const line = cue
     ? ((
         {
+          streak: 'يا ولي النعم يا كل النعم',
           burn: 'يا ساتر يااا رب',
           start: 'يلا!',
           paid: 'بالهنا والشفا',
@@ -543,7 +632,10 @@ function progress() {
     const meter = view.querySelector<HTMLElement>('.' + k + ' .timer')!
     const f = s.remaining / s.duration
     meter.style.setProperty('--pct', (s.state === 'cooking' ? 1 - f : f) * 100 + '%')
-    meter.classList.toggle('hot', s.state === 'ready' && f < 0.35)
+    const warning = s.state === 'ready' && s.remaining <= 4 && k !== 'egg'
+    meter.classList.toggle('hot', warning)
+    const seconds = warning ? String(Math.max(1, Math.ceil(s.remaining))) : ''
+    if (meter.textContent !== seconds) meter.innerHTML = seconds ? '<b>' + seconds + '</b>' : ''
   }
   for (const key of ['tea', 'foul', 'lettuce', 'tomato'] as const) {
     const r = g.supplies[key]
@@ -574,34 +666,87 @@ function fly(from: HTMLElement, to: HTMLElement, markup: string, duration = 390)
   }
   const [x, y] = point(a),
     [u, v] = point(b)
-  item.animate(
-    [
-      [x, y, 0.85],
-      [(x + u) / 2, (y + v) / 2 - 45, 1.2],
-      [u, v, 0.42],
-    ].map(([dx, dy, s]) => ({
-      transform: `translate(${dx}px,${dy}px) translate(-50%,-50%) scale(${s})`,
-    })),
-    { duration, easing: 'ease-in-out', fill: 'both' },
-  ).onfinish = () => item.remove()
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    item.remove()
+    return
+  }
+  const lift = Math.min(stage.clientHeight * 0.16, Math.hypot(u - x, v - y) * 0.22 + 12)
+  const frames = Array.from({ length: 19 }, (_, i) => {
+    const t = i / 18,
+      h = 4 * t * (1 - t),
+      spin = markup.includes('tea.webp') ? 0 : Math.sign(u - x) * 12 * h
+    return {
+      transform: `translate(${x + (u - x) * t}px,${y + (v - y) * t - lift * h}px) translate(-50%,-50%) rotate(${spin}deg) scale(${0.74 - 0.28 * t + 0.42 * h})`,
+      opacity: Math.min(1, (1 - t) * 6),
+    }
+  })
+  item.animate(frames, { duration, easing: 'cubic-bezier(.24,.05,.54,1)', fill: 'both' }).onfinish =
+    () => item.remove()
+}
+let poseTimer = 0
+let reaction: Animation | undefined
+function react(kind: 'paid' | 'gift' | 'burnt') {
+  const chef = buttons('.cookHost')[0],
+    portrait = chef.querySelector('img')!
+  if (chef.dataset.pose === 'shock' && kind === 'paid') return
+  const grateful = kind === 'gift',
+    shocked = kind === 'burnt'
+  const pose = grateful ? 'kind' : shocked ? 'shock' : 'joy'
+  chef.dataset.pose = pose
+  portrait.src = '/art/' + pose + '.webp'
+  clearTimeout(poseTimer)
+  reaction?.cancel()
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Anticipation, action, overshoot and recovery are distinct for each pose.
+    const motion = grateful
+      ? [
+          [0, 0, 0],
+          [0.2, -2, -1],
+          [0.54, 6, 4],
+          [0.82, 4, 3],
+          [1, 0, 0],
+        ]
+      : shocked
+        ? [
+            [0, 0, 0],
+            [0.12, -6, -6],
+            [0.24, 3, -3],
+            [0.38, -2, 0],
+            [0.5, 1, -1],
+            [1, 0, 0],
+          ]
+        : [
+            [0, 0, 0],
+            [0.12, -3, 2],
+            [0.34, 4, -5],
+            [0.55, -1, 0],
+            [0.72, 2, -2],
+            [1, 0, 0],
+          ]
+    reaction = chef.animate(
+      motion.map(([offset, r, y]) => ({
+        offset,
+        rotate: r + 'deg',
+        translate: '0 ' + y + '%',
+        easing: 'ease-in-out',
+      })),
+      { duration: grateful ? 1060 : shocked ? 880 : 670 },
+    )
+  }
+  poseTimer = window.setTimeout(
+    () => {
+      portrait.src = '/art/host.webp'
+      chef.dataset.pose = ''
+    },
+    grateful ? 1680 : shocked ? 1780 : 1090,
+  )
 }
 function events() {
   const g = game!
   if (!g.events.length) return
   for (const { kind, slot, value } of g.events.splice(0)) {
     const guest = buttons('.guest')[slot ?? 0]
-    if (['arrive', 'paid', 'burnt', 'ready'].includes(kind)) {
-      const chef = buttons('.cookHost')[0]
-      const angle = kind === 'burnt' ? -9 : kind === 'paid' ? 7 : 4
-      chef.animate(
-        [
-          { rotate: '0deg', translate: '0 0' },
-          { rotate: angle + 'deg', translate: '0 -5%' },
-          { rotate: '0deg', translate: '0 0' },
-        ],
-        { duration: 490, easing: 'ease-out' },
-      )
-    }
+    if (kind === 'paid' || kind === 'burnt' || kind === 'gift') react(kind)
     switch (kind) {
       case 'cut':
         audio.effect('cut')
@@ -651,13 +796,23 @@ function events() {
       }
       case 'gift':
         toast('ربنا يبارك لك يا عم إبراهيم')
-        if (!g.done) audio.say('paid')
+        if (!g.done) audio.say('blessing')
         break
       case 'paid':
+        guest.classList.add('happyExit')
         fly(guest, $('gold'), icon('coin') + '+' + value)
         pop($('gold'))
         audio.effect(g.combo >= 3 ? 'combo_3' : 'coin')
-        if (!g.done) audio.say(g.combo >= 2 ? 'combo' : 'paid')
+        if (!g.done)
+          audio.say(
+            g.combo >= 4
+              ? 'streak'
+              : g.combo >= 2
+                ? 'combo'
+                : g.served % 3 === 0 && [0, 2, 6, 8, 9, 12, 13].includes(Number(guest.dataset.face))
+                  ? 'thanks'
+                  : 'paid',
+          )
         break
       case 'cook':
         if (value === 'tea' || value === 'foul') audio.effect('boil')
@@ -668,7 +823,24 @@ function events() {
         }
         break
       case 'ready':
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const station = buttons('.station.' + value)[0]
+          const shine = document.createElement('i')
+          shine.className = 'readyShine'
+          station.append(shine)
+          shine.animate(
+            [
+              { opacity: 0, scale: 0.45 },
+              { opacity: 1, scale: 1, offset: 0.34 },
+              { opacity: 0, scale: 1.34 },
+            ],
+            { duration: 620 },
+          ).onfinish = () => shine.remove()
+        }
         audio.effect('ready')
+        break
+      case 'warning':
+        audio.effect('tick', 0.3)
         break
       case 'burnt':
         audio.effect('burnt')
@@ -702,7 +874,12 @@ function act(action: string) {
       audio.effect('button', 0.2)
       $('toast').className = ''
     }
-    if (a === 'guest') game.guest(+k)
+    if (a === 'guest') {
+      const order = game.guests[+k]
+      if (!order) return
+      if (!game.plates.some((p) => isMeal(p) && order.items.includes(p))) return explain(+k)
+      game.guest(+k)
+    }
     if (a === 'use') game.use(k as Station)
     if (game.events.length) events()
     else update()
@@ -788,15 +965,17 @@ stage.addEventListener('pointerdown', (e) => {
   clearTimeout(holdTimer)
   held = false
   const b = (e.target as HTMLElement).closest('button')
-  if (b?.classList.contains('station') && !panel && e.button === 0) {
+  if ((b?.classList.contains('station') || b?.classList.contains('sauce')) && !panel && e.button === 0) {
     act(b.dataset.act!)
     return
   }
   if (!b || !b.classList.contains('plate') || paused) return
   const n = Number(b.dataset.act!.split(':')[1])
   if (!game?.plates[n]) return
+  const plate = game.plates[n]
+  b.classList.add('discarding')
   holdTimer = window.setTimeout(() => {
-    if (!paused && game) {
+    if (!paused && game && !game.done && game.plates[n] === plate) {
       held = true
       game.discard(n)
       events()
@@ -804,10 +983,18 @@ stage.addEventListener('pointerdown', (e) => {
   }, 520)
 })
 for (const evt of ['pointerup', 'pointercancel'])
-  window.addEventListener(evt, () => clearTimeout(holdTimer))
+  window.addEventListener(evt, () => {
+    clearTimeout(holdTimer)
+    buttons('.discarding').forEach((b) => b.classList.remove('discarding'))
+  })
 stage.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button')
-  if (!b || (b.classList.contains('station') && e.detail > 0) || held || (panel && !overlay.contains(b)))
+  if (
+    !b ||
+    ((b.classList.contains('station') || b.classList.contains('sauce')) && e.detail > 0) ||
+    held ||
+    (panel && !overlay.contains(b))
+  )
     return
   audio.unlock()
   act(b.dataset.act!)
@@ -859,6 +1046,12 @@ function frame(now: number) {
 home()
 requestAnimationFrame(frame)
 for (const name of [
+  'joy',
+  'kind',
+  'shock',
+  'host',
+  'c12',
+  'c13',
   'c0',
   'c1',
   'c2',

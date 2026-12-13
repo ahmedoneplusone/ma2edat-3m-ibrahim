@@ -21,9 +21,23 @@ page.on('response', (r) => {
 })
 await page.addInitScript(() => {
   window.lines = []
+  const files = new WeakMap()
+  const originalRead = Response.prototype.arrayBuffer
+  Response.prototype.arrayBuffer = async function () {
+    const data = await originalRead.call(this)
+    files.set(data, this.url.split('/').pop())
+    return data
+  }
+  const decode = AudioContext.prototype.decodeAudioData
+  AudioContext.prototype.decodeAudioData = async function (data, ...args) {
+    const name = files.get(data)
+    const decoded = await decode.call(this, data, ...args)
+    files.set(decoded, name)
+    return decoded
+  }
   const original = AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start = function (...args) {
-    window.lines.push([this.buffer.duration, this.loop])
+    window.lines.push([this.buffer.duration, this.loop, files.get(this.buffer)])
     return original.apply(this, args)
   }
 })
@@ -76,11 +90,11 @@ try {
   const sounds = await page.evaluate(() => window.lines)
   console.log('Audio sources (seconds, loop)', JSON.stringify(sounds))
   assert.ok(
-    sounds.some(([d, l]) => l && d > 30),
+    sounds.some(([d, l, n]) => l && n === 'cairo.m4a' && d > 30),
     'music loop',
   )
   assert.ok(
-    sounds.some(([d]) => Math.abs(d - 3.923) < 0.03),
+    sounds.some(([d, l, n]) => !l && n === 'madad_win.m4a' && d > 3.4 && d < 4.1),
     'perfect celebration',
   )
   await tap('home')

@@ -1,6 +1,9 @@
 // Each line has one semantic owner. A dropped reaction never queues behind an unrelated one.
 const cues = {
   start: ['yalla'],
+  blessing: ['bless'],
+  thanks: ['thanks'],
+  streak: ['kol_elneam', 'kol_elneam_1'],
   arrive: ['hader'],
   paid: ['bilhana'],
   combo: ['ya_waly', 'ya_waly_1', 'ya_waly_2'],
@@ -14,6 +17,9 @@ const cues = {
 type Cue = keyof typeof cues
 const rank: Record<Cue, number> = {
   start: 2,
+  blessing: 2,
+  thanks: 1,
+  streak: 2,
   arrive: 1,
   paid: 1,
   combo: 2,
@@ -30,7 +36,16 @@ export class Director {
   last = new Map<Cue, number>()
   take = new Map<Cue, number>()
   choose(cue: Cue, now: number) {
-    const gap = cue === 'arrive' ? 16 : cue === 'paid' ? 10 : cue === 'combo' ? 8 : 5
+    const gap =
+      cue === 'thanks' || cue === 'streak'
+        ? 22
+        : cue === 'arrive'
+          ? 16
+          : cue === 'paid'
+            ? 10
+            : cue === 'combo'
+              ? 8
+              : 5
     if (rank[cue] < 4 && now - (this.last.get(cue) ?? -100) < gap) return
     if (this.current && rank[cue] < 4) {
       if (now < this.until && (rank[cue] < 3 || rank[cue] <= rank[this.current])) return
@@ -51,7 +66,7 @@ export class Director {
     this.last.clear()
   }
 }
-export type Settings = { music: boolean; voice: boolean; sfx: boolean }
+export type Settings = { music: boolean; voice: boolean; sfx: boolean; street?: boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
   'boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick huff'.split(
@@ -110,7 +125,7 @@ export class Mixer {
       node.disconnect()
       gain.disconnect()
     }
-    node.start(c.currentTime + delay)
+    node.start(c.currentTime + delay, name === 'lane' ? Math.random() * 12 : 0)
     return { node, gain }
   }
   private fade(src?: Source) {
@@ -137,7 +152,7 @@ export class Mixer {
   }
   street(on: boolean) {
     this.inStreet = on
-    if (on && this.settings.sfx) {
+    if (on && this.settings.street !== false) {
       this.ambience ??= this.source('lane', 0.05, true)
     } else if (this.ambience) {
       this.fade(this.ambience)

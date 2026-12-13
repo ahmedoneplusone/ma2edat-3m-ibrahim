@@ -1,0 +1,16 @@
+# Cart quality passes
+
+Baseline source is commit 60c990f. Keep the read-only comparison material in /workspace/shared/downloads/baseline16. Work from the newer commits in /workspace/game, preserving user edits. The game directory is separate from the original Unity checkout. It is the TypeScript source, while the GitHub iOS build branches only carry prepared Xcode input. Use sequential new build numbers on iOS. Never build Android during these passes.
+
+## Repeatable checks
+
+- Run npm test, npm run build and serve dist on port 3000. The static server is usually already active.
+- CHROMIUM=/usr/bin/chromium node tests/smoke.mjs runs the tutorial, settings, upgrade purchase and tea.
+- CHROMIUM=/usr/bin/chromium node tests/touch.mjs checks late recipes, pause, free meals, toppings and orientation. Set SHOTS to a separate temporary folder for screenshots.
+- CHROMIUM=/usr/bin/chromium SEED=7919 node tests/campaign.mjs checks the entire campaign with an accelerated frame clock. Vary SEED, WIDTH and HEIGHT.
+- To run these tests under WebKit use ENGINE=webkit PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 GST_PLUGIN_PATH=/tmp/libs/usr/lib/x86_64-linux-gnu/gstreamer-1.0 in this cloud workspace.
+- npx tsx scripts/balance.ts 100 .7 0 runs 100 sequential simulations per day with 700 ms per decision and no upgrades. Adjust tap speed and upgrade tier to compare play styles. These simulations do not measure real player difficulty.
+
+## Pass log
+
+1. Baseline captured. Fixed second bread tap taking the last empty plate. Added illustrated recipe help, four-second pan warnings, host reactions, voice lines and separate street audio. Both browser engines cleared 24 days in the campaign checks.
