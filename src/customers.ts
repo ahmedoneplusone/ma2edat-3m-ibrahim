@@ -1,5 +1,5 @@
 import { draw, ramp, type MealArt } from './gait'
-type Sound = (key: string, level: number) => void
+type Sound = (key: string, level: number) => void | number
 const active = new Map<HTMLElement, Visitor>()
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const STRIDE = 0.475,
@@ -21,6 +21,8 @@ class Visitor {
   leave = false
   angry = false
   notified = false
+  lineLength = 1.12
+  reacted = false
   queue: MealArt[] = []
   start = Infinity
   soundIndex = 0
@@ -92,6 +94,7 @@ class Visitor {
     if (entered && !this.notified) {
       this.notified = true
       this.el.classList.add('atCart')
+      if (!this.leave && !this.queue.length) this.lineLength = this.sound('order', this.face) || 1.12
     }
     let eat = t - this.start
     if (eat >= EAT && this.queue.length) {
@@ -103,6 +106,10 @@ class Visitor {
     }
     const meal = this.queue[0]
     const reaction = this.leave && !meal ? eat : -1
+    if (reaction >= 0 && !this.reacted) {
+      this.reacted = true
+      this.sound(this.angry ? 'angry' : 'happy', this.face)
+    }
     const out = reaction - REACT
     const leaving = out > 0
     if (this.leave && (!motion || out > TURN + this.outCycles * STRIDE)) {
@@ -142,7 +149,7 @@ class Visitor {
         this.sound(i === 0 ? 'brush' : i === 3 ? 'swallow' : cue, i === 0 ? 0.14 : i === 3 ? 0.17 : 0.29)
       }
     }
-    const speech = motion && !meal && !this.leave ? t - this.stop : -1
+    const speech = motion && !meal && !this.leave ? ((t - this.stop) * 1.12) / this.lineLength : -1
     const state =
       !entered || leaving
         ? Math.abs(yaw) > 0.8

@@ -30,3 +30,17 @@ Freesound CC0 1.0 recordings, trimmed, filtered, mixed and converted to AAC. The
 - unlock — https://freesound.org/people/egnu/sounds/748571/
 - win — https://freesound.org/people/FlatHill/sounds/211453/
 - lose — https://freesound.org/people/RealSquink/sounds/851295/
+
+## Cairo and breakfast service
+Freesound CC0 recordings, excerpted and filtered. The two Cairo loops alternate between shifts.
+
+- khan — https://freesound.org/people/3bagbrew/sounds/511005/
+- garden — https://freesound.org/people/Arisha_232/sounds/672935/
+- kettle — https://freesound.org/people/FOSSarts/sounds/740167/
+- glass — https://freesound.org/people/KJose/sounds/510146/
+- breadSnap — https://freesound.org/people/Erbsland-Music/sounds/623368/
+- oil — https://freesound.org/people/PhilllChabbb/sounds/264451/
+
+Guest 7 preview greetings (صباح الفل / إزيك يا عم إبراهيم) generated using the default voice of https://huggingface.co/spaces/omarelshehy/NAMAA-Egyptian-Voice . Review pronunciation and default speaker rights before commercial distribution.
+
+Run `python scripts/cast.py` for the proposed cast. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.

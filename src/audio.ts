@@ -1,3 +1,7 @@
+import cast from './cast.json'
+type Moment = 'order' | 'happy' | 'angry'
+const guests: Record<number, Partial<Record<Moment, string[]>>> = cast
+const streets = ['khan', 'garden']
 // Each line has one semantic owner. A dropped reaction never queues behind an unrelated one.
 const cues = {
   start: ['yalla'],
@@ -33,15 +37,7 @@ export class Director {
   take = new Map<Cue, number>()
   choose(cue: Cue, now: number) {
     const gap =
-      cue === 'streak'
-        ? 22
-        : cue === 'arrive'
-          ? 16
-          : cue === 'paid'
-            ? 10
-            : cue === 'combo'
-              ? 8
-              : 5
+      cue === 'streak' ? 22 : cue === 'arrive' ? 16 : cue === 'paid' ? 10 : cue === 'combo' ? 8 : 5
     if (rank[cue] < 4 && now - (this.last.get(cue) ?? -100) < gap) return
     if (this.current && rank[cue] < 4) {
       if (now < this.until && (rank[cue] < 3 || rank[cue] <= rank[this.current])) return
@@ -74,10 +70,13 @@ export class Mixer {
   director = new Director()
   voice?: Source
   get audibleCue() {
-    if (!this.voice || !this.ctx) return null
+    if (this.visitor || !this.voice || !this.ctx) return null
     const remaining = this.director.until - this.ctx.currentTime
     return remaining > 0 && remaining <= this.voice.node.buffer!.duration ? this.director.current : null
   }
+  private visitor = false
+  private nextLine = new Map<string, number>()
+  private district = Math.floor(Math.random() * streets.length)
   private panActive = false
   frying?: Source
   ambience?: Source
@@ -91,16 +90,25 @@ export class Mixer {
     if (!window.AudioContext) return
     if (!this.ctx) {
       this.ctx = new AudioContext()
-      for (const name of ['yalla', 'button', 'lane', ...Object.values(cues).flat(), ...effects].filter(
-        (n, i, a) => a.indexOf(n) === i,
-      )) {
+      for (const name of [
+        'yalla',
+        'button',
+        ...streets,
+        'glass',
+        'kettle',
+        'breadSnap',
+        'oil',
+        ...Object.values(guests).flatMap((g) => Object.values(g).flat()),
+        ...Object.values(cues).flat(),
+        ...effects,
+      ].filter((n, i, a) => a.indexOf(n) === i)) {
         fetch('/audio/' + name + '.m4a')
           .then((r) => r.arrayBuffer())
           .then((b) => this.ctx!.decodeAudioData(b))
           .then((b) => {
             this.buffers.set(name, b)
             if (name === 'fry_loop') this.sizzle(this.panActive)
-            if (name === 'lane') this.sync()
+            if (streets.includes(name)) this.sync()
           })
           .catch((e) => console.warn('Audio unavailable', name, e))
       }
@@ -115,6 +123,8 @@ export class Mixer {
       gain = c.createGain()
     gain.gain.value = volume
     node.buffer = buffer
+    if (!loop && effects.includes(name) && !['win', 'lose', 'unlock', 'tick'].includes(name))
+      node.playbackRate.value = 0.96 + Math.random() * 0.08
     node.loop = loop
     node.connect(gain)
     gain.connect(c.destination)
@@ -122,7 +132,7 @@ export class Mixer {
       node.disconnect()
       gain.disconnect()
     }
-    node.start(c.currentTime + delay, name === 'lane' ? Math.random() * 12 : 0)
+    node.start(c.currentTime + delay, streets.includes(name) ? Math.random() * 12 : 0)
     return { node, gain }
   }
   private fade(src?: Source) {
@@ -151,7 +161,7 @@ export class Mixer {
   street(on: boolean) {
     this.inStreet = on
     if (on && this.settings.street !== false) {
-      this.ambience ??= this.source('lane', 0.05, true)
+      this.ambience ??= this.source(streets[this.district], 0.05, true)
     } else if (this.ambience) {
       this.fade(this.ambience)
       this.ambience = undefined
@@ -184,8 +194,25 @@ export class Mixer {
     }
     if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1), false, delay)
   }
+  customer(face: number, moment: Moment) {
+    const pool = guests[face]?.[moment]
+    if (!pool?.length || !this.ctx || !this.inStreet || !this.settings.voice || this.voice) return
+    const now = this.ctx.currentTime
+    if (now < this.director.until + 0.6) return
+    const key = face + '-' + moment
+    const i = this.nextLine.get(key) ?? Math.floor(Math.random() * pool.length)
+    const name = pool[i]
+    const buffer = this.buffers.get(name)
+    if (!buffer) return
+    this.nextLine.set(key, (i + 1) % pool.length)
+    this.director.until = now + buffer.duration
+    this.visitor = true
+    this.playLine(this.source(name, 0.76)!)
+    return buffer.duration
+  }
   say(cue: Cue) {
     if (!this.ctx || !this.settings.voice) return
+    if (this.visitor && rank[cue] < 3) return
     const now = this.ctx.currentTime,
       name = this.director.choose(cue, now)
     if (!name) return
@@ -194,17 +221,23 @@ export class Mixer {
     const delay = rank[cue] === 4 ? 0.5 : 0.11
     this.fade(this.voice)
     const src = this.source(name, 0.86, false, delay)!
-    this.voice = src
     this.director.record(cue, now, b.duration + delay)
+    this.visitor = false
+    this.playLine(src)
+  }
+  private playLine(src: Source) {
+    this.voice = src
     this.duck()
     src.node.addEventListener('ended', () => {
       if (this.voice === src) {
+        this.visitor = false
         this.voice = undefined
         this.duck()
       }
     })
   }
   start() {
+    this.district = (this.district + 1) % streets.length
     this.street(true)
     this.stopVoice()
     const id = this.generation
@@ -216,6 +249,7 @@ export class Mixer {
     run(16)
   }
   stopVoice() {
+    this.visitor = false
     this.generation++
     this.fade(this.voice)
     this.voice = undefined

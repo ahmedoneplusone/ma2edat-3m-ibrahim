@@ -1,3 +1,4 @@
+import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
 import {equipment,benefit,specs,migrate} from './equipment'
 import {buyCoins,coinCatalog,recover} from './store'
@@ -552,14 +553,17 @@ const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLEleme
 function food(p: Plate | Order) {
   if (!p) return ''
   const base = baseFood(p)
-  if (!/[AHLT]/.test(p)) return img(base)
+  const filling = base === 'falafel'
+    ? `<img draggable="false" class="plainFalafel" src="${falafelURL}" alt="">`
+    : img(base)
+  if (!/[AHLT]/.test(p)) return filling
   const ribbon = (color: string, offset: number) =>
     `<path transform="translate(0 ${offset})" d="M22 38q4 -10 9 -4t8 -2t9 -2t9 -3t9 -2t9 -3" stroke="${color}" stroke-width="3.1" stroke-linecap="round" fill="none" pathLength="1"/>`
   const sauce = p.includes('A') ? ribbon('#ffedbc', 0) : ''
   const chili = p.includes('H') ? ribbon('#f12b09', p.includes('A') ? 5 : 0) : ''
   return (
-    img(base) +
-    `<div class="inside ${base}">${p.includes('L') ? img('lettuce', 'leaf') : ''}${p.endsWith('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
+    filling +
+    `<div class="inside ${base}">${p.includes('L') ? img('lettuce', 'leaf') : ''}${p.includes('T') ? img('tomato', 'slice') : ''}<svg class="pour" viewBox="0 0 100 60">${sauce}${chili}</svg></div>` +
     (p.includes('A') ? '<i class="condiment tahini">' + img('tahini') + '</i>' : '') +
     (p.includes('H') ? '<i class="condiment chili">' + img('chili') + '</i>' : '')
   )
@@ -586,7 +590,10 @@ function update() {
         '<div class="walker"><i class="pickup"></i></div>' +
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
-      g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) => audio.effect(key, level))
+      g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) =>
+        key === 'order' || key === 'happy' || key === 'angry'
+          ? audio.customer(guest.face, key)
+          : audio.effect(key, level))
       if (guest.special) {
         const label = guest.special === 'gift' ? 'صدقة لله' : 'مستعجل'
         el.querySelector('.bubble')!.insertAdjacentHTML(
@@ -607,7 +614,7 @@ function update() {
     if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label)
     if (el.dataset.ticket === ticket) return
     el.dataset.ticket = ticket
-    el.querySelector('.ticket')!.innerHTML = guest.items.map((p) => `<span>${food(p)}</span>`).join('')
+    el.querySelector('.ticket')!.innerHTML = guest.items.map((p) => `<span class="${['foul','fries','mix','foulEgg','falafel'].includes(baseFood(p)) ? 'sandwich' : ''}" aria-label="${describe(p)}">${food(p)}</span>`).join('')
   })
   buttons('.plate').forEach((el, i) => {
     const p = g.plates[i],
@@ -904,7 +911,8 @@ function events() {
     if (kind === 'paid' || kind === 'burnt' || kind === 'gift') react(kind)
     switch (kind) {
       case 'cut':
-        audio.effect('cut')
+        audio.effect('cut', .34)
+        audio.effect('breadSnap', .62, .055)
         for (const i of String(value).split(','))
           fly(buttons('.bread')[0], buttons('.plate')[+i], img('loaf'), 175)
         pop(buttons('.bread')[0])
@@ -949,6 +957,7 @@ function events() {
         fly(i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i], target, meal, 270)
         handOff(guest, meal, !g.guests[slot!])
         audio.effect(i < 0 ? 'pour' : 'serve')
+        if (i < 0) audio.effect('glass', .58, .29)
         break
       }
       case 'gift':
@@ -968,7 +977,9 @@ function events() {
           )
         break
       case 'cook':
-        if (value === 'tea' || value === 'foul') audio.effect('boil')
+        if (value === 'tea') audio.effect('kettle', .38)
+        if (value === 'fries' || value === 'falafel') audio.effect('oil', .63)
+        if (value === 'foul') audio.effect('scoop', .33)
         if (value === 'tomato' || value === 'lettuce') audio.effect('cut')
         if (value === 'egg') {
           audio.effect('boil')
@@ -990,7 +1001,8 @@ function events() {
             { duration: 620 },
           ).onfinish = () => shine.remove()
         }
-        audio.effect('ready')
+        audio.effect('ready', .36)
+        if (value === 'tea') audio.effect('glass', .55)
         break
       case 'warning':
         audio.effect('tick', 0.3)

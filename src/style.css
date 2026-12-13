@@ -2347,3 +2347,11 @@ nav .active {
 .station.fries[data-state=cooking] .batch {filter:saturate(.62) brightness(1.13)}
 .prep .station .timer {top:5%; right:1%;width:6.6em;height:6.6em;z-index:2;pointer-events:none}
 .prep .station .timer.hot b {font-size:4.5em}
+
+/* Keep the filling, sauces and garnish in registration on small tickets. */
+.ticket .sandwich { transform: scale(1.09) }
+.ticket:has(.sandwich):has(span + span) { gap: 5% }
+.ticket .sandwich .inside .leaf { width: 69%; height: 36%; bottom: 40%; transform: rotate(-7deg) }
+.ticket .sandwich .inside .slice { width: 45%; height: 43%; bottom: 38%; right: 19% }
+.ticket .sandwich .inside .leaf + .slice { width: 34%; right: 14% }
+.ticket .sandwich .pour path { stroke-width: 3.7 }

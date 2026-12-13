@@ -69,3 +69,6 @@ Added iOS StoreKit and AdMob plugins, a local StoreKit catalog and a first-win-o
 
 ## Build 26 — equipment upgrades
 Six equipment tracks replace the generic perks. Legacy cooking ranks and timers transfer to all three pans, charm to tea and tips to ful. 39 unit tests passed. Chromium passed all 24 levels, smoke, plate holds and simulated shop purchases. Chromium and WebKit verified upgraded stock and transfers from four to three portions. WebKit passed portrait touch checks. Rechecked Chromium transfers after timer spacing adjustments. The offline unsigned preview uses build 23's executable with 131 verified updated web files. The native project includes purchase and ad plugins but no Mac or physical device was available to test them.
+
+## Cart audio and order readability
+40 unit tests, production web build, Chromium smoke and WebKit visitor sequence passed. Compared plain, tomato, lettuce and double-topped falafel at ticket scale. Two preview greetings for face 7 only. Remaining cast needs generation, review and device listening. No new IPA.
