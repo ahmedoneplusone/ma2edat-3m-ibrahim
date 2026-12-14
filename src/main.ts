@@ -1,4 +1,4 @@
-import {mastery,record} from './progress'
+import {mastery,record,weeklyState,challenges} from './progress'
 import {friendship,visits,stories} from './friends'
 import {art,intro,unlocked,nextStep,type Step} from './coach'
 import './coach.css'
@@ -54,6 +54,7 @@ const round = (act: string, label: string, symbol: string, cls = '') =>
 const storage = 'ibrahim.cart.v1'
 const blank = {
   counts:{} as Record<string,number>,
+  week:0,weeklyCount:0,prizes:0,
   finish:0,
   cash: 0,
   best:0,seen:Array<number>(14).fill(0),daily:'',
@@ -73,7 +74,8 @@ function load(): typeof blank {
       typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
     return {
       counts:Object.fromEntries(unlocked(days).map(item=>[baseFood(item),integer(saved.counts?.[baseFood(item)],0,999999)])),
-      finish:integer(saved.finish,0,4),
+      week:integer(saved.week,0,99999),weeklyCount:integer(saved.weeklyCount,0,999),prizes:integer(saved.prizes,0,15),
+      finish:integer(saved.finish,0,8),
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
@@ -231,10 +233,12 @@ function decorate(id=save.finish){
  panel='decorate'
  previewFinish=id
  const stars=save.stars.reduce((a,b)=>a+b,0)
- const allowed=stars>=required[id]
- show('زينة العربية',close()+'<div class="cartSample" data-finish="'+id+'">'+img('host')+trim(id)+'</div><div class="choices">'+finishes.map((name,i)=>
- '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(stars<required[i]?' 🔒':'')+'</button>').join('')+'</div><div class="row"><strong>'+
- (allowed?'معاك '+stars+' نجمة':'فاضل '+(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
+ const available=[...finishes,...challenges.map(c=>c.prize)]
+ const canWear=(i:number)=>i<5?stars>=required[i]:!!(save.prizes&(1<<(i-5)))
+ const allowed=canWear(id)
+ show('زينة العربية',close()+'<div class="cartSample" data-finish="'+id+'">'+img('host')+trim(id)+'</div><div class="choices">'+available.map((name,i)=>
+ '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(!canWear(i)?' 🔒':'')+'</button>').join('')+'</div><div class="row"><strong>'+
+ (allowed?'معاك '+stars+' نجمة':id>4?'جايزة تحدّي '+challenges[id-5].name:'فاضل '+(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
 }
 function friend(i:number){
  panel='friend'
@@ -244,7 +248,8 @@ function friend(i:number){
 }
 function journal(){
  panel='journal'
- show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
+ const week=weeklyState(save,new Date())
+ show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -486,6 +491,13 @@ function summary() {
   if(bonus){save.daily=today();g.coins+=30}
   if(g.endless)save.best=Math.max(g.served,save.best)
   if(!g.endless)prepareBreak(g.day,won && !save.stars[g.day-1] && g.day<days)
+  const now=new Date()
+  const challenge=weeklyState(save,now)
+  const earned=[g.served,g.perfect,Number(won&&!g.burnt&&!g.endless),g.endless?0:g.stars][challenge.id]
+  const week=weeklyState(save,now,earned)
+  save.week=week.week
+  save.weeklyCount=week.count
+  save.prizes=week.prizes
   save.cash += g.coins
   if(!g.endless)save.stars[g.day - 1] = Math.max(save.stars[g.day - 1], g.stars)
   if (won && !g.endless) save.day = Math.max(save.day, Math.min(days, g.day + 1))
@@ -503,7 +515,7 @@ function summary() {
     `${won ? img('chef', 'winner') : ''}
     ${ratings(g.stars)}
     <div class="score">${icon('smile')} ${g.served} / ${g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
-    <p>${bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
+    <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
     ${g.endless ? btn('endless','العب تاني','العب تاني','green') : btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
@@ -1232,7 +1244,7 @@ function act(action: string) {
     case 'decorate':decorate();break
     case 'finish':decorate(+k);break
     case 'applyFinish':
-      if(panel==='decorate'&&save.stars.reduce((a,b)=>a+b,0)>=required[previewFinish]){
+      if(panel==='decorate'&&(previewFinish<5?save.stars.reduce((a,b)=>a+b,0)>=required[previewFinish]:save.prizes&(1<<(previewFinish-5)))){
         save.finish=previewFinish;persist();home()
       }
       break

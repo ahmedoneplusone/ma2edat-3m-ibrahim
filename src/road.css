@@ -44,3 +44,12 @@
 .medal.rank2 svg{filter:grayscale(1) brightness(1.3)}
 .medal.rank3 svg{filter:drop-shadow(0 0 .8em orange)}
 .medal meter{width:44em;height:4em;font-size:1em}
+[data-finish="5"]{--paint:hue-rotate(204deg) saturate(.76);--stripe:#263994}
+[data-finish="6"]{--paint:hue-rotate(322deg) brightness(1.3);--stripe:#a3296b}
+[data-finish="7"]{--paint:hue-rotate(144deg) saturate(.68);--stripe:#086c74}
+[data-finish="8"]{--paint:hue-rotate(15deg) brightness(1.25);--stripe:#b53a16}
+:is([data-finish="5"],[data-finish="6"],[data-finish="7"],[data-finish="8"]) .fringe{background:radial-gradient(circle,#fff4b0 24%,transparent 26%) center/6em 6em,var(--stripe)}
+#stage .choices{flex-wrap:wrap;max-width:117em;gap:2em 2.5em}
+#stage .choices button{min-width:5.5em;font-size:3.5em}
+#stage .weekly{display:block;background:#0b655e;color:#ffed9c;margin:.4em auto}
+#stage .portraits{height:30em}

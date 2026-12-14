@@ -30,6 +30,9 @@ if(n===39){
 if(n===40){
  await tap('settings');await tap('book:0');await snap();assert.equal(await p.locator('.rank2 meter').getAttribute('value'),'24');await tap('book:1');assert.equal(await p.locator('.rank0 meter').getAttribute('value'),'0')
 }
+if(n===41){
+ await tap('journal');await snap();await p.locator('.weekly').tap();await p.waitForTimeout(400);assert.equal(await act('applyFinish').count(),0);await p.screenshot({path:'/tmp/locked41.png'})
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}
