@@ -104,3 +104,5 @@ Build 46 — Show accurate end of shift sales, tips, average wait and discarded 
 Build 47 — Composite the original ladle in front of the pot through all chef poses. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 48 — Keep fast order bonuses and payment amounts beneath the coin counter. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 49 — Discover street reactions from Semsem, the bread rider, the microbus and Ibrahim. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+
+Build 49 final regression — 54 unit tests, Chromium 56/56 campaign and smoke passed. WebKit guided shift, recipes and idle hint passed on isolated rerun after one concurrent timeout. Mobile WebKit downloaded and byte-compared all 14 IPAs (36–49) and the latest ZIP locally. Physical iOS installation and native recompilation remain untested. Tap the district name while not in a lesson to explore street reactions. No live commerce.
