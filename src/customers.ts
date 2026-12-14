@@ -1,4 +1,4 @@
-import { draw, ramp, type MealArt } from './gait'
+import { blinkAt, draw, ramp, type MealArt } from './gait'
 type Sound = (key: string, level: number) => void | number
 const active = new Map<HTMLElement, Visitor>()
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -9,6 +9,7 @@ const STRIDE = 0.475,
 class Visitor {
   canvas = document.createElement('canvas')
   c: CanvasRenderingContext2D
+  gaze=0
   time = 0
   wait = 0
   dir: number
@@ -131,7 +132,11 @@ class Visitor {
     const yaw = this.dir * ramp(0.08, 0.46, turn)
     const distance = 1 - ramp(0, TURN, turn)
     const effort = ramp(0.26, 0.57, turn)
-    const x = leaving ? (this.x1 * stride) / this.outCycles : this.x0 * (1 - stride / this.cycles)
+    // Decelerate smoothly over the planted half-step, reversing on departure.
+    const remaining=leaving?stride:this.cycles-stride
+    const local=Math.min(1,remaining*2)
+    const travel=remaining*local*(2-local)
+    const x=travel*(leaving?this.x1/this.outCycles:this.x0/this.cycles)
     if (effort > 0.8 && t >= this.wait) {
       const foot = Math.floor(stride) + (leaving ? 100 : 0)
       if (foot !== this.lastFoot) {
@@ -170,12 +175,16 @@ class Visitor {
               ? 'order'
               : 'wait'
     if (this.canvas.dataset.state !== state) this.canvas.dataset.state = state
-    if (state === 'wait' && t - this.lastPaint < 0.073) return
+    const target=motion&&state==='wait'?Number(this.el.dataset.gaze||0):0
+    this.gaze+=(target-this.gaze)*(1-Math.exp(-dt*9))
+    if(state==='wait'&&!blinkAt(this.face,t)&&!blinkAt(this.face,this.lastPaint)&&Math.abs(target-this.gaze)<.02&&t-this.lastPaint<.073)return
     this.lastPaint = t
     this.canvas.style.left = 28.5 + 100 * x + '%'
     this.canvas.style.zIndex = distance > 0.52 ? '1' : '0'
     draw(this.c, this.face, {
       yaw,
+      gaze:this.gaze,
+      headTurn:ramp(.01,.39,turn),
       distance,
       step: stride,
       effort,

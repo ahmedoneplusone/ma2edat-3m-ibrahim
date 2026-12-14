@@ -76,6 +76,18 @@ const front = picture('front.png'),
   joy = picture('satisfied.png'),
   anger = picture('annoyed.png')
 // Each atlas frame is registered at the chin. Last two values locate the lips.
+// Per-character eye centres and lid radii, in 840-wide atlas coordinates.
+const eyes=[
+ [53,82,83,8,7],[165,201,77,10,8],[283,314,69,9,7],[402,437,76,9,6],
+ [523,554,82,8,7],[641,675,83,9,7],[764,795,73,8,7],[54,86,217,9,6],
+ [170,200,219,8,7],[289,318,218,8,6],[405,437,218,9,7],[522,553,218,8,6],
+ [646,677,222,8,4],[764,796,214,8,6],
+]
+export function blinkAt(id:number,t:number){
+ if(t<=0)return 0
+ const phase=(t+id*1.637)%(3.3+(id%4)*.41)
+ return pulse(phase,.32,.405,.438,.57)
+}
 const faces = [
   [37, 38, 264, 298, 173, 274],
   [316, 36, 288, 300, 469, 266],
@@ -114,6 +126,8 @@ export type MealArt = {
   toppings: string
 }
 export type Pose = {
+  gaze?: number
+  headTurn?:number
   yaw: number
   distance: number
   step: number
@@ -208,10 +222,11 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
   }
   const watch = (id === 10 || id === 12) && !meal && !angry && side < 0.01 && p.speech > 1.3
     ? pulse(p.speech % 5, 1.5, 1.96, 2.62, 3.1) : 0
+  const gaze=p.gaze??0
   const headY = watch * 1.6 + bob + lift * (sip ? -1.4 : 1.2) + chew * 0.7 + reaction * Math.sin(p.reaction * 17)
-  const headX = p.yaw * 1.4 + reaction * (angry ? Math.sin(p.reaction * 21) * 1.15 : 0)
+  const headX = gaze*.68 + p.yaw * 1.4 + reaction * (angry ? Math.sin(p.reaction * 21) * 1.15 : 0)
   const tilt =
-    -watch * 0.12 + effort * 0.04 * Math.sin(step * 2 * pi) +
+    gaze*.043 -watch * 0.12 + effort * 0.04 * Math.sin(step * 2 * pi) +
     face *
       (0.033 * Math.sin(clock * 2.3) + reaction * (angry ? 0.1 : -0.13) + lift * (sip ? -0.09 : 0.045))
   const [sx, sy, sw, sh, mx, my] = faces[id]
@@ -229,16 +244,36 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     c.save()
     c.translate(headX, headY + chin)
     c.rotate(tilt)
-    if (side > 0.27) {
-      const [x, y, w, h] = side > 0.77 ? rects[id] : turns[id]
-      const img = side > 0.77 ? profiles : turn
+    const angle=p.headTurn??side
+    if (angle > 0.27) {
+      const [x, y, w, h] = angle > 0.77 ? rects[id] : turns[id]
+      const img = angle > 0.77 ? profiles : turn
       c.scale(dir, 1)
       if (img.naturalWidth)
         c.drawImage(img, x, y, w, h, ((-headH * w) / h) * 0.48, -headH, (headH * w) / h, headH)
     } else {
       const src = reaction > 0.44 ? (angry ? anger : joy) : front
       if (src.naturalWidth) c.drawImage(src, sx, sy, sw, sh, -headW / 2, -headH, headW, headH)
-      if (src === front) {
+      if (src === front && front.naturalWidth) {
+        const blink=blinkAt(id,clock)
+        const [left,right,cy,rx,ry]=eyes[id]
+        const ratio=front.naturalWidth/840
+        for(const cx of [left,right]){
+          c.save()
+          c.translate((cx*ratio-sx-sw/2)*headH/sh,(cy*ratio-sy-sh)*headH/sh)
+          c.scale(rx*ratio*headH/sh,ry*ratio*headH/sh)
+          c.beginPath()
+          c.ellipse(0,0,1.04,1.02,0,0,2*pi)
+          c.clip()
+          if(blink>0){
+            c.fillStyle=grad(0,-1,0,1,skinBase,skinBase,skinBase)
+            c.fillRect(-1.1,-1.1,2.2,2.2)
+          }
+          const open=1-blink
+          if(open>.05)c.drawImage(front,(cx-rx*1.26)*ratio,(cy-ry*1.25)*ratio,rx*2.52*ratio,ry*2.5*ratio,-1.26+gaze*.145,-1.25*open+.09*Math.abs(gaze),2.52,2.5*open)
+          if(blink>.58)path('M-1 -.07 Q0 .62 1 -.07','transparent','#59281b',.2)
+          c.restore()
+        }
         c.translate(lipX, lipY - chin)
         const open = Math.max(talk * 0.94, sip ? 0.37 * lift : mouthOpen, chew * (sip ? 0.18 : 0.42))
         if (open > 0.04) {
@@ -311,7 +346,7 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     const x = shoulder + (near ? 2 : -3) * side
     const elbow = lerp((near ? 3 : -4) + swing * 3.5, breadth + 4, projection)
     const wrist = lerp((near ? 1 : -4) + swing * 8, breadth + 3, projection)
-    const y = 45 + 0.8 * side * (near ? 1 : -1) + sway * s * 0.65
+    const y = 45 + Math.sin(clock*2.35+id)*.38*face + 0.8 * side * (near ? 1 : -1) + sway * s * 0.65
     c.save()
     c.translate(lean, bob)
     c.scale(s, 1)

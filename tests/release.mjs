@@ -76,6 +76,13 @@ if(n===49){
  }
  assert.equal(await p.locator('#gold').innerText(),'0')
 }
+if(n===50){
+ await tap('journal');await tap('blitz');await p.waitForTimeout(2700)
+ const actor=p.locator('.guest').nth(1)
+ const before=await actor.getAttribute('data-gaze')
+ await tap('plate:2');assert.notEqual(await actor.getAttribute('data-gaze'),before)
+ await snap()
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

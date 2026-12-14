@@ -766,6 +766,7 @@ function update() {
     }
     ;(el as HTMLButtonElement).disabled = g.approach[i] > 0
     if (g.approach[i]) return
+    el.dataset.gaze=String(Math.max(-1,Math.min(1,(g.selected/(g.plates.length-1)-.5)*1.4+(1-i)*.68)))
     el.dataset.face = String(guest.face)
     const ticket = guest.items.join(',')
     el.classList.toggle('teaReady', g.canPourFor(i))
