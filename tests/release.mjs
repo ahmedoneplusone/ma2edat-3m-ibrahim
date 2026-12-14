@@ -57,6 +57,13 @@ if(n===47){
  await p.evaluate(()=>localStorage.setItem('ibrahim.cart.v1',JSON.stringify({day:1,settings:{battery:true,voice:false}})));await p.reload()
  await tap('journal');await tap('blitz');await p.waitForTimeout(2400);await snap();await tap('use:bread');await tap('use:foul');assert.equal(await act('plate:0').getAttribute('data-food'),'foul');await tap('serve:0');assert.equal(await p.locator('.ladleFront img').getAttribute('src'),'/art/joy.webp');await p.screenshot({path:'/tmp/joy47.png'})
 }
+if(n===48){
+ await p.evaluate(()=>localStorage.setItem('ibrahim.cart.v1',JSON.stringify({day:1,settings:{battery:true,voice:false}})));await p.reload()
+ await tap('journal');await tap('blitz');await p.waitForTimeout(2600);await tap('use:bread');await tap('use:foul');await tap('serve:0');await snap()
+ const tag=await p.locator('.quickPay').boundingBox(),hud=await p.locator('.day').boundingBox()
+ assert.ok(tag.y>hud.y+hud.height&&tag.x+tag.width<hud.x)
+ assert.match(await p.locator('.quickPay').innerText(),/٣/)
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

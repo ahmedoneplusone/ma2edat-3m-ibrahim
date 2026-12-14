@@ -97,3 +97,8 @@
 #stage .ladleFront img[src$="joy.webp"]{clip-path:polygon(23% 46%,26% 45.5%,31% 50%,36% 58%,43% 57.2%,49% 58.5%,52.5% 61%,52% 64%,49% 67%,44% 68.6%,38% 68%,33% 65.5%,32% 61%,34% 59%,30% 52%)}
 #stage .ladleFront img[src$="shock.webp"]{clip-path:polygon(22% 36%,25% 36%,30% 41%,33% 48%,40% 47.8%,46% 49.4%,49% 52%,48% 55%,45% 58%,39% 59.5%,33% 59%,29% 56.5%,27% 52%,30% 49%,27% 43%)}
 #stage .ladleFront img[src$="kind.webp"]{clip-path:polygon(21% 66%,24% 65%,32% 72%,39% 83.5%,45% 83%,51% 84%,54.5% 86%,54% 89%,51% 92%,46% 93.5%,40% 93%,36% 90%,35.5% 86%,37% 84%,30% 74%)}
+.quickPay{position:absolute;left:50%;translate:-50% 0;top:126%;color:#fff3ae;background:linear-gradient(#146556,#063f35);border:.13em solid #ffd46c;box-shadow:0 .12em .2em #47190c70;border-radius:1em;font-size:3.65em;font-weight:900;line-height:1.12;white-space:nowrap;padding:.18em .62em;pointer-events:none;text-shadow:0 1px #4b1803}
+@media(prefers-reduced-motion:no-preference){
+.quickPay{animation:quickPay 1.1s ease both}
+@keyframes quickPay{0%{opacity:0;transform:translateY(.35em) scale(.87)}17%,76%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.2em)}}
+}

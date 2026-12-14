@@ -1082,7 +1082,7 @@ function react(kind: 'paid' | 'gift' | 'burnt') {
 function events() {
   const g = game!
   if (!g.events.length) return
-  let drink='tea'
+  let drink='tea',fast=false
   for (const { kind, slot, value } of g.events.splice(0)) {
     const guest = buttons('.guest')[slot ?? 0]
     if (kind === 'paid' || kind === 'burnt' || kind === 'gift') react(kind)
@@ -1104,7 +1104,7 @@ function events() {
         if(value===3)audio.finaleMusic()
         break
       case 'perfect':
-        fly(guest,$('gold'),'<b class="perfect">سريع! +٣</b>',750)
+        fast=true
         break
       case 'cut':
         audio.effect('cut', .34)
@@ -1173,7 +1173,20 @@ function events() {
         toast('ربنا يبارك لك يا عم إبراهيم')
         break
       case 'paid':
-        fly(guest, $('gold'), icon('coin') + '+' + value)
+        if(!g.done){
+          const counter=$('gold').parentElement!
+          counter.querySelector('.quickPay')?.remove()
+          const label=document.createElement('span')
+          label.className='quickPay'
+          label.dir='rtl'
+          label.textContent=fast?'سريع! ':''
+          const amount=document.createElement('bdi')
+          amount.dir='ltr'
+          amount.textContent='+'+(fast?'٣':String(value))
+          label.append(amount)
+          counter.append(label)
+          setTimeout(()=>label.remove(),1100)
+        }
         pop($('gold'))
         audio.effect(g.combo >= 3 ? 'combo_3' : 'coin')
         if (!g.done)

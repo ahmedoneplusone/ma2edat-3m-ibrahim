@@ -16,7 +16,6 @@
 #stage .specialty{position:absolute;bottom:.3%;left:50%;translate:-50%;height:9.6%;width:26%;border-radius:5em;background:linear-gradient(#247364,#063833);border:.55em solid #ffd071;z-index:6;color:white;gap:1em;box-shadow:0 .5em .8em #43180399}
 .specialty img{width:32%;height:100%;filter:drop-shadow(.1em .3em .4em #420e05)}
 .specialty b{font-size:3.65em}
-.perfect{color:#fff090;font-size:4em;white-space:nowrap;text-shadow:0 2px 2px #622400}
 #stage .station[data-rank="1"]>.tag{border-color:#eb985a}
 #stage .station[data-rank="2"]>.tag{border-color:#c4f2ff}
 #stage .station[data-rank="3"]>.tag{background:linear-gradient(#ab4707,#79300a);border-color:#ffe87a}
