@@ -10,7 +10,7 @@ const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.addInitScript(()=>{
  const key='ibrahim.cart.v1'
- if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,seen:[12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
+ if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,counts:{foul:24},seen:[12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
 })
 await p.goto(server.resolvedUrls.local[0])
 const act=k=>p.locator('[data-act="'+k+'"]').last()
@@ -26,6 +26,9 @@ if(n===38){
 }
 if(n===39){
  await tap('journal');await tap('friend:0');await snap();assert.equal(await p.locator('.met').count(),3);await tap('close');await tap('friend:1');assert.equal(await p.locator('.met').count(),0)
+}
+if(n===40){
+ await tap('settings');await tap('book:0');await snap();assert.equal(await p.locator('.rank2 meter').getAttribute('value'),'24');await tap('book:1');assert.equal(await p.locator('.rank0 meter').getAttribute('value'),'0')
 }
 // next
 assert.deepEqual(errors,[])

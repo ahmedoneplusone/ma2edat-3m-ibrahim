@@ -1,3 +1,4 @@
+import {mastery,record} from './progress'
 import {friendship,visits,stories} from './friends'
 import {art,intro,unlocked,nextStep,type Step} from './coach'
 import './coach.css'
@@ -52,6 +53,7 @@ const round = (act: string, label: string, symbol: string, cls = '') =>
   btn(act, label, icon(symbol), 'round ' + cls)
 const storage = 'ibrahim.cart.v1'
 const blank = {
+  counts:{} as Record<string,number>,
   finish:0,
   cash: 0,
   best:0,seen:Array<number>(14).fill(0),daily:'',
@@ -70,6 +72,7 @@ function load(): typeof blank {
     const integer = (v: unknown, min: number, max: number) =>
       typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
     return {
+      counts:Object.fromEntries(unlocked(days).map(item=>[baseFood(item),integer(saved.counts?.[baseFood(item)],0,999999)])),
       finish:integer(saved.finish,0,4),
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
@@ -817,7 +820,10 @@ function book(index=0){
     recipe(item).includes('egg')?'اسلق البيض، ولما يستوي دوس تاني عشان تنقله':
     recipe(item).some(k=>k==='fries'||k==='falafel')?'اقلي الأول، ولما تستوي دوس تاني عشان تحطها في العيش':
     item==='bowl'?'حط الفول في طبق من غير عيش':'افتح العيش وحط الحشو قبل أي إضافات'
-  show('دفتر الوصفات',close()+'<article><small>'+describe(item)+'</small>'+illustrate(item)+'<p>'+note+'</p></article><div class="row">'+
+  const total=save.counts[baseFood(item)]??0
+  const badge=mastery(total)
+  const medal='<div class="medal rank'+badge.rank+'">'+icon('star')+'<b>'+badge.name+'</b><meter min="0" max="'+badge.target+'" value="'+Math.min(total,badge.target)+'"></meter><b dir="ltr">'+total+(badge.rank<3?' / '+badge.target:' ✓')+'</b></div>'
+  show('دفتر الوصفات',close()+medal+'<article><small>'+describe(item)+'</small>'+illustrate(item)+'<p>'+note+'</p></article><div class="row">'+
     btn('book:'+(n-1),'السابق','السابق','blue')+'<small>'+(n+1)+' / '+entries.length+'</small>'+btn('book:'+(n+1),'التالي','التالي','green')+'</div>','recipe lessonCard')
 }
 function guide(){
@@ -1083,6 +1089,11 @@ function events() {
         }
         toast(String(value))
         break
+      case 'recipeServed': {
+        const promotion=record(save.counts,value as Order)
+        if(promotion)toast('بقيت '+promotion+' في '+describe(baseFood(String(value)) as Order)+'!')
+        break
+      }
       case 'serve': {
         const i = Number(value)
         if(i<0){

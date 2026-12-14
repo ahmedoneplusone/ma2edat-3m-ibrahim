@@ -94,3 +94,4 @@ First visits offer guided practice or skip. Only the demonstrated station runs d
 Build 37 — Preview and unlock cart paint, awnings and lanterns with stars. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 38 — Illustrated seven district journey and selectable day paths. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 39 — Add three friendship chapters for each of fourteen neighbors. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+Build 40 — Track servings and award three mastery medals per recipe family. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.

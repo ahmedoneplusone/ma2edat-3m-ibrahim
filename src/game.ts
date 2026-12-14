@@ -358,6 +358,7 @@ export class Shift {
       this.plates[plate] = ''
       this.selected = Math.max(0, this.plates.indexOf('loaf'))
     }
+    this.emit('recipeServed',slot,item)
     this.emit('serve', slot, plate)
     if (g.items.length) {
       g.patience = Math.min(g.max, g.patience + 3)
