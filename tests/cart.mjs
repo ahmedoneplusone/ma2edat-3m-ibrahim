@@ -28,6 +28,7 @@ try {
         .last()
         .tap({ force: true })
     await tap('play')
+  if(await page.locator('[data-act="skipLesson"]').count()) await page.locator('[data-act="skipLesson"]').tap()
     await page.waitForTimeout(460)
     await tap('street')
     await page.waitForSelector('.playing:not(.strolling) .guest.atCart .ticket span')

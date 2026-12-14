@@ -41,6 +41,7 @@ try {
   )
   await page.reload()
   await tap('play')
+  if(await page.locator('[data-act="skipLesson"]').count()) await page.locator('[data-act="skipLesson"]').tap()
   await wait(400)
   await tap('street')
   await wait(140)

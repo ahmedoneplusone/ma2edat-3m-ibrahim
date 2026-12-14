@@ -98,6 +98,7 @@ export class Mixer {
       this.ctx = new AudioContext()
       for (const name of [
         'yalla',
+        ...Object.keys(import.meta.glob('/public/audio/coach_*.m4a')).map(p=>p.split('/').pop()!.slice(0,-4)),
         'button',
         ...streets,
         'glass',
@@ -282,6 +283,18 @@ export class Mixer {
     this.playLine(this.source(name, 0.76)!)
     return buffer.duration
   }
+  private lessonKey=''
+  coach(key:string) {
+    if(key===this.lessonKey)return
+    if(this.lessonKey)this.stopVoice()
+    const name='coach_'+key
+    const clip=this.buffers.get(name)
+    if(!clip||!this.ctx||!this.settings.voice)return
+    this.stopVoice()
+    this.lessonKey=key
+    this.director.until=this.ctx.currentTime+clip.duration
+    this.playLine(this.source(name,.86)!)
+  }
   say(cue: Cue) {
     if (!this.ctx || !this.settings.voice) return
     if (this.visitor !== null && rank[cue] < 3) return
@@ -325,6 +338,7 @@ export class Mixer {
     run(16)
   }
   stopVoice() {
+    this.lessonKey=''
     this.visitor = null
     this.generation++
     this.fade(this.voice)

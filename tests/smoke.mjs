@@ -50,7 +50,7 @@ await page.addInitScript(() => {
 const target = (key) => page.locator('[data-act="' + key + '"]')
 async function tap(key) {
   if (key.startsWith('serve:')) await target(key).last().waitFor({state:'visible', timeout:8000})
-  await target(key).last().tap({ force: true, timeout: 5000 })
+  await target(key).last().tap({ force: key !== 'skipLesson', timeout: 5000 })
   await page.waitForTimeout(120)
 }
 async function snap(name) {
@@ -62,6 +62,7 @@ try {
   await page.goto(process.env.BASE_URL || 'http://localhost:3000')
   await snap('Home')
   await tap('play')
+  if(await target('skipLesson').count())await tap('skipLesson')
   await snap('Cart')
   await tap('use:bread')
   await tap('use:foul')
@@ -116,6 +117,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(500)
   await tap('play')
+  if(await target('skipLesson').count())await tap('skipLesson')
   await page.waitForFunction(() => document.querySelector('#call')?.textContent, null, { timeout: 4000 })
   await tap('use:fries')
   await page.waitForFunction(() => window.pan?.value < 0.1, null, { timeout: 2000 })

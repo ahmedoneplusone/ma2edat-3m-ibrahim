@@ -146,6 +146,8 @@ export class Shift {
   served = 0
   lost = 0
   burnt = 0
+  lastBurn: Cook | undefined
+  missedTea = 0
   coins = 0
   elapsed = 0
   combo = 0
@@ -204,9 +206,15 @@ export class Shift {
   get resultTip() {
     if(this.endless)return 'خدمت '+this.served+' زبون في الوردية المفتوحة'
     if (this.guests.some((g) => g?.special === 'gift')) return 'قدّم طلب الصدقة عشان تكمّل اليوم'
+    if (!this.stars && this.lastBurn) {
+      const pan = this.lastBurn === 'fries' ? 'البطاطس' : 'الطعمية'
+      return 'الأكل اتحرق '+this.burnt.toLocaleString('ar-EG')+' مرة! اقلي '+pan+' على قد الطلب وشيلها أول ما تستوي'
+    }
+    if (!this.stars && this.missedTea && this.perks.tea < 3)
+      return 'فيه زبون مشي مستني الشاي! اغلي الميّه بدري أو طوّر البرّاد'
     if (!this.stars) return this.left <= 0
       ? 'الوقت خلص! حضّر الطاسات من بدري'
-      : 'الزباين مشيوا! ابدأ باللي شريطه أحمر'
+      : 'مشي '+this.lost.toLocaleString('ar-EG')+' من الزباين! ابدأ باللي شريطه أحمر'
     if (this.stars === 3) return 'كل الزباين مبسوطة!'
     if (this.served === this.menu.length) return 'لـ ٣ نجوم، شيل الأكل قبل ما يتحرق'
     if (this.burnt) return 'لـ ٣ نجوم، خلّص كل الطلبات من غير حرق'
@@ -261,15 +269,17 @@ export class Shift {
     this.done = true
     this.emit('end')
   }
-  tick(dt: number) {
+  // During a lesson only the demonstrated station advances. Arrivals still finish walking.
+  tick(dt: number, lesson?: Station | 'freeze') {
     if (this.done) return
     for (let i=0; i<3; i++) {
       if (!this.approach[i]) continue
       this.approach[i] = Math.max(0, this.approach[i] - dt)
       if (!this.approach[i]) this.emit('atCart',i)
     }
-    if (!this.started) return
+    if (!this.started || lesson === 'freeze') return
     for (const [key, stock] of Object.entries(this.supplies)) {
+      if (lesson && lesson !== key) continue
       if (stock.remaining <= 0) continue
       stock.remaining = Math.max(0, stock.remaining - dt)
       if (stock.remaining < 1e-6) {
@@ -278,11 +288,13 @@ export class Shift {
         this.emit('ready', undefined, key)
       }
     }
-    this.elapsed += dt
+    if (!lesson) this.elapsed += dt
     if (!this.endless && this.left <= 0) return this.finish()
-    if ((this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
+    if (!lesson && (this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
     for (const key of ['fries', 'falafel', 'egg'] as const) {
+      if (lesson && lesson !== key) continue
       const s = this.stoves[key]
+      if (lesson && s.state !== 'cooking') continue
       if (s.state === 'cooking' || s.state === 'ready') {
         if (key === 'egg' && s.state === 'ready') continue
         if (s.state === 'ready' && s.remaining > 4 && s.remaining - dt <= 4 && s.remaining - dt > 0)
@@ -297,6 +309,7 @@ export class Shift {
           } else {
             s.state = 'burnt'
             s.amount = 0
+            this.lastBurn=key
             this.burnt++
             this.combo = 0
             this.emit('burnt', undefined, key)
@@ -304,11 +317,13 @@ export class Shift {
         }
       }
     }
+    if (lesson) return
     for (let i = 0; i < 3 && !this.done; i++) {
       const g = this.guests[i]
       if (!g) {
         if ((this.respawn[i] -= dt) <= 0) this.spawn(i)
       } else if (!this.approach[i] && g.special !== 'gift' && (g.patience -= dt) <= 0) {
+        if(g.items.includes('tea')&&!this.supplies.tea.left)this.missedTea++
         this.lost++
         this.combo = 0
         this.emit('lost', i)

@@ -50,6 +50,7 @@ const load = async (day, width = 844, height = 390) => {
   )
   await page.reload()
   await tap('play')
+  if(await act('skipLesson').count())await tap('skipLesson')
   await tap('street')
   await page.waitForSelector(".guest:first-child:enabled")
   await wait(270)

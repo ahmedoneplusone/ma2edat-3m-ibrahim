@@ -14,7 +14,7 @@ const breaks = new Breaks({
   setItem: (k, v) => localStorage.setItem(k, v),
 })
 export const iosStore =
-  Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativePurchases')
+  import.meta.env.VITE_ENABLE_COMMERCE === 'true' && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativePurchases')
 let owned: boolean | undefined
 let price = ''
 let initialized = false

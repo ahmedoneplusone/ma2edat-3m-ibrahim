@@ -38,6 +38,7 @@ try {
   await shot('Equipment')
   await tap('close')
   await tap('play')
+  if(await p.locator('[data-act="skipLesson"]').count()) await p.locator('[data-act="skipLesson"]').tap()
   await wait(520)
   await tap('street')
   await p.waitForSelector('.guest:enabled')

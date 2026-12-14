@@ -21,6 +21,7 @@ try {
   }
   const wait = async (n) => page.waitForFunction((n) => window.started.length >= n, n, { timeout: 8000 })
   await tap('play')
+  if(await page.locator('[data-act="skipLesson"]').count()) await page.locator('[data-act="skipLesson"]').tap()
   await wait(1)
   await tap('pause')
   await tap('toggle:music')

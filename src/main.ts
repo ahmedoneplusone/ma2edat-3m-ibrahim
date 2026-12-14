@@ -1,3 +1,5 @@
+import {art,intro,unlocked,nextStep,type Step} from './coach'
+import './coach.css'
 import {dishes,visitors,type Dish} from './specials'
 import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
@@ -162,6 +164,7 @@ function pop(el: HTMLElement) {
 const gold = (amount: number) =>
   `<div class="counter gold">${icon('coin')}<b id="gold">${amount}</b></div>`
 function clear() {
+  guided=false; step=undefined; idle=0; hinted=false
   cancelBreak()
   clearTimeout(poseTimer)
   reaction?.cancel()
@@ -365,7 +368,7 @@ function settings() {
       .join('')}
     </div><div class="row">${paused ? round('home', 'الرئيسية', 'home') + round('retry', 'إعادة اليوم', 'retry', 'orange') : ''}
     ${iosStore && !paused ? btn('support','اللعب من غير إعلانات','من غير إعلانات','green'):''}
-    ${btn('help', 'طريقة اللعب', 'طريقة اللعب', 'blue')}
+    ${btn('book:0','دفتر الوصفات','الوصفات','blue')}${btn('help', 'طريقة اللعب', 'طريقة اللعب', 'blue')}
     ${paused ? round('close', 'كمّل', 'play', 'green') : ''}</div>`,
     'prefs',
   )
@@ -408,18 +411,6 @@ function explain(slot: number) {
   panel = 'recipe'
   audio.reset()
   cancelHold()
-  const art: Record<Station, string> = {
-    bread: 'basket',
-    foul: 'pot',
-    egg: 'egg',
-    tea: 'kettle',
-    fries: 'friestwo',
-    falafel: 'falafelone',
-    tomato: 'tomato',
-    lettuce: 'lettuce',
-    tahini: 'tahini',
-    chili: 'chili',
-  }
   const rows = guest.items
     .map((item) => {
       const steps = recipe(item)
@@ -539,7 +530,6 @@ function start(day: number,endless=false) {
   clear()
   settle()
   game = new Shift(day, { ...save.perks }, Math.random,endless)
-  audio.start()
   const scene = Math.floor((day - 1) / 8)
   stage.className = 'playing zone' + scene
   stage.classList.toggle('ramadan',game.festival==='سحور رمضان')
@@ -587,6 +577,8 @@ function start(day: number,endless=false) {
             ][day % 4])
     $('guide').innerHTML = '<b>'+(endless?'':'الهدف ' + game.config.goal + ' زباين • ') + tip + '</b>'
   }
+  introduce()
+  if(panel!=='intro')audio.start()
 }
 const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLElement>(selector))
 function food(p: Plate | Order) {
@@ -763,41 +755,81 @@ function update() {
 function isReady(p: Plate) {
   return p && p !== 'loaf' && game!.match(p) >= 0
 }
-function guide() {
-  const g = game!,
-    el = $('guide')
-  if (g.day > 1 && !g.started) return
-  stage.classList.toggle('lesson', !g.endless && g.day === 1 && !g.done && g.served < 2)
-  buttons('.point').forEach((e) => e.classList.remove('point'))
-  el.innerHTML = ''
-  if (g.endless || g.day !== 1 || g.done || g.served >= 2) return
-  const ready = g.plates.findIndex(isReady)
-  let msg = '',
-    sel = ''
-  if (ready >= 0) {
-    msg = 'دوس على الصح الأخضر للتقديم'
-    sel = '.sendMeal:not([hidden])'
-  } else if (!g.plates.includes('loaf')) {
-    msg = 'دوس على العيش'
-    sel = '.bread'
-  } else if (g.plates[g.selected] !== 'loaf') {
-    const next = g.plates.indexOf('loaf')
-    msg = 'اختار العيش المفتوح'
-    sel = '[data-act="plate:' + next + '"]'
-  } else if (!g.served) {
-    msg = 'حط الفول'
-    sel = '.foul'
-  } else {
-    const st = g.stoves.fries.state
-    if (st === 'cooking') {
-      msg = 'استنى البطاطس'
-    } else {
-      msg = st === 'idle' ? 'اقلي البطاطس' : st === 'ready' ? 'حط البطاطس' : 'نضّف القلاية'
-      sel = '.fries'
+let guided=false, step:Step|undefined, idle=0, hinted=false
+function rememberLesson(){
+  guided=false
+  try{localStorage.setItem('cart.lesson.'+game!.day,'done')}catch{}
+}
+function introduce(){
+  const g=game!
+  const tip=intro(g.day)
+  if(g.endless||!tip)return
+  try{if(localStorage.getItem('cart.lesson.'+g.day))return}catch{}
+  paused=true
+  panel='intro'
+  stage.classList.remove('strolling')
+  const slot=g.day===8||g.day===10?1:0
+  const items=g.guests[slot]!.items
+  show('يوم '+g.day.toLocaleString('ar-EG'),'<article><small>'+tip+'</small>'+illustrate(items[0])+'</article><div class="row">'+
+    btn('learn','جرّب بنفسك','جرّب بنفسك','green')+btn('skipLesson','تخطّي','تخطّي','blue')+'</div>','recipe lessonCard')
+}
+function illustrate(item:Order){
+  const tiles=recipe(item).map(k=>[art[k],labels[k]])
+  if(item in dishes)tiles.push([item,describe(item)])
+  if(item==='tea')tiles.push(['tea','صبّ الشاي'])
+  if(['bowl','egg','pickles','shakshuka','alex','oilbeans'].includes(item))tiles.unshift(['plate','طبق فاضي'])
+  return '<div class="recipeSteps">'+tiles.map(([pic,name])=>'<div>'+img(pic)+'<b>'+name+'</b></div>').join('<em>‹</em>')+'</div>'
+}
+function book(index=0){
+  panel='book'
+  const entries=unlocked(save.day)
+  for(const guest of game?.guests??[])for(const item of guest?.items??[])if(!entries.includes(item))entries.unshift(item)
+  const n=(index+entries.length)%entries.length, item=entries[n]
+  const note=item in dishes?dishes[item as Dish][2]:item==='tea'?'اغلي الميّه واستنى البخار، وبعدها صبّ لكل زبون':
+    recipe(item).includes('egg')?'اسلق البيض، ولما يستوي دوس تاني عشان تنقله':
+    recipe(item).some(k=>k==='fries'||k==='falafel')?'اقلي الأول، ولما تستوي دوس تاني عشان تحطها في العيش':
+    item==='bowl'?'حط الفول في طبق من غير عيش':'افتح العيش وحط الحشو قبل أي إضافات'
+  show('دفتر الوصفات',close()+'<article><small>'+describe(item)+'</small>'+illustrate(item)+'<p>'+note+'</p></article><div class="row">'+
+    btn('book:'+(n-1),'السابق','السابق','blue')+'<small>'+(n+1)+' / '+entries.length+'</small>'+btn('book:'+(n+1),'التالي','التالي','green')+'</div>','recipe lessonCard')
+}
+function guide(){
+  const g=game!, el=$('guide')
+  buttons('.point,.focusStep').forEach(e=>e.classList.remove('point','focusStep'))
+  stage.classList.remove('training')
+  step=undefined
+  if(g.done){el.replaceChildren();return}
+  if(guided && g.served>=(g.day===1?2:1)){
+    rememberLesson()
+    audio.coach('great')
+  }
+  if(guided){
+    const slot=g.day===1?g.served:g.day===8||g.day===10?1:0
+    step=nextStep(g,slot)
+    if(!step&&!g.approach[slot])rememberLesson()
+  }else if(idle>=Math.min(15,5+g.day*.4+g.served)){
+    for(const slot of [0,1,2].sort((a,b)=>(g.guests[a]?.patience??Infinity)-(g.guests[b]?.patience??Infinity))){
+      step=nextStep(g,slot)
+      if(step)break
     }
   }
-  if (sel) view.querySelector(sel)?.classList.add('point')
-  el.innerHTML = '<b>' + msg + '</b>'
+  hinted=!!step
+  if(!guided && !step && !g.started && !el.querySelector('.skipCoach'))return
+  el.innerHTML=step?'<b>'+step.text+'</b>':guided?'<b>استنى الزبون يوصل</b>':''
+  if(guided)el.innerHTML+=btn('skipLesson','تخطّي الشرح','تخطّي','skipCoach')
+  if(!step)return
+  if(guided){
+    const [act,key]=step.action.split(':')
+    const cue=act!=='use'?act:step.wait?key==='tea'?'boil':'wait':
+      key==='tea'&&g.supplies.tea.left?'pour':
+      key in g.stoves&&g.stoves[key as Cook].state==='ready'?'take':
+      key!=='tea'&&key in g.supplies&&!g.supplies[key as keyof Shift['supplies']].left?'refill':key
+    audio.coach(cue)
+  }
+  stage.classList.toggle('training',guided)
+  const target=view.querySelector<HTMLElement>('[data-act="'+step.action+'"]')
+  target?.classList.add('focusStep')
+  if(!step.wait)target?.classList.add('point')
+  el.classList.toggle('above',step.action==='feature')
 }
 function progress() {
   const cue = audio.audibleCue
@@ -1108,6 +1140,10 @@ function act(action: string) {
     return
   }
   stage.classList.remove('strolling')
+  if(game && !paused && ['plate','use','guest','serve','feature'].includes(a)){
+    if(guided && (!step || step.wait || action!==step.action))return
+    idle=0
+  }
   if(a==='feature'&&game&&!paused&&!game.done){game.feature();events();return}
   if (['plate', 'serve', 'use', 'guest'].includes(a)) {
     if (paused || game?.done || !game) return
@@ -1137,6 +1173,19 @@ function act(action: string) {
       if (panel !== 'leave' || !game) return
       if (k === 'retry') start(game.day,game.endless)
       else if (k === 'home') home()
+      break
+    case 'book':book(+k);break
+    case 'learn':
+    case 'skipLesson':
+      if(panel==='intro')audio.start()
+      if(!game)return
+      if(a==='skipLesson'){rememberLesson();audio.coach('')}
+      else guided=true
+      idle=0
+      panel=''
+      paused=false
+      overlay.replaceChildren()
+      update()
       break
     case 'journal':journal();break
     case 'endless':start(Math.max(1,save.day),true);break
@@ -1220,6 +1269,8 @@ function act(action: string) {
       break
     }
     case 'close':
+      if(panel==='intro'){act('skipLesson');break}
+      if(panel==='book'){settings();break}
       if(panel==='packs'||panel==='rush'){shop();break}
       if (panel === 'help' || panel==='support') {
         settings()
@@ -1247,6 +1298,7 @@ stage.addEventListener('pointerdown', (e) => {
     act(b.dataset.act!)
     return
   }
+  if(guided)return
   if(b?.classList.contains('guest')&&!paused&&game){
     const slot=Number(b.dataset.act!.split(':')[1])
     platePress={id:e.pointerId,x:e.clientX,y:e.clientY,button:b}
@@ -1326,9 +1378,15 @@ function frame(now: number) {
     }
     stage.classList.remove('strolling')
   }
-  if (game && !paused) advanceVisitors(dt)
+  if (game && !paused) {
+    advanceVisitors(dt)
+    if(!guided&&!game.done&&!hinted){
+      idle+=dt
+      if(idle>=Math.min(15,5+game.day*.4+game.served)){guide();if(!hinted)idle-=1}
+    }
+  }
   if (game && !paused && !game.done && (game.started || game.approach.some(Boolean) || audio.voice || $('call').textContent)) {
-    game.tick(dt)
+    game.tick(dt,guided?step?.wait??'freeze':undefined)
     if (game.events.length) events()
     else if (now - painted > 50) {
       progress()

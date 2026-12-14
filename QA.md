@@ -87,3 +87,7 @@ Captured both Maqam Bayati Morning player streams. Chromium and WebKit verified 
 
 ### 35 — expanded campaign
 45 unit tests passed. Chromium completed all 56 days, smoke and music checks. WebKit passed portrait touch service and free meals. Reviewed 720×360 menus and day 56, corrected settings overflow and special placement. Verified 212 bundled files against dist and byte-compared all three local WebKit downloads. Unsigned offline package reuses the build 23 executable. New native iCloud and haptic code requires Xcode compilation, signing and device QA.
+
+### 36 — guided orders
+First visits offer guided practice or skip. Only the demonstrated station runs during practice. Pause → الوصفات opens the book. Real commerce requires an explicit VITE_ENABLE_COMMERCE=true build. New narration scripts and mixer hooks are present but no Gemini recordings were generated for this build.
+48 unit tests passed including all lesson orders across three menu seeds. Cleared 56 days in Chromium with practice skipped. Guided day one passed in Chromium and WebKit. Production smoke and WebKit portrait touch passed after rerunning outside hot reload. Verified 212 public files in the offline unsigned Build 23 shell and byte-compared three local mobile WebKit downloads. No physical device or new native compile.

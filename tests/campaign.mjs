@@ -46,6 +46,7 @@ try {
   const failure = await page.evaluate(() => {
     const click = (key) => document.querySelector('[data-act="' + key + '"]').click()
     click('play')
+    click('skipLesson')
     advance(4)
     click('use:bread')
     advance(95)
@@ -92,6 +93,7 @@ try {
         use(k)
       }
       tap(day === 1 ? 'play' : 'day:' + day)
+      if(act('skipLesson'))tap('skipLesson')
       advance(3.3)
       for (let i = 0; i < 100 && !get('.result'); i++) {
         const guests = [...document.querySelectorAll('.guest:not(.leaving):enabled')].sort(
