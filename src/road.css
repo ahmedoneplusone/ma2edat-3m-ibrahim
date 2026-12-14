@@ -53,3 +53,4 @@
 #stage .choices button{min-width:5.5em;font-size:3.5em}
 #stage .weekly{display:block;background:#0b655e;color:#ffed9c;margin:.4em auto}
 #stage .portraits{height:30em}
+.rushModes{display:flex;justify-content:center;gap:1em}.rushModes button{margin:0!important}

@@ -33,6 +33,9 @@ if(n===40){
 if(n===41){
  await tap('journal');await snap();await p.locator('.weekly').tap();await p.waitForTimeout(400);assert.equal(await act('applyFinish').count(),0);await p.screenshot({path:'/tmp/locked41.png'})
 }
+if(n===42){
+ await tap('journal');await tap('blitz');await p.waitForTimeout(2000);await snap();assert.equal(await p.locator('#time').innerText(),'1:00');await tap('use:bread');await p.waitForTimeout(1300);assert.notEqual(await p.locator('#time').innerText(),'1:00')
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

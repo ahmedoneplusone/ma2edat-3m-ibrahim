@@ -96,3 +96,4 @@ Build 38 — Illustrated seven district journey and selectable day paths. Unit a
 Build 39 — Add three friendship chapters for each of fourteen neighbors. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 40 — Track servings and award three mastery medals per recipe family. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 41 — Rotate Saturday challenges with persistent cart prizes. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+Build 42 — Launch sixty second rush with three waves and a final Bayati transition. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.

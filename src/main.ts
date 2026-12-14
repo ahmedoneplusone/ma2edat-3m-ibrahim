@@ -57,6 +57,7 @@ const blank = {
   week:0,weeklyCount:0,prizes:0,
   finish:0,
   cash: 0,
+  rushBest:0,
   best:0,seen:Array<number>(14).fill(0),daily:'',
   timers:{} as Timers,
   receipts:[] as string[],
@@ -78,6 +79,7 @@ function load(): typeof blank {
       finish:integer(saved.finish,0,8),
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
+      rushBest:integer(saved.rushBest,0,99999),
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
       seen:blank.seen.map((_,i)=>integer(saved.seen?.[i],0,999999)),
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
@@ -249,7 +251,7 @@ function friend(i:number){
 function journal(){
  panel='journal'
  const week=weeklyState(save,new Date())
- show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
+ show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${save.rushBest}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -489,7 +491,8 @@ function summary() {
   audio.say(!won ? 'fail' : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
   const bonus=save.daily!==today() && g.perfect>=dailyGoal()
   if(bonus){save.daily=today();g.coins+=30}
-  if(g.endless)save.best=Math.max(g.served,save.best)
+  if(g.rush)save.rushBest=Math.max(g.served,save.rushBest)
+  else if(g.endless)save.best=Math.max(g.served,save.best)
   if(!g.endless)prepareBreak(g.day,won && !save.stars[g.day-1] && g.day<days)
   const now=new Date()
   const challenge=weeklyState(save,now)
@@ -503,7 +506,7 @@ function summary() {
   if (won && !g.endless) save.day = Math.max(save.day, Math.min(days, g.day + 1))
   persist()
   panel = 'end'
-  const title = g.endless?"رقمك القياسي "+save.best:won
+  const title = g.rush?"دقيقة زحمة · رقمي "+save.rushBest:g.endless?"رقمك القياسي "+save.best:won
     ? g.day === days
       ? 'ملك الفول!'
       : g.stars === 3
@@ -514,10 +517,10 @@ function summary() {
     title,
     `${won ? img('chef', 'winner') : ''}
     ${ratings(g.stars)}
-    <div class="score">${icon('smile')} ${g.served} / ${g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
+    <div class="score">${icon('smile')} ${g.served} / ${g.rush?12:g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
     <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
-    ${g.endless ? btn('endless','العب تاني','العب تاني','green') : btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
+    ${g.endless ? btn(g.rush?'blitz':'endless','العب تاني','العب تاني','green') : btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
   )
   if (won && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
@@ -568,17 +571,17 @@ function showStreet(ms: number) {
   $('street').querySelector('svg')?.setCurrentTime(0)
   stage.classList.add('strolling')
 }
-function start(day: number,endless=false) {
+function start(day: number,endless=false,rush=false) {
   clear()
   settle()
-  game = new Shift(day, { ...save.perks }, Math.random,endless)
+  game = new Shift(day, { ...save.perks }, Math.random,endless,rush)
   const scene = Math.floor((day - 1) / 8)
   stage.dataset.finish=String(save.finish)
   stage.className = 'playing zone' + scene
   stage.classList.toggle('ramadan',game.festival==='سحور رمضان')
   $('street').innerHTML = cairo(scene,stage.classList.contains('ramadan'))
   const dish=game.featured
-  const occasion=game.festival || (endless?'وردية مفتوحة':'يوم '+day)
+  const occasion=game.festival || (rush?'جولة ١ من ٣':endless?'وردية مفتوحة':'يوم '+day)
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
     <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • ${occasion}</button>
@@ -606,7 +609,7 @@ function start(day: number,endless=false) {
   if (!save.settings.battery && !matchMedia('(prefers-reduced-motion: reduce)').matches) showStreet(3100)
   else $('street').querySelector('svg')?.pauseAnimations()
   if (day > 1 || endless) {
-    const tip = dish?dishes[dish][2]:endless?'الحق الطلبات قبل ما ٣ يمشوا':
+    const tip = rush?'قدّم ٥ طلبات في دقيقة • الوقت بيبدأ مع أول دوسة':dish?dishes[dish][2]:endless?'الحق الطلبات قبل ما ٣ يمشوا':
       game.visitor === 'gift'
         ? 'الراجل طالب صدقة، قدّم له فول على حسابنا'
         : game.visitor === 'driver'
@@ -648,7 +651,7 @@ const clock = (t: number) => Math.floor(t / 60) + ':' + String(t % 60).padStart(
 function update() {
   const g = game!
   $('gold').textContent = String(g.coins)
-  $('count').textContent = g.endless ? g.served+' / ∞' : Math.min(g.config.goal, g.served) + '/' + g.config.goal
+  $('count').textContent = g.rush?g.served+' / 12':g.endless ? g.served+' / ∞' : Math.min(g.config.goal, g.served) + '/' + g.config.goal
   const recipient = g.recipient(g.selected)
   buttons('.guest').forEach((el, i) => {
     const guest = g.guests[i]
@@ -898,7 +901,7 @@ function progress() {
     time = $('time'),
     t = Math.ceil(g.left)
   if(!stage.classList.contains('ramadan'))document.getElementById('sunrise')?.setAttribute('opacity',String(.15*Math.min(1,g.elapsed/g.config.seconds)))
-  if(g.endless)time.textContent='♥ '+(3-g.lost)
+  if(g.endless&&!g.rush)time.textContent='♥ '+(3-g.lost)
   else if (time.textContent !== clock(t)) {
     time.textContent = clock(t)
     if (t <= 10 && !g.done) {
@@ -1056,6 +1059,12 @@ function events() {
       case 'feature':
         fly(buttons('.specialty')[0],buttons('.plate')[slot!],img(String(value)),240)
         audio.effect('place')
+        break
+      case 'wave':
+        buttons('.day')[0].textContent='دقيقة زحمة • جولة '+value+' من ٣'
+        pop(buttons('.day')[0])
+        audio.effect('combo_3')
+        if(value===3)audio.finaleMusic()
         break
       case 'perfect':
         fly(guest,$('gold'),'<b class="perfect">سريع! +٣</b>',750)
@@ -1225,7 +1234,7 @@ function act(action: string) {
   switch (a) {
     case 'leave':
       if (panel !== 'leave' || !game) return
-      if (k === 'retry') start(game.day,game.endless)
+      if (k === 'retry') start(game.day,game.endless,game.rush)
       else if (k === 'home') home()
       break
     case 'book':book(+k);break
@@ -1250,6 +1259,7 @@ function act(action: string) {
       break
     case 'friend':friend(+k);break
     case 'journal':journal();break
+    case 'blitz':start(save.day,true,true);break
     case 'endless':start(Math.max(1,save.day),true);break
     case 'play':
       start(save.day)
@@ -1264,7 +1274,7 @@ function act(action: string) {
       pause()
       break
     case 'retry':
-      start(game!.day,game!.endless)
+      start(game!.day,game!.endless,game!.rush)
       break
     case 'support':
       support()

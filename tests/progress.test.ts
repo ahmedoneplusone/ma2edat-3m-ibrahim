@@ -23,3 +23,15 @@ test('weekly reward survives Saturday rollover without repeat payout',()=>{
  assert.equal(next.prizes,w.prizes)
  assert.notEqual(next.id,w.id)
 })
+import {Shift} from '../src/game'
+test('rush has three waves and exits at 60s without campaign progress',()=>{
+ const g=new Shift(3,undefined,()=>.2,true,true)
+ g.use('bread')
+ for(let i=0;i<60;i++){
+   assert.equal(g.wave,1+Math.floor(i/20))
+   assert.ok(!g.done)
+   g.tick(1)
+ }
+ assert.ok(g.done)
+ assert.equal(g.events.filter(e=>e.kind==='wave').length,2)
+})

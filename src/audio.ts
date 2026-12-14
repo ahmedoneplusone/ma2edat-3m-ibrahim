@@ -164,6 +164,23 @@ export class Mixer {
   private trackStart = 0
   private offset = 0
   private loading?: AbortController
+  finaleMusic() {
+    if(!this.inStreet||!this.settings.music||!this.ctx)return
+    const old=this.track
+    this.loading?.abort()
+    this.loading=undefined
+    this.track=undefined
+    this.theme=this.theme===1?2:1
+    this.offset=0
+    this.syncMusic()
+    if(old){
+      const now=this.ctx.currentTime
+      old.gain.gain.cancelScheduledValues(now)
+      old.gain.gain.setValueAtTime(old.gain.gain.value,now)
+      old.gain.gain.linearRampToValueAtTime(0,now+1.1)
+      old.node.stop(now+1.15)
+    }
+  }
   private syncMusic() {
     const ctx = this.ctx
     if (!ctx || !this.theme) return

@@ -173,15 +173,17 @@ export class Shift {
     public perks: Perks = newPerks(),
     private random = Math.random,
     public endless=false,
+    public rush=false,
   ) {
     for(const k of ['tea','foul','tomato','lettuce'] as const){
       const key=k==='tomato'||k==='lettuce'?'greens':k
       const spec=specs(key,perks[key])
       Object.assign(this.supplies[k],spec,{left:k==='tea'?0:spec.capacity})
     }
+    if(rush)this.endless=true
     this.config = rules(day)
     this.featured=special(day)
-    this.festival=endless?undefined:festivals[day]
+    this.festival=this.endless?undefined:festivals[day]
     this.menu = makeMenu(day, random)
     this.visitor =
       day === 8
@@ -192,11 +194,14 @@ export class Shift {
             ? (['gift', 'driver', undefined] as const)[Math.floor(random() * 3)]
             : undefined
     if(this.festival)this.visitor=this.festival==='يوم الخير'?'gift':undefined
+    if(this.rush)this.visitor=undefined
     if (this.visitor) this.menu[1] = [this.visitor === 'gift' ? 'foul' : 'fries']
     for (let i = 0; i < 3; i++) this.spawn(i)
     this.events = []
   }
+  get wave(){return Math.min(3,1+Math.floor(this.elapsed/20))}
   get stars() {
+    if(this.rush)return this.served>=12?3:this.served>=8?2:this.served>=5?1:0
     if(this.endless)return this.served>=20?3:this.served>=10?2:this.served>=5?1:0
     if (this.guests.some((g) => g?.special === 'gift')) return 0
     if (this.served < this.config.goal) return 0
@@ -204,6 +209,7 @@ export class Shift {
     return this.served >= this.menu.length - 1 ? 2 : 1
   }
   get resultTip() {
+    if(this.rush)return 'خدمت '+this.served+' في دقيقة • ٥ / ٨ / ١٢ للنجوم'
     if(this.endless)return 'خدمت '+this.served+' زبون في الوردية المفتوحة'
     if (this.guests.some((g) => g?.special === 'gift')) return 'قدّم طلب الصدقة عشان تكمّل اليوم'
     if (!this.stars && this.lastBurn) {
@@ -221,7 +227,7 @@ export class Shift {
     return 'لـ ٣ نجوم، قدّم لكل الزباين قبل ما يمشوا'
   }
   get left() {
-    return Math.max(0, this.config.seconds - this.elapsed)
+    return Math.max(0, (this.rush?60:this.config.seconds) - this.elapsed)
   }
   private emit(kind: string, slot?: number, value?: number | string) {
     this.events.push({ kind, slot, value })
@@ -248,16 +254,16 @@ export class Shift {
       id,
       special,
       face,items,
-      ...(() => {const patience=Math.max(10,max*(face===10?.92:face===2?1.16:1)-(this.endless?Math.floor(id/5):0));return {patience,max:patience}})(),
+      ...(() => {const patience=Math.max(10,max*(face===10?.92:face===2?1.16:1)-(this.rush?(this.wave-1)*3:this.endless?Math.floor(id/5):0));return {patience,max:patience}})(),
       paid: 0,
     }
     this.emit('arrive', i)
   }
   private leave(i: number) {
     this.guests[i] = null
-    this.respawn[i] = this.festival==='زحمة الصبح'?0.6:this.festival==='أتوبيس وقف'&&this.served<8?0.25:2.3
+    this.respawn[i] = this.rush?[0,1.4,.75,.3][this.wave]:this.festival==='زحمة الصبح'?0.6:this.festival==='أتوبيس وقف'&&this.served<8?0.25:2.3
     if(this.endless){
-      if(this.lost>=3)return this.finish()
+      if(!this.rush&&this.lost>=3)return this.finish()
       if(this.arrived>=this.menu.length-2)this.menu.push(...makeMenu(this.day,this.random))
       return
     }
@@ -288,8 +294,10 @@ export class Shift {
         this.emit('ready', undefined, key)
       }
     }
+    const wave=this.wave
     if (!lesson) this.elapsed += dt
-    if (!this.endless && this.left <= 0) return this.finish()
+    if(this.rush&&wave!==this.wave)this.emit("wave",undefined,this.wave)
+    if ((!this.endless||this.rush) && this.left <= 0) return this.finish()
     if (!lesson && (this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
     for (const key of ['fries', 'falafel', 'egg'] as const) {
       if (lesson && lesson !== key) continue
