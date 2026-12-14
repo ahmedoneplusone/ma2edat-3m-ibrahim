@@ -35,3 +35,10 @@ test('rush has three waves and exits at 60s without campaign progress',()=>{
  assert.ok(g.done)
  assert.equal(g.events.filter(e=>e.kind==='wave').length,2)
 })
+import {weather,sky} from '../src/weather'
+test('weather respects early training and season',()=>{
+ assert.equal(sky(weather(1,2)),'')
+ assert.match(sky(weather(8,1)),/ellipse/)
+ assert.equal(weather(7,3),'spring')
+ assert.equal(weather(7,6),'summer')
+})

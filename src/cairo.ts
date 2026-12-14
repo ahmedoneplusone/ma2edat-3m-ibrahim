@@ -1,3 +1,4 @@
+import {sky} from './weather'
 import { traffic } from './neighborhood'
 
 function lights(){
@@ -20,7 +21,7 @@ function streetCat(){
  <circle cx="27" cy="-31" r="8" fill="#fff0cd" stroke="none"/>
  <path d="M18 -40v3M34 -40v3M26 -34h3" stroke-linecap="round"/></g></g>`
 }
-export function cairo(zone:number,night=false) {
+export function cairo(zone:number,night=false,weather='clear') {
  return `<svg viewBox="0 0 1500 450" preserveAspectRatio="none" aria-hidden="true">
  <image href="/art/lane${zone}.webp" width="1500" height="388" preserveAspectRatio="none"/>
  <rect y="387" width="1500" height="63" fill="#724748"/>
@@ -34,6 +35,7 @@ export function cairo(zone:number,night=false) {
  <image href="/art/microbus.webp" transform="scale(-1 1)" x="-107" y="-111" width="214" height="112"/></g>
  ${traffic()}
  ${streetCat()}
+ ${sky(weather)}
  <rect id="sunrise" width="1500" height="390" fill="#ff9d39" opacity="0"/>
  </svg>`
 }

@@ -36,6 +36,9 @@ if(n===41){
 if(n===42){
  await tap('journal');await tap('blitz');await p.waitForTimeout(2000);await snap();assert.equal(await p.locator('#time').innerText(),'1:00');await tap('use:bread');await p.waitForTimeout(1300);assert.notEqual(await p.locator('#time').innerText(),'1:00')
 }
+if(n===43){
+ await tap('play');await p.waitForTimeout(1900);await tap('street');await snap();assert.ok(await p.locator('#street ellipse animate[attributeName="rx"]').count()>=14)
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

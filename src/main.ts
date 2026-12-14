@@ -1,3 +1,4 @@
+import {weather} from './weather'
 import {mastery,record,weeklyState,challenges} from './progress'
 import {friendship,visits,stories} from './friends'
 import {art,intro,unlocked,nextStep,type Step} from './coach'
@@ -579,7 +580,7 @@ function start(day: number,endless=false,rush=false) {
   stage.dataset.finish=String(save.finish)
   stage.className = 'playing zone' + scene
   stage.classList.toggle('ramadan',game.festival==='سحور رمضان')
-  $('street').innerHTML = cairo(scene,stage.classList.contains('ramadan'))
+  $('street').innerHTML = cairo(scene,stage.classList.contains('ramadan'),weather(day,new Date().getMonth()))
   const dish=game.featured
   const occasion=game.festival || (rush?'جولة ١ من ٣':endless?'وردية مفتوحة':'يوم '+day)
   view.innerHTML = `

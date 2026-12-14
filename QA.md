@@ -97,3 +97,4 @@ Build 39 — Add three friendship chapters for each of fourteen neighbors. Unit 
 Build 40 — Track servings and award three mastery medals per recipe family. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 41 — Rotate Saturday challenges with persistent cart prizes. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 42 — Launch sixty second rush with three waves and a final Bayati transition. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+Build 43 — Layer rain, wind, mist and seasonal light behind the counter. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
