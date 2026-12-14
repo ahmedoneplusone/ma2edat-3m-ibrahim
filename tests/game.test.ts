@@ -1,3 +1,4 @@
+import {dishes,type Dish} from '../src/specials'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newPerks, Shift, days, makeMenu, type Order } from '../src/game'
@@ -91,12 +92,12 @@ test('orders respect unlocks', () => {
     }
   }
 })
-test('all 24 days can reach three stars through player actions', () => {
+for(const rank of [0,3])test('all campaign days can be cleared with equipment rank '+rank, () => {
   for (let day = 1; day <= days; day++) {
     let seed = day
     const g = new Shift(
       day,
-      newPerks(3),
+      newPerks(rank),
       () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     )
     const restock = (k: keyof typeof g.supplies) => {
@@ -110,6 +111,24 @@ test('all 24 days can reach three stars through player actions', () => {
       g.use(k)
     }
     const make = (item: Order) => {
+      if(item in dishes){
+        const need=dishes[item as Dish][1]
+        const i=need==='loaf'||need==='falafel'?0:2
+        g.plate(i)
+        if(need==='tea'){restock('tea');g.feature();return}
+        if(i===0&&!g.plates[i])g.use('bread')
+        if(i===2&&g.plates[i])g.discard(i)
+        if(need==='bowl')useStock('foul')
+        if(need==='egg'||need==='falafel'){
+          if(g.stoves[need].state==='burnt')g.use(need)
+          if(g.stoves[need].state==='idle'){g.use(need);time(g,rank?2.7:4.4)}
+          g.use(need)
+        }
+        g.feature()
+        assert.equal(g.plates[i],item)
+        g.serve(i)
+        return
+      }
       if (item === 'tea') {
         restock('tea')
         g.use('tea')
@@ -125,7 +144,7 @@ test('all 24 days can reach three stars through player actions', () => {
         }
         if (g.stoves.egg.state === 'idle') {
           g.use('egg')
-          time(g, 2.7)
+          time(g,rank?2.7:4.4)
         }
         g.use('egg')
         if (item.includes('A')) g.use('tahini')
@@ -144,9 +163,10 @@ test('all 24 days can reach three stars through player actions', () => {
       if (item.startsWith('foul') || item === 'bowl' || item.startsWith('mix')) useStock('foul')
       if (item.startsWith('fries') || item.startsWith('mix') || item.startsWith('falafel')) {
         const k = item.startsWith('falafel') ? 'falafel' : 'fries'
+        if(g.stoves[k].state==='burnt')g.use(k)
         if (g.stoves[k].state === 'idle') {
           g.use(k)
-          time(g, 2.7)
+          time(g,rank?2.7:4.4)
         }
         g.use(k)
       }
@@ -157,12 +177,12 @@ test('all 24 days can reach three stars through player actions', () => {
       assert.equal(g.plates[i], item)
       g.serve(i)
     }
-    for (let i = 0; !g.done && i < 100; i++) {
+    for (let i = 0; !g.done && i < 500; i++) {
       const guest = g.guests.filter((p) => p !== null).sort((a, b) => a.patience - b.patience)[0]
       if (guest) make(guest.items[0])
       time(g, 0.1)
     }
-    assert.equal(g.stars, 3, 'day ' + day + ' lost ' + g.lost + ' burnt ' + g.burnt + ' left ' + g.left)
+    assert.ok(rank?g.stars===3:g.stars>0, 'day ' + day + ' lost ' + g.lost + ' burnt ' + g.burnt + ' left ' + g.left)
     assert.equal(g.done, true)
   }
 })
@@ -482,4 +502,29 @@ test('approaching customers cannot lose patience or receive food before stopping
   assert.equal(g.events.filter(e=>e.kind==='atCart').length,1)
   g.guest(0)
   assert.equal(g.supplies.tea.left, 1)
+})
+
+test('endless keeps serving beyond one menu, ends after three losses and preserves day rules',()=>{
+ const g=new Shift(1,newPerks(),()=>.3,true)
+ g.use("bread")
+ for(let n=0;n<12;n++){
+   const i=g.guests.findIndex(Boolean)
+   if(i<0){time(g,2.5);continue}
+   const item=g.guests[i]!.items[0]
+   if(item==='tea')throw Error()
+   g.plates[0]=item;g.guest(i)
+ }
+ assert.ok(g.served>5 && !g.done)
+ g.use('bread');time(g,130)
+ assert.ok(g.done)
+ assert.equal(g.lost,3)
+})
+test('fast orders earn an extra three coins, gifts never pay or expire',()=>{
+ const g=new Shift(32)
+ g.use('bread');g.use('foul');g.guest(1)
+ assert.equal(g.coins,0)
+ assert.equal(g.perfect,0)
+ g.plates[0]='pickles';g.guest(0)
+ assert.equal(g.perfect,1)
+ assert.equal(g.coins,17)
 })

@@ -56,7 +56,7 @@ try {
   })
   assert.match(failure.message, /شريطه أحمر/)
   assert.match(failure.score, /0 \/ 4/)
-  for (let day = 1; day <= 24; day++) {
+  for (let day = 1; day <= 56; day++) {
     const outcome = await page.evaluate((day) => {
       const get = (sel) => document.querySelector(sel)
       const act = (k) => get('[data-act="' + k + '"]')
@@ -102,6 +102,21 @@ try {
           continue
         }
         const item = guests[0].dataset.ticket.split(',')[0]
+        const spec={aubergine:'loaf',cheese:'loaf',oilbeans:'bowl',alex:'bowl',mint:'tea',sahlab:'tea',stuffed:'falafel',moussaka:'empty',pickles:'empty',shakshuka:'egg'}[item]
+        if(spec){
+          if(spec==='tea'){
+            if(state('tea').mode==='empty'){use('tea');advance(3.1)}
+            tap('feature');continue
+          }
+          const n=['loaf','falafel'].includes(spec)?0:2
+          tap('plate:'+n)
+          if(!n&&!act('plate:0').dataset.food)use('bread')
+          if(spec==='bowl')fill('foul')
+          if(['egg','falafel'].includes(spec))fry(spec)
+          tap('feature')
+          tap('serve:'+n)
+          continue
+        }
         if (item === 'tea') {
           fill('tea')
           continue
@@ -142,7 +157,7 @@ try {
     }, day)
     console.log(outcome)
     assert.ok(outcome.won)
-    assert.equal(outcome.progress, Math.min(day + 1, 24))
+    assert.equal(outcome.progress, Math.min(day + 1, 56))
     await page.waitForTimeout(75)
   }
   assert.deepEqual(issues, [])

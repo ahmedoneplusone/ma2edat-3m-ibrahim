@@ -1,3 +1,4 @@
+import {special,dishes,festivals,type Dish} from './specials'
 import {newPerks,specs,type Perks} from './equipment'
 export {newPerks,type Perks} from './equipment'
 export type Filling = 'foul' | 'fries' | 'falafel' | 'egg'
@@ -5,7 +6,7 @@ export type Meal = Filling | 'foulEgg' | 'bowl' | 'mix'
 export type Sauce = 'tahini' | 'chili'
 export const unlock = { tahini: 11, chili: 14, both: 16, lettuce: 19 }
 type Sandwich = Exclude<Meal, 'egg' | 'bowl'>
-export type Plate = '' | 'loaf' | Meal | `${Sandwich}${'' | 'A' | 'H' | 'AH'}${'' | 'L'}${'' | 'T'}`
+export type Plate = Dish | '' | 'loaf' | Meal | `${Sandwich}${'' | 'A' | 'H' | 'AH'}${'' | 'L'}${'' | 'T'}`
 export const baseFood = (item: string) => item.replace(/[AHLT]+$/, '')
 export function dress(item: string, topping: 'A' | 'H' | 'L' | 'T') {
   return (baseFood(item) +
@@ -30,8 +31,8 @@ export type Customer = {
   paid: number
 }
 export type Event = { kind: string; slot?: number; value?: string | number }
-export const days = 24
-export const neighborhoods = ['الحسين', 'السيدة زينب', 'العتبة']
+export const days = 56
+export const neighborhoods = ['الحسين', 'السيدة زينب', 'العتبة','شبرا','وسط البلد','إمبابة','إسكندرية']
 export const district = (day: number) => neighborhoods[Math.floor((day - 1) / 8)]
 export const openings: Record<number, string> = {
   1: 'افتح العيش وحط الفول وقدّم السندوتش',
@@ -54,11 +55,11 @@ export const openings: Record<number, string> = {
 }
 const idle = (): Stove => ({ state: 'idle', remaining: 0, duration: 1, amount: 0 })
 export function rules(day: number) {
-  const total = 5 + Math.floor(day / 2)
+  const total = 5 + Math.floor(Math.min(28,day) / 2)
   return {
     total,
     goal: total - (day < 4 ? 1 : 2),
-    seconds: day === 1 ? 90 : Math.round(72 + day * 1.33),
+    seconds: day === 1 ? 90 : Math.round(72 + Math.min(day,30) * 1.33),
     patience: Math.max(19, 32 - day * 0.67),
   }
 }
@@ -91,6 +92,10 @@ export function makeMenu(day: number, random = Math.random): Order[][] {
   }
   let lastHeavy = -3
   return Array.from({ length: rules(day).total }, (_, i) => {
+    const featured=special(day)
+    if(featured && i%5===0)return [featured]
+    if(featured && i===1)return ['foul']
+    if(featured && i===2)return ['fries']
     if (!i && first[day]) return [first[day]]
     if (day >= 11 && first[day] && i < 3) return [i === 1 ? 'foul' : 'fries']
     const main = pick()
@@ -158,10 +163,14 @@ export class Shift {
   }
   events: Event[] = []
   readonly visitor?: Customer['special']
+  perfect=0
+  readonly featured?:Dish
+  readonly festival?:string
   constructor(
     public day: number,
     public perks: Perks = newPerks(),
-    random = Math.random,
+    private random = Math.random,
+    public endless=false,
   ) {
     for(const k of ['tea','foul','tomato','lettuce'] as const){
       const key=k==='tomato'||k==='lettuce'?'greens':k
@@ -169,6 +178,8 @@ export class Shift {
       Object.assign(this.supplies[k],spec,{left:k==='tea'?0:spec.capacity})
     }
     this.config = rules(day)
+    this.featured=special(day)
+    this.festival=endless?undefined:festivals[day]
     this.menu = makeMenu(day, random)
     this.visitor =
       day === 8
@@ -178,17 +189,20 @@ export class Shift {
           : day > 10 && !openings[day]
             ? (['gift', 'driver', undefined] as const)[Math.floor(random() * 3)]
             : undefined
+    if(this.festival)this.visitor=this.festival==='يوم الخير'?'gift':undefined
     if (this.visitor) this.menu[1] = [this.visitor === 'gift' ? 'foul' : 'fries']
     for (let i = 0; i < 3; i++) this.spawn(i)
     this.events = []
   }
   get stars() {
+    if(this.endless)return this.served>=20?3:this.served>=10?2:this.served>=5?1:0
     if (this.guests.some((g) => g?.special === 'gift')) return 0
     if (this.served < this.config.goal) return 0
     if (this.served === this.menu.length && this.burnt === 0) return 3
     return this.served >= this.menu.length - 1 ? 2 : 1
   }
   get resultTip() {
+    if(this.endless)return 'خدمت '+this.served+' زبون في الوردية المفتوحة'
     if (this.guests.some((g) => g?.special === 'gift')) return 'قدّم طلب الصدقة عشان تكمّل اليوم'
     if (!this.stars) return this.left <= 0
       ? 'الوقت خلص! حضّر الطاسات من بدري'
@@ -208,7 +222,15 @@ export class Shift {
     if (this.arrived >= this.menu.length) return
     const id = this.arrived++,
       items = this.menu[id].slice()
-    const special = id === 1 ? this.visitor : undefined
+    const special = id === 1 || (this.festival==='يوم الخير' && id%5===3) ? this.visitor : undefined
+    const face=special==='gift'?13:special==='driver'?12:[6,7,8,0,9,1,10,2,11,3,4,5][(id+this.day-1)%12]
+    if(special==='gift')items.splice(0,items.length,'foul')
+    if(this.day>=25 && id%5!==0 && !special){
+      if(face===6||face===0)items.splice(0,items.length,'foul')
+      if(face===8)items.splice(0,items.length,'fries')
+      if(face===11||this.festival==='طلبية ورشة'&&id%3===1)items.splice(0,items.length,'foul','fries')
+      if(this.festival==='سحور رمضان'&&id%3===1)items.splice(0,items.length,'foulEgg','tea')
+    }
     const max =
       this.config.patience * (special === 'driver' ? 0.78 : 1) +
       (items.length - 1) * 4 +
@@ -217,22 +239,20 @@ export class Shift {
     this.guests[i] = {
       id,
       special,
-      face:
-        special === 'gift'
-          ? 13
-          : special === 'driver'
-            ? 12
-            : [6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5][(id + this.day - 1) % 12],
-      items,
-      patience: max,
-      max,
+      face,items,
+      ...(() => {const patience=Math.max(10,max*(face===10?.92:face===2?1.16:1)-(this.endless?Math.floor(id/5):0));return {patience,max:patience}})(),
       paid: 0,
     }
     this.emit('arrive', i)
   }
   private leave(i: number) {
     this.guests[i] = null
-    this.respawn[i] = 2.3
+    this.respawn[i] = this.festival==='زحمة الصبح'?0.6:this.festival==='أتوبيس وقف'&&this.served<8?0.25:2.3
+    if(this.endless){
+      if(this.lost>=3)return this.finish()
+      if(this.arrived>=this.menu.length-2)this.menu.push(...makeMenu(this.day,this.random))
+      return
+    }
     if (this.served + this.lost === this.menu.length || this.lost > this.menu.length - this.config.goal)
       this.finish()
   }
@@ -259,7 +279,7 @@ export class Shift {
       }
     }
     this.elapsed += dt
-    if (this.left <= 0) return this.finish()
+    if (!this.endless && this.left <= 0) return this.finish()
     if ((this.comboLeft = Math.max(0, this.comboLeft - dt)) === 0) this.combo = 0
     for (const key of ['fries', 'falafel', 'egg'] as const) {
       const s = this.stoves[key]
@@ -336,7 +356,9 @@ export class Shift {
     }
     this.combo = Math.min(5, this.combo + 1)
     this.comboLeft = 5.5
-    const pay = g.paid + Math.ceil((g.patience / g.max) * 5) + (this.combo - 1) * 2
+    const fast=(this.day>1||this.endless) && g.patience/g.max>.87
+    if(fast){this.perfect++;this.emit('perfect',slot)}
+    const pay = (fast?3:0)+(g.face===11?3:0)+g.paid + Math.ceil((g.patience / g.max) * 5) + (this.combo - 1) * 2
     this.coins += pay
     this.emit('paid', slot, pay)
     this.leave(slot)
@@ -383,6 +405,25 @@ export class Shift {
     this.selected = i
     this.emit('trash', i)
   }
+  feature(){
+    const dish=this.featured
+    if(!dish||this.done)return
+    const [,need,hint]=dishes[dish]
+    const plate=this.selected
+    if(need==='tea'){
+      if(!this.supplies.tea.left)return this.use('tea')
+      const slot=this.match(dish)
+      if(slot<0)return this.hint('استنى طلب '+dishes[dish][0])
+      this.supplies.tea.left--
+      this.emit('drink',slot,dish)
+      this.sell(dish,slot)
+      return
+    }
+    if(this.plates[plate]!==need)return this.hint(hint)
+    if(!this.started){this.started=true;this.emit('start')}
+    this.plates[plate]=dish
+    this.emit('feature',plate,dish)
+  }
   use(key: Station) {
     if (this.done) return
     if (!this.started) {
@@ -422,7 +463,7 @@ export class Shift {
       const i = this.selected
       const p = this.plates[i]
       const accepts = (food: Plate) =>
-        isMeal(food) && !food.includes(code) &&
+        isMeal(food) && !(food in dishes) && !food.includes(code) &&
         !['bowl', 'egg'].includes(baseFood(food)) && !(veg && baseFood(food) === 'foulEgg')
       if (!accepts(p)) {
         const target = this.plates.findIndex((food) => accepts(food) && this.match(dress(food, code) as Order) >= 0)
@@ -470,7 +511,7 @@ export class Shift {
     const wantsMix =
       this.day >= 5 && this.guests.some((g) => g?.items.some((p) => baseFood(p) === 'mix'))
     const canMix = (i: number) => opposite && this.plates[i] === opposite && wantsMix
-    const wantsBowl = key === 'foul' && this.match('bowl') >= 0
+    const wantsBowl = key === 'foul' && (this.match('bowl') >= 0 || !!this.featured && dishes[this.featured][1]==='bowl')
     const i = [this.selected].find(
       (i) => this.plates[i] === 'loaf' || canMix(i) || (wantsBowl && !this.plates[i]),
     )

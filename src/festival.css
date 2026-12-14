@@ -1,0 +1,55 @@
+#stage .journal{position:absolute;top:3%;left:50%;translate:-50%;background:linear-gradient(#157c78,#084546);color:#fff6d1;border:.14em solid #ffd362;box-shadow:0 .09em .12em #532807;border-radius:2em;padding:.35em 1em;font-size:4.25em;z-index:5}
+.sheet.book{width:140em;margin-top:6em}
+.journalHead{font-size:3.7em}
+.journalHead button{padding:.4em 1.2em;border-radius:2em;margin:auto}
+.journalHead p{margin:.25em}
+.portraits{margin:3em auto 0;height:37em;display:grid;grid-template-columns:1fr 1fr;gap:2em;overflow-y:auto;overscroll-behavior:contain}
+.portraits,.portraits *{touch-action:pan-y}
+.portraits article{background:#fff4cf;border-radius:3em;display:flex;align-items:center;text-align:right;gap:2em;padding:1.3em}
+.portraits article div{font-size:3.25em}
+.portraits strong{color:#006758}
+.portraits i{flex:0 0 13em;height:15em;background:url(/art/front.png);background-size:700% 200%}
+.sheet.mapbox nav{gap:.6em;flex-wrap:wrap}
+.sheet.mapbox nav button{font-size:3.8em;padding:.65em .5em}
+.sheet.mapbox .grid{margin:2em 4em;gap:2em 5em}
+.sheet.mapbox .grid button{height:15em}
+#stage .specialty{position:absolute;bottom:.3%;left:50%;translate:-50%;height:9.6%;width:26%;border-radius:5em;background:linear-gradient(#247364,#063833);border:.55em solid #ffd071;z-index:6;color:white;gap:1em;box-shadow:0 .5em .8em #43180399}
+.specialty img{width:32%;height:100%;filter:drop-shadow(.1em .3em .4em #420e05)}
+.specialty b{font-size:3.65em}
+.perfect{color:#fff090;font-size:4em;white-space:nowrap;text-shadow:0 2px 2px #622400}
+#stage .station[data-rank="1"]>.tag{border-color:#eb985a}
+#stage .station[data-rank="2"]>.tag{border-color:#c4f2ff}
+#stage .station[data-rank="3"]>.tag{background:linear-gradient(#ab4707,#79300a);border-color:#ffe87a}
+.station.foul[data-rank="1"]>img{filter:brightness(1.12) contrast(1.1)}
+.station.foul[data-rank="2"]>img,.station.foul[data-rank="3"]>img{filter:sepia(.75) saturate(1.9) hue-rotate(-19deg);scale:1.09;transform-origin:bottom}
+.station.tea[data-rank="2"] .kettleBody,.station.tea[data-rank="3"] .kettleBody{scale:1.09;transform-origin:bottom}
+.station.tea[data-rank="3"] .burner{filter:saturate(1.7) brightness(1.25);scale:1.1}
+#stage .prep .station[data-state=cooking] .batch{filter:saturate(var(--crisp,.45)) brightness(var(--light,1.15));transition:filter .2s}
+#stage .station.bread[data-rank="2"]>img,#stage .station.bread[data-rank="3"]>img{scale:1.09;filter:saturate(1.24)}
+#stage .guest.atCart[data-regular=true] .bubble:after{content:'★';position:absolute;right:-.25em;top:-.3em;color:#ffca18;text-shadow:0 .05em .1em #6f3506;font-size:5em}
+#stage .guest.atCart.impatient .bubble{animation:impatience 1.8s infinite}
+@keyframes impatience{5%,15%{rotate:2deg}10%{rotate:-2deg}20%{rotate:0deg}}
+#stage .plate[data-food=loaf] .food>img{animation:openPita .29s ease-out;transform-origin:bottom}
+@keyframes openPita{0%{transform:translateY(-10%) scale(.86,.48)}65%{transform:scale(1.02,1.08)}}
+#stage .plate .food>img{animation:settleFood .32s ease-out}
+@keyframes settleFood{0%{transform:translateY(-10%)}70%{transform:scale(1.04,.95)}}
+#stage #combo{animation:comboLift .36s ease-out}
+@keyframes comboLift{0%{scale:.75}55%{scale:1.15}}
+#stage .station.tea.pouring .kettleBody{animation:pourTea .59s ease-in-out;transform-origin:15% 63%}
+@keyframes pourTea{40%,60%{transform:translate(-10%,-8%) rotate(-28deg)}}
+.pouring:after{content:'';position:absolute;left:-8%;top:52%;height:35%;width:3%;background:linear-gradient(#762200,#ffa120);transform-origin:top;animation:pourStream .57s both}
+@keyframes pourStream{0%,20%,100%{scale:1 0}40%,75%{scale:1 1}}
+.pouring .pourCup{position:absolute;left:-24%;bottom:2%;width:37%;height:38%;z-index:3}
+#stage.ramadan #street>svg>image{filter:brightness(.55) hue-rotate(15deg)}
+#stage .sheet.prefs{width:133em;margin-top:5em}
+.sheet.prefs .options{display:grid;grid-template-columns:1fr 1fr;gap:1em 3em}
+.sheet.prefs .options button{font-size:4em;height:2.5em}
+.options input{font-size:inherit;margin:0;width:92%;height:5em;accent-color:#097867;touch-action:auto}
+#stage .prefs .options label{font-size:3.4em}
+#stage .prefs .options label input{height:1.5em}
+@media(prefers-reduced-motion:reduce){#stage *{animation-duration:.001ms!important;animation-iteration-count:1!important}}
+#stage .prefs .options{margin-bottom:1em;gap:0 5em}
+#stage .prefs .options button{height:2.3em}
+#stage .prefs .options>div:nth-child(n+5){margin-top:1.4em}
+#stage:has(.specialty) .kitchen{bottom:13%}
+#stage .journalHead button{box-shadow:0 .14em 0 #71310d}

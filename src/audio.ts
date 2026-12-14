@@ -58,7 +58,7 @@ export class Director {
     this.last.clear()
   }
 }
-export type Settings = { voice: boolean; sfx: boolean; street?: boolean; music?: boolean }
+export type Settings = { voice: boolean; sfx: boolean; street?: boolean; music?: boolean; battery?:boolean; haptics?:boolean; cloud?:boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
   'leaf slice crisp squeeze step0 step1 step2 brush sip swallow clink softbite bite pour boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick'.split(
@@ -83,6 +83,12 @@ export class Mixer {
   inStreet = false
   generation = 0
   settings: Settings
+  levels = {voice:1,street:1,music:1,sfx:1}
+  private buses = new Map<keyof Mixer['levels'],GainNode>()
+  volume(key:keyof Mixer['levels'],value:number){
+    this.levels[key]=Math.max(0,Math.min(1,value))
+    if(this.ctx)this.buses.get(key)?.gain.setTargetAtTime(this.levels[key],this.ctx.currentTime,.03)
+  }
   constructor(settings: Settings) {
     this.settings = settings
   }
@@ -127,7 +133,15 @@ export class Mixer {
       node.playbackRate.value = 0.96 + Math.random() * 0.08
     node.loop = loop
     node.connect(gain)
-    gain.connect(c.destination)
+    const channel = streets.includes(name)?'street':name.startsWith('bayati')?'music':effects.includes(name)||['glass','oil','breadSnap','kettle'].includes(name)?'sfx':'voice'
+    let bus=this.buses.get(channel)
+    if(!bus){
+      bus=c.createGain()
+      bus.gain.value=this.levels[channel]
+      bus.connect(c.destination)
+      this.buses.set(channel,bus)
+    }
+    gain.connect(bus)
     node.onended = () => {
       node.disconnect()
       gain.disconnect()

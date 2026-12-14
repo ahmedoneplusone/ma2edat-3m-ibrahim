@@ -1,3 +1,4 @@
+import {dishes,visitors,type Dish} from './specials'
 import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
 import {equipment,benefit,specs,migrate} from './equipment'
@@ -10,6 +11,7 @@ import { cairo } from './cairo'
 import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
 import './customers.css'
+import './festival.css'
 import { enterCart, leaveCart, handOff, advanceVisitors } from './customers'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -47,12 +49,14 @@ const round = (act: string, label: string, symbol: string, cls = '') =>
 const storage = 'ibrahim.cart.v1'
 const blank = {
   cash: 0,
+  best:0,seen:Array<number>(14).fill(0),daily:'',
   timers:{} as Timers,
   receipts:[] as string[],
   day: 1,
   stars: Array<number>(days).fill(0),
   perks: newPerks(),
-  settings: { music: true, voice: true, sfx: true, street: true },
+  levels:{voice:1,music:1,sfx:1,street:1},
+  settings: {battery:false,haptics:true,cloud:false, music: true, voice: true, sfx: true, street: true },
 }
 function load(): typeof blank {
   try {
@@ -63,11 +67,15 @@ function load(): typeof blank {
     return {
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
+      best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
+      seen:blank.seen.map((_,i)=>integer(saved.seen?.[i],0,999999)),
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
-      day: integer(saved.day, 1, days),
+      day: saved.day===24 && saved.stars?.[23]>0?25:integer(saved.day, 1, days),
       stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
       perks:migrate(saved.perks,3),
+      levels:Object.fromEntries(Object.keys(blank.levels).map(k=>[k,typeof saved.levels?.[k]==='number'?Math.min(1,Math.max(0,saved.levels[k])):1])) as typeof blank.levels,
       settings: {
+        battery:!!saved.settings?.battery,haptics:saved.settings?.haptics!==false,cloud:!!saved.settings?.cloud,
         music: saved.settings?.music !== false,
         voice: saved.settings?.voice !== false,
         sfx: saved.settings?.sfx !== false,
@@ -80,9 +88,32 @@ function load(): typeof blank {
 }
 const save = load(),
   audio = new Mixer(save.settings)
+audio.levels=save.levels
+const native=(window as any).webkit?.messageHandlers?.cart
+function syncCloud(){
+ if(save.settings.cloud)native?.postMessage({progress:{stars:save.stars,day:save.day,best:save.best,seen:save.seen,perks:save.perks}})
+}
+window.addEventListener('cartProgress',((e:CustomEvent)=>{
+ if(!save.settings.cloud)return
+ const {stars,day,best,seen,perks}=e.detail
+ const high=(a:number,b:number,cap=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(b)?Math.min(cap,Math.max(a,b)):a
+ save.day=high(save.day,day,days)
+ save.best=high(save.best,best)
+ save.stars=save.stars.map((v,i)=>high(v,stars?.[i],3))
+ save.seen=save.seen.map((v,i)=>high(v,seen?.[i]))
+ for(const k of keys)save.perks[k]=high(save.perks[k],perks?.[k],3)
+ persist()
+ if(!game&&!panel)home()
+}) as EventListener)
+overlay.addEventListener('input',e=>{
+ const input=e.target as HTMLInputElement
+ const key=input.dataset.volume as keyof typeof save.levels
+ if(key in save.levels){audio.volume(key,+input.value/100);persist()}
+})
 function persist() {
   try {
     localStorage.setItem(storage, JSON.stringify(save))
+    syncCloud()
     return true
   } catch {
     toast('المساحة مش كفاية لحفظ التقدم')
@@ -156,6 +187,7 @@ function home() {
     <div class="still tea">${img('tea')}${steam()}</div>
     <div class="brand">${img('logo')}${sparkles()}</div>
     <div class="bar">${round('settings', 'الإعدادات', 'gear')}${gold(save.cash)}</div>
+    <button class="journal" data-act="journal">دفتر العربية</button>
     <div class="actions">
       ${btn('levels', 'المراحل', icon('map') + '<span>المراحل</span>', 'side round')}
       ${btn('play', 'العب', icon('play') + '<div dir="rtl">العب<small>اليوم ' + save.day + '</small></div>', 'playNow green')}
@@ -174,11 +206,17 @@ function show(title: string, html: string, cls = '') {
 const close = () => round('close', 'إغلاق', 'close', 'red exit')
 const ratings = (n: number) =>
   `<div class="stars" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
+const today=()=>new Date().toDateString()
+function dailyGoal(){return 2+new Date().getDay()%4}
+function journal(){
+ panel='journal'
+ show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<article><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${bio}</div></article>`).join('')}</div>`,'book')
+}
 function levels() {
   panel = 'levels'
   show(
     'المراحل',
-    `${close()}<nav>${[0, 1, 2].map((n) => btn('page:' + n, 'الحي ' + (n + 1), district(n * 8 + 1), n === page ? 'active' : '')).join('')}</nav>
+    `${close()}<nav>${Array.from({length:days/8},(_,i)=>i).map((n) => btn('page:' + n, 'الحي ' + (n + 1), district(n * 8 + 1), n === page ? 'active' : '')).join('')}</nav>
   <div class="grid">${Array.from({ length: 8 }, (_, i) => {
     const d = page * 8 + i + 1
     return btn(
@@ -317,10 +355,12 @@ function settings() {
         ['street', 'صوت الشارع'],
         ['music', 'الموسيقى'],
         ['sfx', 'المؤثرات'],
+        ['battery','توفير البطارية'],
+        ...(native?([['haptics','الاهتزاز'],['cloud','تقدّم iCloud']] as const):[]),
       ] as const
     )
       .map(([k, l]) =>
-        `<button data-act="toggle:${k}" role="switch" aria-checked="${!!save.settings[k]}">${l}<span class="switch ${save.settings[k] ? 'on' : ''}"></span></button>`,
+        `<div><button data-act="toggle:${k}" role="switch" aria-checked="${!!save.settings[k]}">${l}<span class="switch ${save.settings[k] ? 'on' : ''}"></span></button>${k in save.levels?`<input type="range" min="0" max="100" aria-label="مستوى ${l}" data-volume="${k}" value="${100*save.levels[k as keyof typeof save.levels]}">`:''}</div>`,
       )
       .join('')}
     </div><div class="row">${paused ? round('home', 'الرئيسية', 'home') + round('retry', 'إعادة اليوم', 'retry', 'orange') : ''}
@@ -384,9 +424,9 @@ function explain(slot: number) {
     .map((item) => {
       const steps = recipe(item)
         .map((key) => `<div>${img(art[key])}<b>${labels[key]}</b></div>`)
-        .join('<em>‹</em>')
+        .join('<em>‹</em>')+(item in dishes?`<div>${img(item)}<b>${describe(item)}</b></div>`:'')
       const note =
-        item === 'tea'
+        item in dishes ? dishes[item as Dish][2] : item === 'tea'
           ? game!.supplies.tea.remaining
             ? 'الميّه بتغلي، استنى لحد ما البخار يطلع'
             : game!.supplies.tea.left
@@ -421,13 +461,16 @@ function summary() {
   audio.sizzle(false)
   audio.effect(won ? 'win' : 'lose', 0.34)
   audio.say(!won ? 'fail' : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
-  prepareBreak(g.day,won && !save.stars[g.day-1] && g.day<days)
+  const bonus=save.daily!==today() && g.perfect>=dailyGoal()
+  if(bonus){save.daily=today();g.coins+=30}
+  if(g.endless)save.best=Math.max(g.served,save.best)
+  if(!g.endless)prepareBreak(g.day,won && !save.stars[g.day-1] && g.day<days)
   save.cash += g.coins
-  save.stars[g.day - 1] = Math.max(save.stars[g.day - 1], g.stars)
-  if (won) save.day = Math.max(save.day, Math.min(days, g.day + 1))
+  if(!g.endless)save.stars[g.day - 1] = Math.max(save.stars[g.day - 1], g.stars)
+  if (won && !g.endless) save.day = Math.max(save.day, Math.min(days, g.day + 1))
   persist()
   panel = 'end'
-  const title = won
+  const title = g.endless?"رقمك القياسي "+save.best:won
     ? g.day === days
       ? 'ملك الفول!'
       : g.stars === 3
@@ -438,10 +481,10 @@ function summary() {
     title,
     `${won ? img('chef', 'winner') : ''}
     ${ratings(g.stars)}
-    <div class="score">${icon('smile')} ${g.served} / ${won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
-    <p>${g.resultTip}</p>
+    <div class="score">${icon('smile')} ${g.served} / ${g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
+    <p>${bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
-    ${btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
+    ${g.endless ? btn('endless','العب تاني','العب تاني','green') : btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
   )
   if (won && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
@@ -492,27 +535,20 @@ function showStreet(ms: number) {
   $('street').querySelector('svg')?.setCurrentTime(0)
   stage.classList.add('strolling')
 }
-const sceneOffset = (() => {
-  try {
-    const key = 'ibrahim.scene'
-    const next = (Number(localStorage.getItem(key) ?? -1) + 1) % 3
-    localStorage.setItem(key, String(next))
-    return next
-  } catch {
-    return 0
-  }
-})()
-function start(day: number) {
+function start(day: number,endless=false) {
   clear()
   settle()
-  game = new Shift(day, { ...save.perks })
+  game = new Shift(day, { ...save.perks }, Math.random,endless)
   audio.start()
-  const scene = (Math.floor((day - 1) / 8) + sceneOffset) % 3
+  const scene = Math.floor((day - 1) / 8)
   stage.className = 'playing zone' + scene
-  $('street').innerHTML = cairo(scene)
+  stage.classList.toggle('ramadan',game.festival==='سحور رمضان')
+  $('street').innerHTML = cairo(scene,stage.classList.contains('ramadan'))
+  const dish=game.featured
+  const occasion=game.festival || (endless?'وردية مفتوحة':'يوم '+day)
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
-    <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • يوم ${day}</button>
+    <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • ${occasion}</button>
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
@@ -531,12 +567,13 @@ function start(day: number) {
       <div class="prep">${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
       ${station('tea', 'kettle')}
     </div>
+    ${dish?btn('feature',dishes[dish][0],img(dish)+'<b>'+dishes[dish][0]+'</b>','specialty'):''}
     <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`
   update()
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) showStreet(3100)
+  if (!save.settings.battery && !matchMedia('(prefers-reduced-motion: reduce)').matches) showStreet(3100)
   else $('street').querySelector('svg')?.pauseAnimations()
-  if (day > 1) {
-    const tip =
+  if (day > 1 || endless) {
+    const tip = dish?dishes[dish][2]:endless?'الحق الطلبات قبل ما ٣ يمشوا':
       game.visitor === 'gift'
         ? 'الراجل طالب صدقة، قدّم له فول على حسابنا'
         : game.visitor === 'driver'
@@ -548,7 +585,7 @@ function start(day: number) {
               'دوس مطوّل عالطبق عشان تفضّيه، واسحب عشان تلغي',
               'قدّم بسرعة ورا بعض عشان تكسب أكتر',
             ][day % 4])
-    $('guide').innerHTML = '<b>الهدف ' + game.config.goal + ' زباين • ' + tip + '</b>'
+    $('guide').innerHTML = '<b>'+(endless?'':'الهدف ' + game.config.goal + ' زباين • ') + tip + '</b>'
   }
 }
 const buttons = (selector: string) => Array.from(view.querySelectorAll<HTMLElement>(selector))
@@ -576,7 +613,7 @@ const clock = (t: number) => Math.floor(t / 60) + ':' + String(t % 60).padStart(
 function update() {
   const g = game!
   $('gold').textContent = String(g.coins)
-  $('count').textContent = Math.min(g.config.goal, g.served) + '/' + g.config.goal
+  $('count').textContent = g.endless ? g.served+' / ∞' : Math.min(g.config.goal, g.served) + '/' + g.config.goal
   const recipient = g.recipient(g.selected)
   buttons('.guest').forEach((el, i) => {
     const guest = g.guests[i]
@@ -588,6 +625,8 @@ function update() {
       return
     }
     if (el.dataset.id !== String(guest.id)) {
+      el.dataset.face=String(guest.face)
+      el.dataset.regular=String(save.seen[guest.face]>=3)
       el.dataset.id = String(guest.id)
       el.dataset.ticket = ''
       el.innerHTML =
@@ -639,6 +678,8 @@ function update() {
   })
   buttons('.station').forEach((el) => {
     const key = el.dataset.act!.split(':')[1] as Station
+    const gear=key==='bread'?'foul':key==='lettuce'||key==='tomato'?'greens':key
+    if(gear in g.perks)el.dataset.rank=String(g.perks[gear as keyof Perks])
     if (key === 'bread' || key === 'tahini' || key === 'chili') return
     if (key === 'tea' || key === 'foul' || key === 'tomato' || key === 'lettuce') {
       const r = g.supplies[key]
@@ -726,10 +767,10 @@ function guide() {
   const g = game!,
     el = $('guide')
   if (g.day > 1 && !g.started) return
-  stage.classList.toggle('lesson', g.day === 1 && !g.done && g.served < 2)
+  stage.classList.toggle('lesson', !g.endless && g.day === 1 && !g.done && g.served < 2)
   buttons('.point').forEach((e) => e.classList.remove('point'))
   el.innerHTML = ''
-  if (g.day !== 1 || g.done || g.served >= 2) return
+  if (g.endless || g.day !== 1 || g.done || g.served >= 2) return
   const ready = g.plates.findIndex(isReady)
   let msg = '',
     sel = ''
@@ -778,7 +819,9 @@ function progress() {
   const g = game!,
     time = $('time'),
     t = Math.ceil(g.left)
-  if (time.textContent !== clock(t)) {
+  if(!stage.classList.contains('ramadan'))document.getElementById('sunrise')?.setAttribute('opacity',String(.15*Math.min(1,g.elapsed/g.config.seconds)))
+  if(g.endless)time.textContent='♥ '+(3-g.lost)
+  else if (time.textContent !== clock(t)) {
     time.textContent = clock(t)
     if (t <= 10 && !g.done) {
       audio.effect('tick')
@@ -800,6 +843,11 @@ function progress() {
     const meter = view.querySelector<HTMLElement>('.' + k + ' .timer')!
     const f = s.remaining / s.duration
     meter.style.setProperty('--pct', (s.state === 'cooking' ? 1 - f : f) * 100 + '%')
+    const batch=meter.parentElement!
+    if(s.state==='cooking'){
+      batch.style.setProperty('--crisp',String(.45+.75*(1-f)))
+      batch.style.setProperty('--light',String(.95+.22*f))
+    }
     const warning = s.state === 'ready' && s.remaining <= 4 && k !== 'egg'
     meter.classList.toggle('hot', warning)
     const seconds = warning ? String(Math.max(1, Math.ceil(s.remaining))) : ''
@@ -816,7 +864,11 @@ function progress() {
   c.hidden = g.combo < 2 || !g.comboLeft
   if (!c.hidden) {
     c.style.setProperty('--pct', (g.comboLeft / 5.5) * 100 + '%')
-    c.textContent = '×' + g.combo
+    if(c.textContent!=='×'+g.combo){
+      c.textContent='×'+g.combo
+      c.style.filter='hue-rotate('+((g.combo-2)*16)+'deg)'
+      pop(c)
+    }
   }
 }
 function fly(from: HTMLElement, to: HTMLElement, markup: string, duration = 390) {
@@ -912,10 +964,21 @@ function react(kind: 'paid' | 'gift' | 'burnt') {
 function events() {
   const g = game!
   if (!g.events.length) return
+  let drink='tea'
   for (const { kind, slot, value } of g.events.splice(0)) {
     const guest = buttons('.guest')[slot ?? 0]
     if (kind === 'paid' || kind === 'burnt' || kind === 'gift') react(kind)
+    if(save.settings.haptics&&['paid','burnt','ready','gift'].includes(kind))native?.postMessage({style:kind})
+    if(kind==='paid'||kind==='gift')save.seen[Number(guest.dataset.face)]++
     switch (kind) {
+      case 'drink':drink=String(value);break
+      case 'feature':
+        fly(buttons('.specialty')[0],buttons('.plate')[slot!],img(String(value)),240)
+        audio.effect('place')
+        break
+      case 'perfect':
+        fly(guest,$('gold'),'<b class="perfect">سريع! +٣</b>',750)
+        break
       case 'cut':
         audio.effect('cut', .34)
         audio.effect('breadSnap', .62, .055)
@@ -932,13 +995,14 @@ function events() {
           ],
           { duration: 375 },
         )
+        fly(buttons('.sauce.'+value)[0],buttons('.plate')[slot!],img(String(value)),310)
         audio.effect('squeeze')
         break
       case 'place':
         fly(
           buttons('.station.' + value)[0],
           buttons('.plate')[slot!],
-          img(value === 'tomato' || value === 'lettuce' ? value : g.plates[slot!].replace(/T$/, '')),
+          img(value==='foul'?'ladle':value === 'tomato' || value === 'lettuce' ? value : g.plates[slot!].replace(/T$/, '')),
           215,
         )
         audio.effect(value === 'foul' ? 'scoop' : value === 'lettuce' ? 'leaf' : value === 'tomato' ? 'slice' : value === 'egg' ? 'place' : 'crisp')
@@ -958,7 +1022,14 @@ function events() {
         break
       case 'serve': {
         const i = Number(value)
-        const meal = i < 0 ? img('tea') : buttons('.plate')[i].querySelector('.food')!.innerHTML
+        if(i<0){
+          const kettle=buttons('.station.tea')[0]
+          const cup=document.createElement('img')
+          cup.src='/art/glass.webp';cup.className='pourCup'
+          kettle.append(cup);kettle.classList.add('pouring')
+          setTimeout(()=>{cup.remove();if(!kettle.querySelector('.pourCup'))kettle.classList.remove('pouring')},600)
+        }
+        const meal = i < 0 ? img(drink) : buttons('.plate')[i].querySelector('.food')!.innerHTML
         const target = guest.querySelector<HTMLElement>('.pickup')!
         fly(i < 0 ? buttons('.station.tea')[0] : buttons('.plate')[i], target, meal, 270)
         handOff(guest, meal, !g.guests[slot!])
@@ -1037,6 +1108,7 @@ function act(action: string) {
     return
   }
   stage.classList.remove('strolling')
+  if(a==='feature'&&game&&!paused&&!game.done){game.feature();events();return}
   if (['plate', 'serve', 'use', 'guest'].includes(a)) {
     if (paused || game?.done || !game) return
     for (const plate of buttons('[data-suggested]')) delete plate.dataset.suggested
@@ -1063,9 +1135,11 @@ function act(action: string) {
   switch (a) {
     case 'leave':
       if (panel !== 'leave' || !game) return
-      if (k === 'retry') start(game.day)
+      if (k === 'retry') start(game.day,game.endless)
       else if (k === 'home') home()
       break
+    case 'journal':journal();break
+    case 'endless':start(Math.max(1,save.day),true);break
     case 'play':
       start(save.day)
       break
@@ -1079,7 +1153,7 @@ function act(action: string) {
       pause()
       break
     case 'retry':
-      start(game!.day)
+      start(game!.day,game!.endless)
       break
     case 'support':
       support()
@@ -1118,6 +1192,11 @@ function act(action: string) {
       save.settings[key] = !save.settings[key]
       persist()
       audio.sync()
+      if(key==='battery'){
+        const svg=$('street').querySelector('svg')
+        if(save.settings.battery)svg?.pauseAnimations()
+        else svg?.unpauseAnimations()
+      }
       if (key === 'voice' && save.settings.voice) audio.say('arrive')
       const control = overlay.querySelector(`[data-act="toggle:${key}"]`)!
       control.setAttribute('aria-checked', String(save.settings[key]))
@@ -1166,6 +1245,12 @@ stage.addEventListener('pointerdown', (e) => {
   const b = (e.target as HTMLElement).closest('button')
   if ((b?.classList.contains('station') || b?.classList.contains('sauce')) && !panel && e.button === 0) {
     act(b.dataset.act!)
+    return
+  }
+  if(b?.classList.contains('guest')&&!paused&&game){
+    const slot=Number(b.dataset.act!.split(':')[1])
+    platePress={id:e.pointerId,x:e.clientX,y:e.clientY,button:b}
+    holdTimer=window.setTimeout(()=>{held=true;explain(slot)},390)
     return
   }
   if (!b || !b.classList.contains('plate') || paused || e.button !== 0 || !e.isPrimary) return
@@ -1227,6 +1312,7 @@ if (Capacitor.isNativePlatform()) {
 let last = performance.now(),
   painted = last
 function frame(now: number) {
+  if(save.settings.battery&&now-last<32){requestAnimationFrame(frame);return}
   const dt = Math.min(0.15, (now - last) / 1000)
   last = now
   if (stage.classList.contains('strolling')) {
@@ -1252,6 +1338,7 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 home()
+syncCloud()
 bootStore((id,n)=>{
  if(!credit(save,id,n,persist))return false
  for(const key of ['gold','balance25'])if($(key))$(key).textContent=String(save.cash)

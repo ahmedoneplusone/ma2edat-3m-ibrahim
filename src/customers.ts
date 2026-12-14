@@ -37,7 +37,7 @@ class Visitor {
   ) {
     const right = id < 3 ? Number(el.dataset.act!.split(':')[1]) !== 0 : id % 2 === 0
     this.dir = right ? -1 : 1
-    this.wait = id === 1 ? 0.38 : 0
+    this.wait = (id === 1 ? 0.38 : 0) + (face===5?.65:0)
     el.dataset.from = right ? 'right' : 'left'
     const lane = el.parentElement!,
       w = el.offsetWidth,
@@ -63,9 +63,9 @@ class Visitor {
     const part = document.createElement('template')
     part.innerHTML = html
     const image = part.content.querySelector('img')!
-    const kind = html.includes('tea.webp')
+    const kind = /(tea|mint|sahlab)\.webp/.test(html)
       ? 'tea'
-      : html.includes('bowl.webp')
+      : /(bowl|moussaka|alex|pickles|oilbeans|shakshuka)\.webp/.test(html)
         ? 'bowl'
         : html.includes('egg.webp')
           ? 'egg'

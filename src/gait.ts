@@ -206,10 +206,12 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     c.lineTo(...b)
     c.stroke()
   }
-  const headY = bob + lift * (sip ? -1.4 : 1.2) + chew * 0.7 + reaction * Math.sin(p.reaction * 17)
+  const watch = (id === 10 || id === 12) && !meal && !angry && side < 0.01 && p.speech > 1.3
+    ? pulse(p.speech % 5, 1.5, 1.96, 2.62, 3.1) : 0
+  const headY = watch * 1.6 + bob + lift * (sip ? -1.4 : 1.2) + chew * 0.7 + reaction * Math.sin(p.reaction * 17)
   const headX = p.yaw * 1.4 + reaction * (angry ? Math.sin(p.reaction * 21) * 1.15 : 0)
   const tilt =
-    effort * 0.04 * Math.sin(step * 2 * pi) +
+    -watch * 0.12 + effort * 0.04 * Math.sin(step * 2 * pi) +
     face *
       (0.033 * Math.sin(clock * 2.3) + reaction * (angry ? 0.1 : -0.13) + lift * (sip ? -0.09 : 0.045))
   const [sx, sy, sw, sh, mx, my] = faces[id]
@@ -356,8 +358,9 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
       gx = objectX + s * 10
       gy = objectY + 2
     }
-    const restX = s * lerp(breadth + 3, angry ? 25 : 15, reaction)
-    const restY = lerp(71, angry ? 55 : 49, reaction) + bob
+    const check = s < 0 ? watch : 0
+    const restX = lerp(s * lerp(breadth + 3, angry ? 25 : 15, reaction), 2, check)
+    const restY = lerp(lerp(71, angry ? 55 : 49, reaction), 47, check) + bob
     const wx = lerp(lerp(restX, gx, reach), dir * 1.5 + swing * 11, side)
     const wy = lerp(lerp(restY, gy, reach), 71 + bob - 2.4 * swing ** 2, side)
     const elbow: V = [
@@ -403,6 +406,18 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     }
     c.save()
     c.translate(wx, wy)
+    if (check > 0) {
+      c.save()
+      c.globalAlpha *= check
+      c.translate((elbow[0] - wx) * 0.31, (elbow[1] - wy) * 0.31)
+      oval(0, 0, 3.1, 4.5, '#432417')
+      oval(0, 0, 3, 3, '#df9d30')
+      oval(0, 0, 2.3, 2.3, '#fff2cc')
+      c.fillStyle = '#382510'
+      c.fillRect(-0.35, -1.8, 0.7, 2)
+      c.fillRect(0, -0.35, 1.6, 0.7)
+      c.restore()
+    }
     if (reach < 0.18) {
       // Let the wrist trail the forearm. Fingers only close around a prop.
       c.rotate(Math.atan2(elbow[0] - wx, wy - elbow[1]) * 0.78 - reaction * s * 0.36)
@@ -506,7 +521,7 @@ export function draw(c: CanvasRenderingContext2D, id: number, p: Pose) {
     }
     c.restore()
   }
-  if (reach === 0 && reaction === 0) {
+  if (reach === 0 && reaction === 0 && !watch) {
     relaxed(dir)
     torso()
     // Reveal only the outer edge of the far sleeve as the chest rotates.

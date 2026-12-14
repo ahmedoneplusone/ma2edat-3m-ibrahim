@@ -84,3 +84,6 @@ Four new Gemini takes for face 2, 48 existing clips reworked for cadence and emp
 
 ## Build 28 — private soundtrack preview
 Captured both Maqam Bayati Morning player streams. Chromium and WebKit verified toggle, pause position and alternating tracks. 42 unit tests passed. Offline IPA uses Build 23 native executable and 196 verified web files. No physical device testing. Confirm Suno licensing before release.
+
+### 35 — expanded campaign
+45 unit tests passed. Chromium completed all 56 days, smoke and music checks. WebKit passed portrait touch service and free meals. Reviewed 720×360 menus and day 56, corrected settings overflow and special placement. Verified 212 bundled files against dist and byte-compared all three local WebKit downloads. Unsigned offline package reuses the build 23 executable. New native iCloud and haptic code requires Xcode compilation, signing and device QA.
