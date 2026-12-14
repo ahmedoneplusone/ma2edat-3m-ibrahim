@@ -105,3 +105,24 @@
 .hello{position:absolute;top:19%;translate:-50% 0;background:linear-gradient(#fffef8,#ffecbd);color:#813110;border:.14em solid #874719;padding:.24em .8em;border-radius:1.4em;white-space:nowrap;font-size:3.9em;font-weight:900;box-shadow:0 .21em .4em #49200a66}
 .hello:before{content:"";position:absolute;bottom:-.32em;left:47%;width:.5em;height:.5em;transform:rotate(45deg);background:#ffecbd;border:solid #874719;border-width:0 .12em .12em 0}
 @media(prefers-reduced-motion:no-preference){.hello{animation:greet 1.65s ease both}@keyframes greet{0%{transform:scale(.75);opacity:0}13%{transform:scale(1.06)}22%,85%{transform:none;opacity:1}100%{transform:translateY(-.7em);opacity:0}}}
+.plate .assembly{position:absolute;inset:0;pointer-events:none;z-index:3;filter:drop-shadow(0 .55em .38em #481e0d60)}
+.assembly i{position:absolute;left:42%;top:29%;width:17%;height:31%;border-radius:50%}
+.assembly.fries i{width:25%;height:10%;background:linear-gradient(#ffed90,#ef9025);border-radius:1em;border:.16em solid #b65605}
+.assembly.falafel i{background:radial-gradient(circle at 30% 25%,#c1b145,#71400c 73%);border:.3em dotted #97570e}
+.assembly.egg i{background:radial-gradient(circle at 35% 23%,white,#ffe4b7 67%,#bb8363)}
+.assembly.foul img{position:absolute;width:55%;left:4%;top:-68%;height:98%;transform-origin:74% 69%;animation:scoopDrop .48s both}
+.assembly.foul i{width:7%;height:10%;top:4%;background:radial-gradient(at 30% 35%,#ffbb65,#ac411c 51%,#58260c);animation:beanDrop .23s .13s both}
+.assembly.foul i:nth-child(3){left:49%;animation-delay:.18s}
+.assembly.foul i:nth-child(4){left:56%;animation-delay:.2s}
+.assembly.foul i:nth-child(5){left:37%;animation-delay:.16s}
+.assembly.foul i:nth-child(6){left:46%;animation-delay:.23s}
+@keyframes scoopDrop{0%{transform:translate(-65%,48%) scale(.62);opacity:0}28%{transform:rotate(0);opacity:1}60%{transform:rotate(38deg);opacity:1}100%{transform:translate(-45%,-12%) rotate(-15deg);opacity:0}}
+@keyframes beanDrop{0%{opacity:0}30%{opacity:1}100%{translate:0 370%;opacity:0}}
+.plate .assembly:is(.tahini,.chili){height:92%;width:28%;top:-65%;left:20%;animation:saucePass .51s both}
+.assembly:is(.tahini,.chili) img{transform-origin:50% 99%;transform:rotate(154deg) translateY(94%)}
+.assembly:is(.tahini,.chili) i{left:45%;top:94%;width:10%;height:36%;border-radius:2em;background:#ffe6a5;transform-origin:top;animation:sauceThread .51s both}
+.assembly.chili i{background:#c93016}
+@keyframes saucePass{0%{opacity:0;translate:100% -20%}18%{opacity:1;translate:0 0}78%{opacity:1;translate:135% -10%}100%{opacity:0;translate:142% -39%}}
+@keyframes sauceThread{0%,15%,96%,100%{scale:1 0}31%,76%{scale:1 1}}
+.plate[data-last-sauce=chili] .pour path:first-child:not(:only-child){animation:none}
+.plate[data-last-sauce=tahini] .pour path:nth-child(2){animation:none}

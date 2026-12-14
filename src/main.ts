@@ -1,3 +1,4 @@
+import {assemble} from './assembly'
 import {weather} from './weather'
 import {mastery,record,weeklyState,challenges} from './progress'
 import {friendship,visits,stories} from './friends'
@@ -787,6 +788,7 @@ function update() {
     ;(el.nextElementSibling as HTMLButtonElement).hidden = !match
     const serve = el.nextElementSibling as HTMLButtonElement
     serve.setAttribute('aria-label', 'قدّم ' + describe(p))
+    if(!p)el.querySelector('.assembly')?.remove()
     if (el.dataset.food !== p) {
       el.dataset.food = p
       el.querySelector('.food')!.innerHTML = food(p)
@@ -1006,7 +1008,7 @@ function progress() {
   for (const k of ['fries', 'falafel', 'egg'] as Cook[]) {
     const s = g.stoves[k]
     if (s.state === 'idle' || s.state === 'burnt') continue
-    const meter = view.querySelector<HTMLElement>('.' + k + ' .timer')!
+    const meter = view.querySelector<HTMLElement>('.station.' + k + ' .timer')!
     const f = s.remaining / s.duration
     meter.style.setProperty('--pct', (s.state === 'cooking' ? 1 - f : f) * 100 + '%')
     const batch=meter.parentElement!
@@ -1174,16 +1176,17 @@ function events() {
           ],
           { duration: 375 },
         )
-        fly(buttons('.sauce.'+value)[0],buttons('.plate')[slot!],img(String(value)),310)
+        assemble(buttons('.plate')[slot!],value as Station)
         audio.effect('squeeze')
         break
       case 'place':
-        fly(
+        if(value==='tomato'||value==='lettuce')fly(
           buttons('.station.' + value)[0],
           buttons('.plate')[slot!],
-          img(value==='foul'?'ladle':value === 'tomato' || value === 'lettuce' ? value : g.plates[slot!].replace(/T$/, '')),
+          img(value),
           215,
         )
+        else assemble(buttons('.plate')[slot!],value as Station)
         audio.effect(value === 'foul' ? 'scoop' : value === 'lettuce' ? 'leaf' : value === 'tomato' ? 'slice' : value === 'egg' ? 'place' : 'crisp')
         break
       case 'trash':
@@ -1257,7 +1260,7 @@ function events() {
         if (value === 'tomato' || value === 'lettuce') audio.effect('cut')
         if (value === 'egg') {
           audio.effect('boil')
-          fly(buttons('.egg')[0], buttons('.egg')[0], img('rawEgg'), 400)
+          fly(buttons('.station.egg')[0], buttons('.station.egg')[0], img('rawEgg'), 400)
         }
         break
       case 'ready':

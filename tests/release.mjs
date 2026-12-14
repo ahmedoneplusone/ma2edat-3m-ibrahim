@@ -83,6 +83,13 @@ if(n===50){
  await tap('plate:2');assert.notEqual(await actor.getAttribute('data-gaze'),before)
  await snap()
 }
+if(n===51){
+ await tap('journal');await tap('blitz');await p.waitForTimeout(2100);await tap('use:bread')
+ await act('use:foul').tap();assert.equal(await p.locator('.assembly.foul i').count(),5)
+ await p.waitForTimeout(210);await p.screenshot({path:'/tmp/scoop51.png'})
+ await act('use:tahini').tap();await p.waitForTimeout(180);await snap();assert.equal(await act('plate:0').getAttribute('data-food'),'foulA')
+ await p.waitForTimeout(600);assert.equal(await p.locator('.assembly').count(),0)
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}
