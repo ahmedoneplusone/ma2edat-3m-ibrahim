@@ -56,3 +56,12 @@ test('fourth plate can be selected and served, spare kettle waits then refills',
  assert.equal(g.reserve,'empty')
  assert.equal(g.supplies.tea.left,2)
 })
+test('receipt includes real tips, wait and wasted portions',()=>{
+ const g=new Shift(1)
+ g.use('bread');g.use('foul');g.tick(2);g.serve(0)
+ assert.equal(g.serviceTime,2)
+ assert.equal(g.tips,5)
+ assert.equal(g.bestseller,'foul')
+ g.discard(1);g.use('fries');g.tick(5);g.tick(18)
+ assert.equal(g.wasted,3)
+})

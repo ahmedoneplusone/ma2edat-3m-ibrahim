@@ -490,6 +490,19 @@ function pause() {
   cancelHold()
   settings()
 }
+let receiptReturn=''
+function receipt(){
+  const g=game!
+  if(!g.done||panel!=='end')return
+  receiptReturn=overlay.innerHTML
+  panel='receipt'
+  const top=g.bestseller
+  const lines=[
+    ['طلبات كاملة',g.served],['متوسط وقت التقديم',g.served?(g.serviceTime/g.served).toFixed(1)+' ث':'—'],
+    ['حصص اتحرقت أو اترمت',g.wasted],['البقشيش',g.tips],['طلبات سريعة',g.perfect],['إجمالي العملات',g.coins]
+  ]
+  show('حساب الوردية',close()+'<div class="popular">'+(top?img(baseFood(top))+'<b>الأكثر مبيعًا · '+describe(top)+' × '+g.sales[top]+'</b>':'<b>مفيش مبيعات المرة دي</b>')+'</div><div class="ledger">'+lines.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>','workshop')
+}
 function summary() {
   const g = game!,
     won = g.stars > 0
@@ -525,6 +538,7 @@ function summary() {
     title,
     `${won ? img('chef', 'winner') : ''}
     ${ratings(g.stars)}
+    <button data-act="receipt" aria-label="حساب الوردية" class="receiptTab">الحساب ‹</button>
     <div class="score">${icon('smile')} ${g.served} / ${g.rush?12:g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
     <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
@@ -1274,6 +1288,7 @@ function act(action: string) {
       }
       break
     case 'friend':friend(+k);break
+    case 'receipt':receipt();break
     case 'journal':journal();break
     case 'blitz':start(save.day,true,true);break
     case 'endless':start(Math.max(1,save.day),true);break
@@ -1366,6 +1381,7 @@ function act(action: string) {
       break
     }
     case 'close':
+      if(panel==='receipt'){panel='end';overlay.innerHTML=receiptReturn;break}
       if(panel==='extension'){shop();break}
       if(panel==='friend'){journal();break}
       if(panel==='intro'){act('skipLesson');break}

@@ -83,3 +83,10 @@
 #stage.playing:has(.reserve) #plates{left:19.3%;right:25%}
 #stage.playing:has(.reserve) .spot{width:22.5%}
 #stage.playing:has(.reserve) .sendMeal{right:-4%;width:9em;height:9em}
+#stage .receiptTab{position:absolute;top:6%;right:2%;background:#115a50;color:#ffefb9;border:.14em solid #ffd86b;padding:.35em .6em;border-radius:2em;font-size:3.6em}
+.popular{display:flex;justify-content:center;align-items:center;gap:3em;min-height:15em}
+.popular img{width:23em;height:15em;object-fit:contain}
+.popular b{font-size:4.4em}
+.ledger{border-block:.65em dashed #d69f59;margin:2em 0;padding:2em 0;display:grid;grid-template-columns:1fr 1fr;gap:1.5em}
+.ledger div{font-size:3.8em;display:flex;justify-content:space-between;align-items:center;background:#fff5d6;border-radius:.6em;padding:.45em .75em}
+.ledger strong{color:#006953;font-size:1.22em}

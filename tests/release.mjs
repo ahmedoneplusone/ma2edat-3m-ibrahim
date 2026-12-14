@@ -12,6 +12,7 @@ await p.addInitScript(()=>{
  const key='ibrahim.cart.v1'
  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,counts:{foul:24},seen:[12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
 })
+if(n===46)await p.addInitScript(()=>{let frames=[],time=performance.now();window.requestAnimationFrame=f=>frames.push(f);window.advance=n=>{for(let i=0;i<n*10;i++){time+=100;const fs=frames;frames=[];fs.forEach(f=>f(time))}};localStorage.setItem("ibrahim.cart.v1",JSON.stringify({day:1,settings:{battery:true,voice:false}}))})
 await p.goto(server.resolvedUrls.local[0])
 const act=k=>p.locator('[data-act="'+k+'"]').last()
 const tap=async k=>{await act(k).tap({timeout:3000,force:k==='play'});await p.waitForTimeout(300)}
@@ -47,6 +48,10 @@ if(n===44){
 }
 if(n===45){
  await tap('shop');await tap('extension');await tap('expand');await tap('close');await tap('close');await tap('play');await p.waitForTimeout(2100);await tap('plate:3');await tap('use:bread');await tap('reserve');await snap();assert.equal(await act('plate:3').getAttribute('data-food'),'loaf');assert.equal(await act('reserve').getAttribute('data-state'),'boiling')
+}
+if(n===46){
+ await p.evaluate(()=>{const click=k=>document.querySelector('[data-act="'+k+'"]').click();click('play');click('skipLesson');advance(4);click('use:bread');click('use:foul');advance(2);click('serve:0');advance(95)})
+ await p.waitForTimeout(400);await p.screenshot({path:'/tmp/end46.png'});await tap('receipt');await snap();assert.match(await p.locator('.popular').innerText(),/فول/);await tap('close');assert.equal(await act('receipt').count(),1)
 }
 // next
 assert.deepEqual(errors,[])

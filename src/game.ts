@@ -145,6 +145,14 @@ export class Shift {
   arrived = 0
   served = 0
   lost = 0
+  sales: Record<string,number>={}
+  tips=0
+  wasted=0
+  serviceTime=0
+  private waiting=[0,0,0]
+  get bestseller(){
+    return Object.keys(this.sales).sort((a,b)=>this.sales[b]-this.sales[a])[0] as Order|undefined
+  }
   burnt = 0
   lastBurn: Cook | undefined
   missedTea = 0
@@ -272,6 +280,7 @@ export class Shift {
       (items.length - 1) * 4 +
       (items[0].length - baseFood(items[0]).length) * 1.5 +
       (this.day === 1 ? 18 : 0)
+    this.waiting[i]=0
     this.guests[i] = {
       id,
       special,
@@ -345,6 +354,7 @@ export class Shift {
             s.amount = specs(key,this.perks[key]).capacity
             this.emit('ready', undefined, key)
           } else {
+            this.wasted+=s.amount
             s.state = 'burnt'
             s.amount = 0
             this.lastBurn=key
@@ -358,6 +368,7 @@ export class Shift {
     if (lesson) return
     for (let i = 0; i < 3 && !this.done; i++) {
       const g = this.guests[i]
+      if(g&&!this.approach[i])this.waiting[i]+=dt
       if (!g) {
         if ((this.respawn[i] -= dt) <= 0) this.spawn(i)
       } else if (!this.approach[i] && g.special !== 'gift' && (g.patience -= dt) <= 0) {
@@ -396,6 +407,7 @@ export class Shift {
       this.plates[plate] = ''
       this.selected = Math.max(0, this.plates.indexOf('loaf'))
     }
+    if(g.special!=='gift')this.sales[item]=(this.sales[item]??0)+1
     this.emit('recipeServed',slot,item)
     this.emit('serve', slot, plate)
     if (g.items.length) {
@@ -403,6 +415,7 @@ export class Shift {
       return
     }
     this.served++
+    this.serviceTime+=this.waiting[slot]
     if (g.special === 'gift') {
       this.emit('gift', slot)
       this.leave(slot)
@@ -413,6 +426,7 @@ export class Shift {
     const fast=(this.day>1||this.endless) && g.patience/g.max>.87
     if(fast){this.perfect++;this.emit('perfect',slot)}
     const pay = (fast?3:0)+(g.face===11?3:0)+g.paid + Math.ceil((g.patience / g.max) * 5) + (this.combo - 1) * 2
+    this.tips+=Math.ceil((g.patience/g.max)*5)+(g.face===11?3:0)
     this.coins += pay
     this.emit('paid', slot, pay)
     this.leave(slot)
@@ -456,6 +470,7 @@ export class Shift {
   }
   discard(i: number) {
     if (this.done || !this.plates[i]) return
+    this.wasted++
     this.plates[i] = ''
     this.selected = i
     this.emit('trash', i)

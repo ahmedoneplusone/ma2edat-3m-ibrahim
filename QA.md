@@ -100,3 +100,4 @@ Build 42 — Launch sixty second rush with three waves and a final Bayati transi
 Build 43 — Layer rain, wind, mist and seasonal light behind the counter. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 44 — Reserve the front rail for tips and separate plate, bread and prep rows. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 45 — Unlock an optional fourth prep plate and independent spare kettle at 24 stars. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+Build 46 — Show accurate end of shift sales, tips, average wait and discarded portions. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
