@@ -53,6 +53,10 @@ if(n===46){
  await p.evaluate(()=>{const click=k=>document.querySelector('[data-act="'+k+'"]').click();click('play');click('skipLesson');advance(4);click('use:bread');click('use:foul');advance(2);click('serve:0');advance(95)})
  await p.waitForTimeout(400);await p.screenshot({path:'/tmp/end46.png'});await tap('receipt');await snap();assert.match(await p.locator('.popular').innerText(),/فول/);await tap('close');assert.equal(await act('receipt').count(),1)
 }
+if(n===47){
+ await p.evaluate(()=>localStorage.setItem('ibrahim.cart.v1',JSON.stringify({day:1,settings:{battery:true,voice:false}})));await p.reload()
+ await tap('journal');await tap('blitz');await p.waitForTimeout(2400);await snap();await tap('use:bread');await tap('use:foul');assert.equal(await act('plate:0').getAttribute('data-food'),'foul');await tap('serve:0');assert.equal(await p.locator('.ladleFront img').getAttribute('src'),'/art/joy.webp');await p.screenshot({path:'/tmp/joy47.png'})
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

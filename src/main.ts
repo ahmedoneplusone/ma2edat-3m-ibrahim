@@ -182,6 +182,7 @@ function clear() {
   cancelBreak()
   clearTimeout(poseTimer)
   reaction?.cancel()
+  scoopMotion?.cancel()
   audio.reset()
   paused = false
   panel = ''
@@ -504,6 +505,7 @@ function receipt(){
   show('حساب الوردية',close()+'<div class="popular">'+(top?img(baseFood(top))+'<b>الأكثر مبيعًا · '+describe(top)+' × '+g.sales[top]+'</b>':'<b>مفيش مبيعات المرة دي</b>')+'</div><div class="ledger">'+lines.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>','workshop')
 }
 function summary() {
+  $('toast').className=''
   const g = game!,
     won = g.stars > 0
   audio.street(false)
@@ -613,6 +615,7 @@ function start(day: number,endless=false,rush=false) {
     ${trim(save.finish)}<div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"><b dir="rtl">يا ولي النعم</b></div>
     <div class="cookHost">${img('host')}</div>
+    <div class="cookHost ladleFront" aria-hidden="true">${img('host')}</div>
     ${save.expanded?btn('reserve','البرّاد الاحتياطي',img('kettle')+'<b></b>','reserve'):''}
     <div id="plates">${game.plates.map((_,i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
     <div class="sauces">${(['tahini', 'chili'] as const)
@@ -1015,18 +1018,20 @@ function fly(from: HTMLElement, to: HTMLElement, markup: string, duration = 390)
     () => item.remove()
 }
 let poseTimer = 0
-let reaction: Animation | undefined
+let reaction: Animation | undefined, scoopMotion: Animation | undefined
 function react(kind: 'paid' | 'gift' | 'burnt') {
   const chef = buttons('.cookHost')[0],
-    portrait = chef.querySelector('img')!
+    front=buttons('.ladleFront')[0],
+    portraits=buttons('.cookHost img') as HTMLImageElement[]
   if (chef.dataset.pose === 'shock' && kind === 'paid') return
   const grateful = kind === 'gift',
     shocked = kind === 'burnt'
   const pose = grateful ? 'kind' : shocked ? 'shock' : 'joy'
   chef.dataset.pose = pose
-  portrait.src = '/art/' + pose + '.webp'
+  for(const portrait of portraits)portrait.src='/art/'+pose+'.webp'
   clearTimeout(poseTimer)
   reaction?.cancel()
+  scoopMotion?.cancel()
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // Anticipation, action, overshoot and recovery are distinct for each pose.
     const motion = grateful
@@ -1054,7 +1059,7 @@ function react(kind: 'paid' | 'gift' | 'burnt') {
             [0.72, 2, -2],
             [1, 0, 0],
           ]
-    reaction = chef.animate(
+    const animatePose=(el:HTMLElement)=>el.animate(
       motion.map(([offset, r, y]) => ({
         offset,
         rotate: r + 'deg',
@@ -1063,10 +1068,12 @@ function react(kind: 'paid' | 'gift' | 'burnt') {
       })),
       { duration: grateful ? 1060 : shocked ? 880 : 670 },
     )
+    reaction=animatePose(chef)
+    scoopMotion=animatePose(front)
   }
   poseTimer = window.setTimeout(
     () => {
-      portrait.src = '/art/host.webp'
+      for(const portrait of portraits)portrait.src='/art/host.webp'
       chef.dataset.pose = ''
     },
     grateful ? 1680 : shocked ? 1780 : 1090,

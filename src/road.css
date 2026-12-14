@@ -90,3 +90,10 @@
 .ledger{border-block:.65em dashed #d69f59;margin:2em 0;padding:2em 0;display:grid;grid-template-columns:1fr 1fr;gap:1.5em}
 .ledger div{font-size:3.8em;display:flex;justify-content:space-between;align-items:center;background:#fff5d6;border-radius:.6em;padding:.45em .75em}
 .ledger strong{color:#006953;font-size:1.22em}
+/* Each ladle follows its own illustration, including the tilted thank-you pose. */
+#stage .cookHost img{position:absolute;bottom:0;height:auto;left:50%;translate:-50%;max-width:49.7em}
+#stage .ladleFront{z-index:3;pointer-events:none;filter:drop-shadow(.3em .7em .4em #32160473)}
+#stage .ladleFront img{filter:none;clip-path:polygon(21% 42%,24% 41%,29% 45%,35.5% 53.5%,42% 52.4%,48% 53%,53% 54.6%,54.5% 57%,52.5% 60.4%,49% 62.8%,44% 63.8%,39% 63.6%,34.2% 62%,32% 59.7%,31.4% 56.4%,33.5% 54.2%,30.5% 49%)}
+#stage .ladleFront img[src$="joy.webp"]{clip-path:polygon(23% 46%,26% 45.5%,31% 50%,36% 58%,43% 57.2%,49% 58.5%,52.5% 61%,52% 64%,49% 67%,44% 68.6%,38% 68%,33% 65.5%,32% 61%,34% 59%,30% 52%)}
+#stage .ladleFront img[src$="shock.webp"]{clip-path:polygon(22% 36%,25% 36%,30% 41%,33% 48%,40% 47.8%,46% 49.4%,49% 52%,48% 55%,45% 58%,39% 59.5%,33% 59%,29% 56.5%,27% 52%,30% 49%,27% 43%)}
+#stage .ladleFront img[src$="kind.webp"]{clip-path:polygon(21% 66%,24% 65%,32% 72%,39% 83.5%,45% 83%,51% 84%,54.5% 86%,54% 89%,51% 92%,46% 93.5%,40% 93%,36% 90%,35.5% 86%,37% 84%,30% 74%)}
