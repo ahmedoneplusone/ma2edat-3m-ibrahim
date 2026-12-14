@@ -14,6 +14,7 @@ import '@fontsource-variable/baloo-bhaijaan-2'
 import './style.css'
 import './customers.css'
 import './festival.css'
+import './road.css'
 import { enterCart, leaveCart, handOff, advanceVisitors } from './customers'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -50,6 +51,7 @@ const round = (act: string, label: string, symbol: string, cls = '') =>
   btn(act, label, icon(symbol), 'round ' + cls)
 const storage = 'ibrahim.cart.v1'
 const blank = {
+  finish:0,
   cash: 0,
   best:0,seen:Array<number>(14).fill(0),daily:'',
   timers:{} as Timers,
@@ -67,6 +69,7 @@ function load(): typeof blank {
     const integer = (v: unknown, min: number, max: number) =>
       typeof v === 'number' && Number.isInteger(v) ? Math.max(min, Math.min(max, v)) : min
     return {
+      finish:integer(saved.finish,0,4),
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
@@ -190,6 +193,7 @@ function home() {
     <div class="still tea">${img('tea')}${steam()}</div>
     <div class="brand">${img('logo')}${sparkles()}</div>
     <div class="bar">${round('settings', 'الإعدادات', 'gear')}${gold(save.cash)}</div>
+    <button class="journal decorate" data-act="decorate">زينة العربية</button>
     <button class="journal" data-act="journal">دفتر العربية</button>
     <div class="actions">
       ${btn('levels', 'المراحل', icon('map') + '<span>المراحل</span>', 'side round')}
@@ -211,6 +215,23 @@ const ratings = (n: number) =>
   `<div class="stars" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
 const today=()=>new Date().toDateString()
 function dailyGoal(){return 2+new Date().getDay()%4}
+const finishes=['الأصلي','بحري','الجنينة','ليالي','دهبي']
+const required=[0,0,6,18,40]
+let previewFinish=0
+function trim(id:number){
+ if(!id)return ''
+ const lamp='<svg viewBox="0 0 40 120"><path d="M20 0V50" stroke="#552411" stroke-width="3"/><path fill="#ffb91b" stroke="#8e3e09" stroke-width="3" d="M20 47L37 65L31 92L20 105L9 92L3 65Z"/><path fill="#fffac0" d="M20 55L28 67L24 88L20 94L16 88L12 67Z"/><path stroke="#92370f" stroke-width="4" d="M3 65H37M8 91H32"/></svg>'
+ return '<div class="fringe"></div>'+(id>=2?'<div class="lampPair">'+lamp+lamp+'</div>':'')
+}
+function decorate(id=save.finish){
+ panel='decorate'
+ previewFinish=id
+ const stars=save.stars.reduce((a,b)=>a+b,0)
+ const allowed=stars>=required[id]
+ show('زينة العربية',close()+'<div class="cartSample" data-finish="'+id+'">'+img('host')+trim(id)+'</div><div class="choices">'+finishes.map((name,i)=>
+ '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(stars<required[i]?' 🔒':'')+'</button>').join('')+'</div><div class="row"><strong>'+
+ (allowed?'معاك '+stars+' نجمة':'فاضل '+(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
+}
 function journal(){
  panel='journal'
  show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<article><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${bio}</div></article>`).join('')}</div>`,'book')
@@ -531,6 +552,7 @@ function start(day: number,endless=false) {
   settle()
   game = new Shift(day, { ...save.perks }, Math.random,endless)
   const scene = Math.floor((day - 1) / 8)
+  stage.dataset.finish=String(save.finish)
   stage.className = 'playing zone' + scene
   stage.classList.toggle('ramadan',game.festival==='سحور رمضان')
   $('street').innerHTML = cairo(scene,stage.classList.contains('ramadan'))
@@ -541,7 +563,7 @@ function start(day: number,endless=false) {
     <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • ${occasion}</button>
     <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
-    <div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
+    ${trim(save.finish)}<div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"><b dir="rtl">يا ولي النعم</b></div>
     <div class="cookHost">${img('host')}</div>
     <div id="plates">${[0, 1, 2].map((i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
@@ -1186,6 +1208,13 @@ function act(action: string) {
       paused=false
       overlay.replaceChildren()
       update()
+      break
+    case 'decorate':decorate();break
+    case 'finish':decorate(+k);break
+    case 'applyFinish':
+      if(panel==='decorate'&&save.stars.reduce((a,b)=>a+b,0)>=required[previewFinish]){
+        save.finish=previewFinish;persist();home()
+      }
       break
     case 'journal':journal();break
     case 'endless':start(Math.max(1,save.day),true);break

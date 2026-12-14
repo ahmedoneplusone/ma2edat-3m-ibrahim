@@ -1,0 +1,26 @@
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import assert from 'node:assert/strict'
+const n=Number(process.argv[2])
+const server=await preview({preview:{port:3899,host:'127.0.0.1'}})
+const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'})
+try{
+const p=await b.newPage({viewport:{width:720,height:360},isMobile:true,hasTouch:true})
+const errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+await p.addInitScript(()=>{
+ const key='ibrahim.cart.v1'
+ if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,seen:[12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
+})
+await p.goto(server.resolvedUrls.local[0])
+const act=k=>p.locator('[data-act="'+k+'"]').last()
+const tap=async k=>{await act(k).tap({timeout:3000,force:k==='play'});await p.waitForTimeout(300)}
+const snap=async()=>p.screenshot({path:'/tmp/cart'+n+'.png'})
+if(n===37){
+ await tap('decorate');await tap('finish:2');await snap();await tap('applyFinish')
+ await p.reload();await tap('play')
+ assert.equal(await p.locator('#stage').getAttribute('data-finish'),'2')
+}
+// next
+assert.deepEqual(errors,[])
+}finally{await b.close();server.httpServer.close()}
