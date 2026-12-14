@@ -45,6 +45,9 @@ if(n===44){
  await p.setViewportSize({width:568,height:320});await p.waitForTimeout(300);await p.screenshot({path:"/tmp/small44.png"})
  await tap("use:bread");await p.waitForTimeout(400);await p.screenshot({path:"/tmp/full44.png"})
 }
+if(n===45){
+ await tap('shop');await tap('extension');await tap('expand');await tap('close');await tap('close');await tap('play');await p.waitForTimeout(2100);await tap('plate:3');await tap('use:bread');await tap('reserve');await snap();assert.equal(await act('plate:3').getAttribute('data-food'),'loaf');assert.equal(await act('reserve').getAttribute('data-state'),'boiling')
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

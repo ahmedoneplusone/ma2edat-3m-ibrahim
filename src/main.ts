@@ -56,6 +56,7 @@ const storage = 'ibrahim.cart.v1'
 const blank = {
   counts:{} as Record<string,number>,
   week:0,weeklyCount:0,prizes:0,
+  expanded:false,
   finish:0,
   cash: 0,
   rushBest:0,
@@ -77,6 +78,7 @@ function load(): typeof blank {
     return {
       counts:Object.fromEntries(unlocked(days).map(item=>[baseFood(item),integer(saved.counts?.[baseFood(item)],0,999999)])),
       week:integer(saved.week,0,99999),weeklyCount:integer(saved.weeklyCount,0,999),prizes:integer(saved.prizes,0,15),
+      expanded:saved.expanded===true,
       finish:integer(saved.finish,0,8),
       timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
@@ -277,13 +279,18 @@ function settle(){
  persist()
  return true
 }
+function extension(){
+  panel='extension'
+  const stars=save.stars.reduce((a,b)=>a+b,0)
+  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?btn('expand','تبديل التوسعة',save.expanded?'رجّع التلات أطباق':'وسّع العربية','green'):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
+}
 function shop() {
   settle()
   panel = 'shop'
   show(
     'طوّر العربية',
     `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
-  <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}</div>
+  <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}${btn('extension','التوسعة','التوسعة','orange')}</div>
   <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
     const {art,label}=equipment[k],info=benefit(k,save.perks[k])
     const rank=save.perks[k], time=seconds[rank], running=save.timers[k]
@@ -576,6 +583,7 @@ function start(day: number,endless=false,rush=false) {
   clear()
   settle()
   game = new Shift(day, { ...save.perks }, Math.random,endless,rush)
+  if(save.expanded)game.expand()
   const scene = Math.floor((day - 1) / 8)
   stage.dataset.finish=String(save.finish)
   stage.className = 'playing zone' + scene
@@ -591,7 +599,8 @@ function start(day: number,endless=false,rush=false) {
     ${trim(save.finish)}<div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"><b dir="rtl">يا ولي النعم</b></div>
     <div class="cookHost">${img('host')}</div>
-    <div id="plates">${[0, 1, 2].map((i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
+    ${save.expanded?btn('reserve','البرّاد الاحتياطي',img('kettle')+'<b></b>','reserve'):''}
+    <div id="plates">${game.plates.map((_,i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
     <div class="sauces">${(['tahini', 'chili'] as const)
       .filter((k) => day >= unlock[k])
       .map((k) =>
@@ -919,6 +928,12 @@ function progress() {
     meter.style.transform = 'scaleX(' + f + ')'
     meter.className = f < 0.25 ? 'danger' : f < 0.5 ? 'slow' : ''
   })
+  const reserve=buttons('.reserve')[0]
+  if(reserve){
+    reserve.dataset.state=g.reserve
+    const label=g.reserve==='full'?'جاهز':g.reserve==='empty'?'احتياطي':String(Math.ceil(g.reserveTime))
+    if(reserve.lastElementChild!.textContent!==label)reserve.lastElementChild!.textContent=label
+  }
   for (const k of ['fries', 'falafel', 'egg'] as Cook[]) {
     const s = g.stoves[k]
     if (s.state === 'idle' || s.state === 'burnt') continue
@@ -1325,6 +1340,15 @@ function act(action: string) {
       control.querySelector('.switch')!.classList.toggle('on', save.settings[key])
       break
     }
+    case 'extension':extension();break
+    case 'expand':
+      if(panel==='extension'&&save.stars.reduce((a,b)=>a+b,0)>=24){
+        save.expanded=!save.expanded;persist();extension()
+      }
+      break
+    case 'reserve':
+      if(game&&!paused&&!guided){game.boilReserve();events()}
+      break
     case 'gear':equipmentPage=Number(k);shop();break
     case 'packs':void coinShop();break
     case 'coins':void purchaseCoins(+k);break
@@ -1342,6 +1366,7 @@ function act(action: string) {
       break
     }
     case 'close':
+      if(panel==='extension'){shop();break}
       if(panel==='friend'){journal();break}
       if(panel==='intro'){act('skipLesson');break}
       if(panel==='book'){settings();break}

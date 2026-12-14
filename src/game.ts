@@ -199,6 +199,28 @@ export class Shift {
     for (let i = 0; i < 3; i++) this.spawn(i)
     this.events = []
   }
+  reserve: 'empty'|'boiling'|'full'='empty'
+  reserveTime=0
+  expand(){
+    if(this.plates.length===3)this.plates.push('')
+  }
+  get plateOrder(){
+    return this.plates.map((_,i)=>(this.selected+i)%this.plates.length)
+  }
+  boilReserve(){
+    if(this.done||this.reserve!=='empty'||this.plates.length!==4)return
+    if(!this.started){this.started=true;this.emit('start')}
+    this.reserve='boiling'
+    this.reserveTime=this.supplies.tea.duration
+    this.emit('cook',undefined,'tea')
+  }
+  private refillFromReserve(){
+    const tea=this.supplies.tea
+    if(this.reserve==='full'&&!tea.remaining&&!tea.left){
+      tea.left=tea.capacity
+      this.reserve='empty'
+    }
+  }
   get wave(){return Math.min(3,1+Math.floor(this.elapsed/20))}
   get stars() {
     if(this.rush)return this.served>=12?3:this.served>=8?2:this.served>=5?1:0
@@ -292,6 +314,14 @@ export class Shift {
         stock.remaining = 0
         stock.left = stock.capacity
         this.emit('ready', undefined, key)
+      }
+    }
+    if(!lesson&&this.reserve==='boiling'){
+      this.reserveTime=Math.max(0,this.reserveTime-dt)
+      if(!this.reserveTime){
+        this.reserve='full'
+        this.refillFromReserve()
+        this.emit('ready',undefined,'tea')
       }
     }
     const wave=this.wave
@@ -409,6 +439,7 @@ export class Shift {
   }
   private pourTea(slot: number) {
     this.supplies.tea.left--
+    this.refillFromReserve()
     this.sell('tea', slot)
   }
   guest(i: number) {
@@ -416,7 +447,7 @@ export class Shift {
     if (this.done || !g || this.approach[i]) return
     if (this.canPourFor(i)) return this.pourTea(i)
     const index =
-      [this.selected, 0, 1, 2].find((i) => {
+      this.plateOrder.find((i) => {
         const p = this.plates[i]
         return isMeal(p) && g.items.includes(p)
       }) ?? -1
@@ -439,6 +470,7 @@ export class Shift {
       const slot=this.match(dish)
       if(slot<0)return this.hint('استنى طلب '+dishes[dish][0])
       this.supplies.tea.left--
+    this.refillFromReserve()
       this.emit('drink',slot,dish)
       this.sell(dish,slot)
       return
@@ -472,7 +504,7 @@ export class Shift {
       else this.hint('مفيش طلب شاي دلوقتي')
       return
     }
-    const indexes = [this.selected, (this.selected + 1) % 3, (this.selected + 2) % 3]
+    const indexes = this.plateOrder
     if (key === 'bread') {
       const free = indexes.filter((i) => !this.plates[i]).slice(0, this.plates.includes('loaf') ? 1 : 2)
       if (!free.length) return this.hint('كل الأطباق مشغولة')

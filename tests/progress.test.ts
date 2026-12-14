@@ -42,3 +42,17 @@ test('weather respects early training and season',()=>{
  assert.equal(weather(7,3),'spring')
  assert.equal(weather(7,6),'summer')
 })
+test('fourth plate can be selected and served, spare kettle waits then refills',()=>{
+ const g=new Shift(2)
+ g.expand();g.expand()
+ g.plate(3);g.use('bread');g.use('foul')
+ assert.equal(g.plates[3],'foul')
+ g.guests[1]!.items=['foul']
+ g.plate(0);g.guest(1)
+ assert.equal(g.plates[3],'')
+ g.use('tea');g.boilReserve();g.tick(5)
+ assert.equal(g.reserve,'full')
+ g.supplies.tea.left=1;g.guest(0)
+ assert.equal(g.reserve,'empty')
+ assert.equal(g.supplies.tea.left,2)
+})

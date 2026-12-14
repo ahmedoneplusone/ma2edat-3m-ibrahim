@@ -56,7 +56,7 @@ export function nextStep(g:Shift,slot:number):Step|undefined{
   if(ready>=0)return {action:'serve:'+ready,text:'دوس على الصح الأخضر للتقديم'}
   const steps=recipe(item)
   let best=-1, missing=steps
-  for(const i of [g.selected,(g.selected+1)%3,(g.selected+2)%3]){
+  for(const i of g.plateOrder){
     const p=g.plates[i]
     if(p in dishes || p==='bowl' && !dish || p==='egg' && !dish)continue
     if(p && p!=='loaf' && baseFood(p)!==baseFood(dish?.[1]||item) &&
