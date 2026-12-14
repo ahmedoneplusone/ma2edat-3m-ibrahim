@@ -24,6 +24,9 @@ if(n===37){
 if(n===38){
  await tap('levels');await snap();await tap('page:3');assert.equal(await act('day:26').count(),1);await tap('day:26');assert.equal(await p.locator('#stage.playing').count(),1)
 }
+if(n===39){
+ await tap('journal');await tap('friend:0');await snap();assert.equal(await p.locator('.met').count(),3);await tap('close');await tap('friend:1');assert.equal(await p.locator('.met').count(),0)
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

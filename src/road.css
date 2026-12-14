@@ -32,3 +32,8 @@
 .route .dayPin b{font-size:5em;line-height:1}
 .route .dayPin .stars{font-size:.64em;margin:.4em 0 0}
 .route .dayPin .lock{width:6em;height:6em}
+.portraits button{color:#713212;line-height:1.3}
+.history{font-size:4em;line-height:1.4}
+.history p{margin:.5em auto;border-radius:.65em;background:#ecd6aa;padding:.5em;color:#73513a}
+.history .met{background:#fff9e9;color:#563214}
+.history strong{color:#09604c}

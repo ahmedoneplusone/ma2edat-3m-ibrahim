@@ -5,8 +5,8 @@
 .journalHead p{margin:.25em}
 .portraits{margin:3em auto 0;height:37em;display:grid;grid-template-columns:1fr 1fr;gap:2em;overflow-y:auto;overscroll-behavior:contain}
 .portraits,.portraits *{touch-action:pan-y}
-.portraits article{background:#fff4cf;border-radius:3em;display:flex;align-items:center;text-align:right;gap:2em;padding:1.3em}
-.portraits article div{font-size:3.25em}
+.portraits button{background:#fff4cf;border-radius:3em;display:flex;align-items:center;text-align:right;gap:2em;padding:1.3em}
+.portraits button div{font-size:3.25em}
 .portraits strong{color:#006758}
 .portraits i{flex:0 0 13em;height:15em;background:url(/art/front.png);background-size:700% 200%}
 .sheet.mapbox nav{gap:.6em;flex-wrap:wrap}

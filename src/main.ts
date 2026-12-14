@@ -1,3 +1,4 @@
+import {friendship,visits,stories} from './friends'
 import {art,intro,unlocked,nextStep,type Step} from './coach'
 import './coach.css'
 import {dishes,visitors,type Dish} from './specials'
@@ -232,9 +233,15 @@ function decorate(id=save.finish){
  '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(stars<required[i]?' 🔒':'')+'</button>').join('')+'</div><div class="row"><strong>'+
  (allowed?'معاك '+stars+' نجمة':'فاضل '+(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
 }
+function friend(i:number){
+ panel='friend'
+ const {name,left}=friendship(save.seen[i])
+ const [who,bio]=visitors[i]
+ show(who+' · '+name,close()+'<div class="history"><b>'+bio+'</b>'+stories[i].map((line,j)=>'<p class="'+(save.seen[i]>=visits[j]?'met':'')+'">'+(save.seen[i]>=visits[j]?line:'الحكاية بتتفتح بعد '+visits[j]+' زيارات')+'</p>').join('')+'<strong>'+(left?'فاضل '+left+' على الحكاية الجاية':'♥ من أهل العربية')+'</strong></div>','workshop')
+}
 function journal(){
  panel='journal'
- show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<article><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${bio}</div></article>`).join('')}</div>`,'book')
+ show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -1022,7 +1029,10 @@ function events() {
     const guest = buttons('.guest')[slot ?? 0]
     if (kind === 'paid' || kind === 'burnt' || kind === 'gift') react(kind)
     if(save.settings.haptics&&['paid','burnt','ready','gift'].includes(kind))native?.postMessage({style:kind})
-    if(kind==='paid'||kind==='gift')save.seen[Number(guest.dataset.face)]++
+    if(kind==='paid'||kind==='gift'){
+      const face=Number(guest.dataset.face)
+      if(visits.includes(++save.seen[face])&&kind==='paid'&&!g.done)toast('حكاية جديدة في الدفتر · '+visitors[face][0])
+    }
     switch (kind) {
       case 'drink':drink=String(value);break
       case 'feature':
@@ -1215,6 +1225,7 @@ function act(action: string) {
         save.finish=previewFinish;persist();home()
       }
       break
+    case 'friend':friend(+k);break
     case 'journal':journal();break
     case 'endless':start(Math.max(1,save.day),true);break
     case 'play':
@@ -1297,6 +1308,7 @@ function act(action: string) {
       break
     }
     case 'close':
+      if(panel==='friend'){journal();break}
       if(panel==='intro'){act('skipLesson');break}
       if(panel==='book'){settings();break}
       if(panel==='packs'||panel==='rush'){shop();break}
