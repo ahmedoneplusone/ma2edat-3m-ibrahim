@@ -25,7 +25,7 @@ def lines():
    if line:yield f'v{face}_{moment}_{i}',voice,role,moment,line
 
 def generate(voice,role,moment,line):
- style=f'Native Cairene Egyptian colloquial Arabic. {role} at a breakfast cart. Short, brisk delivery, under 1.6 seconds, conversational, close mic, no music. '+dict(order='Warm greeting.',happy='Delighted after a bite.',angry='Disappointed, no yelling.')[moment]
+ style=f'Native Cairene Egyptian colloquial Arabic. {role} at a breakfast cart. Short, brisk delivery, under 1.6 seconds, conversational, close mic, no music. '+dict(order='Big smile, excited to see a friend, buoyant pitch and quick rhythm.',happy='Comic burst of surprise after a delicious bite, laugh in your voice!',angry='Playful mock outrage with a wink. No sadness or shouting.')[moment]
  payload=dict(model='gemini-3.8-flash-tts',input=[dict(type='user_input',content=[dict(type='text',text=line,annotations=[dict(type='speech_metadata',style=style)])])],response_format=dict(type='audio'),generation_config=dict(speech_config=[dict(voice=voice)]))
  req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','x-goog-api-key':os.environ['GEMINI_API_KEY']})
  with urllib.request.urlopen(req,timeout=90) as r: result=json.load(r)

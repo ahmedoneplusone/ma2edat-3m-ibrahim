@@ -78,3 +78,6 @@ Three dedicated tomato, lettuce and combined sprites share the plain sandwich's 
 
 ## Gemini customer voices
 54 local AAC clips for 14 portraits. Driver phrases share one take. Serving fades the correct greeting, with reactions timed to line duration. 42 tests, production web build, Chromium smoke and WebKit visitors passed. Private listening page checked at 375 px for playback, continuous advance and individual selection in Chromium. No iPhone hardware or IPA test.
+
+## Customer delivery
+Four new Gemini takes for face 2, 48 existing clips reworked for cadence and emphasis, two gift requests unchanged. Chromium gameplay smoke, mobile A/B player, production build and 42 unit tests passed.
