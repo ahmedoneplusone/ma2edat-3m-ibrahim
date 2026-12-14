@@ -54,3 +54,21 @@
 #stage .weekly{display:block;background:#0b655e;color:#ffed9c;margin:.4em auto}
 #stage .portraits{height:30em}
 .rushModes{display:flex;justify-content:center;gap:1em}.rushModes button{margin:0!important}
+/* Reserve the bottom rail for instructions, separate from all prep hitboxes. */
+#stage.playing #plates {top:50.5%;height:14.9%}
+#stage.playing .kitchen{bottom:13.6%}
+#stage.playing .kitchen>.bread{height:53%;width:15%}
+#stage.playing .kitchen>.bread:before{content:"";position:absolute;inset:-10% 0 -8%}
+#stage.playing .kitchen>.bread>img{width:91%;object-fit:fill}
+#stage.playing .kitchen .prep{height:54%}
+#stage.playing .sauces{height:15%}
+#stage.playing .specialty{left:83%;bottom:.9%;width:27%;height:9.5%}
+#stage.playing #guide,#stage.playing #toast{
+ left:50%;bottom:1.4%;width:max-content;max-width:91%;height:8.1em;
+ padding:0 2.2em;font-size:1em;line-height:1.04;text-align:center
+}
+#stage.playing #guide b{font-size:3.62em}
+#stage.playing #toast{display:flex;align-items:center;white-space:normal;font-size:3.6em;height:2.28em;padding:0 .7em}
+#stage.playing:has(.specialty) :is(#guide,#toast){left:35%;max-width:62%}
+#stage.playing:has(#toast.show) #guide,#stage.playing:has(#guide:not(:empty)) .table b,#stage.playing:has(#toast.show) .table b{visibility:hidden}
+#stage.playing:has(.specialty) .table b{left:19%;width:32%}

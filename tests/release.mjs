@@ -39,6 +39,12 @@ if(n===42){
 if(n===43){
  await tap('play');await p.waitForTimeout(1900);await tap('street');await snap();assert.ok(await p.locator('#street ellipse animate[attributeName="rx"]').count()>=14)
 }
+if(n===44){
+ await tap("journal");await tap("blitz");await p.waitForTimeout(2800);await snap()
+ for(const [a,b] of [[".plate",".station.bread"],[".station.bread","#guide"],[".station.fries","#guide"]]){const x=await p.locator(a).first().boundingBox(),y=await p.locator(b).boundingBox();assert.ok(x.y+x.height<y.y,JSON.stringify([a,b,x,y]))}
+ await p.setViewportSize({width:568,height:320});await p.waitForTimeout(300);await p.screenshot({path:"/tmp/small44.png"})
+ await tap("use:bread");await p.waitForTimeout(400);await p.screenshot({path:"/tmp/full44.png"})
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}
