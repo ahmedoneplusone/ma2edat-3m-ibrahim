@@ -236,22 +236,21 @@ function journal(){
  panel='journal'
  show('دفتر العربية',close()+`<div class="journalHead"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><p>٣ زباين يمشوا وتنتهي الوردية</p><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<article><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${bio}</div></article>`).join('')}</div>`,'book')
 }
-function levels() {
-  panel = 'levels'
-  show(
-    'المراحل',
-    `${close()}<nav>${Array.from({length:days/8},(_,i)=>i).map((n) => btn('page:' + n, 'الحي ' + (n + 1), district(n * 8 + 1), n === page ? 'active' : '')).join('')}</nav>
-  <div class="grid">${Array.from({ length: 8 }, (_, i) => {
-    const d = page * 8 + i + 1
-    return btn(
-      'day:' + d,
-      'اليوم ' + d,
-      `<b>${d > save.day ? icon('lock') : d}</b>${ratings(save.stars[d - 1])}`,
-      d > save.day ? 'locked' : d === save.day ? 'green' : 'blue',
-    )
-  }).join('')}</div>`,
-    'mapbox',
-  )
+function levels(zoom=false){
+ panel='levels'
+ const stops=zoom?[[10,69],[22,39],[35,69],[47,31],[59,67],[70,30],[81,66],[92,31]]:
+ [[9,63],[22,30],[36,66],[50,30],[64,66],[78,30],[91,63]]
+ const line=stops.map(([x,y])=>x*10+','+y*3.5).join(' ')
+ const pins=stops.map(([x,y],i)=>{
+   const d=(zoom?page*8+i:i*8)+1
+   const future=d>save.day
+   const state=future?'future':save.day<d+8?'current':''
+   const inside=zoom?'<b>'+(future?icon('lock'):d)+'</b>'+ratings(save.stars[d-1]):
+     img('lane'+i)+'<b>'+district(d)+'</b>'
+   const cls=zoom?'dayPin '+(future?'locked':d===save.day?'green':'blue'):'stop '+state
+   return '<button style="left:'+x+'%;top:'+y+'%" aria-label="'+(zoom?'اليوم '+d:district(d))+'" class="'+cls+'" data-act="'+(zoom?'day:'+d:'page:'+i)+'">'+inside+'</button>'
+ }).join('')
+ show(zoom?district(page*8+1):'رحلة العربية',close()+'<div class="route" style="--scene:url(/art/lane'+page+'.webp)"><svg viewBox="0 0 1000 350" preserveAspectRatio="none"><polyline points="'+line+'" fill="none" stroke="#703c20" stroke-width="23"/><polyline points="'+line+'" fill="none" stroke="#ffef94" stroke-dasharray="12 8" stroke-width="12"/></svg>'+pins+(zoom?btn('levels','الأحياء','الأحياء','backRoute'):'')+'</div>','journey')
 }
 let equipmentPage=0
 const price = (k:keyof Perks)=>prices[save.perks[k]]
@@ -1255,7 +1254,7 @@ function act(action: string) {
       break
     case 'page':
       page = +k
-      levels()
+      levels(true)
       break
     case 'day':
       if (panel==='end' && game?.done && +k===game.day+1 && +k<=save.day && iosStore){

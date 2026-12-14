@@ -21,6 +21,9 @@ if(n===37){
  await p.reload();await tap('play')
  assert.equal(await p.locator('#stage').getAttribute('data-finish'),'2')
 }
+if(n===38){
+ await tap('levels');await snap();await tap('page:3');assert.equal(await act('day:26').count(),1);await tap('day:26');assert.equal(await p.locator('#stage.playing').count(),1)
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}

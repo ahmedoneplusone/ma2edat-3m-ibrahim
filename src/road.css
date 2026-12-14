@@ -3,8 +3,8 @@
 .cartSample{height:31em;position:relative;overflow:hidden;border-radius:3em;background:url(/art/lane0.webp) center 55%/cover;box-shadow:inset 0 0 0 .65em #7d451b}
 .cartSample>img{height:84%;position:absolute;bottom:2em;left:50%;translate:-50%}
 .cartSample:after{content:"";position:absolute;inset:auto 0 0;height:31%;background:url(/art/cart-front.svg) center/100% 100%}
-[data-finish="1"]{--paint:hue-rotate(170deg) saturate(1.35);--stripe:#08699e}
-[data-finish="2"]{--paint:hue-rotate(100deg) saturate(1.4);--stripe:#09704e}
+[data-finish="1"]{--paint:hue-rotate(170deg) saturate(.85);--stripe:#08699e}
+[data-finish="2"]{--paint:hue-rotate(100deg) saturate(.68) brightness(.85);--stripe:#09704e}
 [data-finish="3"]{--paint:hue-rotate(302deg) saturate(1.15);--stripe:#773168}
 [data-finish="4"]{--paint:hue-rotate(29deg) brightness(1.36);--stripe:#9c5311}
 #stage.playing .table:after,.cartSample:after{filter:var(--paint,none)}
@@ -19,3 +19,16 @@
 .lampPair{position:absolute;inset:0;pointer-events:none;z-index:2}
 .lampPair svg{position:absolute;top:0;left:0;width:6em;height:18em}
 .lampPair svg+svg{left:auto;right:0}
+#stage .journey{width:174em;padding:6em 2em 2em;margin-top:4em}
+.route{height:60em;position:relative;border-radius:4em;overflow:hidden;background:linear-gradient(#ffedbe66,#592c1959),var(--scene) center/cover}
+.route>svg{position:absolute;inset:0;width:100%;height:100%}
+.route button{position:absolute;translate:-50% -50%;display:grid;justify-items:center;text-shadow:0 1px #552313}
+.route .stop img{width:19em;height:19em;object-fit:cover;border-radius:50%;border:1em solid #ffefad;box-shadow:0 .8em #894224,0 1em 2em #40250788}
+.route .stop.current img{border-color:#4ffde4;box-shadow:0 0 0 .9em #167968,0 1em 2em #291817}
+.route .stop.future img{filter:sepia(.9) brightness(.7)}
+.route .stop b,.route .backRoute{font-size:3.4em;background:#135752;color:#fff8d2;border:.13em solid #ffd15a;border-radius:1em;white-space:nowrap;padding:.25em .62em;margin-top:-.6em;z-index:1}
+.route .backRoute{left:10%;top:16%;font-size:3.6em}
+.route .dayPin{width:16em;height:16em;border-radius:50%;align-content:center}
+.route .dayPin b{font-size:5em;line-height:1}
+.route .dayPin .stars{font-size:.64em;margin:.4em 0 0}
+.route .dayPin .lock{width:6em;height:6em}
