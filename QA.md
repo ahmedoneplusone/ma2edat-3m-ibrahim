@@ -103,3 +103,4 @@ Build 45 — Unlock an optional fourth prep plate and independent spare kettle a
 Build 46 — Show accurate end of shift sales, tips, average wait and discarded portions. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 47 — Composite the original ladle in front of the pot through all chef poses. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
 Build 48 — Keep fast order bonuses and payment amounts beneath the coin counter. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.
+Build 49 — Discover street reactions from Semsem, the bread rider, the microbus and Ibrahim. Unit and Chromium feature checks passed. Verified unsigned offline package using Build 23 native shell.

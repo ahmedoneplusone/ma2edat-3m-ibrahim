@@ -590,9 +590,60 @@ function station(key: Station, art: string) {
   )
 }
 let streetUntil = 0
+let lastSecret=-Infinity
+function streetTap(e:PointerEvent){
+ if(!game||game.done||paused||guided||!e.isPrimary||!stage.classList.contains('strolling'))return
+ const now=performance.now()
+ if(now-lastSecret<900)return
+ const rot=innerHeight>innerWidth
+ const flyout=(text:string)=>{
+   const bubble=document.createElement('span')
+   bubble.className='hello'
+   bubble.dir='rtl'
+   bubble.textContent=text
+   const pos=rot?e.clientY-innerHeight/2:e.clientX-innerWidth/2
+   bubble.style.left=Math.max(18,Math.min(82,50+100*pos/stage.clientWidth))+'%'
+   fx.querySelector('.hello')?.remove()
+   fx.append(bubble)
+   lastSecret=now
+   streetUntil=Math.max(streetUntil,now+1800)
+   window.setTimeout(()=>bubble.remove(),1650)
+ }
+ const hits=(el:Element,pad:number)=>{
+   const r=el.getBoundingClientRect()
+   return e.clientX>=r.left-pad&&e.clientX<=r.right+pad&&e.clientY>=r.top-pad&&e.clientY<=r.bottom+pad
+ }
+ if(hits(buttons('.cookHost')[0],0)){
+   react('paid')
+   audio.say('combo')
+   flyout('صباح الفل يا معلّم!')
+   return
+ }
+ for(const el of $('street').querySelectorAll<SVGGElement>('[data-secret]')){
+   if(!hits(el,el.dataset.secret==='cat'?16:5))continue
+   const id=el.dataset.secret
+   if(id==='cat'){
+     flyout('سمسم بيقول مياو ♥')
+     audio.effect('leaf',.4)
+   }else if(id==='bread'){
+     flyout('عيش سخن يا بلد!')
+     audio.effect('clink',.45)
+     audio.effect('clink',.3,.17)
+   }else{
+     flyout('فاضل كرسي يا أسطى!')
+     audio.effect('button',.38)
+   }
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     const target=el.querySelector('image')||el.querySelector('g')
+     target?.animate([{translate:'0 0'},{translate:'0 -11px',offset:.35},{translate:'0 0',offset:.65},{translate:'0 -4px',offset:.8},{translate:'0 0'}],{duration:490})
+   }
+   return
+ }
+}
 function showStreet(ms: number) {
   streetUntil = performance.now() + ms
-  $('street').querySelector('svg')?.setCurrentTime(0)
+  const svg=$('street').querySelector('svg')
+  svg?.setCurrentTime(svg.animationsPaused()?4.65:0)
   stage.classList.add('strolling')
 }
 function start(day: number,endless=false,rush=false) {
@@ -1249,7 +1300,7 @@ function act(action: string) {
   const [a, k] = action.split(':')
   if (a === 'street' && game && !paused && !game.done) {
     if (stage.classList.contains('strolling')) stage.classList.remove('strolling')
-    else showStreet(6000)
+    else showStreet(12000)
     return
   }
   stage.classList.remove('strolling')
@@ -1429,6 +1480,7 @@ stage.addEventListener('pointerdown', (e) => {
   cancelHold()
   held = false
   const b = (e.target as HTMLElement).closest('button')
+  if(!b)streetTap(e)
   if ((b?.classList.contains('station') || b?.classList.contains('sauce')) && !panel && e.button === 0) {
     act(b.dataset.act!)
     return

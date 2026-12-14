@@ -33,7 +33,7 @@ function leg(phase: number, color: string) {
  )}<path fill="#372336" stroke="#fff4c9" stroke-width="3" d="M-10 -3Q5 -6 21 2L22 7H-10Z"/></g>`
 }
 function breadBike() {
-  return `<g><animateTransform attributeName="transform" type="translate" values="40 343;1720 343;1720 343;-290 343;40 343" keyTimes="0;.35;.93;.931;1" dur="18s" repeatCount="indefinite"/>
+  return `<g data-secret="bread"><animateTransform attributeName="transform" type="translate" values="40 343;1720 343;1720 343;-290 343;40 343" keyTimes="0;.35;.93;.931;1" dur="18s" repeatCount="indefinite"/>
  <g transform="scale(.835)"><ellipse cx="70" cy="48" rx="122" ry="9" fill="#461a42" opacity=".26"/>
  ${wheel(0)}${wheel(147)}${leg(Math.PI, '#252340')}
  <path d="M0 0L45 -73L69 -13L0 0M45 -65L124 -68L69 -13M147 0L114 -88L102 -96H126" stroke="#154769" stroke-linejoin="round" stroke-width="10" fill="none"/>

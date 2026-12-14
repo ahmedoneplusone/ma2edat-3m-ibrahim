@@ -11,7 +11,7 @@ function lights(){
  }).join('')
 }
 function streetCat(){
- return `<g transform="translate(0 372)"><animateTransform attributeName="transform" type="translate" values="-65 372;330 372;330 372;1590 372;1590 372" keyTimes="0;.16;.3;.78;1" dur="26s" repeatCount="indefinite"/>
+ return `<g data-secret="cat" transform="translate(0 372)"><animateTransform attributeName="transform" type="translate" values="-65 372;490 372;490 372;1590 372;1590 372" keyTimes="0;.16;.3;.78;1" dur="26s" repeatCount="indefinite"/>
  <ellipse rx="42" ry="6" fill="#461b2055"/>
  <g stroke="#753a21" stroke-width="3" fill="#e99530">
  <path d="M-18 -20Q-44 -23 -39 -48T-51 -66" stroke="#e38a23" stroke-linecap="round" stroke-width="10" fill="none"><animate attributeName="d" values="M-18 -20Q-44 -23 -39 -48T-51 -66;M-18 -20Q-51 -18 -49 -42T-57 -50;M-18 -20Q-44 -23 -39 -48T-51 -66" dur="1.5s" repeatCount="indefinite"/></path>
@@ -30,7 +30,7 @@ export function cairo(zone:number,night=false,weather='clear') {
  ${night?lights():Array.from({length:17},(_,i)=>`<g transform="translate(${50+i*87} ${42+38*Math.sin(i*Math.PI/16)})">
  <g><animateTransform attributeName="transform" type="skewX" values="-8;16;-8" dur="2.7s" begin="-${i*.14}s" repeatCount="indefinite"/>
  <path fill="#dc3829" d="M0 0h43v9H0z"/><path fill="#fff" d="M0 9h43v9H0z"/><path fill="#24212c" d="M0 18h43v9H0z"/><circle cx="21" cy="13" r="3" fill="#e5ac33"/></g></g>`).join('')}
- <g opacity=".96"><animateTransform attributeName="transform" type="translate" values="1750 351;1080 351;1080 351;-160 351;-160 351" keyTimes="0;.15;.33;.58;1" dur="22s" repeatCount="indefinite"/>
+ <g data-secret="bus" opacity=".96"><animateTransform attributeName="transform" type="translate" values="1750 351;1080 351;1080 351;-160 351;-160 351" keyTimes="0;.15;.33;.58;1" dur="22s" repeatCount="indefinite"/>
  <ellipse rx="103" ry="6" fill="#502640" opacity=".4"/>
  <image href="/art/microbus.webp" transform="scale(-1 1)" x="-107" y="-111" width="214" height="112"/></g>
  ${traffic()}

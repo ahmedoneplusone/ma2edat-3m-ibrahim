@@ -64,6 +64,18 @@ if(n===48){
  assert.ok(tag.y>hud.y+hud.height&&tag.x+tag.width<hud.x)
  assert.match(await p.locator('.quickPay').innerText(),/٣/)
 }
+if(n===49){
+ await tap('play');await p.waitForTimeout(2300);await tap('street')
+ for(const [name,line] of [['cat','سمسم'],['bus','كرسي'],['bread','عيش'],['chef','معلّم']]){
+  const rect=await p.locator(name==='chef'?'.cookHost:not(.ladleFront)':'[data-secret="'+name+'"]').boundingBox()
+  await p.touchscreen.tap(rect.x+rect.width/2,name==='chef'?rect.y+rect.height*.23:rect.y+rect.height*.48)
+  await p.waitForTimeout(420)
+  if(name==='cat')await snap()
+  assert.ok((await p.locator('.hello').innerText({timeout:1500})).includes(line),name)
+  await p.waitForTimeout(680)
+ }
+ assert.equal(await p.locator('#gold').innerText(),'0')
+}
 // next
 assert.deepEqual(errors,[])
 }finally{await b.close();server.httpServer.close()}
