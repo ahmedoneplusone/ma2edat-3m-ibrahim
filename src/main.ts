@@ -52,7 +52,7 @@ const blank = {
   day: 1,
   stars: Array<number>(days).fill(0),
   perks: newPerks(),
-  settings: { voice: true, sfx: true, street: true },
+  settings: { music: true, voice: true, sfx: true, street: true },
 }
 function load(): typeof blank {
   try {
@@ -68,6 +68,7 @@ function load(): typeof blank {
       stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
       perks:migrate(saved.perks,3),
       settings: {
+        music: saved.settings?.music !== false,
         voice: saved.settings?.voice !== false,
         sfx: saved.settings?.sfx !== false,
         street: saved.settings?.street ?? saved.settings?.sfx !== false,
@@ -314,6 +315,7 @@ function settings() {
       [
         ['voice', 'الأصوات والكلام'],
         ['street', 'صوت الشارع'],
+        ['music', 'الموسيقى'],
         ['sfx', 'المؤثرات'],
       ] as const
     )

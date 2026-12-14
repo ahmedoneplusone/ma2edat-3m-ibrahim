@@ -44,3 +44,10 @@ Freesound CC0 recordings, excerpted and filtered. The two Cairo loops alternate 
 The 14 customer voices use Gemini Flash TTS and Gemini Flash-Lite TTS with original Egyptian Arabic dialogue. The driver’s two phrases were performed as one greeting. The guest requesting a gift has no anger cue. Ibrahim retains his supplied recordings.
 
 Run `python scripts/cast.py` for the cast script. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.
+
+## Private preview soundtrack
+
+Two user-selected Suno recordings titled Maqam Bayati Morning. Captured from player playback, level matched and encoded for offline use. Confirm commercial rights for both tracks before monetized distribution.
+
+- bayati1 — https://suno.com/song/794c6540-d073-4c1b-b874-1b2715b17f32
+- bayati2 — https://suno.com/song/01d3b47c-0bf9-4230-bfe5-6ae190d956cf

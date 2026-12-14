@@ -81,3 +81,6 @@ Three dedicated tomato, lettuce and combined sprites share the plain sandwich's 
 
 ## Customer delivery
 Four new Gemini takes for face 2, 48 existing clips reworked for cadence and emphasis, two gift requests unchanged. Chromium gameplay smoke, mobile A/B player, production build and 42 unit tests passed.
+
+## Build 28 — private soundtrack preview
+Captured both Maqam Bayati Morning player streams. Chromium and WebKit verified toggle, pause position and alternating tracks. 42 unit tests passed. Offline IPA uses Build 23 native executable and 196 verified web files. No physical device testing. Confirm Suno licensing before release.

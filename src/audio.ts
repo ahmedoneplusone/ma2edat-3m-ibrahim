@@ -58,7 +58,7 @@ export class Director {
     this.last.clear()
   }
 }
-export type Settings = { voice: boolean; sfx: boolean; street?: boolean }
+export type Settings = { voice: boolean; sfx: boolean; street?: boolean; music?: boolean }
 type Source = { node: AudioBufferSourceNode; gain: GainNode }
 const effects =
   'leaf slice crisp squeeze step0 step1 step2 brush sip swallow clink softbite bite pour boil cut scoop serve coin button trash wrong ready win lose unlock burnt fry_loop place combo_3 tick'.split(
@@ -115,7 +115,7 @@ export class Mixer {
     }
     if (this.ctx.state !== 'running') void this.ctx.resume()
   }
-  private source(name: string, volume: number, loop = false, delay = 0) {
+  private source(name: string, volume: number, loop = false, delay = 0, offset = 0) {
     const buffer = this.buffers.get(name),
       c = this.ctx
     if (!buffer || !c) return
@@ -132,7 +132,7 @@ export class Mixer {
       node.disconnect()
       gain.disconnect()
     }
-    node.start(c.currentTime + delay, streets.includes(name) ? Math.random() * 12 : 0)
+    node.start(c.currentTime + delay, streets.includes(name) ? Math.random() * 12 : offset)
     return { node, gain }
   }
   private fade(src?: Source) {
@@ -144,7 +144,56 @@ export class Mixer {
     p.linearRampToValueAtTime(0, t + 0.085)
     src.node.stop(t + 0.09)
   }
+  private theme = 0
+  private track?: Source
+  private trackStart = 0
+  private offset = 0
+  private loading?: AbortController
+  private syncMusic() {
+    const ctx = this.ctx
+    if (!ctx || !this.theme) return
+    const name = 'bayati' + this.theme
+    if (!this.inStreet || !this.settings.music) {
+      this.loading?.abort()
+      this.loading = undefined
+      if (this.track) {
+        this.offset = (ctx.currentTime - this.trackStart) % this.track.node.buffer!.duration
+        this.fade(this.track)
+        this.track = undefined
+      }
+      return
+    }
+    if (this.track || this.loading) return
+    if (this.buffers.has(name)) {
+      this.trackStart = ctx.currentTime - this.offset
+      this.track = this.source(name, 0, true, 0, this.offset)
+      this.duck()
+      return
+    }
+    const request = new AbortController()
+    this.loading = request
+    fetch('/audio/' + name + '.m4a', { signal: request.signal })
+      .then((r) => r.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .then((buffer) => {
+        if (request.signal.aborted) return
+        this.loading = undefined
+        this.buffers.set(name, buffer)
+        this.syncMusic()
+      })
+      .catch((error) => {
+        if (request.signal.aborted) return
+        this.loading = undefined
+        console.warn('Audio unavailable', name, error)
+      })
+  }
   private duck() {
+    if (this.track && this.ctx)
+      this.track.gain.gain.setTargetAtTime(
+        this.voice ? 0.065 : 0.23,
+        this.ctx.currentTime,
+        this.voice ? 0.035 : 0.33,
+      )
     if (this.frying && this.ctx)
       this.frying.gain.gain.setTargetAtTime(
         this.voice ? 0.065 : 0.22,
@@ -160,6 +209,7 @@ export class Mixer {
   }
   street(on: boolean) {
     this.inStreet = on
+    this.syncMusic()
     if (on && this.settings.street !== false) {
       this.ambience ??= this.source(streets[this.district], 0.05, true)
     } else if (this.ambience) {
@@ -245,6 +295,10 @@ export class Mixer {
     })
   }
   start() {
+    this.street(false)
+    this.buffers.delete('bayati' + this.theme)
+    this.theme = this.theme === 1 ? 2 : 1
+    this.offset = 0
     this.district = (this.district + 1) % streets.length
     this.street(true)
     this.stopVoice()
