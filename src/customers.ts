@@ -23,6 +23,7 @@ class Visitor {
   notified = false
   lineLength = 1.12
   reacted = false
+  reactionLength = REACT
   queue: MealArt[] = []
   start = Infinity
   soundIndex = 0
@@ -58,6 +59,7 @@ class Visitor {
     this.update(0)
   }
   serve(html: string) {
+    this.sound('finishOrder', this.face)
     const part = document.createElement('template')
     part.innerHTML = html
     const image = part.content.querySelector('img')!
@@ -75,6 +77,7 @@ class Visitor {
     this.queue.push({ kind, image: art, toppings: html })
   }
   exit(el: HTMLElement, won: boolean) {
+    if (!won) this.sound('finishOrder', this.face)
     this.angry = !won
     this.leave = true
     if (!this.queue.length) this.start = this.time
@@ -108,9 +111,11 @@ class Visitor {
     const reaction = this.leave && !meal ? eat : -1
     if (reaction >= 0 && !this.reacted) {
       this.reacted = true
-      this.sound(this.angry ? 'angry' : 'happy', this.face)
+      const duration = this.sound(this.angry ? 'angry' : 'happy', this.face)
+      if (duration) this.reactionLength = Math.max(REACT, duration)
+      if (this.angry && !duration) this.sound('lost', this.face)
     }
-    const out = reaction - REACT
+    const out = reaction - this.reactionLength
     const leaving = out > 0
     if (this.leave && (!motion || out > TURN + this.outCycles * STRIDE)) {
       this.el.remove()

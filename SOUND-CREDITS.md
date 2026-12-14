@@ -41,6 +41,6 @@ Freesound CC0 recordings, excerpted and filtered. The two Cairo loops alternate 
 - breadSnap — https://freesound.org/people/Erbsland-Music/sounds/623368/
 - oil — https://freesound.org/people/PhilllChabbb/sounds/264451/
 
-Guest 7 preview greetings (صباح الفل / إزيك يا عم إبراهيم) generated using the default voice of https://huggingface.co/spaces/omarelshehy/NAMAA-Egyptian-Voice . Review pronunciation and default speaker rights before commercial distribution.
+The 14 customer voices use Gemini Flash TTS and Gemini Flash-Lite TTS with original Egyptian Arabic dialogue. The driver’s two phrases were performed as one greeting. The guest requesting a gift has no anger cue. Ibrahim retains his supplied recordings.
 
-Run `python scripts/cast.py` for the proposed cast. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.
+Run `python scripts/cast.py` for the cast script. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.

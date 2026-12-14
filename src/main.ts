@@ -593,7 +593,9 @@ function update() {
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
       g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) =>
-        key === 'order' || key === 'happy' || key === 'angry'
+        key === 'finishOrder' ? audio.finishOrder(guest.face)
+        : key === 'lost' ? (!g.done ? audio.say('lost') : undefined)
+        : key === 'order' || key === 'happy' || key === 'angry'
           ? audio.customer(guest.face, key)
           : audio.effect(key, level))
       if (guest.special) {
@@ -1016,7 +1018,6 @@ function events() {
         break
       case 'lost':
         leaveCart(guest)
-        if (!g.done) audio.say('lost')
         break
       case 'end':
         summary()

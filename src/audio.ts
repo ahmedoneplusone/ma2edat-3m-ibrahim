@@ -70,11 +70,11 @@ export class Mixer {
   director = new Director()
   voice?: Source
   get audibleCue() {
-    if (this.visitor || !this.voice || !this.ctx) return null
+    if (this.visitor !== null || !this.voice || !this.ctx) return null
     const remaining = this.director.until - this.ctx.currentTime
     return remaining > 0 && remaining <= this.voice.node.buffer!.duration ? this.director.current : null
   }
-  private visitor = false
+  private visitor: number | null = null
   private nextLine = new Map<string, number>()
   private district = Math.floor(Math.random() * streets.length)
   private panActive = false
@@ -194,6 +194,14 @@ export class Mixer {
     }
     if (this.settings.sfx) this.source(name, volume * (this.voice ? 0.48 : 1), false, delay)
   }
+  finishOrder(face: number) {
+    if (this.visitor !== face || !this.ctx || !this.voice) return
+    this.fade(this.voice)
+    this.voice = undefined
+    this.visitor = null
+    this.director.until = this.ctx.currentTime
+    this.duck()
+  }
   customer(face: number, moment: Moment) {
     const pool = guests[face]?.[moment]
     if (!pool?.length || !this.ctx || !this.inStreet || !this.settings.voice || this.voice) return
@@ -206,13 +214,13 @@ export class Mixer {
     if (!buffer) return
     this.nextLine.set(key, (i + 1) % pool.length)
     this.director.until = now + buffer.duration
-    this.visitor = true
+    this.visitor = face
     this.playLine(this.source(name, 0.76)!)
     return buffer.duration
   }
   say(cue: Cue) {
     if (!this.ctx || !this.settings.voice) return
-    if (this.visitor && rank[cue] < 3) return
+    if (this.visitor !== null && rank[cue] < 3) return
     const now = this.ctx.currentTime,
       name = this.director.choose(cue, now)
     if (!name) return
@@ -222,7 +230,7 @@ export class Mixer {
     this.fade(this.voice)
     const src = this.source(name, 0.86, false, delay)!
     this.director.record(cue, now, b.duration + delay)
-    this.visitor = false
+    this.visitor = null
     this.playLine(src)
   }
   private playLine(src: Source) {
@@ -230,7 +238,7 @@ export class Mixer {
     this.duck()
     src.node.addEventListener('ended', () => {
       if (this.voice === src) {
-        this.visitor = false
+        this.visitor = null
         this.voice = undefined
         this.duck()
       }
@@ -249,7 +257,7 @@ export class Mixer {
     run(16)
   }
   stopVoice() {
-    this.visitor = false
+    this.visitor = null
     this.generation++
     this.fade(this.voice)
     this.voice = undefined
