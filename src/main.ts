@@ -328,7 +328,7 @@ function settle(){
 function extension(){
   panel='extension'
   const stars=save.stars.reduce((a,b)=>a+b,0)
-  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية · '+extensionCost+' جنيه',icon('coin')+ar(extensionCost),'green')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
+  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية · '+extensionCost+' جنيه',icon('coin')+ar(extensionCost),'green priced')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
 // Each upgrade art is drawn to its own canvas, so the visible ink covers a
 // different share of the file. Scaling by the ink height makes the three read

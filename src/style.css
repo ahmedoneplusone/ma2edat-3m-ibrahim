@@ -2765,3 +2765,16 @@ nav .active {
     'Android Emoji', 'EmojiSymbols', sans-serif;
   font-weight: 400;
 }
+
+/* The expansion's buy button carries the coin icon, so the icon is sized like
+   text instead of filling the button. */
+.row button.priced {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+.row button.priced svg {
+  width: 1.05em;
+  height: 1.05em;
+}
