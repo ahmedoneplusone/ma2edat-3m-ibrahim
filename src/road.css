@@ -27,11 +27,14 @@
 .route .stop.current img{border-color:#4ffde4;box-shadow:0 0 0 .9em #167968,0 1em 2em #291817}
 .route .stop.future img{filter:sepia(.9) brightness(.7)}
 .route .stop b,.route .backRoute{font-size:3.4em;background:#135752;color:#fff8d2;border:.13em solid #ffd15a;border-radius:1em;white-space:nowrap;padding:.25em .62em;margin-top:-.6em;z-index:1}
-.route .backRoute{left:10%;top:16%;font-size:3.6em}
-.route .dayPin{width:16em;height:16em;border-radius:50%;align-content:center}
+.route .backRoute{left:10%;top:16%;font-size:3.6em;min-height:calc(var(--px) * 32);display:grid;place-items:center}
+.route .dayPin{width:16em;height:16em;border-radius:50%;display:grid;place-content:center;justify-items:center}
 .route .dayPin b{font-size:5em;line-height:1}
 .route .dayPin .stars{font-size:.64em;margin:.4em 0 0}
-.route .dayPin .lock{width:6em;height:6em}
+/* The padlock is a badge on the pin, not a drawing across it: the day number
+   and its stars stay visible. */
+.route .dayPin .pinLock{position:absolute;top:-.7em;right:-.7em;width:5.6em;height:5.6em;display:grid;place-items:center;padding:.9em;border-radius:50%;background:#135752;border:.12em solid #ffd15a;box-shadow:0 .3em .4em #40250788}
+.route .dayPin .pinLock svg{width:100%;height:100%}
 .portraits button{color:#713212;line-height:1.3}
 .history{font-size:4em;line-height:1.4}
 .history p{margin:.5em auto;border-radius:.65em;background:#ecd6aa;padding:.5em;color:#73513a}
@@ -50,9 +53,14 @@
 [data-finish="8"]{--paint:hue-rotate(15deg) brightness(1.25);--stripe:#b53a16}
 :is([data-finish="5"],[data-finish="6"],[data-finish="7"],[data-finish="8"]) .fringe{background:radial-gradient(circle,#fff4b0 24%,transparent 26%) center/6em 6em,var(--stripe)}
 #stage .choices{flex-wrap:wrap;max-width:117em;gap:2em 2.5em}
-#stage .choices button{min-width:5.5em;font-size:3.5em}
+#stage .choices button{min-width:5.5em;min-height:calc(var(--px) * 32);font-size:3.5em;display:inline-flex;align-items:center;justify-content:center;gap:.35em}
+.choices .need{display:inline-flex;align-items:center;gap:.25em;font-size:.8em}
+.choices .need svg{width:1em;height:1em}
 #stage .weekly{display:block;background:#0b655e;color:#ffed9c;margin:.4em auto}
-#stage .portraits{height:30em}
+/* Two whole rows and a clean edge instead of a row sliced through its text;
+   the fade and the snap are what say there is more below. */
+#stage .portraits{height:calc(var(--px) * 151);scroll-snap-type:y proximity;mask-image:linear-gradient(#000 0 calc(100% - 10px),#0000 100%)}
+#stage .portraits button{scroll-snap-align:start}
 .rushModes{display:flex;justify-content:center;gap:1em}.rushModes button{margin:0!important}
 /* Reserve the bottom rail for instructions, separate from all prep hitboxes. */
 #stage.playing #plates {top:50.5%;height:14.9%}

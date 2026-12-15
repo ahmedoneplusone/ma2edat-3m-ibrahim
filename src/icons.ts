@@ -17,6 +17,8 @@ const paths: Record<string, string> = {
   shop: '<path d="M8 24H56V57H8Z" fill="#ffdb85"/><path d="M17 33H33V47H17Z" fill="#28c5db"/><path d="M39 34H51V57H39Z" fill="#99502d"/><path d="M10 6H54L63 23Q62 34 51 29Q44 35 38 29Q32 35 26 29Q20 35 13 29Q2 34 1 23Z" fill="#f03c2c"/><path d="M18 6H27L25 28Q19 34 13 28ZM37 6H46L51 28Q45 34 39 28Z"/>',
   map: '<path d="M3 16L22 8L42 16L61 8V51L42 58L22 50L3 58Z" fill="#ffea99"/><path fill="#ffc157" d="M22 8L42 16V58L22 50Z"/><path d="M9 45L16 29L26 39L40 29" stroke-dasharray="4 6" stroke="#a85427" stroke-width="4" fill="none"/><path fill="#ed3722" d="M43 39Q14 6 43 3Q72 6 43 39"/><circle cx="43" cy="16" r="6"/>',
   check: '<path stroke="#fff" stroke-width="10" fill="none" d="M10 32L25 47L54 16"/>',
+  help: '<circle cx="32" cy="30" r="25" fill="none" stroke="white" stroke-width="7"/><path d="M23 23q1-9 9.5-9t9.5 9q0 7-9 9v7" fill="none" stroke="white" stroke-width="7"/><circle cx="33" cy="50" r="4"/>',
+  book: '<path d="M6 11h17q8 0 8 8v37q0-7-8-7H6Z"/><path d="M58 11H41q-8 0-8 8v37q0-7 8-7h17Z"/>',
   lock: '<path d="M15 28V20a17 17 0 0 1 34 0v8" stroke="white" stroke-width="7" fill="none"/><rect x="7" y="26" width="50" height="34" rx="6"/><path d="M32 39v9" stroke="#693c2e" stroke-width="6"/>',
   hand: '<path stroke="#76380f" stroke-width="3" d="M15 48Q8 37 3 34Q0 25 10 26L19 31V8Q19 0 29 5L31 20Q38 15 42 21Q50 17 53 25Q62 24 60 36L55 51L55 60H21V54Z"/><path stroke="#9dbde1" stroke-width="3" d="M31 21v8M42 22v8M53 26v6"/>',
 }

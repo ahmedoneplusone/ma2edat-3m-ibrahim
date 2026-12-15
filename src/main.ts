@@ -259,6 +259,9 @@ const adLimit=5
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const adLeft=()=>dayKey()>save.adDay?adLimit:Math.max(0,adLimit-save.adCount)
 const adDigits=(n:number)=>String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])
+// One numeral system for player-facing numbers: the journal mixes Arabic-Indic
+// digits elsewhere, so every count on that screen goes through the same map.
+const ar=(n:number)=>adDigits(n)
 function adButton(){
   const left=adLeft()
   return left
@@ -282,8 +285,8 @@ function decorate(id=save.finish){
  const canWear=(i:number)=>i<5?stars>=required[i]:!!(save.prizes&(1<<(i-5)))
  const allowed=canWear(id)
  show('زينة العربية',close()+'<div class="cartSample" data-finish="'+id+'">'+img('host')+trim(id)+'</div><div class="choices">'+available.map((name,i)=>
- '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(!canWear(i)?' 🔒':'')+'</button>').join('')+'</div><div class="row"><strong>'+
- (allowed?'معاك '+stars+' نجمة':id>4?'جايزة تحدّي '+challenges[id-5].name:'فاضل '+(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
+ '<button data-act="finish:'+i+'" data-finish="'+i+'" aria-pressed="'+(id===i)+'">'+name+(!canWear(i)?'<span class="need">'+(i<5?icon('star')+ar(required[i]):icon('lock')+challenges[i-5].name)+'</span>':'')+'</button>').join('')+'</div><div class="row"><strong>'+
+ (allowed?'معاك '+ar(stars)+' نجمة':id>4?'جايزة تحدّي '+challenges[id-5].name:'فاضل '+ar(required[id]-stars)+' نجمة')+'</strong>'+(allowed?btn('applyFinish','اختيار','اختيار','green'):'')+'</div>','workshop')
 }
 function friend(i:number){
  panel='friend'
@@ -294,7 +297,7 @@ function friend(i:number){
 function journal(){
  panel='journal'
  const week=weeklyState(save,new Date())
- show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${save.rushBest}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ جنيه'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
+ show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${ar(save.best)}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${ar(save.rushBest)}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${ar(week.count)}/${ar(week.goal)} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+ar(dailyGoal())+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ جنيه'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${ar(save.seen[i])}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -305,7 +308,7 @@ function levels(zoom=false){
    const d=(zoom?page*8+i:i*8)+1
    const future=d>save.day
    const state=future?'future':save.day<d+8?'current':''
-   const inside=zoom?'<b>'+(future?icon('lock'):d)+'</b>'+ratings(save.stars[d-1]):
+   const inside=zoom?'<b>'+d+'</b>'+ratings(save.stars[d-1])+(future?'<i class="pinLock">'+icon('lock')+'</i>':''):
      img('lane'+i)+'<b>'+district(d)+'</b>'+(future?'<small class="lockNote">'+icon('lock')+' يوم '+d+'</small>':'')
    const cls=zoom?'dayPin '+(future?'locked':d===save.day?'green':'blue'):'stop '+state
    return '<button style="left:'+x+'%;top:'+y+'%" aria-label="'+(zoom?'اليوم '+d:district(d))+'" class="'+cls+'" data-act="'+(zoom?'day:'+d:'page:'+i)+'">'+inside+'</button>'
@@ -414,13 +417,14 @@ async function coinShop(){
  panel='packs'
  show('رصيد العربية',`${close()}<p>رصيدك <b id="balance25">${save.cash}</b> جنيه</p>
  <div id="bundles" class="row"></div>
- <p role="status">بنحمّل الأسعار…</p><small>شراء اختياري بفلوس حقيقية. الرصيد على الجهاز ده بس.</small>`,'support bundles')
- const host=$('bundles'),status=overlay.querySelector('[role=status]')!
- if(!navigator.onLine){
-  status.textContent='الشراء محتاج نت. اللعبة كلها شغالة من غيره.'
-  host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
-  return
- }
+ <p role="status">بنحمّل الأسعار…</p>
+ <div id="retry" class="row"></div>
+ <aside class="tipLine">الارباح من هذه اللعبة تستخدم في شراء فول و طعمية لأهل المبرمج 😂</aside>`,'support bundles')
+ const host=$('bundles'),status=overlay.querySelector('[role=status]')!,retry=$('retry')
+ // The reason comes before the button: the status line sits above the retry in
+ // the sheet's own order, so a failure reads top to bottom.
+ const fail=(msg:string)=>{status.textContent=msg;retry.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')}
+ if(!navigator.onLine){fail('الشراء محتاج نت. اللعبة كلها شغالة من غيره.');return}
  try{
   const offers=await coinCatalog()
   if(!host.isConnected)return
@@ -432,8 +436,7 @@ async function coinShop(){
   }
   status.textContent='تقدر تكسب جنيه باللعب'
  }catch{
-  status.textContent='المتجر مش متاح دلوقتي'
-  host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
+  fail('المتجر مش متاح دلوقتي')
  }
 }
 // A rewarded video pays 50 coins, as often as the player wants. It needs a
@@ -525,11 +528,10 @@ function settings() {
         `<div><button data-act="toggle:${k}" role="switch" aria-checked="${!!save.settings[k]}">${l}<span class="switch ${save.settings[k] ? 'on' : ''}"></span></button>${k in save.levels?`<input type="range" min="0" max="100" aria-label="مستوى ${l}" data-volume="${k}" value="${100*save.levels[k as keyof typeof save.levels]}">`:''}</div>`,
       )
       .join('')}
-    </div><div class="row">${paused ? round('home', 'الرئيسية', 'home') + round('retry', 'إعادة اليوم', 'retry', 'orange') : ''}
-    ${iosStore && !paused ? btn('support','اللعب من غير إعلانات','من غير إعلانات','green'):''}
-    ${btn('book:0','دفتر الوصفات','الوصفات','blue')}${btn('help', 'طريقة اللعب', 'طريقة اللعب', 'blue')}
-    ${paused ? round('close', 'كمّل', 'play', 'green') : ''}</div>`,
-    'prefs',
+    </div>${paused
+      ? `<div class="row pauseRow">${btn('close', 'كمّل', 'كمّل', 'green wide')}${round('help', 'طريقة اللعب', 'help')}${round('book:0', 'دفتر الوصفات', 'book')}${round('home', 'الرئيسية', 'home')}${round('retry', 'إعادة اليوم', 'retry', 'orange')}</div>`
+      : `<div class="row">${iosStore ? btn('support','اللعب من غير إعلانات','من غير إعلانات','green'):''}${btn('book:0','دفتر الوصفات','الوصفات','blue')}${btn('help', 'طريقة اللعب', 'طريقة اللعب', 'blue')}</div>`}`,
+    'prefs' + (paused ? ' paused' : ''),
   )
 }
 function confirmLeave(action: 'home' | 'retry') {
@@ -595,6 +597,16 @@ function explain(slot: number) {
     close() + rows + '<div class="row">' + btn('close', 'كمّل', 'كمّل', 'green') + '</div>',
     'recipe',
   )
+}
+// One tap between the home screen and the shift: the day, what wins it and
+// what it pays. Nothing is built here, so it adds no loading beat.
+function brief(){
+  panel='brief'
+  const day=save.day, r=rules(day)
+  show('اليوم '+ar(day), `${close()}<div class="brief"><b>${district(day)}</b>
+  <p>قدّم <strong>${ar(r.goal)}</strong> طلب من ${ar(r.total)} قبل ما الوقت يخلص</p>
+  <p>${ar(r.seconds)} ثانية · ${ar(r.total)} زبون · جنيه على كل طلب</p>
+  <div class="row">${btn('begin','ابدأ اليوم','ابدأ اليوم','green wide')}</div></div>`,'brief')
 }
 function pause() {
   if (!game || game.done || paused) return
@@ -668,7 +680,7 @@ function confetti() {
     bit.className = 'confetti'
     bit.style.left = Math.random() * 100 + '%'
     bit.style.background = ['#ff5a52', '#ffd41a', '#69f1c2', '#48b5ff'][i % 4]
-    fx.append(bit)
+    view.append(bit)
     bit.animate(
       [
         { transform: 'translateY(-8vh)' },
@@ -860,7 +872,7 @@ function update() {
       el.dataset.ticket = ''
       el.innerHTML =
         '<div class="walker"><i class="pickup"></i></div>' +
-        '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
+        '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i><i></i><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
       g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) =>
         key==='answer'?acknowledge(guest.face)
@@ -1108,9 +1120,13 @@ function progress() {
     if (!p) return
     const f = p.patience / p.max
     el.classList.toggle('impatient', f < 0.25)
-    const meter = el.querySelector<HTMLElement>('.wait i')!
-    meter.style.transform = 'scaleX(' + f + ')'
-    meter.className = f < 0.25 ? 'danger' : f < 0.5 ? 'slow' : ''
+    const cells = el.querySelectorAll<HTMLElement>('.wait i')
+    const green = Math.max(0, Math.min(1, (f - 0.5) / 0.5))
+    const amber = Math.max(0, Math.min(1, (f - 0.25) / 0.25))
+    const red = Math.max(0, Math.min(1, f / 0.25))
+    cells[0].style.transform = 'scaleX(' + red + ')'
+    cells[1].style.transform = 'scaleX(' + amber + ')'
+    cells[2].style.transform = 'scaleX(' + green + ')'
   })
   const reserve=buttons('.reserve')[0]
   if(reserve){
@@ -1499,6 +1515,9 @@ function act(action: string) {
     case 'blitz':start(save.day,true,true);break
     case 'endless':start(Math.max(1,save.day),true);break
     case 'play':
+      brief()
+      break
+    case 'begin':
       start(save.day)
       break
     case 'home':
