@@ -179,6 +179,7 @@ function pop(el: HTMLElement) {
 const gold = (amount: number) =>
   `<div class="counter gold">${icon('coin')}<b id="gold">${amount}</b></div>`
 function clear() {
+  lastWelcome=-Infinity
   guided=false; step=undefined; idle=0; hinted=false
   cancelBreak()
   clearTimeout(poseTimer)
@@ -751,7 +752,8 @@ function update() {
         '<div class="bubble"><div class="ticket"></div><div class="wait"><i></i></div></div>'
       el.className = 'guest arriving' + (recipient === i ? ' recipient' : '')
       g.approach[i] = enterCart(el, guest.id, guest.face, (key, level) =>
-        key === 'finishOrder' ? audio.finishOrder(guest.face)
+        key==='answer'?acknowledge(guest.face)
+        : key === 'finishOrder' ? audio.finishOrder(guest.face)
         : key === 'lost' ? (!g.done ? audio.say('lost') : undefined)
         : key === 'order' || key === 'happy' || key === 'angry'
           ? audio.customer(guest.face, key)
@@ -1073,6 +1075,22 @@ function fly(from: HTMLElement, to: HTMLElement, markup: string, duration = 390)
 }
 let poseTimer = 0
 let reaction: Animation | undefined, scoopMotion: Animation | undefined
+let lastWelcome=-Infinity
+function acknowledge(face:number){
+  const g=game
+  if(!g||g.done||paused||guided||!g.guests.some(c=>c?.face===face))return
+  if(save.seen[face]<3&&face!==12&&face!==13)return
+  if(performance.now()-lastWelcome<7000||buttons('.cookHost')[0].dataset.pose)return
+  lastWelcome=performance.now()
+  audio.say('arrive')
+  const hosts=buttons('.cookHost')
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  for(const host of hosts){
+    host.dataset.welcome=String(face)
+    const greeting=host.animate([{rotate:'0deg'},{rotate:'3deg',translate:'0 1.4%',offset:.32},{rotate:'-1deg',offset:.7},{rotate:'0deg'}],{duration:560})
+    greeting.onfinish=()=>delete host.dataset.welcome
+  }
+}
 function react(kind: 'paid' | 'gift' | 'burnt') {
   const chef = buttons('.cookHost')[0],
     front=buttons('.ladleFront')[0],
@@ -1155,7 +1173,8 @@ function events() {
         buttons('.day')[0].textContent='دقيقة زحمة • جولة '+value+' من ٣'
         pop(buttons('.day')[0])
         audio.effect('combo_3')
-        if(value===3)audio.finaleMusic()
+        if(value===3){audio.finaleMusic();audio.say('streak')}
+        else audio.say('start')
         break
       case 'perfect':
         fast=true
@@ -1225,6 +1244,7 @@ function events() {
         break
       }
       case 'gift':
+        audio.say('paid')
         toast('ربنا يبارك لك يا عم إبراهيم')
         break
       case 'paid':

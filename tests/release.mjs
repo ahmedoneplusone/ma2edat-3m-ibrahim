@@ -10,7 +10,7 @@ const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.addInitScript(()=>{
  const key='ibrahim.cart.v1'
- if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,counts:{foul:24},seen:[12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
+ if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({day:56,counts:{foul:24},seen:[12,0,7,0,0,0,0,12],stars:Array(55).fill(3),settings:{battery:true,voice:false,music:false}}))
 })
 if(n===46)await p.addInitScript(()=>{let frames=[],time=performance.now();window.requestAnimationFrame=f=>frames.push(f);window.advance=n=>{for(let i=0;i<n*10;i++){time+=100;const fs=frames;frames=[];fs.forEach(f=>f(time))}};localStorage.setItem("ibrahim.cart.v1",JSON.stringify({day:1,settings:{battery:true,voice:false}}))})
 await p.goto(server.resolvedUrls.local[0])
@@ -89,6 +89,9 @@ if(n===51){
  await p.waitForTimeout(210);await p.screenshot({path:'/tmp/scoop51.png'})
  await act('use:tahini').tap();await p.waitForTimeout(180);await snap();assert.equal(await act('plate:0').getAttribute('data-food'),'foulA')
  await p.waitForTimeout(600);assert.equal(await p.locator('.assembly').count(),0)
+}
+if(n===52){
+ await tap('journal');await tap('blitz');await p.waitForSelector('.cookHost[data-welcome]',{timeout:6500});await snap();assert.equal(await p.locator('.cookHost[data-welcome]').count(),2)
 }
 // next
 assert.deepEqual(errors,[])

@@ -22,6 +22,7 @@ class Visitor {
   leave = false
   angry = false
   notified = false
+  answered=false
   lineLength = 1.12
   reacted = false
   reactionLength = REACT
@@ -160,6 +161,10 @@ class Visitor {
       }
     }
     const speech = motion && !meal && !this.leave ? ((t - this.stop) * 1.12) / this.lineLength : -1
+    if(!this.answered&&speech>=1.23){
+      this.answered=true
+      this.sound('answer',this.face)
+    }
     const state =
       !entered || leaving
         ? Math.abs(yaw) > 0.8
