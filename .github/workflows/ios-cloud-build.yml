@@ -1,0 +1,255 @@
+name: iOS IPA (unsigned, cloud)
+
+# Builds the game on a GitHub-hosted Mac straight from the repository and hands back an unsigned .ipa, which installs on
+# an iPhone with Sideloadly and a free Apple ID. No Unity and no Mac are needed on the owner's side, only a licence file
+# and the account it belongs to.
+#
+# Verified against game-ci/unity-builder v6.0.1 (11 Dec 2026) and GitHub's runner and billing docs, December 2026.
+# It has still never been run end to end: the first run is the test.
+#
+# What it needs, once, in Settings -> Secrets and variables -> Actions (repository secrets):
+#   UNITY_LICENSE   the whole text of a Unity licence file, Unity_lic.ulf
+#                   Windows: C:\ProgramData\Unity\Unity_lic.ulf
+#                   Mac:     /Library/Application Support/Unity/Unity_lic.ulf
+#                   If that file is not there yet, Unity Hub -> Preferences -> Licenses -> Add -> "Get a free personal
+#                   license" writes it. A Personal licence is enough, and the file is not tied to a Unity version or to
+#                   the machine it was made on, so a Windows one works on this Mac runner.
+#   UNITY_EMAIL     the Unity account email the licence belongs to
+#   UNITY_PASSWORD  its password (mixed-case letters and digits; special characters have caused activation failures)
+#
+# There is no Apple secret here on purpose: the .ipa is unsigned and Sideloadly re-signs it with the owner's Apple ID.
+#
+# Two rules about GitHub that this workflow lives under:
+#   - "Run workflow" (and the REST API's workflow-dispatch call) only works once this file exists on the DEFAULT branch.
+#     A workflow that only lives on a feature branch is invisible to both.
+#   - A fine-grained token needs Actions: write to dispatch a run. Contents + Actions read is not enough.
+# The push trigger below is the way to make it fully automatic: pushing to the feature/levels-and-qol branch starts a run
+# from that branch's copy of this file, which is how the first run happens, since this file is not on the default branch
+# yet and nobody can press the button for it. Once it is merged to main, delete the push block and use the button.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Label for the artifact name only; it does not change the app's version"
+        required: false
+        default: "1"
+  push:
+    branches: [feature/levels-and-qol]
+
+permissions:
+  contents: write          # only to publish the .ipa on a pre-release, the way the manual workflow does
+
+concurrency:
+  group: ios-cloud-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-15          # standard runner: 3-core M1, 7 GB RAM, ~14 GB free disk
+    timeout-minutes: 180
+    steps:
+      - name: Get the project
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Check the licence secrets are there
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UNITY_LICENSE:-}" ]; then
+            echo "::error::UNITY_LICENSE is empty. Add the text of Unity_lic.ulf as a repository secret."
+            exit 1
+          fi
+          case "$UNITY_LICENSE" in
+            *"<License"*) echo "UNITY_LICENSE looks like a .ulf licence file" ;;
+            *) echo "::error::UNITY_LICENSE does not look like a .ulf file (no <License element). An .alf activation request will not work."; exit 1 ;;
+          esac
+          if [ -z "${UNITY_EMAIL:-}" ]; then echo "::error::UNITY_EMAIL is empty."; exit 1; fi
+
+      - name: Free disk space
+        # The runner has about 14 GB free, and a Unity 6 editor with the iOS module is most of that. Drop the Xcode
+        # versions and simulator runtimes this job will not use; a device build needs neither.
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          # pwd -P resolves the symlink portably; macOS readlink has no -f on older images
+          DEFAULT_XCODE="$(cd /Applications/Xcode.app 2>/dev/null && pwd -P || true)"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            resolved="$(cd "$app" 2>/dev/null && pwd -P || echo "$app")"
+            if [ "$resolved" != "$DEFAULT_XCODE" ]; then sudo rm -rf "$app"; fi
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
+          sudo rm -rf ~/Library/Developer/Xcode/DerivedData/* || true
+          df -h / | tail -1
+
+      - name: Cache the imported project
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+
+      - name: Compile the project, and check the level ladder
+        # Unity imports and compiles the whole project before it runs a method, so a broken patch fails here in a few
+        # minutes instead of after a full IL2CPP and Xcode build. The method is Maeda.LevelCheck.Run (the editor menu's
+        # "Maeda/Debug/Validate Levels"), which also writes Logs/levels.csv.
+        # continue-on-error is on because the action expects a build to appear and this method produces none: the step
+        # after this one is the real gate, and it can tell "no build" apart from "did not compile".
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.LevelCheck.Run
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Fail here if the C# did not compile
+        id: gate
+        # Logs/levels.csv only exists if the project compiled and the method ran, so its absence is the compile failure.
+        run: |
+          set -euo pipefail
+          if [ ! -f Logs/levels.csv ]; then
+            echo "::error::Maeda.LevelCheck.Run never ran, which means the project did not compile. The C# errors are in the step above (search for 'error CS')."
+            exit 1
+          fi
+          echo "compiled, and the ladder check wrote Logs/levels.csv:"
+          head -n 4 Logs/levels.csv
+
+      - name: Build the Xcode project with Unity
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          # unityVersion is deliberately not set: the action reads it from ProjectSettings/ProjectVersion.txt and
+          # ignores anything passed in.
+          buildName: Ma2edat3mIbrahim
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Xcode
+        run: xcodebuild -version
+
+      - name: Find the exported project
+        id: find
+        run: |
+          set -euo pipefail
+          PROJ="$(find build -maxdepth 4 -name 'Unity-iPhone.xcodeproj' -print -quit)"
+          if [ -z "$PROJ" ]; then
+            echo "no Unity-iPhone.xcodeproj under build/; here is what Unity produced:"
+            find build -maxdepth 4 | head -n 60
+            exit 1
+          fi
+          echo "project=$PROJ" >> "$GITHUB_OUTPUT"
+          echo "dir=$(dirname "$PROJ")" >> "$GITHUB_OUTPUT"
+          echo "found $PROJ"
+
+      - name: Prepare the export
+        # IosPostBuild writes prepare_on_mac.sh into the export: it restores the executable bits a copy loses.
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [ -f prepare_on_mac.sh ]; then sh prepare_on_mac.sh; fi
+
+      - name: Compile it without signing
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath out \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build *> build.log || { tail -n 120 build.log; exit 1; }
+          tail -n 15 build.log
+
+      - name: Pack the unsigned .ipa
+        run: |
+          set -euo pipefail
+          APP="$(find "${{ steps.find.outputs.dir }}/out/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          echo "app: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          # the version the build actually carries, so the artifact name is not a guess
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "Payload/$(basename "$APP")/Info.plist")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "Payload/$(basename "$APP")/Info.plist")"
+          echo "version: $VERSION ($BUILD)"
+          IPA="Ma2edat3mIbrahim-$VERSION-$BUILD-unsigned.ipa"
+          zip -qry "$IPA" Payload
+          ls -la "$IPA"
+          shasum -a 256 "$IPA"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      - name: Keep the .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ma2edat3mIbrahim-unsigned-ipa-${{ github.event.inputs.build || github.run_number }}
+          path: ${{ env.IPA }}
+          retention-days: 14
+
+      - name: Publish the .ipa on a pre-release
+        # A run artifact disappears after 14 days; a release asset is there when he wants it. This is the same habit as
+        # the manual workflow, on its own tag so the two never collide.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="ios-cloud-${{ github.run_number }}"
+          gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --prerelease --target "${{ github.sha }}" \
+              --title "iOS cloud build ${{ github.run_number }} (unsigned .ipa)" \
+              --notes "Unsigned .ipa built in the cloud from ${GITHUB_REF_NAME} at ${GITHUB_SHA}. Install it with Sideloadly and your Apple ID."
+          gh release upload "$TAG" "$IPA" --clobber --repo "${{ github.repository }}"
+
+      - name: Play all 72 levels headlessly
+        # Maeda.EditorTools.Balance.CommandLine is the batch entry point of the balance bot: every level, both player
+        # speeds, with and without the upgrades, three runs each, then it exits Unity itself, which is why manualExit
+        # is on. It writes Logs/balance.csv.
+        # It runs after the build so the .ipa is not held up by the measurement, and it still runs when the build
+        # failed (the ladder is worth measuring either way), but not when the compile gate above failed.
+        # A level the bot cannot win is information, not a reason to lose the .ipa, so this step never fails the job.
+        if: always() && steps.gate.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 90
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.Balance.CommandLine
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Keep the verification files
+        # Always, so the two CSVs survive a failed build or a balance run the bot could not finish.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_number }}
+          path: |
+            Logs/balance.csv
+            Logs/levels.csv
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Keep the log when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: build/**/build.log
+          retention-days: 7
+          if-no-files-found: ignore
