@@ -264,7 +264,7 @@ def main():
     # ---- obverse -----------------------------------------------------------
     phrase, span = arc_words(["جمهورية", "مصر", "العربية"], 116.0, -90.0,
                              R_IN + 40, R_OUT - 34, 78, gap_deg=10.0, stretch=1.15)
-    year, yspan = arc_words(["٢٠٢٤"], 60.0, 90.0, R_IN + 44, R_OUT - 38, 72)
+    year, yspan = arc_words(["٢٠٢٦"], 60.0, 90.0, R_IN + 44, R_OUT - 38, 72)
 
     base = band(r, th)
     fill = letter_fill(r)
@@ -283,22 +283,30 @@ def main():
     words = render_strip("جنيه واحد", 112)
     m_one = np.zeros((S, S), np.float32)
     H, W = one.shape
-    m_one[int(CY - 160 - H / 2):int(CY - 160 - H / 2) + H, int(CX - W / 2):int(CX - W / 2) + W] = one
+    m_one[int(CY - 175 - H / 2):int(CY - 175 - H / 2) + H, int(CX - W / 2):int(CX - W / 2) + W] = one
     m_words = np.zeros((S, S), np.float32)
     H, W = words.shape
-    m_words[int(CY + 155 - H / 2):int(CY + 155 - H / 2) + H, int(CX - W / 2):int(CX - W / 2) + W] = words
+    m_words[int(CY + 120 - H / 2):int(CY + 120 - H / 2) + H, int(CX - W / 2):int(CX - W / 2) + W] = words
+    year3 = render_strip("٢٠٢٦", 62)
+    m_year3 = np.zeros((S, S), np.float32)
+    H, W = year3.shape
+    m_year3[int(CY + 252 - H / 2):int(CY + 252 - H / 2) + H, int(CX - W / 2):int(CX - W / 2) + W] = year3
 
     field = (r < R_GOLD - 26).astype(np.float32) * np.clip((R_GOLD - 26 - r) / 4.0, 0, 1)
     gold_fill = np.clip(disc * 0.55 + 0.45 * np.array([255.0, 246.0, 198.0], np.float32), 0, 255)
     disc = ink(disc, m_one * field, gold_fill, ow=9, col=(128, 66, 6), shadow=0.30, hi=0.26)
     disc = ink(disc, m_words * field, gold_fill, ow=5, col=(128, 66, 6), shadow=0.24, hi=0.22)
+    disc = ink(disc, m_year3 * field, gold_fill, ow=4, col=(128, 66, 6), shadow=0.20, hi=0.20)
 
-    latin, lspan = arc_chars("ONE POUND", 120.0, -90.0, R_IN + 44, R_OUT - 38, 64)
-    year2, _ = arc_words(["٢٠٢٤"], 60.0, 90.0, R_IN + 44, R_OUT - 38, 72)
+    # The real pound carries the Arabic legend on the top arc and the Latin
+    # name along the bottom, so the reverse ring mirrors the obverse.
+    phrase2, _ = arc_words(["جمهورية", "مصر", "العربية"], 116.0, -90.0,
+                           R_IN + 40, R_OUT - 34, 78, gap_deg=10.0, stretch=1.15)
+    latin, lspan = arc_chars("ONE POUND", 104.0, 90.0, R_IN + 44, R_OUT - 38, 64)
 
     base2 = band(r, th, groove=0.18)
+    base2 = ink(base2, phrase2, fill, ow=5)
     base2 = ink(base2, latin, fill, ow=4)
-    base2 = ink(base2, year2, fill, ow=4)
 
     out2 = np.zeros((S, S, 3), np.float32)
     out2 = out2 * (1 - a_band[..., None]) + base2 * a_band[..., None]
