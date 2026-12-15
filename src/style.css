@@ -2435,10 +2435,12 @@ nav .active {
    as a footer chip. Everything is sized from 1em = 1vh, so the px figures
    below are what they work out to at the 390 px landscape height. */
 .store {
-  width: 140em;
+  width: 200em;
   margin-top: 5em;
-  padding-top: 5.6em;
-  padding-bottom: 1.6em;
+  padding: 6.4em 3em 1.2em;
+}
+.store h2 {
+  top: -0.9em;
 }
 .store .seg {
   display: flex;
@@ -2457,8 +2459,8 @@ nav .active {
 .store .seg button {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 3.3em;
-  padding: 0.46em 0.25em;
+  font-size: 3.4em;
+  padding: 0.38em 0.25em;
   border: 0;
   border-radius: 1.1em;
   box-shadow: none;
@@ -2486,11 +2488,11 @@ nav .active {
   /* --px is one design pixel: the stage is sized from 1vh, and 3.9vh is
      1em here, so this keeps the px figures below exact and proportional. */
   --px: calc(var(--u) / 3.9);
-  margin-top: 1em;
+  margin-top: 0.8em;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4.4em;
-  align-items: stretch;
+  gap: 4.6em;
+  align-items: start;
   justify-content: stretch;
 }
 .store .cards > .card {
@@ -2500,7 +2502,7 @@ nav .active {
   align-items: center;
   justify-content: space-between;
   gap: 0;
-  padding: 0.6em 1.4em;
+  padding: 0.5em 1.2em;
   background: linear-gradient(#fffdea, #ffe7ab);
   border: 0.3em solid #f2bd50;
   border-radius: 2.4em;
@@ -2511,7 +2513,7 @@ nav .active {
 .store .artBox {
   flex: 0 0 auto;
   width: 100%;
-  height: calc(var(--px) * 88);
+  height: calc(var(--px) * 96);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2523,32 +2525,32 @@ nav .active {
   transform: scale(var(--fit, 1));
 }
 .store .cards b {
-  font-size: calc(var(--px) * 17);
+  font-size: calc(var(--px) * 20);
   line-height: 1.1;
   color: #7a3a14;
   margin-top: calc(var(--px) * 4);
 }
 .store .cards small {
-  font-size: calc(var(--px) * 13);
+  font-size: calc(var(--px) * 15);
   line-height: 1.15;
   color: #a2622c;
   margin-top: calc(var(--px) * 4);
 }
 .store .cards .stars {
   flex: 0 0 auto;
-  margin-top: calc(var(--px) * 8);
+  margin-top: calc(var(--px) * 6);
 }
 .store .cards .stars span {
-  width: calc(var(--px) * 24);
-  height: calc(var(--px) * 24);
+  width: calc(var(--px) * 26);
+  height: calc(var(--px) * 26);
 }
 .store .cards > .card > button {
   width: 100%;
-  font-size: calc(var(--px) * 15);
-  height: calc(var(--px) * 34);
+  font-size: calc(var(--px) * 16);
+  height: calc(var(--px) * 40);
   border-width: 0.42em;
   padding: 0;
-  margin-top: calc(var(--px) * 10);
+  margin-top: calc(var(--px) * 8);
   border-radius: 1.5em;
 }
 .store .chip {
@@ -2557,7 +2559,7 @@ nav .active {
   gap: 0.4em;
   font-size: calc(var(--px) * 11);
   padding: calc(var(--px) * 2) calc(var(--px) * 9);
-  margin-top: calc(var(--px) * 8);
+  margin-top: calc(var(--px) * 6);
   border-radius: 1em;
   background: #f8dda6;
   color: #8a4a1e;
@@ -2571,7 +2573,7 @@ nav .active {
 /* The funds row carries the ad and pack buttons, so they sit compact inside it
    rather than at full button size, which would ride up over the title pill. */
 .store .funds button {
-  font-size: 0.8em;
+  font-size: 0.76em;
   padding: 0.12em 0.7em;
   border-width: 0.38em;
   box-shadow:
