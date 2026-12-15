@@ -123,6 +123,9 @@ export class Mixer {
       }
     }
     if (this.ctx.state !== 'running') void this.ctx.resume()
+    // iOS and Chromium both start the context suspended; the first gesture is
+    // what unlocks it, so whatever should be playing starts from here.
+    this.sync()
   }
   private source(name: string, volume: number, loop = false, delay = 0, offset = 0) {
     const buffer = this.buffers.get(name),
@@ -161,7 +164,9 @@ export class Mixer {
     p.linearRampToValueAtTime(0, t + 0.085)
     src.node.stop(t + 0.09)
   }
-  private theme = 0
+  // The menu is the street scene too, so a theme exists from the first frame
+  // rather than only after the first shift starts.
+  private theme = 1
   private track?: Source
   private trackStart = 0
   private offset = 0

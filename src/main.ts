@@ -239,6 +239,9 @@ function clear() {
 }
 function home() {
   clear()
+  // The menu sits on the same street as a shift, so the theme plays here too
+  // instead of only inside a shift.
+  audio.street(true)
   game = null
   stage.className = 'home'
   $('street').replaceChildren()
@@ -637,7 +640,7 @@ function brief(){
   const day=save.day, r=rules(day)
   show('اليوم '+ar(day), `${close()}<div class="brief"><b>${district(day)}</b>
   <p>قدّم <strong>${ar(r.goal)}</strong> طلب من ${ar(r.total)} قبل ما الوقت يخلص</p>
-  <p>${ar(r.seconds)} ثانية · ${ar(r.total)} زبون · جنيه على كل طلب</p>
+  <p>${ar(r.seconds)} ثانية · ${ar(r.total)} زبون · من ${ar(5)} جنيه على كل طلب</p>
   <div class="row">${btn('begin','ابدأ اليوم','ابدأ اليوم','green wide')}</div></div>`,'brief')
 }
 function pause() {
