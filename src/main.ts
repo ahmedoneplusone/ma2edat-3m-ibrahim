@@ -9,7 +9,7 @@ import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
 import {equipment,benefit,specs,migrate} from './equipment'
 import {buyCoins,coinCatalog,recover} from './store'
-import {prices,seconds,complete,upgrade,credit,remaining,keys,skipCost,type Timers} from './economy'
+import {prices,seconds,complete,upgrade,credit,remaining,keys,skipCost,type Timers,type Timer} from './economy'
 import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift} from './store'
 import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
@@ -70,6 +70,25 @@ const blank = {
   levels:{voice:1,music:1,sfx:1,street:1},
   settings: {battery:false,haptics:true,cloud:false, music: true, voice: true, sfx: true, street: true },
 }
+// Old saves stored the end of a timer as a wall-clock stamp; new ones store the
+// seconds left and when they were last settled. Both are accepted here.
+function timers(raw: unknown): Timers {
+  const out: Timers = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const key of keys) {
+    const value = (raw as Record<string, unknown>)[key]
+    if (typeof value === 'number' && value > 0)
+      out[key] = { left: Math.max(0, (value - Date.now()) / 1000), seen: Date.now() }
+    else if (
+      value &&
+      typeof value === 'object' &&
+      typeof (value as Timer).left === 'number' &&
+      typeof (value as Timer).seen === 'number'
+    )
+      out[key] = { left: Math.max(0, Math.min((value as Timer).left, 3600)), seen: (value as Timer).seen }
+  }
+  return out
+}
 function load(): typeof blank {
   try {
     const saved = JSON.parse(localStorage.getItem(storage) ?? 'null')
@@ -81,7 +100,7 @@ function load(): typeof blank {
       week:integer(saved.week,0,99999),weeklyCount:integer(saved.weeklyCount,0,999),prizes:integer(saved.prizes,0,15),
       expanded:saved.expanded===true,
       finish:integer(saved.finish,0,8),
-      timers:migrate(saved.timers,Number.MAX_SAFE_INTEGER),
+      timers:timers(saved.timers),
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       rushBest:integer(saved.rushBest,0,99999),
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',

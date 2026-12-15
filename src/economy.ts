@@ -3,12 +3,25 @@ export const packs = [150, 400, 900] as const
 export const packId = (amount: number) => 'com.aw.ma2edat3mibrahim.coins' + amount
 export const prices = [65, 160, 320]
 export const seconds = [0, 90, 300]
-export type Timers = Partial<Record<keyof Perks, number>>
+// A running timer keeps the seconds it has left plus the moment it was last
+// settled, so progress is measured from the last known point instead of being
+// read off the wall clock: setting the phone clock back cannot rewind a timer,
+// and setting it forward cannot finish one that has not actually waited.
+export type Timer = { left: number; seen: number }
+export type Timers = Partial<Record<keyof Perks, Timer | number>>
 type Wallet = { cash: number; perks: Perks; timers: Timers }
 import {keys} from './equipment'
 export {keys}
+function read(timer: Timer | number | undefined, now: number): Timer | undefined {
+  if (timer === undefined || timer === null) return
+  if (typeof timer === 'number') return timer > 0 ? { left: Math.max(0, (timer - now) / 1000), seen: now } : undefined
+  return timer
+}
 export function remaining(w: Wallet, key: keyof Perks, now = Date.now()) {
-  return Math.max(0, Math.ceil(((w.timers[key] ?? 0) - now) / 1000))
+  const timer = read(w.timers[key], now)
+  if (!timer) return 0
+  const gap = Math.max(0, (now - timer.seen) / 1000)
+  return Math.max(0, Math.ceil(timer.left - gap))
 }
 // Skipping a wait is a convenience purchase, priced off the ladder the player is on:
 // under 2:00 -> 50, up to 3:30 -> 100, above that -> 150, and every rank above the
@@ -24,11 +37,16 @@ export function skipCost(left: number, rank: number) {
 export function complete(w: Wallet, now = Date.now()) {
   let changed = false
   for (const key of keys) {
-    if (w.timers[key] && !remaining(w, key, now)) {
-      delete w.timers[key]
-      w.perks[key] = Math.min(3, w.perks[key] + 1)
-      changed = true
+    const timer = read(w.timers[key], now)
+    if (!timer) continue
+    const left = remaining(w, key, now)
+    if (left > 0) {
+      w.timers[key] = { left, seen: now }
+      continue
     }
+    delete w.timers[key]
+    w.perks[key] = Math.min(3, w.perks[key] + 1)
+    changed = true
   }
   return changed
 }
@@ -41,7 +59,7 @@ export function upgrade(w: Wallet, key: keyof Perks, skip: boolean, now = Date.n
   if (skip || !seconds[rank]) {
     delete w.timers[key]
     w.perks[key]++
-  } else w.timers[key] = now + seconds[rank] * 1000
+  } else w.timers[key] = { left: seconds[rank], seen: now }
   return true
 }
 // Commit the receipt and coins together before allowing StoreKit to finish.

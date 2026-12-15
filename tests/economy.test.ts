@@ -39,6 +39,18 @@ test('skip charges once, never overspends and last 15 seconds are free', () => {
   assert.equal(w.perks.fries, 3)
   assert.equal(upgrade(w, 'fries', false, 300100), false)
 })
+test('a backwards clock jump neither finishes nor rewinds a timer', () => {
+  const w = base()
+  upgrade(w, 'fries', false, 1000)
+  upgrade(w, 'fries', false, 1000)
+  assert.equal(remaining(w, 'fries', 31000), 60)
+  assert.equal(remaining(w, 'fries', 1000), 90)
+  assert.equal(remaining(w, 'fries', 31000), 60)
+  assert.equal(complete(w, 1000), false)
+  assert.equal(remaining(w, 'fries', 61000), 30)
+  assert.equal(complete(w, 91000), true)
+  assert.equal(w.perks.fries, 2)
+})
 test('receipt and balance roll back together, redelivery grants exactly once', () => {
   const w = base()
   assert.equal(
