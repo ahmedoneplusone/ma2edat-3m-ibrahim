@@ -53,7 +53,7 @@ export function nextStep(g:Shift,slot:number):Step|undefined{
   const feature={action:'feature',text:'دوس على '+dish?.[0]}
   if(item==='tea'||dish?.[1]==='tea')return dish&&g.supplies.tea.left?feature:use(g,'tea')
   const ready=g.plates.indexOf(item)
-  if(ready>=0)return {action:'serve:'+ready,text:'دوس على الصح الأخضر للتقديم'}
+  if(ready>=0)return {action:'plate:'+ready,text:'دوس على الطبق عشان تقدّمه'}
   const steps=recipe(item)
   let best=-1, missing=steps
   for(const i of g.plateOrder){

@@ -829,7 +829,7 @@ function start(day: number,endless=false,rush=false) {
     <div class="cookHost">${img('host')}</div>
     <div class="cookHost ladleFront" aria-hidden="true">${img('host')}</div>
     ${save.expanded?btn('reserve','البرّاد الاحتياطي',img('kettle')+'<b></b>','reserve'):''}
-    <div id="plates">${game.plates.map((_,i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + btn('serve:' + i, 'قدّم طبق ' + (i + 1), icon('check'), 'sendMeal green') + '</div>').join('')}</div>
+    <div id="plates">${game.plates.map((_,i) => '<div class="spot">' + btn('plate:' + i, 'طبق ' + (i + 1), img('plate') + '<div class="food"></div><i class="pin"></i>', 'plate') + '</div>').join('')}</div>
     <div class="sauces">${(['tahini', 'chili'] as const)
       .filter((k) => day >= unlock[k])
       .map((k) =>
@@ -946,9 +946,6 @@ function update() {
     el.className = 'plate' + (g.selected === i ? ' selected' : '') + (match ? ' matched' : '')
     el.setAttribute('aria-label', 'طبق ' + (i + 1) + '، ' + describe(p))
     el.setAttribute('aria-pressed', String(g.selected === i))
-    ;(el.nextElementSibling as HTMLButtonElement).hidden = !match
-    const serve = el.nextElementSibling as HTMLButtonElement
-    serve.setAttribute('aria-label', 'قدّم ' + describe(p))
     if(!p)el.querySelector('.assembly')?.remove()
     if (el.dataset.food !== p) {
       el.dataset.food = p
@@ -1501,9 +1498,15 @@ function act(action: string) {
     for (const plate of buttons('[data-suggested]')) delete plate.dataset.suggested
     if (a === 'serve') game.serve(+k)
     if (a === 'plate') {
-      game.plate(+k)
-      audio.effect('button', 0.2)
-      $('toast').className = ''
+      // The dish card is the control: a card that holds a finished dish sends it
+      // to the guest whose order it matches, and a card that does not is a plate
+      // to work on.
+      if (isMeal(game.plates[+k])) game.serve(+k)
+      else {
+        game.plate(+k)
+        audio.effect('button', 0.2)
+        $('toast').className = ''
+      }
     }
     if (a === 'guest') {
       const order = game.guests[+k]
