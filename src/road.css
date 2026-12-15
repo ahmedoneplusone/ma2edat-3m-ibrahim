@@ -52,9 +52,9 @@
 [data-finish="7"]{--paint:hue-rotate(144deg) saturate(.68);--stripe:#086c74}
 [data-finish="8"]{--paint:hue-rotate(15deg) brightness(1.25);--stripe:#b53a16}
 :is([data-finish="5"],[data-finish="6"],[data-finish="7"],[data-finish="8"]) .fringe{background:radial-gradient(circle,#fff4b0 24%,transparent 26%) center/6em 6em,var(--stripe)}
-#stage .choices{flex-wrap:wrap;max-width:117em;gap:2em 2.5em}
-#stage .choices button{min-width:5.5em;min-height:calc(var(--px) * 32);font-size:3.5em;display:inline-flex;align-items:center;justify-content:center;gap:.35em}
-.choices .need{display:inline-flex;align-items:center;gap:.25em;font-size:.8em}
+#stage .choices{display:grid;grid-template-columns:repeat(3,1fr);max-width:117em;gap:2em 2.5em}
+#stage .choices button{width:100%;min-height:calc(var(--px) * 34);font-size:3.5em;display:inline-flex;align-items:center;justify-content:center;gap:.35em;text-align:center}
+.choices .need{display:inline-flex;align-items:center;gap:.25em;font-size:.72em;white-space:nowrap}
 .choices .need svg{width:1em;height:1em}
 #stage .weekly{display:block;background:#0b655e;color:#ffed9c;margin:.4em auto}
 /* Two whole rows and a clean edge instead of a row sliced through its text;
