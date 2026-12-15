@@ -2442,6 +2442,12 @@ nav .active {
 .store h2 {
   top: -0.9em;
 }
+/* The sheet now fills the width, so the close button sits inside its corner
+   instead of straddling it into the screen edge. */
+.store .exit {
+  top: 0.6em;
+  right: 0.6em;
+}
 .store .seg {
   display: flex;
   gap: 0.45em;
