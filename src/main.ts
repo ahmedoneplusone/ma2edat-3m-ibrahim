@@ -358,7 +358,9 @@ function rush(key:keyof Perks){
 function refreshRush(){
  const left=remaining(save,skipKey),cost=skipCost(left,save.perks[skipKey])
  $('left25').textContent=clock(left)
- overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?'خلّص بـ '+cost+' جنيه':'خلّص مجانًا'
+ const armed=cost>=skipConfirmAt&&Date.now()-skipArmed<=4000
+ overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?(armed?'متأكد؟ خلّص بـ ':'خلّص بـ ')+cost+' جنيه':'خلّص مجانًا'
+ overlay.querySelector('[data-act^="skip:"]')!.classList.toggle('armed',armed)
 }
 setInterval(()=>{
  if(panel!=='shop' && panel!=='rush')return
@@ -717,7 +719,7 @@ function showStreet(ms: number) {
 function start(day: number,endless=false,rush=false) {
   clear()
   settle()
-  game = new Shift(day, { ...save.perks }, Math.random,endless,rush)
+  game = new Shift(day, { ...save.perks }, Math.random,endless,rush, save.seen.map((n,i)=>n>=3?i:-1).filter(i=>i>=0))
   if(save.expanded)game.expand()
   const scene = Math.floor((day - 1) / 8)
   stage.dataset.finish=String(save.finish)

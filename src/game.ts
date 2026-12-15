@@ -182,6 +182,9 @@ export class Shift {
     private random = Math.random,
     public endless=false,
     public rush=false,
+    // Faces the player has served three times or more. A regular waits a little
+    // longer and pays a little more, so the cast the journal tracks matters.
+    private regulars: readonly number[] = [],
   ) {
     for(const k of ['tea','foul','tomato','lettuce'] as const){
       const key=k==='tomato'||k==='lettuce'?'greens':k
@@ -284,7 +287,7 @@ export class Shift {
       id,
       special,
       face,items,
-      ...(() => {const patience=Math.max(10,max*(face===10?.92:face===2?1.16:1)-(this.rush?(this.wave-1)*3:this.endless?Math.floor(id/5):0));return {patience,max:patience}})(),
+      ...(() => {const patience=Math.max(10,max*(face===10?.92:face===2?1.16:1)-(this.rush?(this.wave-1)*3:this.endless?Math.floor(id/5):0)+(this.regulars.includes(face)?3:0));return {patience,max:patience}})(),
       paid: 0,
     }
     this.emit('arrive', i)
@@ -426,7 +429,7 @@ export class Shift {
     if(fast){this.perfect++;this.emit('perfect',slot)}
     const pay = (fast?3:0)+(g.face===11?3:0)+g.paid + Math.ceil((g.patience / g.max) * 5) + (this.combo - 1) * 2
     this.tips+=Math.ceil((g.patience/g.max)*5)+(g.face===11?3:0)
-    this.coins += pay
+    this.coins += pay + (this.regulars.includes(g.face) ? 2 : 0)
     this.emit('paid', slot, pay)
     this.leave(slot)
   }

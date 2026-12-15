@@ -5,12 +5,12 @@ import { newPerks, Shift, type Station } from '../src/game'
 import { recipe } from '../src/recipes'
 import { dishes } from '../src/specials'
 
-export type PlayOptions = { tier?: number; latency?: number; random?: () => number }
+export type PlayOptions = { tier?: number; latency?: number; random?: () => number; regulars?: readonly number[] }
 
 export function play(day: number, options: PlayOptions = {}) {
-  const { tier = 1, latency = 0.42 } = options
+  const { tier = 1, latency = 0.42, regulars = [] } = options
   const random = options.random ?? Math.random
-  const g = new Shift(day, newPerks(tier), random)
+  const g = new Shift(day, newPerks(tier), random, false, false, regulars)
   const elapse = (n: number) => {
     while (n > 1e-6 && !g.done) {
       g.tick(Math.min(0.1, n))
