@@ -336,7 +336,7 @@ function journal(){
  const week=weeklyState(save,new Date())
  const pct=Math.round(100*Math.min(1,week.count/week.goal))
  const regular=save.seen.map((n,i)=>[i,n] as const).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,4)
- const cards=regular.map(([i,n])=>`<button class="noteFace" data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${visitors[i][0]}</strong><small>زورك ${ar(n)} ${n===1?'مرة':'مرات'}</small><em>${friendship(n).name}</em></div></button>`).join('')
+ const cards=regular.map(([i,n])=>`<button class="noteFace" data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${visitors[i][0]}</strong><small>جالك ${ar(n)} ${n===1?'مرة':'مرات'}</small><em>${friendship(n).name}</em></div></button>`).join('')
  show('دفتر العربية',close()+`<div class="note">
   <section class="noteBlock">
    <h3>زباينك</h3>
