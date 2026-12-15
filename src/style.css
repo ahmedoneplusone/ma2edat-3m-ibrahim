@@ -101,10 +101,15 @@ svg {
   top: 3.6%;
   left: 5.6%;
   right: 5.6%;
-  justify-content: flex-start;
-  gap: 4em;
+  justify-content: space-between;
   z-index: 5;
   pointer-events: none;
+}
+/* The home bar has no centre child, so it starts from the left and leaves the
+   top-right corner to the زينة button instead of pushing the coins under it. */
+.home .bar {
+  justify-content: flex-start;
+  gap: 4em;
 }
 .bar button {
   pointer-events: auto;
