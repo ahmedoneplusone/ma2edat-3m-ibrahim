@@ -361,7 +361,7 @@ function shop() {
     .join('')
   show(
     'طوّر العربية',
-    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?adButton():''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</div>
+    `${close()}<div class="funds"><span class="buys">${iosStore?adButton():''}${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</span><span class="bal">${icon('coin')} ${save.cash}</span></div>
   <div class="seg">${tabs}</div>
   <div class="perks cards">${cards}</div>`,
     'store',

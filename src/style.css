@@ -2578,6 +2578,33 @@ nav .active {
 
 /* The funds row carries the ad and pack buttons, so they sit compact inside it
    rather than at full button size, which would ride up over the title pill. */
+.store .funds {
+  /* The row keeps direction:ltr for the coin-then-number balance, so the buys
+     group is written first to land on the left while the balance takes the
+     right, which is the RTL start. */
+  width: 100%;
+  justify-content: space-between;
+  gap: 0;
+  /* One design pixel; --px was only declared on the cards grid, so it is
+     declared here too and the numbers below are real px at a 390px stage. */
+  --px: calc(var(--u) / 3.9);
+  /* Right inset clears the close button, which hangs about 34px into this row
+     from the sheet's right edge. */
+  padding: 0 calc(var(--px) * 42) 0 calc(var(--px) * 2);
+}
+.store .funds .bal {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.store .funds .buys {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 12);
+  flex: 0 0 auto;
+}
 .store .funds button {
   font-size: 0.76em;
   padding: 0.12em 0.7em;
