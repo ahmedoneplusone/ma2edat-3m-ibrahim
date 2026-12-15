@@ -105,11 +105,13 @@ svg {
   z-index: 5;
   pointer-events: none;
 }
-/* The home bar has no centre child, so it starts from the left and leaves the
-   top-right corner to the زينة button instead of pushing the coins under it. */
-.home .bar {
-  justify-content: flex-start;
-  gap: 4em;
+/* On the home screen the coin counter sits in the empty band between the دفتر
+   العربية and زينة buttons, clear of the character art and the logo. */
+.home .counter.gold {
+  position: absolute;
+  top: 3.4%;
+  right: 25%;
+  z-index: 6;
 }
 .bar button {
   pointer-events: auto;

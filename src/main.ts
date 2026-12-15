@@ -206,7 +206,8 @@ function home() {
     <div class="still stack">${img('basket')}</div>
     <div class="still tea">${img('tea')}${steam()}</div>
     <div class="brand">${img('logo')}${sparkles()}</div>
-    <div class="bar">${round('settings', 'الإعدادات', 'gear')}${gold(save.cash)}</div>
+    <div class="bar">${round('settings', 'الإعدادات', 'gear')}</div>
+    ${gold(save.cash)}
     <button class="journal decorate" data-act="decorate">زينة العربية</button>
     <button class="journal" data-act="journal">دفتر العربية</button>
     <div class="actions">
