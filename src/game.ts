@@ -55,12 +55,12 @@ export const openings: Record<number, string> = {
 }
 const idle = (): Stove => ({ state: 'idle', remaining: 0, duration: 1, amount: 0 })
 export function rules(day: number) {
-  const total = 5 + Math.floor(Math.min(28,day) / 2)
+  const total = 5 + Math.floor(Math.min(21, day) / 3.5)
   return {
     total,
     goal: total - (day < 4 ? 1 : 2),
-    seconds: day === 1 ? 90 : Math.round(72 + Math.min(day,30) * 1.33),
-    patience: Math.max(19, 32 - day * 0.67),
+    seconds: day === 1 ? 90 : Math.round(78 + Math.min(day,56) * 1.3),
+    patience: Math.max(30, 38 - day * 0.3),
   }
 }
 export function makeMenu(day: number, random = Math.random): Order[][] {

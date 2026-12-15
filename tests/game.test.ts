@@ -44,7 +44,7 @@ test('fryer has a deadline, can burn and recover, provides two servings', () => 
 test('lost guests can end a shift, no late rewards or late spawns', () => {
   const g = new Shift(1)
   g.use('bread')
-  time(g, 50)
+  time(g, 70)
   assert.ok(g.done)
   assert.equal(g.stars, 0)
   g.use('foul')
