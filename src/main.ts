@@ -310,6 +310,10 @@ function extension(){
   const stars=save.stars.reduce((a,b)=>a+b,0)
   show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?btn('expand','تبديل التوسعة',save.expanded?'رجّع التلات أطباق':'وسّع العربية','green'):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
+// Each upgrade art is drawn to its own canvas, so the visible ink covers a
+// different share of the file. Scaling by the ink height makes the three read
+// at the same size once the art box is filled.
+const artFit: Record<string, number> = { friestwo: 1.04, kettle: 0.99, pot: 1.01 }
 function shop() {
   const before = { ...save.perks }
   settle()
@@ -319,17 +323,32 @@ function shop() {
     persist()
   }
   panel = 'shop'
+  const cards = keys
+    .slice(equipmentPage * 3, equipmentPage * 3 + 3)
+    .map((k) => {
+      const { art, label } = equipment[k]
+      const info = benefit(k, save.perks[k])
+      const rank = save.perks[k]
+      const time = seconds[rank]
+      const running = save.timers[k]
+      const buy = running
+        ? btn('rush:' + k, 'تسريع ' + label, '', 'orange rush')
+        : btn('buy:' + k, label, price(k) ? icon('coin') + price(k) : 'تمام', price(k) ? 'green' : 'locked')
+      const chip = `<div class="chip">${icon('clock')}<span>${
+        running ? 'تسريع' : time ? clock(time) : rank === 0 ? 'فوري' : 'أعلى مستوى'
+      }</span></div>`
+      return `<div class="card${grew.includes(k) ? ' pulse' : ''}"><div class="artBox" style="--fit:${artFit[art] ?? 1}">${img(art)}</div><b>${label}</b><small>${info}</small>${ratings(rank)}${buy}${chip}</div>`
+    })
+    .join('')
+  const tabs = ['أساسيات', 'بيض وطعمية وخضار']
+    .map((name, i) => btn('gear:' + i, name, name, equipmentPage === i ? 'on' : ''))
+    .concat(btn('extension', 'التوسعة', 'التوسعة', 'ext'))
+    .join('')
   show(
     'طوّر العربية',
     `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?btn('adcoins','شوف إعلان','+ ٥٠ جنيه','orange'):''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</div>
-  <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}${btn('extension','التوسعة','التوسعة','orange')}</div>
-  <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
-    const {art,label}=equipment[k],info=benefit(k,save.perks[k])
-    const rank=save.perks[k], time=seconds[rank], running=save.timers[k]
-    return `<div class="${grew.includes(k) ? 'pulse' : ''}">${img(art)}<b>${label}</b><small>${info}</small>${ratings(rank)}
-    ${running?btn('rush:'+k,'تسريع '+label,'','orange rush'):btn('buy:'+k,label,price(k)? icon('coin')+price(k):'تمام',price(k)?'green':'locked')}
-    <small class="duration">${running?'تسريع':time?clock(time):rank===0?'فوري':'أعلى مستوى'}</small></div>`
-  }).join('')}</div>`,
+  <div class="seg">${tabs}</div>
+  <div class="perks cards">${cards}</div>`,
     'store',
   )
   updateTimers()

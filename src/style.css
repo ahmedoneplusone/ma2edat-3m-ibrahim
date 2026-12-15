@@ -1100,6 +1100,8 @@ svg {
 .store {
   width: 140em;
   margin-top: 5em;
+  padding-top: 6.5em;
+  padding-bottom: 2.5em;
 }
 nav {
   display: flex;
@@ -1157,6 +1159,9 @@ nav .active {
   gap: 0.45em;
   font-size: 6em;
   justify-content: center;
+}
+.store .funds {
+  font-size: 4.8em;
 }
 .funds svg,
 .score svg {
@@ -2422,4 +2427,143 @@ nav .active {
   .stars.reveal span {
     animation: none;
   }
+}
+
+/* ---- Upgrade screen -----------------------------------------------------
+   Card layout: a fixed 96 px art box, title / subtitle / stars with real
+   leading, a full-width price button inside the card padding, and the timer
+   as a footer chip. Everything is sized from 1em = 1vh, so the px figures
+   below are what they work out to at the 390 px landscape height. */
+.store {
+  width: 140em;
+  margin-top: 5em;
+  padding-top: 4.8em;
+  padding-bottom: 1.6em;
+}
+.store .seg {
+  display: flex;
+  gap: 0.45em;
+  margin: 0.7em 0 0;
+  padding: 0.36em;
+  background: linear-gradient(#ffe6ab, #f6c473);
+  border: 0.42em solid #ffda60;
+  border-radius: 1.7em;
+  box-shadow:
+    0 0 0 0.34em #802f0a,
+    0 0.5em 0 0.3em #a35a1466,
+    inset 0 0.4em 0.35em #fff9,
+    inset 0 -0.6em 0.4em #e09a3a88;
+}
+.store .seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 3.3em;
+  padding: 0.46em 0.25em;
+  border: 0;
+  border-radius: 1.1em;
+  box-shadow: none;
+  text-shadow: none;
+  background: #fff0c4;
+  color: #8a4a1e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.store .seg button.on {
+  background: linear-gradient(#b5fc39, #79dc09 50%, #46b700 51%, #79dc09 135%);
+  box-shadow:
+    inset 0 0.34em 0.28em #fff9,
+    inset 0 -0.55em 0.35em #278200,
+    0 0.14em 0.2em #7a441a55;
+  color: #fff;
+  text-shadow: 0 0.08em 0.05em #1c6b2c;
+}
+.store .seg button.ext {
+  background: linear-gradient(#ffd873, #f9a92c);
+  color: #7a3a10;
+}
+.store .perks.cards {
+  /* --px is one design pixel: the stage is sized from 1vh, and 3.9vh is
+     1em here, so this keeps the px figures below exact and proportional. */
+  --px: calc(var(--u) / 3.9);
+  margin-top: 1em;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4.4em;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.store .cards > .card {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  padding: 0.6em 1.4em;
+  background: linear-gradient(#fffdea, #ffe7ab);
+  border: 0.3em solid #f2bd50;
+  border-radius: 2.4em;
+  box-shadow:
+    0 0.55em 0 #cf8b2755,
+    inset 0 0.5em 0.4em #fff;
+}
+.store .artBox {
+  flex: 0 0 auto;
+  width: 100%;
+  height: calc(var(--px) * 88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.store .artBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(var(--fit, 1));
+}
+.store .cards b {
+  font-size: calc(var(--px) * 17);
+  line-height: 1.1;
+  color: #7a3a14;
+  margin-top: calc(var(--px) * 4);
+}
+.store .cards small {
+  font-size: calc(var(--px) * 13);
+  line-height: 1.15;
+  color: #a2622c;
+  margin-top: calc(var(--px) * 4);
+}
+.store .cards .stars {
+  flex: 0 0 auto;
+  margin-top: calc(var(--px) * 8);
+}
+.store .cards .stars span {
+  width: calc(var(--px) * 24);
+  height: calc(var(--px) * 24);
+}
+.store .cards > .card > button {
+  width: 100%;
+  font-size: calc(var(--px) * 15);
+  height: calc(var(--px) * 34);
+  border-width: 0.42em;
+  padding: 0;
+  margin-top: calc(var(--px) * 10);
+  border-radius: 1.5em;
+}
+.store .chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: calc(var(--px) * 11);
+  padding: calc(var(--px) * 2) calc(var(--px) * 9);
+  margin-top: calc(var(--px) * 8);
+  border-radius: 1em;
+  background: #f8dda6;
+  color: #8a4a1e;
+  box-shadow: inset 0 0.14em 0.22em #fff;
+}
+.store .chip svg {
+  width: 1.15em;
+  height: 1.15em;
 }
