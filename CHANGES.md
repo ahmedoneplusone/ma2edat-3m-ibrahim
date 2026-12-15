@@ -65,12 +65,16 @@ Pillow) and the two things still missing (the `gen_wide2.py` file, and the three
 
 `.github/workflows/ios-cloud-build.yml` (new). Runs Unity on a GitHub-hosted Mac with `game-ci/unity-builder@v6`,
 compiles the Xcode project unsigned and zips it into `Ma2edat3mIbrahim-<version>-<build>-unsigned.ipa` as a run
-artifact. No Unity and no Mac are needed on his side, only a licence file and the account it belongs to: three
-repository secrets, `UNITY_LICENSE` (the whole text of `Unity_lic.ulf`), `UNITY_EMAIL` and `UNITY_PASSWORD`. The file
-also has to be on the default branch before "Run workflow" can see it, and a token that dispatches it needs Actions:
-write. It also publishes the .ipa on a pre-release (`ios-cloud-<run>`) so the file outlives the 14-day artifact, the
-same habit as the manual workflow, on its own tag. A run costs roughly $2 of the $12 of compute a GitHub Free account
-includes each month. It has never been run; the header says so and lists what it depends on.
+artifact. No Unity and no Mac are needed on his side, only the Unity account that holds the free Personal licence: two
+repository secrets, `UNITY_EMAIL` and `UNITY_PASSWORD`. There is no licence file to paste, because a Unity 6 Personal
+seat has none: Unity closed manual (.alf to .ulf) activation to free seats, and the Hub writes
+`UnityEntitlementLicense.xml` instead, which is not something GameCI can load. GameCI asks Unity's licensing client for
+a Personal seat with the account credentials instead. `UNITY_LICENSE` is still read if a .ulf exists, for a Pro or
+legacy serial seat. The workflow starts on a push to its own branch, because "Run workflow" needs the file on the
+default branch and a token that dispatches it needs Actions: write. It also publishes the .ipa on a pre-release
+(`ios-cloud-<run>`) so the file outlives the 14-day artifact, the same habit as the manual workflow, on its own tag. A
+run costs roughly $2 of the $12 of compute a GitHub Free account includes each month. It has been run once, on
+15 Dec 2026, and failed at the licence check because no secrets were set yet; nothing past that step has run.
 
 ## What I could not verify
 
@@ -103,8 +107,8 @@ git am /path/to/ma2edat-0.5.0.patch      # the eight commits, in order
 ```
 
 If `git am` stops, `git am --show-current-patch` shows the commit it choked on; `git am --abort` puts the branch back.
-It applies to the tree as it was at the last push (15 Nov 2026); if there are commits after that touching these files,
-expect a conflict in `Levels.cs` and `Game.cs`.
+It was verified against `main` as it stood on 20 Nov 2026 (`dcc36e4`), where all eight commits apply without a
+conflict, so it is only needed for a fresh local copy: the branch `feature/levels-and-qol` already holds them.
 
 Two files are new inside `Assets/`, so Unity writes `Version.cs.meta` and `LevelCheck.cs.meta` the first time it
 imports them. Commit those two afterwards, like every other asset in the project.

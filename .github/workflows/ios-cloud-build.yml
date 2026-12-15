@@ -1,21 +1,23 @@
 name: iOS IPA (unsigned, cloud)
 
 # Builds the game on a GitHub-hosted Mac straight from the repository and hands back an unsigned .ipa, which installs on
-# an iPhone with Sideloadly and a free Apple ID. No Unity and no Mac are needed on the owner's side, only a licence file
-# and the account it belongs to.
+# an iPhone with Sideloadly and a free Apple ID. No Unity and no Mac are needed on the owner's side, only the Unity
+# account that holds the free Personal licence.
 #
-# Verified against game-ci/unity-builder v6.0.1 (11 Dec 2026) and GitHub's runner and billing docs, December 2026.
-# It has still never been run end to end: the first run is the test.
+# Verified against game-ci/unity-builder v6.0.1 (11 Dec 2026), game-ci/cli's activation scripts and GitHub's runner and
+# billing docs, December 2026. Run once, on 15 Dec 2026: the push trigger fired and the job failed at the licence check,
+# which is what it should do when no secrets are set. Nothing after that step has run yet.
 #
 # What it needs, once, in Settings -> Secrets and variables -> Actions (repository secrets):
-#   UNITY_LICENSE   the whole text of a Unity licence file, Unity_lic.ulf
-#                   Windows: C:\ProgramData\Unity\Unity_lic.ulf
-#                   Mac:     /Library/Application Support/Unity/Unity_lic.ulf
-#                   If that file is not there yet, Unity Hub -> Preferences -> Licenses -> Add -> "Get a free personal
-#                   license" writes it. A Personal licence is enough, and the file is not tied to a Unity version or to
-#                   the machine it was made on, so a Windows one works on this Mac runner.
-#   UNITY_EMAIL     the Unity account email the licence belongs to
+#   UNITY_EMAIL     the Unity account email that holds the free Personal licence
 #   UNITY_PASSWORD  its password (mixed-case letters and digits; special characters have caused activation failures)
+#
+# Those two are enough. A Unity 6 Personal licence has no .ulf file: Unity closed manual (.alf -> .ulf) activation to
+# free seats, and the Hub writes UnityEntitlementLicense.xml instead. GameCI activates a Personal seat by calling
+# Unity's licensing client with the account credentials, which is why there is no licence file here to paste.
+#   UNITY_LICENSE   optional, and only for a Pro or legacy serial seat: the whole text of a Unity_lic.ulf file.
+#
+# A Personal seat is one per account, so sign out of the Unity Hub on any machine that is holding it before a run.
 #
 # There is no Apple secret here on purpose: the .ipa is unsigned and Sideloadly re-signs it with the owner's Apple ID.
 #
@@ -55,20 +57,31 @@ jobs:
           lfs: false
 
       - name: Check the licence secrets are there
+        # Either the account (UNITY_EMAIL + UNITY_PASSWORD, which is how a Unity 6 Personal seat is activated now) or a
+        # .ulf for a Pro or legacy serial seat. Fail here, before the disk cleanup and the Unity download, so a missing
+        # secret costs twenty seconds instead of ten minutes.
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${UNITY_LICENSE:-}" ]; then
-            echo "::error::UNITY_LICENSE is empty. Add the text of Unity_lic.ulf as a repository secret."
-            exit 1
+          if [ -n "${UNITY_LICENSE:-}" ]; then
+            case "$UNITY_LICENSE" in
+              *"<License"*) echo "UNITY_LICENSE looks like a .ulf licence file" ;;
+              *) echo "::error::UNITY_LICENSE does not look like a .ulf file (no <License element). An .alf activation request will not work."; exit 1 ;;
+            esac
           fi
-          case "$UNITY_LICENSE" in
-            *"<License"*) echo "UNITY_LICENSE looks like a .ulf licence file" ;;
-            *) echo "::error::UNITY_LICENSE does not look like a .ulf file (no <License element). An .alf activation request will not work."; exit 1 ;;
-          esac
-          if [ -z "${UNITY_EMAIL:-}" ]; then echo "::error::UNITY_EMAIL is empty."; exit 1; fi
+          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
+            if [ -n "${UNITY_LICENSE:-}" ]; then
+              echo "::warning::No Unity account secrets. Activating from the .ulf in UNITY_LICENSE alone."
+            else
+              echo "::error::No Unity licence. Set UNITY_EMAIL and UNITY_PASSWORD, the account that holds the free Personal licence. A Unity 6 Personal seat has no .ulf file any more."
+              exit 1
+            fi
+          else
+            echo "Unity account secrets are present. GameCI will activate a Personal seat with them."
+          fi
 
       - name: Free disk space
         # The runner has about 14 GB free, and a Unity 6 editor with the iOS module is most of that. Drop the Xcode
