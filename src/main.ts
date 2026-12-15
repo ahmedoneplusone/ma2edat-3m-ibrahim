@@ -279,7 +279,7 @@ function friend(i:number){
 function journal(){
  panel='journal'
  const week=weeklyState(save,new Date())
- show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${save.rushBest}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ عملة'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
+ show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${save.best}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${save.rushBest}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${week.count}/${week.goal} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+dailyGoal()+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ جنيه'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${save.seen[i]}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -321,7 +321,7 @@ function shop() {
   panel = 'shop'
   show(
     'طوّر العربية',
-    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?btn('adcoins','شوف إعلان','+ ٥٠ عملة','orange'):''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
+    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?btn('adcoins','شوف إعلان','+ ٥٠ جنيه','orange'):''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</div>
   <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}${btn('extension','التوسعة','التوسعة','orange')}</div>
   <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
     const {art,label}=equipment[k],info=benefit(k,save.perks[k])
@@ -354,7 +354,7 @@ function rush(key:keyof Perks){
 function refreshRush(){
  const left=remaining(save,skipKey),cost=skipCost(left,save.perks[skipKey])
  $('left25').textContent=clock(left)
- overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?'خلّص بـ '+cost+' عملة':'خلّص مجانًا'
+ overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?'خلّص بـ '+cost+' جنيه':'خلّص مجانًا'
 }
 setInterval(()=>{
  if(panel!=='shop' && panel!=='rush')return
@@ -367,12 +367,12 @@ setInterval(()=>{
 },500)
 async function coinShop(){
  panel='packs'
- show('عملات العربية',`${close()}<p>رصيدك <b id="balance25">${save.cash}</b> عملة</p>
+ show('رصيد العربية',`${close()}<p>رصيدك <b id="balance25">${save.cash}</b> جنيه</p>
  <div id="bundles" class="row"></div>
  <p role="status">بنحمّل الأسعار…</p><small>شراء اختياري بفلوس حقيقية. الرصيد على الجهاز ده بس.</small>`,'support bundles')
  const host=$('bundles'),status=overlay.querySelector('[role=status]')!
  if(!navigator.onLine){
-  status.textContent='شراء العملات محتاج نت. اللعبة كلها شغالة من غيره.'
+  status.textContent='الشراء محتاج نت. اللعبة كلها شغالة من غيره.'
   host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
   return
  }
@@ -381,11 +381,11 @@ async function coinShop(){
   if(!host.isConnected)return
   if(!offers.size)throw Error()
   for(const [n,label] of offers){
-    host.insertAdjacentHTML('beforeend',btn('coins:'+n,'شراء '+n+' عملة',icon('coin')+'<b>'+n+'</b><bdi></bdi>','green'))
+    host.insertAdjacentHTML('beforeend',btn('coins:'+n,'شراء '+n+' جنيه',icon('coin')+'<b>'+n+'</b><bdi></bdi>','green'))
     host.lastElementChild!.querySelector('bdi')!.textContent=label
-    host.lastElementChild!.setAttribute('aria-label','شراء '+n+' عملة بسعر '+label)
+    host.lastElementChild!.setAttribute('aria-label','شراء '+n+' جنيه بسعر '+label)
   }
-  status.textContent='تقدر تكسب نفس العملات باللعب'
+  status.textContent='تقدر تكسب جنيه باللعب'
  }catch{
   status.textContent='المتجر مش متاح دلوقتي'
   host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
@@ -399,11 +399,11 @@ async function watchAd(){
   busy=true
   try{
     const earned=await rewardAd()
-    if(!earned){toast('الإعلان ما اكتملش، مفيش عملات');return}
+    if(!earned){toast('الإعلان ما اكتملش، مفيش جنيه');return}
     const id='ad:'+Date.now()+':'+Math.random().toString(36).slice(2)
     if(grantReward(save,id,50,persist)){
       audio.effect('coin')
-      toast('+٥٠ عملة')
+      toast('+٥٠ جنيه')
       $('gold').textContent=String(save.cash)
       if(panel==='shop')shop()
       else if(panel==='packs')void coinShop()
@@ -421,7 +421,7 @@ async function purchaseCoins(n:number){
  status.textContent='في انتظار تأكيد Apple…'
  try{
    const paid=await buyCoins(n)
-   status.textContent=paid?'تمت إضافة '+n+' عملة':'الشراء لسه ما اتأكدش'
+   status.textContent=paid?'تمت إضافة '+n+' جنيه':'الشراء لسه ما اتأكدش'
    if(paid)audio.effect('coin')
  }catch{status.textContent='الشراء ما اتأكدش. راجع رصيدك قبل ما تحاول تاني.'}
  finally{busy=false}
@@ -564,7 +564,7 @@ function receipt(){
   const top=g.bestseller
   const lines=[
     ['طلبات كاملة',g.served],['متوسط وقت التقديم',g.served?(g.serviceTime/g.served).toFixed(1)+' ث':'—'],
-    ['حصص اتحرقت أو اترمت',g.wasted],['البقشيش',g.tips],['طلبات سريعة',g.perfect],['إجمالي العملات',g.coins]
+    ['حصص اتحرقت أو اترمت',g.wasted],['البقشيش',g.tips],['طلبات سريعة',g.perfect],['إجمالي الجنيه',g.coins]
   ]
   show('حساب الوردية',close()+'<div class="popular">'+(top?img(baseFood(top))+'<b>الأكثر مبيعًا · '+describe(top)+' × '+g.sales[top]+'</b>':'<b>مفيش مبيعات المرة دي</b>')+'</div><div class="ledger">'+lines.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>','workshop')
 }
@@ -606,7 +606,7 @@ function summary() {
     ${ratings(g.stars)}
     <button data-act="receipt" aria-label="حساب الوردية" class="receiptTab">الحساب ‹</button>
     <div class="score">${icon('smile')} ${g.served} / ${g.rush?12:g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
-    <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ عملة':g.resultTip}</p>
+    <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ جنيه':g.resultTip}</p>
     <div class="row">${round('home', 'الرئيسية', 'home')}${won ? round('retry', 'إعادة', 'retry', 'orange') : ''}
     ${g.endless ? btn(g.rush?'blitz':'endless','العب تاني','العب تاني','green') : btn(won ? (g.day < days ? 'day:' + (g.day + 1) : 'levels') : 'retry', won ? 'متابعة' : 'العب تاني', won ? (g.day < days ? 'اليوم التالي' : 'المراحل') : 'العب تاني', 'green')}</div>`,
     won ? 'result won' : 'result',
@@ -1531,7 +1531,7 @@ function act(action: string) {
       const key=k as keyof Perks
       if(a==='skip' ? panel!=='rush'||key!==skipKey : panel!=='shop')return
       if(!price(key))return
-      if(!upgrade(save,key,a==='skip'))return toast('العملات مش كفاية، كمّل لعب واكسب أكتر')
+      if(!upgrade(save,key,a==='skip'))return toast('الجنيه مش كفاية، كمّل لعب واكسب أكتر')
       persist()
       audio.effect(save.timers[key]?'button':'unlock')
       shop()
