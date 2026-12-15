@@ -1612,7 +1612,7 @@ function act(action: string) {
         }
         skipArmed=0
       }
-      if(!upgrade(save,key,a==='skip'))return toast('الجنيه مش كفاية، كمّل لعب واكسب أكتر')
+      if(!upgrade(save,key,a==='skip'))return toast('فلوسك مش كفاية، كمّل لعب واكسب أكتر')
       persist()
       audio.effect(save.timers[key]?'button':'unlock')
       shop()
