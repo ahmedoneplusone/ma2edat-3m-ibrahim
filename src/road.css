@@ -19,7 +19,7 @@
 .lampPair{position:absolute;inset:0;pointer-events:none;z-index:2}
 .lampPair svg{position:absolute;top:0;left:0;width:6em;height:18em}
 .lampPair svg+svg{left:auto;right:0}
-#stage .journey{width:174em;padding:6em 2em 2em;margin-top:4em}
+#stage .journey{width:174em;padding:6em 2em 2em}
 .route{height:60em;position:relative;border-radius:4em;overflow:hidden;background:linear-gradient(#ffedbe66,#592c1959),var(--scene) center/cover}
 .route>svg{position:absolute;inset:0;width:100%;height:100%}
 .route button{position:absolute;translate:-50% -50%;display:grid;justify-items:center;text-shadow:0 1px #552313}

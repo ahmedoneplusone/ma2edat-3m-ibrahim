@@ -280,7 +280,9 @@ function steam() {
   return '<div class="steam"><i></i><i></i><i></i></div>'
 }
 function show(title: string, html: string, cls = '') {
-  overlay.innerHTML = `<section class="sheet ${cls}" dir="rtl" role="dialog" aria-label="${title}"><h2>${title}</h2>${html}</section>`
+  // The body is its own scroller so a tall sheet can never push its title off
+  // the screen: the pill stays where it is and the page inside scrolls.
+  overlay.innerHTML = `<section class="sheet ${cls}" dir="rtl" role="dialog" aria-label="${title}"><h2>${title}</h2><div class="sheetBody">${html}</div></section>`
 }
 const close = () => round('close', 'إغلاق', 'close', 'red exit')
 const ratings = (n: number, reveal = false) =>

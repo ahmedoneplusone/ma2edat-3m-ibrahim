@@ -1,9 +1,9 @@
 #stage .journal{position:absolute;top:3%;left:50%;translate:-50%;background:linear-gradient(#157c78,#084546);color:#fff6d1;border:.14em solid #ffd362;box-shadow:0 .09em .12em #532807;border-radius:2em;padding:.35em 1em;font-size:4.25em;z-index:5}
-.sheet.book{width:140em;margin-top:6em}
+.sheet.book{width:140em}
 .journalHead{font-size:3.7em}
 .journalHead button{padding:.4em 1.2em;border-radius:2em;margin:auto}
 .journalHead p{margin:.25em}
-.portraits{margin:3em auto 0;height:37em;display:grid;grid-template-columns:1fr 1fr;gap:2em;overflow-y:auto;overscroll-behavior:contain}
+.portraits{margin:3em auto 0;height:37em;display:grid;grid-template-columns:1fr 1fr;gap:2em;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .portraits,.portraits *{touch-action:pan-y}
 .portraits button{background:#fff4cf;border-radius:3em;display:flex;align-items:center;text-align:right;gap:2em;padding:1.3em}
 .portraits button div{font-size:3.25em}
@@ -40,7 +40,7 @@
 @keyframes pourStream{0%,20%,100%{scale:1 0}40%,75%{scale:1 1}}
 .pouring .pourCup{position:absolute;left:-24%;bottom:2%;width:37%;height:38%;z-index:3}
 #stage.ramadan #street>svg>image{filter:brightness(.55) hue-rotate(15deg)}
-#stage .sheet.prefs{width:133em;margin-top:5em}
+#stage .sheet.prefs{width:133em}
 .sheet.prefs .options{display:grid;grid-template-columns:1fr 1fr;gap:1em 3em}
 .sheet.prefs .options button{font-size:4em;height:2.5em}
 .options input{font-size:inherit;margin:0;width:92%;height:5em;accent-color:#097867;touch-action:auto}
