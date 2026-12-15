@@ -198,8 +198,10 @@ function pop(el: HTMLElement) {
     easing: 'ease-out',
   })
 }
+// The coin counter is a control, not a label: every place it appears opens the
+// coin sheet. The id stays on the number so the balance can still be updated.
 const gold = (amount: number) =>
-  `<div class="counter gold">${icon('coin')}<b id="gold">${amount}</b></div>`
+  `<button class="counter gold" data-act="packs" aria-label="رصيدك ${amount} جنيه، افتح شراء الجنيه">${icon('coin')}<b id="gold">${amount}</b></button>`
 function clear() {
   lastWelcome=-Infinity
   guided=false; step=undefined; idle=0; hinted=false
@@ -326,7 +328,7 @@ function settle(){
 function extension(){
   panel='extension'
   const stars=save.stars.reduce((a,b)=>a+b,0)
-  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?btn('expand','تبديل التوسعة',save.expanded?'رجّع التلات أطباق':'وسّع العربية','green'):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
+  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية','وسّع العربية','green')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
 // Each upgrade art is drawn to its own canvas, so the visible ink covers a
 // different share of the file. Scaling by the ink height makes the three read
@@ -364,7 +366,7 @@ function shop() {
     .join('')
   show(
     'طوّر العربية',
-    `${close()}<div class="funds"><span class="buys">${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}${iosStore?adButton():''}</span><span class="bal">${icon('coin')}<b>${save.cash}</b></span></div>
+    `${close()}<div class="funds"><span class="buys">${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}${iosStore?adButton():''}</span><button class="bal" data-act="packs" aria-label="رصيدك ${save.cash} جنيه، افتح شراء الجنيه">${icon('coin')}<b>${save.cash}</b></button></div>
   <div class="seg">${tabs}</div>
   <div class="perks cards">${cards}</div>`,
     'store',
@@ -411,9 +413,19 @@ setInterval(()=>{
    shop()
    toast('التطوير جاهز!')
  }else if(panel==='rush')refreshRush()
- else updateTimers()
 },500)
+// The running countdown is a real clock: recomputed from the stored seconds left
+// against Date.now() every second, so it stays right after the app has been in
+// the background, and it moves once per second instead of on every poll.
+setInterval(()=>{
+ if(panel==='shop')updateTimers()
+ else if(panel==='rush')refreshRush()
+},1000)
 async function coinShop(){
+ // The sheet can be opened from the store, from the home pill or from the play
+ // HUD, so it returns to where it came from instead of always to the store.
+ if(panel!=='packs')packsReturn=panel
+ if(!packsReturn&&game&&!game.done&&!paused){paused=true;audio.reset();cancelHold()}
  panel='packs'
  show('رصيد العربية',`${close()}<p>رصيدك <b id="balance25">${save.cash}</b> جنيه</p>
  <div id="bundles" class="row"></div>
@@ -617,6 +629,7 @@ function pause() {
   settings()
 }
 let receiptReturn=''
+let packsReturn=''
 function receipt(){
   const g=game!
   if(!g.done||panel!=='end')return
@@ -1583,7 +1596,7 @@ function act(action: string) {
     case 'extension':extension();break
     case 'expand':
       if(panel==='extension'&&save.stars.reduce((a,b)=>a+b,0)>=24){
-        save.expanded=!save.expanded;persist();extension()
+        save.expanded=true;persist();extension()
       }
       break
     case 'reserve':
@@ -1625,7 +1638,8 @@ function act(action: string) {
       if(panel==='friend'){journal();break}
       if(panel==='intro'){act('skipLesson');break}
       if(panel==='book'){settings();break}
-      if(panel==='packs'||panel==='rush'){shop();break}
+      if(panel==='packs'&&packsReturn==='shop'){shop();break}
+      if(panel==='rush'){shop();break}
       if (panel === 'help' || panel==='support') {
         settings()
         break

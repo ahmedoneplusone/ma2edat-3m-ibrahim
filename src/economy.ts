@@ -40,10 +40,10 @@ export function complete(w: Wallet, now = Date.now()) {
     const timer = read(w.timers[key], now)
     if (!timer) continue
     const left = remaining(w, key, now)
-    if (left > 0) {
-      w.timers[key] = { left, seen: now }
-      continue
-    }
+    // While a timer is running its stored anchor is left alone: rewriting it
+    // with the rounded-up remaining and a fresh stamp made every poll restart
+    // the countdown at the same whole second, so it never moved.
+    if (left > 0) continue
     delete w.timers[key]
     w.perks[key] = Math.min(3, w.perks[key] + 1)
     changed = true
