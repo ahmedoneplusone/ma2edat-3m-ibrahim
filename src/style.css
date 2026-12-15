@@ -2436,8 +2436,15 @@ nav .active {
    below are what they work out to at the 390 px landscape height. */
 .store {
   width: 200em;
-  margin-top: 5em;
-  padding: 6.4em 3em 1.2em;
+  /* The overlay centres the sheet, so the margin shifts it by half its value;
+     6em nudges it down just enough to keep the title pill off the top edge
+     after the padding trims above. */
+  margin-top: 6em;
+  /* The top padding is what separates the currency cluster from the title pill,
+     and the seg margin below it is what separates it from the segmented
+     control, so both are trimmed out of the sheet's own padding rather than
+     out of the cards. */
+  padding: 7.55em 3em 0.35em;
 }
 .store h2 {
   top: -0.9em;
@@ -2454,7 +2461,7 @@ nav .active {
 .store .seg {
   display: flex;
   gap: 0.45em;
-  margin: 0.7em 0 0;
+  margin: 1.85em 0 0;
   padding: 0.36em;
   background: linear-gradient(#ffe6ab, #f6c473);
   border: 0.42em solid #ffda60;
@@ -2497,7 +2504,7 @@ nav .active {
   /* --px is one design pixel: the stage is sized from 1vh, and 3.9vh is
      1em here, so this keeps the px figures below exact and proportional. */
   --px: calc(var(--u) / 3.9);
-  margin-top: 0.8em;
+  margin-top: 0.3em;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4.6em;
