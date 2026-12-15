@@ -18,6 +18,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Work out the build number
+        id: num
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The number continues from the highest ibrahim<NN>-Unsigned.ipa already
+          # published, so it never goes backwards and a rerun cannot relabel a
+          # build. The file name, the artifact and CFBundleVersion all come from
+          # this one value, so they cannot disagree.
+          MAX=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+                  --jq '.[].assets[]?.name' \
+                | sed -n 's/^ibrahim\([0-9][0-9]*\)-Unsigned\.ipa$/\1/p' | sort -n | tail -1)
+          MAX=${MAX:-50}
+          NN=$((MAX + 1))
+          if [ "$NN" -lt 51 ]; then NN=51; fi
+          echo "highest published build: ${MAX}, this build: ${NN}"
+          echo "nn=$NN" >> "$GITHUB_OUTPUT"
+          echo "ipa=ibrahim${NN}-Unsigned.ipa" >> "$GITHUB_OUTPUT"
+          echo "tag=ios-unsigned-${NN}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,6 +68,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
             PROVISIONING_PROFILE_SPECIFIER="" \
+            CURRENT_PROJECT_VERSION='${{ steps.num.outputs.nn }}' \
             archive | tee "$RUNNER_TEMP/archive.log"
 
       - name: Package unsigned ipa
@@ -57,31 +79,40 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry App-unsigned.ipa Payload
+          NN='${{ steps.num.outputs.nn }}'
+          IPA='${{ steps.num.outputs.ipa }}'
+          zip -qry "$IPA" Payload
           echo "--- payload check ---"
           if find Payload -name embedded.mobileprovision | grep -q .; then echo "FAIL: mobileprovision present"; exit 1; fi
           if find Payload -name _CodeSignature | grep -q .; then echo "FAIL: _CodeSignature present"; exit 1; fi
           if [ -f Payload/App.app/CodeResources ]; then echo "FAIL: CodeResources present"; exit 1; fi
           echo "no profile, no _CodeSignature, no CodeResources"
           echo "short version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist)"
-          echo "build: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist)"
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist)
+          echo "build: $BUILD"
+          if [ "$BUILD" != "$NN" ]; then
+            echo "FAIL: CFBundleVersion $BUILD does not match the build number $NN"
+            exit 1
+          fi
           echo "bundle id: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/App.app/Info.plist)"
-          ls -l App-unsigned.ipa
+          echo "file name and CFBundleVersion agree on $NN"
+          ls -l "$IPA"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ios-unsigned
-          path: ${{ runner.temp }}/ipa/App-unsigned.ipa
+          name: ibrahim-${{ steps.num.outputs.nn }}-Unsigned
+          path: ${{ runner.temp }}/ipa/${{ steps.num.outputs.ipa }}
           if-no-files-found: error
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="ios-unsigned-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "$RUNNER_TEMP/ipa/App-unsigned.ipa" \
+          TAG='${{ steps.num.outputs.tag }}'
+          NN='${{ steps.num.outputs.nn }}'
+          gh release create "$TAG" "$RUNNER_TEMP/ipa/${{ steps.num.outputs.ipa }}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Unsigned iOS build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unsigned build of balance/skip-cost at ${GITHUB_SHA}. No provisioning profile, no signature."
+            --title "Unsigned iOS build $NN" \
+            --notes "Unsigned build $NN of balance/skip-cost at ${GITHUB_SHA}. No provisioning profile, no signature. CFBundleVersion $NN."
