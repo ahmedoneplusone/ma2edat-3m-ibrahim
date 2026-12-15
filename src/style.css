@@ -101,7 +101,8 @@ svg {
   top: 3.6%;
   left: 5.6%;
   right: 5.6%;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 4em;
   z-index: 5;
   pointer-events: none;
 }
