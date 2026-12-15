@@ -987,7 +987,7 @@ function book(index=0){
   const total=save.counts[baseFood(item)]??0
   const badge=mastery(total)
   const medal='<div class="medal rank'+badge.rank+'">'+icon('star')+'<b>'+badge.name+'</b><meter min="0" max="'+badge.target+'" value="'+Math.min(total,badge.target)+'"></meter><b dir="ltr">'+total+(badge.rank<3?' / '+badge.target:' ✓')+'</b></div>'
-  show('دفتر الوصفات',close()+medal+'<article><small>'+describe(item)+'</small>'+illustrate(item)+'<p>'+note+'</p></article><div class="row">'+
+  show('دفتر الوصفات',close()+medal+'<article><small>'+describe(item)+'</small>'+illustrate(item)+'<p>'+note+'</p><p class="rule">٣ نجوم = كل الطلبات اتقدّمت ومفيش حاجة اتحرقت. نجمتين = طلب واحد ناقص أو أكلة اتحرقت.</p></article><div class="row">'+
     btn('book:'+(n-1),'السابق','السابق','blue')+'<small>'+(n+1)+' / '+entries.length+'</small>'+btn('book:'+(n+1),'التالي','التالي','green')+'</div>','recipe lessonCard')
 }
 function guide(){
