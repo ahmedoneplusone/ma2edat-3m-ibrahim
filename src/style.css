@@ -2756,3 +2756,12 @@ nav .active {
   line-height: 1.5;
   color: #8a5a2c;
 }
+/* The emoji is its own run with the platform emoji font named first, so the
+   game's Arabic face can never claim the codepoint: iOS draws it with Apple
+   Color Emoji, Android with Noto Color Emoji, and nothing here redraws it. */
+.tipLine .emoji {
+  font-family:
+    'Apple Color Emoji', 'AppleColorEmoji', 'Segoe UI Emoji', 'Noto Color Emoji',
+    'Android Emoji', 'EmojiSymbols', sans-serif;
+  font-weight: 400;
+}

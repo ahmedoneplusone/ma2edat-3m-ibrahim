@@ -2,6 +2,9 @@ import type { Perks } from './game'
 export const packs = [150, 400, 900] as const
 export const packId = (amount: number) => 'com.aw.ma2edat3mibrahim.coins' + amount
 export const prices = [65, 160, 320]
+// The cart expansion is one permanent step (a fourth plate and the reserve
+// kettle), so it is priced above a single station rank and below a wall.
+export const extensionCost = 400
 export const seconds = [0, 90, 300]
 // A running timer keeps the seconds it has left plus the moment it was last
 // settled, so progress is measured from the last known point instead of being

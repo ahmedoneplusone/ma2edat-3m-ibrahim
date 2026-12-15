@@ -9,7 +9,7 @@ import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
 import {equipment,benefit,specs,migrate} from './equipment'
 import {buyCoins,coinCatalog,recover} from './store'
-import {prices,seconds,complete,upgrade,credit,grantReward,remaining,keys,skipCost,type Timers,type Timer} from './economy'
+import {prices,seconds,complete,upgrade,credit,grantReward,remaining,keys,skipCost,extensionCost,type Timers,type Timer} from './economy'
 import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift,rewardAd} from './store'
 import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
@@ -328,7 +328,7 @@ function settle(){
 function extension(){
   panel='extension'
   const stars=save.stars.reduce((a,b)=>a+b,0)
-  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية','وسّع العربية','green')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
+  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية · '+extensionCost+' جنيه',icon('coin')+ar(extensionCost),'green')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
 // Each upgrade art is drawn to its own canvas, so the visible ink covers a
 // different share of the file. Scaling by the ink height makes the three read
@@ -431,7 +431,7 @@ async function coinShop(){
  <div id="bundles" class="row"></div>
  <p role="status">بنحمّل الأسعار…</p>
  <div id="retry" class="row"></div>
- <aside class="tipLine">الارباح من هذه اللعبة تستخدم في شراء فول و طعمية لأهل المبرمج 😂</aside>`,'support bundles')
+ <aside class="tipLine">الارباح من هذه اللعبة تستخدم في شراء فول و طعمية لأهل المبرمج <span class="emoji">😂</span></aside>`,'support bundles')
  const host=$('bundles'),status=overlay.querySelector('[role=status]')!,retry=$('retry')
  // The reason comes before the button: the status line sits above the retry in
  // the sheet's own order, so a failure reads top to bottom.
@@ -1595,8 +1595,13 @@ function act(action: string) {
     }
     case 'extension':extension();break
     case 'expand':
-      if(panel==='extension'&&save.stars.reduce((a,b)=>a+b,0)>=24){
-        save.expanded=true;persist();extension()
+      if(panel==='extension'&&!save.expanded&&save.stars.reduce((a,b)=>a+b,0)>=24){
+        if(save.cash<extensionCost)return toast('فلوسك مش كفاية، كمّل لعب واكسب أكتر')
+        save.cash-=extensionCost
+        save.expanded=true
+        persist()
+        audio.effect('unlock')
+        extension()
       }
       break
     case 'reserve':
