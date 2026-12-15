@@ -231,7 +231,40 @@ function pop(el: HTMLElement) {
 // The coin counter is a control, not a label: every place it appears opens the
 // coin sheet. The id stays on the number so the balance can still be updated.
 const gold = (amount: number) =>
-  `<button class="counter gold" data-act="packs" aria-label="رصيدك ${amount} جنيه، افتح شراء الجنيه">${icon('coin')}<b id="gold">${amount}</b></button>`
+  `<button class="counter gold" data-act="packs" aria-label="رصيدك ${amount} جنيه، افتح شراء الجنيه">${icon('coin')}${icon('coinBack')}<b id="gold">${amount}</b></button>`
+// The counter turns over once when the balance changes: the front turns away,
+// the back lands face up, holds, and the front comes back. Two things it never
+// does: flip on the first paint of a screen, or flip once per coin in a burst.
+// A change schedules the flip, and any further change while it is pending just
+// resets that one timer, so a batch of coins turns the coin once.
+let coinFlipTimer = 0
+let coinFlipping = false
+function setGold(amount: number) {
+  const el = $('gold')
+  if (!el) return
+  const text = String(amount)
+  if (el.dataset.painted !== '1') {
+    el.dataset.painted = '1'
+    el.textContent = text
+    return
+  }
+  if (el.textContent === text) return
+  el.textContent = text
+  if (coinFlipping) return
+  clearTimeout(coinFlipTimer)
+  coinFlipTimer = window.setTimeout(flipCoin, 110)
+}
+function flipCoin() {
+  const counter = $('gold')?.parentElement
+  if (!counter || coinFlipping) return
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  coinFlipping = true
+  counter.classList.add('flipping')
+  window.setTimeout(() => {
+    counter.classList.remove('flipping')
+    coinFlipping = false
+  }, 920)
+}
 function clear() {
   lastWelcome=-Infinity
   guided=false; step=undefined; idle=0; hinted=false
@@ -534,7 +567,7 @@ async function watchAd(){
       persist()
       audio.effect('coin')
       toast('+٥٠ جنيه')
-      $('gold').textContent=String(save.cash)
+      setGold(save.cash)
       if(panel==='shop')shop()
       else if(panel==='packs')void coinShop()
     }
@@ -932,7 +965,7 @@ function food(p: Plate | Order) {
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
 function update() {
   const g = game!
-  $('gold').textContent = String(g.coins)
+  setGold(g.coins)
   $('count').textContent = g.rush?g.served+' / 12':g.endless ? g.served+' / ∞' : Math.min(g.config.goal, g.served) + '/' + g.config.goal
   const recipient = g.recipient(g.selected)
   buttons('.guest').forEach((el, i) => {
@@ -1703,7 +1736,7 @@ function act(action: string) {
       persist()
       audio.effect(save.timers[key]?'button':'unlock')
       shop()
-      $('gold').textContent=String(save.cash)
+      setGold(save.cash)
       break
     }
     case 'close':
@@ -1869,7 +1902,8 @@ home()
 syncCloud()
 bootStore((id,n)=>{
  if(!credit(save,id,n,persist))return false
- for(const key of ['gold','balance25'])if($(key))$(key).textContent=String(save.cash)
+ setGold(save.cash)
+ if($('balance25'))$('balance25').textContent=String(save.cash)
  if(panel==='shop')shop()
  return true
 })

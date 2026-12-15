@@ -13,6 +13,8 @@ const paths: Record<string, string> = {
   // The coin is an asset, not a drawing: the artwork is used as supplied, and
   // this keeps it inside the same 64-unit box every other icon uses.
   coin: '<image href="/art/coin.webp" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>',
+  coinBack:
+    '<image href="/art/coin_back.webp" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>',
   star: '<path d="M28 6Q32-1 36 6L43 20L58 22Q65 23 60 29L49 40L51 55Q52 62 45 59L32 52L18 59Q12 62 13 55L15 40L4 29Q-1 23 6 22L21 20Z" stroke="#9b410e" stroke-width="3" fill="url(#goldPaint)"/><path d="M11 26L25 24L31 10" stroke="#fffdb7" stroke-width="4" fill="none"/>',
   shop: '<path d="M8 24H56V57H8Z" fill="#ffdb85"/><path d="M17 33H33V47H17Z" fill="#28c5db"/><path d="M39 34H51V57H39Z" fill="#99502d"/><path d="M10 6H54L63 23Q62 34 51 29Q44 35 38 29Q32 35 26 29Q20 35 13 29Q2 34 1 23Z" fill="#f03c2c"/><path d="M18 6H27L25 28Q19 34 13 28ZM37 6H46L51 28Q45 34 39 28Z"/>',
   map: '<path d="M3 16L22 8L42 16L61 8V51L42 58L22 50L3 58Z" fill="#ffea99"/><path fill="#ffc157" d="M22 8L42 16V58L22 50Z"/><path d="M9 45L16 29L26 39L40 29" stroke-dasharray="4 6" stroke="#a85427" stroke-width="4" fill="none"/><path fill="#ed3722" d="M43 39Q14 6 43 3Q72 6 43 39"/><circle cx="43" cy="16" r="6"/>',

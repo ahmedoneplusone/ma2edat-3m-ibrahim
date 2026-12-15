@@ -214,6 +214,39 @@ svg {
   top: -1.7em;
   filter: drop-shadow(0 0.65em 0.2em #6720068f);
 }
+/* Both coin faces are the same absolutely positioned box as the icon, so a
+   flip cannot move the counter: nothing here takes part in layout. */
+.counter.gold svg.coin,
+.counter.gold svg.coinBack {
+  backface-visibility: hidden;
+}
+.counter.gold svg.coinBack {
+  transform: rotateY(180deg);
+}
+.counter.gold.flipping svg.coin {
+  animation: coinFlipFront 900ms ease-in-out;
+}
+.counter.gold.flipping svg.coinBack {
+  animation: coinFlipBack 900ms ease-in-out;
+}
+@keyframes coinFlipFront {
+  0% { transform: rotateY(0deg); }
+  33% { transform: rotateY(180deg); }
+  66% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
+@keyframes coinFlipBack {
+  0% { transform: rotateY(180deg); }
+  33% { transform: rotateY(360deg); }
+  66% { transform: rotateY(360deg); }
+  100% { transform: rotateY(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .counter.gold.flipping svg.coin,
+  .counter.gold.flipping svg.coinBack {
+    animation: none;
+  }
+}
 .counter small {
   font-size: 2.9em;
   line-height: 1;
