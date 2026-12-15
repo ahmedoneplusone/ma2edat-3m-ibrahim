@@ -122,3 +122,7 @@ InitTestScene*.unity*
 /Tools/_signing/
 *.keystore
 *.jks
+
+# Python tooling: caches from Tools/art
+__pycache__/
+*.pyc

@@ -1,0 +1,3 @@
+# The art pipeline in Tools/art draws SVG and renders it with rsvg-convert; the audio scripts use ffmpeg.
+numpy>=1.24
+Pillow>=10.0
