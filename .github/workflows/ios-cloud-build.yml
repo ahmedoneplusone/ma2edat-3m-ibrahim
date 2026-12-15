@@ -52,9 +52,11 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Get the project
+        # lfs: true is not optional. Every sprite and every sound in this project lives in Git LFS, so a checkout
+        # without it hands Unity 131-byte pointer files, the game finds no art at all and the ipa ships blank.
         uses: actions/checkout@v4
         with:
-          lfs: false
+          lfs: true
 
       - name: Check the licence secrets are there
         # Either the account (UNITY_EMAIL + UNITY_PASSWORD, which is how a Unity 6 Personal seat is activated now) or a
@@ -182,7 +184,7 @@ jobs:
           xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath out \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            build *> build.log || { tail -n 120 build.log; exit 1; }
+            build > build.log 2>&1 || { tail -n 120 build.log; exit 1; }
           tail -n 15 build.log
 
       - name: Pack the unsigned .ipa
