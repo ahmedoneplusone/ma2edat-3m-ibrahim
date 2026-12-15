@@ -82,6 +82,12 @@ svg {
   z-index: 10;
   display: grid;
   place-items: center;
+  /* A definite row, so a sheet's max-height can resolve against it instead of
+     growing past the screen. */
+  grid-template-rows: minmax(0, 1fr);
+  /* Room above the sheet for the title pill, which is drawn outside its top
+     edge; without it a tall sheet loses the top of its own title. */
+  padding: 9.5em 0 1.5em;
   background: #290c286b;
   backdrop-filter: blur(0.65em);
   -webkit-backdrop-filter: blur(0.65em);
@@ -1033,6 +1039,9 @@ svg {
 /* Menus */
 .sheet {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
   background: linear-gradient(#fffbdd, #ffde92);
   border: 1em solid #ffcf55;
   box-shadow:
@@ -1047,6 +1056,14 @@ svg {
   width: 110em;
   padding: 10em 5em 5em;
   animation: enter 0.24s ease-out;
+}
+/* The page inside a sheet. It only scrolls when the sheet is taller than the
+   space the title leaves, so a short sheet looks exactly as it did. */
+.sheetBody {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 .sheet h2 {
   position: absolute;
@@ -1144,7 +1161,6 @@ svg {
 .mapbox,
 .store {
   width: 140em;
-  margin-top: 5em;
   padding-top: 6.5em;
   padding-bottom: 2.5em;
 }
@@ -2290,25 +2306,6 @@ nav .active {
     0 1.4em 0.6em #37261085,
     inset 0 -1em 0.36em #c4ea82;
 }
-.guest:is(.recipient, .teaReady) .bubble:after {
-  content: '';
-  position: absolute;
-  left: -3em;
-  top: 0;
-  width: 6.8em;
-  height: 6.8em;
-  border-radius: 50%;
-  background:
-    linear-gradient(45deg, transparent 39%, white 40% 60%, transparent 61%) 21% 63% / 34% 36% no-repeat,
-    linear-gradient(-45deg, transparent 41%, white 42% 58%, transparent 59%) 71% 50% / 52% 52% no-repeat,
-    linear-gradient(#73cb25, #27821d);
-  box-shadow: 0 0 0 0.45em white, 0 0.55em 0.35em #214d22;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .guest:is(.recipient, .teaReady) .bubble:after {
-    animation: enter 220ms ease-out;
-  }
-}
 
 /* The back rail continues behind the cook. His apron tucks under the near edge. */
 .playing .table {
@@ -2488,10 +2485,6 @@ nav .active {
    below are what they work out to at the 390 px landscape height. */
 .store {
   width: 200em;
-  /* The overlay centres the sheet, so the margin shifts it by half its value;
-     6em nudges it down just enough to keep the title pill off the top edge
-     after the padding trims above. */
-  margin-top: 6em;
   /* The top padding is what separates the currency cluster from the title pill,
      and the seg margin below it is what separates it from the segmented
      control, so both are trimmed out of the sheet's own padding rather than
