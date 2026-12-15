@@ -275,7 +275,7 @@ svg {
 .pot {
   width: 23%;
   height: 46%;
-  left: -2.5%;
+  left: 0.6%;
 }
 .stack {
   width: 19%;
@@ -285,7 +285,7 @@ svg {
 }
 .tea.still {
   left: auto;
-  right: -1%;
+  right: 0.8%;
   width: 13%;
   height: 27%;
 }
