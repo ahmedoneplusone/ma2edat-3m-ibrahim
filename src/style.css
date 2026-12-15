@@ -2395,3 +2395,9 @@ nav .active {
     transform: scale(1.08);
   }
 }
+
+/* A skip that is waiting for a second tap to confirm. */
+.armed {
+  outline: 0.16em solid #fff2c9;
+  outline-offset: 0.1em;
+}

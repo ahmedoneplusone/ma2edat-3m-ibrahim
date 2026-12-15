@@ -341,6 +341,10 @@ function updateTimers(){
  }
 }
 let skipKey:keyof Perks='fries'
+// A skip that costs a big chunk of the balance asks twice. The first tap arms
+// the button, the second one spends; anything cheaper still goes on one tap.
+const skipConfirmAt = 100
+let skipArmed = 0
 function rush(key:keyof Perks){
  if(settle()&&!save.timers[key])return shop()
  if(!save.timers[key])return
@@ -1531,6 +1535,19 @@ function act(action: string) {
       const key=k as keyof Perks
       if(a==='skip' ? panel!=='rush'||key!==skipKey : panel!=='shop')return
       if(!price(key))return
+      if(a==='skip'){
+        const cost=skipCost(remaining(save,key),save.perks[key])
+        if(cost>=skipConfirmAt && Date.now()-skipArmed>4000){
+          skipArmed=Date.now()
+          const button=overlay.querySelector<HTMLButtonElement>('[data-act="skip:'+key+'"]')
+          if(button){
+            button.textContent='متأكد؟ خلّص بـ '+cost+' جنيه'
+            button.classList.add('armed')
+          }
+          return
+        }
+        skipArmed=0
+      }
       if(!upgrade(save,key,a==='skip'))return toast('الجنيه مش كفاية، كمّل لعب واكسب أكتر')
       persist()
       audio.effect(save.timers[key]?'button':'unlock')
