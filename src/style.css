@@ -981,11 +981,17 @@ svg {
   width: 1.7em;
   height: 3em;
 }
+/* Transient messages live in the strip above the sheet, over the dimmed
+   backdrop, never on top of a sheet's text or controls. */
 #toast {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 32%;
+  top: 0.45em;
+  bottom: auto;
+  max-width: 94%;
+  white-space: normal;
+  text-align: center;
   font-size: 4.5em;
   color: #fff;
   background: #461c0bec;
@@ -999,6 +1005,10 @@ svg {
 }
 #toast.show {
   opacity: 1;
+}
+/* The title pill yields the strip to the message while it is up. */
+.sheet h2.away {
+  visibility: hidden;
 }
 /* Menus */
 .sheet {

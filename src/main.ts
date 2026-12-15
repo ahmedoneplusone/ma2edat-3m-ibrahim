@@ -186,11 +186,18 @@ function size() {
 }
 window.addEventListener('resize', size)
 size()
+// A transient message takes the strip above the sheet, and the sheet's own
+// title pill steps aside while it is up: one rule for every sheet, so a toast
+// is never drawn over text or over a control.
 function toast(msg: string) {
   $('toast').textContent = msg
   $('toast').className = 'show'
+  overlay.querySelector('.sheet h2')?.classList.add('away')
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => ($('toast').className = ''), 1750)
+  toastTimer = window.setTimeout(() => {
+    $('toast').className = ''
+    overlay.querySelector('.sheet h2.away')?.classList.remove('away')
+  }, 1750)
 }
 function pop(el: HTMLElement) {
   el.animate([{ scale: '1' }, { scale: '1.14', offset: 0.4 }, { scale: '1' }], {
