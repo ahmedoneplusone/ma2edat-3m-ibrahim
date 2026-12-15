@@ -278,8 +278,7 @@ export class Shift {
     const max =
       this.config.patience * (special === 'driver' ? 0.78 : 1) +
       (items.length - 1) * 4 +
-      (items[0].length - baseFood(items[0]).length) * 1.5 +
-      (this.day === 1 ? 18 : 0)
+      (items[0].length - baseFood(items[0]).length) * 1.5
     this.waiting[i]=0
     this.guests[i] = {
       id,
