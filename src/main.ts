@@ -247,8 +247,8 @@ function show(title: string, html: string, cls = '') {
   overlay.innerHTML = `<section class="sheet ${cls}" dir="rtl" role="dialog" aria-label="${title}"><h2>${title}</h2>${html}</section>`
 }
 const close = () => round('close', 'إغلاق', 'close', 'red exit')
-const ratings = (n: number) =>
-  `<div class="stars" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
+const ratings = (n: number, reveal = false) =>
+  `<div class="stars${reveal ? ' reveal' : ''}" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
 const today=()=>new Date().toDateString()
 function dailyGoal(){return 2+new Date().getDay()%4}
 const finishes=['الأصلي','بحري','الجنينة','ليالي','دهبي']
@@ -607,7 +607,7 @@ function summary() {
   show(
     title,
     `${won ? img('chef', 'winner') : ''}
-    ${ratings(g.stars)}
+    ${ratings(g.stars, true)}
     <button data-act="receipt" aria-label="حساب الوردية" class="receiptTab">الحساب ‹</button>
     <div class="score">${icon('smile')} ${g.served} / ${g.rush?12:g.endless?'∞':won ? g.config.total : g.config.goal} ${icon('coin')} +${g.coins}</div>
     <p>${week.earned?'كسبت زينة '+week.prize+'!':bonus?'تحدّي اليوم ✓ +٣٠ جنيه':g.resultTip}</p>
