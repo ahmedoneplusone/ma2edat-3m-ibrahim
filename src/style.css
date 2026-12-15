@@ -1006,8 +1006,10 @@ svg {
 #toast.show {
   opacity: 1;
 }
-/* The title pill yields the strip to the message while it is up. */
-.sheet h2.away {
+/* The title pill yields the strip to the message while it is up, and so does
+   the counter's decorative label on the play screen. */
+.sheet h2.away,
+.table b.away {
   visibility: hidden;
 }
 /* Menus */

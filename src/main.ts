@@ -203,6 +203,13 @@ function toast(msg: string) {
     const gap = 4
     const top = sheet.getBoundingClientRect().top - el.getBoundingClientRect().height - gap
     el.style.top = Math.max(2, top) + 'px'
+  } else {
+    // No sheet: the play screen has no free strip up top (the header, then the
+    // guests' cards), so the message sits at the foot over the counter's
+    // decorative label, which steps aside while it is up.
+    const h = el.getBoundingClientRect().height
+    el.style.top = Math.max(2, window.innerHeight - h - 10) + 'px'
+    document.querySelector('.table b')?.classList.add('away')
   }
   overlay.querySelector('.sheet h2')?.classList.add('away')
   clearTimeout(toastTimer)
@@ -210,6 +217,7 @@ function toast(msg: string) {
     el.className = ''
     el.style.top = ''
     overlay.querySelector('.sheet h2.away')?.classList.remove('away')
+    document.querySelector('.table b.away')?.classList.remove('away')
   }, 1750)
 }
 function pop(el: HTMLElement) {
