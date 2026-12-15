@@ -361,8 +361,8 @@ function journal(){
    <h3>ورديات زيادة</h3>
    <p class="noteHint">من هنا في أي وقت، من غير ما تكمّل أيام.</p>
    <div class="noteModes">
-     <button class="noteMode" data-act="endless"><strong>وردية مفتوحة</strong><span>لحد ما ٣ زباين يمشوا</span><span>${save.best?('أفضل رقم '+ar(save.best)):'لسه ما لعبتش'}</span></button>
-     <button class="noteMode" data-act="blitz"><strong>دقيقة زحمة</strong><span>٣ جولات في دقيقة</span><span>${save.rushBest?('أفضل رقم '+ar(save.rushBest)):'لسه ما لعبتش'}</span></button>
+     <button class="noteMode" data-act="endless"><div class="noteModeText"><strong>وردية مفتوحة</strong><span>لحد ما ٣ زباين يمشوا</span></div><i class="noteScore"><b>${save.best?ar(save.best):'—'}</b><small>أفضل رقم</small></i></button>
+     <button class="noteMode" data-act="blitz"><div class="noteModeText"><strong>دقيقة زحمة</strong><span>٣ جولات في دقيقة</span></div><i class="noteScore"><b>${save.rushBest?ar(save.rushBest):'—'}</b><small>أفضل رقم</small></i></button>
    </div>
   </section>
  </div>`,'book')

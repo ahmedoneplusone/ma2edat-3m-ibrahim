@@ -19,7 +19,11 @@
 .noteGoalFoot{display:flex;justify-content:space-between;align-items:center;font-size:2.9em;color:#7a4a22;gap:.6em;line-height:1.2}
 .noteLink{font-size:1em;color:#0b655e;text-decoration:underline;background:none;border:0;padding:0;font-weight:800}
 .noteModes{display:flex;gap:1.2em}
-.noteMode{flex:1;background:#fff4cf;border:0;border-radius:1.4em;padding:.6em 1em;display:flex;flex-direction:column;align-items:flex-start;gap:.15em;color:#713212;text-align:right;box-shadow:0 .25em .5em #7a4a2222}
+.noteMode{flex:1;background:#fff4cf;border:0;border-radius:1.4em;padding:.6em .8em;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:1em;color:#713212;text-align:right;box-shadow:0 .25em .5em #7a4a2222}
+.noteModeText{display:flex;flex-direction:column;gap:.15em;min-width:0}
+.noteScore{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:5.2em;padding:.3em .5em;border-radius:1em;background:#0b655e;color:#fff8d2;font-style:normal}
+.noteScore b{font-size:4em;line-height:1}
+.noteScore small{font-size:2.3em;color:#cdeee4;line-height:1.1}
 .noteMode strong{font-size:3.4em;color:#006758;line-height:1.1}
 .noteMode span{font-size:2.7em;color:#8a5a30;line-height:1.15}
 .noteEmpty{font-size:3.2em;color:#8a5a30;margin:0}
