@@ -190,12 +190,25 @@ size()
 // title pill steps aside while it is up: one rule for every sheet, so a toast
 // is never drawn over text or over a control.
 function toast(msg: string) {
-  $('toast').textContent = msg
-  $('toast').className = 'show'
+  const el = $('toast')
+  const sheet = overlay.querySelector<HTMLElement>('.sheet')
+  el.textContent = msg
+  el.className = 'show'
+  el.style.top = ''
+  // Sit just above the sheet's own top border, so the message reads as part of
+  // the sheet instead of floating at the screen edge. The pill above the sheet
+  // is out of the way while the message is up, so the only thing this can meet
+  // is the sheet's decorative rim.
+  if (sheet) {
+    const gap = 4
+    const top = sheet.getBoundingClientRect().top - el.getBoundingClientRect().height - gap
+    el.style.top = Math.max(2, top) + 'px'
+  }
   overlay.querySelector('.sheet h2')?.classList.add('away')
   clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
-    $('toast').className = ''
+    el.className = ''
+    el.style.top = ''
     overlay.querySelector('.sheet h2.away')?.classList.remove('away')
   }, 1750)
 }
