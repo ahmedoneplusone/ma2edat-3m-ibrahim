@@ -323,7 +323,7 @@ function rush(key:keyof Perks){
  refreshRush()
 }
 function refreshRush(){
- const left=remaining(save,skipKey),cost=skipCost(left)
+ const left=remaining(save,skipKey),cost=skipCost(left,save.perks[skipKey])
  $('left25').textContent=clock(left)
  overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?'خلّص بـ '+cost+' عملة':'خلّص مجانًا'
 }

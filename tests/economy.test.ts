@@ -21,12 +21,16 @@ test('instant first rank and parallel offline work survive reload and settle onc
 })
 test('skip charges once, never overspends and last 15 seconds are free', () => {
   const w = base()
-  assert.deepEqual([300, 90, 16, 15, 1, 0].map(skipCost), [29, 8, 1, 0, 0, 0])
+  // banded ladder: under 2:00 -> 50, up to 3:30 -> 100, above -> 150; rank adds a fee
+  assert.deepEqual([300, 211, 210, 120, 119, 16, 15, 0].map((l) => skipCost(l, 1)), [150, 150, 100, 100, 50, 50, 0, 0])
+  assert.deepEqual([300, 210, 119, 16, 15].map((l) => skipCost(l, 2)), [200, 150, 100, 100, 0])
+  // a skip must never cost more than the upgrade it finishes, or skipping stops being a choice
+  assert.ok(skipCost(300, 2) < 320)
   upgrade(w, 'fries', false, 100)
   upgrade(w, 'fries', false, 100)
   const cash = w.cash
   assert.ok(upgrade(w, 'fries', true, 100))
-  assert.equal(w.cash, cash - 8)
+  assert.equal(w.cash, cash - 50)
   assert.equal(upgrade(w, 'fries', true, 100), false)
   upgrade(w, 'fries', false, 100)
   w.cash = 0
