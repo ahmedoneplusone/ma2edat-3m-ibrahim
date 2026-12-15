@@ -61,7 +61,7 @@ export function specs(k: Gear, rank: number) {
 export function benefit(k: Gear, rank: number) {
   const item = equipment[k]
   const curr = specs(k, rank)
-  if (rank === 3) return curr.capacity + ' ' + item.unit + ' · ' + curr.duration + ' ث'
+  if (rank === 3) return curr.capacity + ' ' + item.unit + '، بتاخد ' + curr.duration + ' ث'
   const next = specs(k, rank + 1)
   if (rank === 2) return item.action + ' من ' + curr.duration + ' لـ ' + next.duration + ' ث'
   return 'من ' + curr.capacity + ' لـ ' + next.capacity + ' ' + item.unit

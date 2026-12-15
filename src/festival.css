@@ -1,5 +1,28 @@
 #stage .journal{position:absolute;top:3%;left:50%;translate:-50%;background:linear-gradient(#157c78,#084546);color:#fff6d1;border:.14em solid #ffd362;box-shadow:0 .09em .12em #532807;border-radius:2em;padding:.35em 1em;font-size:4.25em;z-index:5}
 .sheet.book{width:140em}
+.note{display:flex;flex-direction:column;gap:1.5em;text-align:right}
+.noteBlock h3{font-size:4.2em;color:#0b655e;margin:0 0 .2em;line-height:1.1}
+.noteHint{font-size:3em;color:#7a4a22;margin:0 0 .55em;line-height:1.3}
+.noteFaces{display:flex;justify-content:center;gap:1.2em}
+.noteFace{flex:1 1 0;max-width:25%;background:#fff4cf;border:0;border-radius:1.4em;padding:.6em .5em;display:flex;flex-direction:row;align-items:center;gap:.5em;color:#713212;box-shadow:0 .25em .5em #7a4a2222}
+.noteFace i{flex:0 0 5.4em;height:6.2em;background:url(/art/front.png);background-size:700% 200%}
+.noteFace div{display:flex;flex-direction:column;gap:.1em;min-width:0}
+.noteFace strong{font-size:3.1em;color:#006758;line-height:1.1}
+.noteFace small{font-size:2.7em;color:#8a5a30;line-height:1.1}
+.noteFace em{font-size:2.6em;font-style:normal;color:#0b655e;line-height:1.1}
+.noteGoals{display:grid;grid-template-columns:1fr 1fr;gap:1.2em}
+.noteGoal{background:#fff8e2;border-radius:1.3em;padding:.7em 1em;display:flex;flex-direction:column;gap:.45em;box-shadow:0 .25em .5em #7a4a2218}
+.noteGoalTop{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;font-size:3.1em;color:#0b655e;line-height:1.15}
+.noteGoalTop span{font-size:.78em;color:#7a4a22}
+.noteBar{height:1.5em;border-radius:1em;background:#e8d9b4;overflow:hidden;box-shadow:inset 0 .2em .3em #00000022}
+.noteBar i{display:block;height:100%;border-radius:1em;background:linear-gradient(#7bd94a,#3d8f18);min-width:.4em}
+.noteGoalFoot{display:flex;justify-content:space-between;align-items:center;font-size:2.9em;color:#7a4a22;gap:.6em;line-height:1.2}
+.noteLink{font-size:1em;color:#0b655e;text-decoration:underline;background:none;border:0;padding:0;font-weight:800}
+.noteModes{display:flex;gap:1.2em}
+.noteMode{flex:1;background:#fff4cf;border:0;border-radius:1.4em;padding:.6em 1em;display:flex;flex-direction:column;align-items:flex-start;gap:.15em;color:#713212;text-align:right;box-shadow:0 .25em .5em #7a4a2222}
+.noteMode strong{font-size:3.4em;color:#006758;line-height:1.1}
+.noteMode span{font-size:2.7em;color:#8a5a30;line-height:1.15}
+.noteEmpty{font-size:3.2em;color:#8a5a30;margin:0}
 .journalHead{font-size:3.7em}
 .journalHead button{padding:.4em 1.2em;border-radius:2em;margin:auto}
 .journalHead p{margin:.25em}

@@ -329,12 +329,43 @@ function friend(i:number){
  panel='friend'
  const {name,left}=friendship(save.seen[i])
  const [who,bio]=visitors[i]
- show(who+' · '+name,close()+'<div class="history"><b>'+bio+'</b>'+stories[i].map((line,j)=>'<p class="'+(save.seen[i]>=visits[j]?'met':'')+'">'+(save.seen[i]>=visits[j]?line:'الحكاية بتتفتح بعد '+visits[j]+' زيارات')+'</p>').join('')+'<strong>'+(left?'فاضل '+left+' على الحكاية الجاية':'♥ من أهل العربية')+'</strong></div>','workshop')
+ show(who,close()+'<div class="history"><strong>'+name+'</strong><b>'+bio+'</b>'+stories[i].map((line,j)=>'<p class="'+(save.seen[i]>=visits[j]?'met':'')+'">'+(save.seen[i]>=visits[j]?line:'الحكاية بتتفتح بعد '+visits[j]+' زيارات')+'</p>').join('')+'<strong>'+(left?'فاضل '+left+' على الحكاية الجاية':'♥ من أهل العربية')+'</strong></div>','workshop')
 }
 function journal(){
  panel='journal'
  const week=weeklyState(save,new Date())
- show('دفتر العربية',close()+`<div class="journalHead"><div class="rushModes"><button class="green" data-act="endless">وردية مفتوحة · رقمي ${ar(save.best)}</button><button class="orange" data-act="blitz">دقيقة زحمة · رقمي ${ar(save.rushBest)}</button></div><p>المفتوحة لحد ما ٣ يمشوا • الزحمة ٣ جولات في دقيقة</p><button class="weekly" data-act="finish:${5+week.id}">${week.name} · ${ar(week.count)}/${ar(week.goal)} ${week.unit} · ${week.count===week.goal?'✓ ':''}زينة ${week.prize} ‹</button><b>${save.daily===today()?'خدت مكافأة النهارده ✓':'تحدّي اليوم · '+ar(dailyGoal())+' طلبات سريعة في وردية واحدة من يوم ٢ · ٣٠ جنيه'}</b></div><div class="portraits">${visitors.map(([name,bio],i)=>`<button data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${name} · ${ar(save.seen[i])}</strong><br>${friendship(save.seen[i]).name} ‹ حكايات</div></button>`).join('')}</div>`,'book')
+ const pct=Math.round(100*Math.min(1,week.count/week.goal))
+ const regular=save.seen.map((n,i)=>[i,n] as const).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,4)
+ const cards=regular.map(([i,n])=>`<button class="noteFace" data-act="friend:${i}"><i style="background-position:${i%7*100/6}% ${i<7?0:100}%"></i><div><strong>${visitors[i][0]}</strong><small>زورك ${ar(n)} ${n===1?'مرة':'مرات'}</small><em>${friendship(n).name}</em></div></button>`).join('')
+ show('دفتر العربية',close()+`<div class="note">
+  <section class="noteBlock">
+   <h3>زباينك</h3>
+   <p class="noteHint">٣ زيارات = زبون دايم: بيستنى أطول وبيزيدك ٢ جنيه على كل طلب.</p>
+   <div class="noteFaces">${cards||'<p class="noteEmpty">لسه محدش زارك. ابدأ وردية والزباين هتيجي.</p>'}</div>
+  </section>
+  <section class="noteBlock">
+   <h3>التحديات</h3>
+   <div class="noteGoals">
+   <div class="noteGoal">
+     <div class="noteGoalTop"><strong>${week.name}</strong><span>${ar(week.count)} من ${ar(week.goal)} ${week.unit}</span></div>
+     <div class="noteBar" role="progressbar" aria-valuenow="${week.count}" aria-valuemin="0" aria-valuemax="${week.goal}"><i style="width:${pct}%"></i></div>
+     <div class="noteGoalFoot"><span>المكافأة: زينة ${week.prize}</span><button class="noteLink" data-act="finish:${5+week.id}">شوفها</button></div>
+   </div>
+   <div class="noteGoal">
+     <div class="noteGoalTop"><strong>تحدّي النهارده</strong><span>${ar(dailyGoal())} طلبات سريعة في وردية واحدة</span></div>
+     <div class="noteGoalFoot"><span>${save.daily===today()?'خدت الـ ٣٠ جنيه النهارده ✓':'المكافأة: ٣٠ جنيه'}</span></div>
+   </div>
+   </div>
+  </section>
+  <section class="noteBlock">
+   <h3>ورديات زيادة</h3>
+   <p class="noteHint">من هنا في أي وقت، من غير ما تكمّل أيام.</p>
+   <div class="noteModes">
+     <button class="noteMode" data-act="endless"><strong>وردية مفتوحة</strong><span>لحد ما ٣ زباين يمشوا</span><span>${save.best?('أفضل رقم '+ar(save.best)):'لسه ما لعبتش'}</span></button>
+     <button class="noteMode" data-act="blitz"><strong>دقيقة زحمة</strong><span>٣ جولات في دقيقة</span><span>${save.rushBest?('أفضل رقم '+ar(save.rushBest)):'لسه ما لعبتش'}</span></button>
+   </div>
+  </section>
+ </div>`,'book')
 }
 function levels(zoom=false){
  panel='levels'
@@ -363,7 +394,7 @@ function settle(){
 function extension(){
   panel='extension'
   const stars=save.stars.reduce((a,b)=>a+b,0)
-  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية · '+extensionCost+' جنيه',icon('coin')+ar(extensionCost),'green priced')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
+  show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?(save.expanded?'<strong>العربية متوسّعة ✓</strong>':btn('expand','وسّع العربية بـ '+extensionCost+' جنيه',icon('coin')+ar(extensionCost),'green priced')):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
 // Each upgrade art is drawn to its own canvas, so the visible ink covers a
 // different share of the file. Scaling by the ink height makes the three read
@@ -424,7 +455,7 @@ function rush(key:keyof Perks){
  if(!save.timers[key])return
  skipKey=key
  panel='rush'
- show('تسريع التطوير',`${close()}<p>${equipment[key].label} · <b id="left25" dir="ltr"></b></p>
+ show('تسريع التطوير',`${close()}<p>${equipment[key].label}</p><p>فاضل <b id="left25" dir="ltr"></b></p>
  <p>الوقت بيعدّي حتى لو قفلت اللعبة. آخر ١٥ ثانية مجانًا.</p>
  <div class="row">${btn('close','استنى','استنى','blue')}${btn('skip:'+key,'خلّص دلوقتي','', 'green')}</div>`,'support')
  refreshRush()
@@ -531,7 +562,7 @@ function support(message=''){
   const {owned,price}=offer()
   show('اللعب من غير إعلانات',`${close()}
   <p>${owned?'شكرًا لدعمك يا معلم! اللعبة من غير إعلانات.':'كل المراحل مفتوحة باللعب. شيل الإعلانات للأبد بدفعة واحدة، من غير اشتراك.'}</p>
-  <div class="row">${owned?'':price && owned===false?btn('remove','إزالة الإعلانات','شيل الإعلانات · <bdi id="localPrice"></bdi>','green'):btn('catalog','تحديث السعر','تحديث السعر','blue')}</div>
+  <div class="row">${owned?'':price && owned===false?btn('remove','إزالة الإعلانات','شيل الإعلانات بـ <bdi id="localPrice"></bdi>','green'):btn('catalog','تحديث السعر','تحديث السعر','blue')}</div>
   <div class="row">${btn('restore','استعادة الشراء','استعادة الشراء','blue')}${btn('privacy','خصوصية الإعلانات','خصوصية الإعلانات','blue')}</div>
   <small role="status">${message}</small>`,'support')
   const el=document.getElementById('localPrice')
@@ -652,7 +683,7 @@ function brief(){
   const day=save.day, r=rules(day)
   show('اليوم '+ar(day), `${close()}<div class="brief"><b>${district(day)}</b>
   <p>قدّم <strong>${ar(r.goal)}</strong> طلب من ${ar(r.total)} قبل ما الوقت يخلص</p>
-  <p>${ar(r.seconds)} ثانية · ${ar(r.total)} زبون · من ${ar(5)} جنيه على كل طلب</p>
+  <p>${ar(r.seconds)} ثانية لـ ${ar(r.total)} زبون</p><p>من ٥ جنيه على كل طلب</p>
   <div class="row">${btn('begin','ابدأ اليوم','ابدأ اليوم','green wide')}</div></div>`,'brief')
 }
 function pause() {
@@ -675,7 +706,7 @@ function receipt(){
     ['طلبات كاملة',g.served],['متوسط وقت التقديم',g.served?(g.serviceTime/g.served).toFixed(1)+' ث':'—'],
     ['حصص اتحرقت أو اترمت',g.wasted],['البقشيش',g.tips],['طلبات سريعة',g.perfect],['إجمالي الجنيه',g.coins]
   ]
-  show('حساب الوردية',close()+'<div class="popular">'+(top?img(baseFood(top))+'<b>الأكثر مبيعًا · '+describe(top)+' × '+g.sales[top]+'</b>':'<b>مفيش مبيعات المرة دي</b>')+'</div><div class="ledger">'+lines.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>','workshop')
+  show('حساب الوردية',close()+'<div class="popular">'+(top?img(baseFood(top))+'<b>الأكثر مبيعًا: '+describe(top)+' × '+g.sales[top]+'</b>':'<b>مفيش مبيعات المرة دي</b>')+'</div><div class="ledger">'+lines.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>','workshop')
 }
 function summary() {
   $('toast').className=''
@@ -702,7 +733,7 @@ function summary() {
   if (won && !g.endless) save.day = Math.max(save.day, Math.min(days, g.day + 1))
   persist()
   panel = 'end'
-  const title = g.rush?"دقيقة زحمة · رقمي "+save.rushBest:g.endless?"رقمك القياسي "+save.best:won
+  const title = g.rush?(save.rushBest?"دقيقة زحمة، أفضل رقم "+ar(save.rushBest):"دقيقة زحمة"):g.endless?(save.best?"رقمك القياسي "+ar(save.best):"وردية مفتوحة"):won
     ? g.day === days
       ? 'ملك الفول!'
       : g.stars === 3
@@ -833,7 +864,7 @@ function start(day: number,endless=false,rush=false) {
   const occasion=game.festival || (rush?'جولة ١ من ٣':endless?'وردية مفتوحة':'يوم '+day)
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
-    <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • ${occasion}</button>
+    <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)}، ${occasion}</button>
     <div class="group"><div class="counter" aria-label="الطلبات المقدَّمة من الهدف"><b id="count">0/${game.config.goal}</b><small>طلب</small></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     ${trim(save.finish)}<div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
@@ -860,7 +891,7 @@ function start(day: number,endless=false,rush=false) {
   if (!save.settings.battery && !matchMedia('(prefers-reduced-motion: reduce)').matches) showStreet(3100)
   else $('street').querySelector('svg')?.pauseAnimations()
   if (day > 1 || endless) {
-    const tip = rush?'قدّم ٥ طلبات في دقيقة • الوقت بيبدأ مع أول دوسة':dish?dishes[dish][2]:endless?'الحق الطلبات قبل ما ٣ يمشوا':
+    const tip = rush?'قدّم ٥ طلبات في دقيقة، والوقت بيبدأ مع أول دوسة':dish?dishes[dish][2]:endless?'الحق الطلبات قبل ما ٣ يمشوا':
       game.visitor === 'gift'
         ? 'الراجل طالب صدقة، قدّم له فول على حسابنا'
         : game.visitor === 'driver'
@@ -872,7 +903,7 @@ function start(day: number,endless=false,rush=false) {
               'دوس مطوّل عالطبق عشان تفضّيه، واسحب عشان تلغي',
               'قدّم بسرعة ورا بعض عشان تكسب أكتر',
             ][day % 4])
-    $('guide').innerHTML = '<b>'+(endless?'':'الهدف ' + game.config.goal + ' زباين • ') + tip + '</b>'
+    $('guide').innerHTML = '<b>'+(endless?'':'الهدف ' + game.config.goal + ' زباين، ') + tip + '</b>'
   }
   introduce()
   if(panel!=='intro')audio.start()
@@ -1333,7 +1364,7 @@ function events() {
     if(save.settings.haptics&&['paid','burnt','ready','gift'].includes(kind))native?.postMessage({style:kind})
     if(kind==='paid'||kind==='gift'){
       const face=Number(guest.dataset.face)
-      if(visits.includes(++save.seen[face])&&kind==='paid'&&!g.done)toast('حكاية جديدة في الدفتر · '+visitors[face][0])
+      if(visits.includes(++save.seen[face])&&kind==='paid'&&!g.done)toast('حكاية جديدة مع '+visitors[face][0])
     }
     switch (kind) {
       case 'drink':drink=String(value);break
@@ -1342,7 +1373,7 @@ function events() {
         audio.effect('place')
         break
       case 'wave':
-        buttons('.day')[0].textContent='دقيقة زحمة • جولة '+value+' من ٣'
+        buttons('.day')[0].textContent='دقيقة زحمة، جولة '+value+' من ٣'
         pop(buttons('.day')[0])
         audio.effect('combo_3')
         if(value===3){audio.finaleMusic();audio.say('streak')}

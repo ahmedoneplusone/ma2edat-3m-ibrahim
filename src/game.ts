@@ -242,7 +242,7 @@ export class Shift {
     return this.served >= this.menu.length - 1 ? 2 : 1
   }
   get resultTip() {
-    if(this.rush)return 'خدمت '+this.served+' في دقيقة • ٥ / ٨ / ١٢ للنجوم'
+    if(this.rush)return 'خدمت '+this.served+' في دقيقة، و٥ / ٨ / ١٢ للنجوم'
     if(this.endless)return 'خدمت '+this.served+' زبون في الوردية المفتوحة'
     if (this.guests.some((g) => g?.special === 'gift')) return 'قدّم طلب الصدقة عشان تكمّل اليوم'
     if (!this.stars && this.lastBurn) {
