@@ -355,8 +355,13 @@ function rush(key:keyof Perks){
  <div class="row">${btn('close','استنى','استنى','blue')}${btn('skip:'+key,'خلّص دلوقتي','', 'green')}</div>`,'support')
  refreshRush()
 }
+let rushTick = -1
 function refreshRush(){
  const left=remaining(save,skipKey),cost=skipCost(left,save.perks[skipKey])
+ if(left!==rushTick){
+   rushTick=left
+   if(left>0&&left<=10)audio.effect('tick')
+ }
  $('left25').textContent=clock(left)
  const armed=cost>=skipConfirmAt&&Date.now()-skipArmed<=4000
  overlay.querySelector('[data-act^="skip:"]')!.textContent=cost?(armed?'متأكد؟ خلّص بـ ':'خلّص بـ ')+cost+' جنيه':'خلّص مجانًا'
@@ -365,7 +370,7 @@ function refreshRush(){
 setInterval(()=>{
  if(panel!=='shop' && panel!=='rush')return
  if(settle() && (panel==='shop'||!save.timers[skipKey])){
-   audio.effect('unlock')
+   audio.effect('ready')
    shop()
    toast('التطوير جاهز!')
  }else if(panel==='rush')refreshRush()
@@ -581,7 +586,7 @@ function summary() {
   audio.street(false)
   audio.sizzle(false)
   audio.effect(won ? 'win' : 'lose', 0.34)
-  audio.say(!won ? 'fail' : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
+  audio.say(!won ? (g.stars === 0 ? 'zero' : 'fail') : g.stars === 3 ? (g.day % 8 === 0 ? 'finale' : 'perfect') : 'win')
   const bonus=save.daily!==today() && g.perfect>=dailyGoal()
   if(bonus){save.daily=today();g.coins+=30}
   if(g.rush)save.rushBest=Math.max(g.served,save.rushBest)

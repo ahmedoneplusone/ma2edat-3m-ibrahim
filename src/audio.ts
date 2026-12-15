@@ -15,6 +15,7 @@ const cues = {
   perfect: ['madad_win'],
   finale: ['madad_win'],
   fail: ['maalesh'],
+  zero: ['star_0'],
 }
 type Cue = keyof typeof cues
 const rank: Record<Cue, number> = {
@@ -29,6 +30,7 @@ const rank: Record<Cue, number> = {
   perfect: 4,
   finale: 4,
   fail: 4,
+  zero: 4,
 }
 export class Director {
   until = -Infinity
