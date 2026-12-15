@@ -353,7 +353,7 @@ function journal(){
    </div>
    <div class="noteGoal">
      <div class="noteGoalTop"><strong>تحدّي النهارده</strong><span>${ar(dailyGoal())} طلبات سريعة في وردية واحدة</span></div>
-     <div class="noteGoalFoot"><span>${save.daily===today()?'خدت الـ ٣٠ جنيه النهارده ✓':'المكافأة: ٣٠ جنيه'}</span></div>
+     <div class="noteGoalFoot"><span>${save.daily===today()?'خدت المكافأة النهارده ✓':'المكافأة'}</span><i class="notePrize"><b>٣٠</b><small>جنيه</small></i></div>
    </div>
    </div>
   </section>
