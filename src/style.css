@@ -291,7 +291,7 @@ svg {
 }
 .actions {
   width: 43%;
-  right: 10%;
+  right: 15%;
   top: 68%;
   justify-content: space-between;
   filter: none;
@@ -1054,7 +1054,7 @@ svg {
   color: #713212;
   text-align: center;
   width: 110em;
-  padding: 10em 5em 5em;
+  padding: 8.5em 5em 5em;
   animation: enter 0.24s ease-out;
 }
 /* The page inside a sheet. It only scrolls when the sheet is taller than the

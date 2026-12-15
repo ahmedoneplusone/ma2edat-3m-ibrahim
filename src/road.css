@@ -1,6 +1,6 @@
 #stage .decorate{left:auto;right:4%;translate:0;background:linear-gradient(#ac421c,#762315)}
 #stage .workshop{width:142em;padding:8em 5em 4em}
-.cartSample{height:31em;position:relative;overflow:hidden;border-radius:3em;background:url(/art/lane0.webp) center 55%/cover;box-shadow:inset 0 0 0 .65em #7d451b}
+.cartSample{height:23.5em;position:relative;overflow:hidden;border-radius:3em;background:url(/art/lane0.webp) center 55%/cover;box-shadow:inset 0 0 0 .65em #7d451b}
 .cartSample>img{height:84%;position:absolute;bottom:2em;left:50%;translate:-50%}
 .cartSample:after{content:"";position:absolute;inset:auto 0 0;height:31%;background:url(/art/cart-front.svg) center/100% 100%}
 [data-finish="1"]{--paint:hue-rotate(170deg) saturate(.85);--stripe:#08699e}
