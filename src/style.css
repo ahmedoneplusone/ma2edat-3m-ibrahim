@@ -2445,8 +2445,11 @@ nav .active {
 /* The sheet now fills the width, so the close button sits inside its corner
    instead of straddling it into the screen edge. */
 .store .exit {
+  /* The currency cluster sits flush against the right edge, so the close button
+     takes the other corner instead of overlapping the balance. */
   top: 0.6em;
-  right: 0.6em;
+  right: auto;
+  left: 0.6em;
 }
 .store .seg {
   display: flex;
@@ -2588,16 +2591,40 @@ nav .active {
   /* One design pixel; --px was only declared on the cards grid, so it is
      declared here too and the numbers below are real px at a 390px stage. */
   --px: calc(var(--u) / 3.9);
-  /* Right inset clears the close button, which hangs about 34px into this row
-     from the sheet's right edge. */
-  padding: 0 calc(var(--px) * 42) 0 calc(var(--px) * 2);
+  /* The balance, the ad button and the pack button are one currency cluster, so
+     they sit together against the start edge, which is the right in RTL. The
+     row stays direction:ltr for the coin-then-number pill, so the cluster is
+     pushed with flex-end and the balance is written last. */
+  justify-content: flex-end;
+  gap: calc(var(--px) * 10);
+  padding: 0;
 }
+/* Same object as the coin counter on the home screen: brown fill, gold rim,
+   coin on the start side, white bold number. */
 .store .funds .bal {
   display: flex;
   align-items: center;
-  gap: 0.3em;
+  gap: calc(var(--px) * 5);
   flex: 0 0 auto;
   white-space: nowrap;
+  height: calc(var(--px) * 30);
+  padding: 0 calc(var(--px) * 12) 0 calc(var(--px) * 7);
+  border: calc(var(--px) * 3) solid #ffda60;
+  border-radius: 99em;
+  background: linear-gradient(#43211c, #823913);
+  box-shadow:
+    0 0 0 calc(var(--px) * 2) #6e2a14,
+    0 calc(var(--px) * 4) calc(var(--px) * 2) calc(var(--px) * 1) #52190070,
+    inset 0 calc(var(--px) * 4) calc(var(--px) * 5) #20001382,
+    inset 0 calc(var(--px) * -2) calc(var(--px) * 2) #f882274a;
+  font-size: calc(var(--px) * 16);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 calc(var(--px) * 1) 0 #3a2224b0;
+}
+.store .funds .bal svg {
+  width: calc(var(--px) * 22);
+  height: calc(var(--px) * 22);
 }
 .store .funds .buys {
   display: flex;
