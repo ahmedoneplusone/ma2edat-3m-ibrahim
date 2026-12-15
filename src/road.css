@@ -126,3 +126,5 @@
 @keyframes sauceThread{0%,15%,96%,100%{scale:1 0}31%,76%{scale:1 1}}
 .plate[data-last-sauce=chili] .pour path:first-child:not(:only-child){animation:none}
 .plate[data-last-sauce=tahini] .pour path:nth-child(2){animation:none}
+.route .stop .lockNote{display:flex;align-items:center;gap:.35em;font-size:2.9em;background:#2b150bcc;color:#ffe9a8;border:.09em solid #ffd15a;border-radius:1em;padding:.12em .55em;margin-top:.15em;z-index:1}
+.route .stop .lockNote svg{width:1.15em;height:1.15em}

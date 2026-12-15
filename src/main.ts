@@ -269,7 +269,7 @@ function levels(zoom=false){
    const future=d>save.day
    const state=future?'future':save.day<d+8?'current':''
    const inside=zoom?'<b>'+(future?icon('lock'):d)+'</b>'+ratings(save.stars[d-1]):
-     img('lane'+i)+'<b>'+district(d)+'</b>'
+     img('lane'+i)+'<b>'+district(d)+'</b>'+(future?'<small class="lockNote">'+icon('lock')+' يوم '+d+'</small>':'')
    const cls=zoom?'dayPin '+(future?'locked':d===save.day?'green':'blue'):'stop '+state
    return '<button style="left:'+x+'%;top:'+y+'%" aria-label="'+(zoom?'اليوم '+d:district(d))+'" class="'+cls+'" data-act="'+(zoom?'day:'+d:'page:'+i)+'">'+inside+'</button>'
  }).join('')
