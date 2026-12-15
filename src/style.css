@@ -1013,6 +1013,23 @@ svg {
 #guide.away {
   visibility: hidden;
 }
+/* Debug: the source log, only present when it is turned on. */
+#audioLog {
+  position: fixed;
+  top: 0.4em;
+  left: 0.4em;
+  z-index: 99;
+  max-width: 92%;
+  padding: 0.5em 0.7em;
+  border-radius: 0.5em;
+  background: #000000d9;
+  color: #9dff9d;
+  font: 500 11px/1.35 ui-monospace, monospace;
+  white-space: pre;
+  pointer-events: none;
+  direction: ltr;
+  text-align: left;
+}
 /* Menus */
 .sheet {
   position: relative;

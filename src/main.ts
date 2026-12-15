@@ -22,7 +22,7 @@ import './road.css'
 import { enterCart, leaveCart, handOff, advanceVisitors } from './customers'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
-import { Mixer, type Settings } from './audio'
+import { Mixer, audioLogClear, audioLogEnabled, type Settings } from './audio'
 import {
   Shift,
   isMeal,
@@ -1698,8 +1698,35 @@ function act(action: string) {
   }
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault())
+// A ?audiolog link turns the log on for good, then drops the parameter, so the
+// stored flag is the only thing that decides.
+if (new URLSearchParams(location.search).has('audiolog')) {
+  try {
+    localStorage.setItem('cart.audioLog', '1')
+    history.replaceState(null, '', location.pathname)
+  } catch {}
+}
+let timeTaps = 0
+let lastTimeTap = 0
 stage.addEventListener('pointerdown', (e) => {
   audio.unlock()
+  // Five quick taps on the timer turn the source log on or off. It ships off.
+  // The header takes no pointer events, so the tap is matched by position.
+  const clock = document.querySelector('#time')?.getBoundingClientRect()
+  if (clock && e.clientX >= clock.left && e.clientX <= clock.right && e.clientY >= clock.top && e.clientY <= clock.bottom) {
+    const now = performance.now()
+    timeTaps = now - lastTimeTap < 600 ? timeTaps + 1 : 1
+    lastTimeTap = now
+    if (timeTaps >= 5) {
+      timeTaps = 0
+      try {
+        const on = audioLogEnabled()
+        localStorage.setItem('cart.audioLog', on ? '0' : '1')
+        if (on) audioLogClear()
+        toast(on ? 'سجل الأصوات مقفول' : 'سجل الأصوات مفتوح')
+      } catch {}
+    }
+  }
   cancelHold()
   held = false
   const b = (e.target as HTMLElement).closest('button')

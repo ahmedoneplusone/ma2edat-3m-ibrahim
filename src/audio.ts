@@ -32,6 +32,34 @@ const rank: Record<Cue, number> = {
   fail: 4,
   zero: 4,
 }
+// Debug aid: name every source that starts, with its gain and start time, so a
+// sound heard in a build can be identified in one run. It ships off, and the
+// log is only built while it is on.
+export function audioLogEnabled() {
+  try {
+    return localStorage.getItem('cart.audioLog') === '1' || new URLSearchParams(location.search).has('audiolog')
+  } catch {
+    return false
+  }
+}
+let logPanel: HTMLElement | null = null
+const logRows: string[] = []
+export function audioLogStart(name: string, gain: number, at: number, channel: string) {
+  logRows.push(`${at.toFixed(2)}s  ${name}  gain ${gain.toFixed(2)}  ${channel}`)
+  if (logRows.length > 12) logRows.shift()
+  if (!logPanel) {
+    logPanel = document.createElement('div')
+    logPanel.id = 'audioLog'
+    document.body.append(logPanel)
+  }
+  logPanel.textContent = logRows.join('\n')
+}
+export function audioLogClear() {
+  logRows.length = 0
+  logPanel?.remove()
+  logPanel = null
+}
+
 export class Director {
   until = -Infinity
   current: Cue | null = null
@@ -153,6 +181,7 @@ export class Mixer {
       gain.disconnect()
     }
     node.start(c.currentTime + delay, streets.includes(name) ? Math.random() * 12 : offset)
+    if (audioLogEnabled()) audioLogStart(name, volume, c.currentTime + delay, channel)
     return { node, gain }
   }
   private fade(src?: Source) {
