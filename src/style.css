@@ -2369,3 +2369,29 @@ nav .active {
 .ticket .sandwich .inside .slice { width: 45%; height: 43%; bottom: 38%; right: 19% }
 .ticket .sandwich .inside .leaf + .slice { width: 34%; right: 14% }
 .ticket .sandwich .pour path { stroke-width: 3.7 }
+
+/* A finished upgrade that the player has not looked at yet. */
+.readyDot {
+  position: absolute;
+  top: -0.35em;
+  inset-inline-end: -0.35em;
+  min-width: 1.6em;
+  height: 1.6em;
+  border-radius: 1em;
+  background: linear-gradient(#ff7a5c, #d5341b);
+  border: 0.14em solid #fff2c9;
+  color: #fff8e6;
+  font-size: 0.9em;
+  font-style: normal;
+  line-height: 1.45em;
+  text-align: center;
+  box-shadow: 0 0.15em 0.3em #40170a88;
+}
+.pulse {
+  animation: pulse 0.6s ease-out 2;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}

@@ -60,6 +60,7 @@ const blank = {
   expanded:false,
   finish:0,
   cash: 0,
+  ready: 0,
   rushBest:0,
   best:0,seen:Array<number>(14).fill(0),daily:'',
   timers:{} as Timers,
@@ -106,6 +107,7 @@ function load(): typeof blank {
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
       seen:blank.seen.map((_,i)=>integer(saved.seen?.[i],0,999999)),
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
+      ready: integer(saved.ready, 0, 99),
       day: saved.day===24 && saved.stars?.[23]>0?25:integer(saved.day, 1, days),
       stars: blank.stars.map((_, i) => integer(saved.stars?.[i], 0, 3)),
       perks:migrate(saved.perks,3),
@@ -232,7 +234,7 @@ function home() {
     <div class="actions">
       ${btn('levels', 'المراحل', icon('map') + '<span>المراحل</span>', 'side round')}
       ${btn('play', 'العب', icon('play') + '<div dir="rtl">العب<small>اليوم ' + save.day + '</small></div>', 'playNow green')}
-      ${btn('shop', 'التطوير', icon('shop') + '<span>التطوير</span>', 'side round')}
+      ${btn('shop', 'التطوير', icon('shop') + '<span>التطوير</span>' + (save.ready ? '<i class="readyDot" aria-label="تطوير جاهز">' + save.ready + '</i>' : ''), 'side round')}
     </div>`
 }
 function sparkles() {
@@ -299,6 +301,7 @@ let equipmentPage=0
 const price = (k:keyof Perks)=>prices[save.perks[k]]
 function settle(){
  if(!complete(save))return false
+ save.ready=Math.min(99,save.ready+1)
  persist()
  return true
 }
@@ -308,7 +311,13 @@ function extension(){
   show('توسعة العربية',close()+'<div class="extArt">'+img('plate').repeat(4)+img('kettle')+'</div><div class="history"><b>طبق رابع وبرّاد احتياطي</b><p>دوس على البرّاد الصغير عشان يغلي. لما الكبير يفضى، الصغير هيملّاه تلقائي.</p></div><div class="row">'+(stars>=24?btn('expand','تبديل التوسعة',save.expanded?'رجّع التلات أطباق':'وسّع العربية','green'):'<strong>فاضل '+(24-stars)+' نجمة على التوسعة</strong>')+'</div>','workshop')
 }
 function shop() {
+  const before = { ...save.perks }
   settle()
+  const grew = keys.filter((k) => save.perks[k] > before[k])
+  if (save.ready) {
+    save.ready = 0
+    persist()
+  }
   panel = 'shop'
   show(
     'طوّر العربية',
@@ -317,7 +326,7 @@ function shop() {
   <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
     const {art,label}=equipment[k],info=benefit(k,save.perks[k])
     const rank=save.perks[k], time=seconds[rank], running=save.timers[k]
-    return `<div>${img(art)}<b>${label}</b><small>${info}</small>${ratings(rank)}
+    return `<div class="${grew.includes(k) ? 'pulse' : ''}">${img(art)}<b>${label}</b><small>${info}</small>${ratings(rank)}
     ${running?btn('rush:'+k,'تسريع '+label,'','orange rush'):btn('buy:'+k,label,price(k)? icon('coin')+price(k):'تمام',price(k)?'green':'locked')}
     <small class="duration">${running?'تسريع':time?clock(time):rank===0?'فوري':'أعلى مستوى'}</small></div>`
   }).join('')}</div>`,
