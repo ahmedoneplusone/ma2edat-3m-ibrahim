@@ -737,6 +737,7 @@ namespace Maeda
         void TapFoul()
         {
             var p = Selected;
+            if (p != null && p.matched) { Kick(p.plate); return; }      // a plate that already matches is finished
             if (p != null && p.content != null && p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) == 0)
             {
                 p.content.fills |= Fill.Foul; Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
@@ -762,6 +763,7 @@ namespace Maeda
         void PutTopping(Topping top)
         {
             var p = Selected;
+            if (p != null && p.matched) { Kick(p.plate); return; }      // a plate that already matches is finished
             if (p != null && p.content != null && p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul && p.content.top == Topping.None)
             {
                 p.content.top = top; Sound.Play("scoop", 0.8f); Changed(p); return;
@@ -802,13 +804,10 @@ namespace Maeda
         {
             var p = Selected;
             if (c.onHold <= 0 || p == null) { Kick(c.hold); return; }
-            var it = p.content;
-            bool ok = false;
-            if (it != null && it.kind == Kind.Half && (it.fills & c.fill) == 0) { it.fills |= c.fill; ok = true; }
-            else if (it == null && c.name == "boil" && _def.eggDish) { p.content = Item.MakeDish(DishKind.Eggs, 1); ok = true; }
-            else if (it == null && c.name == "taameya" && _def.dishes) { p.content = Item.MakeDish(DishKind.Taameya); ok = true; }
-            else if (it != null && c.name == "boil" && it.kind == Kind.Dish && it.dish == DishKind.Eggs && it.eggs < 4) { it.eggs++; ok = true; }
-            if (!ok) { Kick(c.hold); Kick(p.plate); return; }
+            if (p.matched) { Kick(c.hold); return; }        // a plate that already matches is finished: adding to it only breaks it
+            var next = NextFromHold(c, p.content);
+            if (next == null) { Kick(c.hold); Kick(p.plate); return; }
+            p.content = next;
             c.onHold--;
             Sound.Play("place");
             Changed(p);
@@ -1662,7 +1661,8 @@ namespace Maeda
 
         void Win()
         {
-            int stars = _timeLeft >= _def.time * 0.3f && _angry == 0 ? 3 : _timeLeft >= _def.time * 0.12f ? 2 : 1;
+            // three stars: finish with a third of the shift to spare and no one walked off (a long shift forgives one)
+            int stars = _timeLeft >= _def.time * 0.3f && _angry <= _def.angryAllow ? 3 : _timeLeft >= _def.time * 0.12f ? 2 : 1;
             Save.Stars(_level, stars);
             Save.Coins += _coins;
             Extras.Report("coins", _coins);
@@ -2653,26 +2653,9 @@ namespace Maeda
         /// <summary>
         /// Which steps عم إبراهيم says out loud on a level: every step in the first two levels (empty array), then only the
         /// steps for whatever a level brings in for the first time. Null: he stays quiet and the arrow alone helps.
+        /// The answer is the level's own row (Levels.cs), so a level that introduces something says so itself.
         /// </summary>
-        internal static string[] GuideKeys(int level)
-        {
-            switch (level)
-            {
-                case 1: case 2: return new string[0];
-                case 3: case 4: case 10: case 11: return new[] { "egg", "take", "wait" };
-                case 5: case 6: return new[] { "taameya", "take", "wait", "bin" };
-                case 8: return new[] { "loaf" };
-                case 12: case 13: return new[] { "fries", "take", "wait" };
-                case 15: case 16: return new[] { "eggplant", "pickle" };
-                case 17: return new[] { "tahini" };
-                case 18: return new[] { "shatta" };
-                case 20: case 21: return new[] { "salad" };
-                case 25: case 26: return new[] { "tea" };
-                case 29: case 30: return new[] { "zeit" };
-                case 49: case 50: return new[] { "cheese" };
-                default: return null;
-            }
-        }
+        internal static string[] GuideKeys(int level) => LevelDef.Get(level).guide;
 
         /// <summary>Shows one line in a speech bubble beside عم إبراهيم (or hides it for ""), springing in when it changes.</summary>
         void Guide(string key)
@@ -2805,6 +2788,14 @@ namespace Maeda
         {
             if (paused) CloudSave.Push();
             if (paused && _mode == Mode.Playing) Pause();
+        }
+
+        /// <summary>Android does not always send a pause when the player leaves: losing focus does the same job.</summary>
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused) return;
+            CloudSave.Push();
+            if (_mode == Mode.Playing) Pause();
         }
 
         // ---------------------------------------------------------------- camera and setup
