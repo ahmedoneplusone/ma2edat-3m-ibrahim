@@ -1,3 +1,7 @@
+# Unsigned iOS build. The build number is not hand-written: the first step reads
+# the highest ibrahim<NN>-Unsigned.ipa already published and adds one (floor 51),
+# and that same NN becomes CFBundleVersion, the ipa file name, the artifact name
+# and the release tag. A rerun therefore cannot relabel a build.
 name: ios-unsigned
 
 on:
