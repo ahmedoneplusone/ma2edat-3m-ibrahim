@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { upgrade, complete, credit, skipCost, remaining } from '../src/economy'
+import { upgrade, complete, credit, grantReward, skipCost, remaining } from '../src/economy'
 import { newPerks } from '../src/game'
 const base = () => ({ cash: 2000, perks: newPerks(), timers: {}, receipts: [] })
 test('instant first rank and parallel offline work survive reload and settle once', () => {
@@ -65,4 +65,18 @@ test('receipt and balance roll back together, redelivery grants exactly once', (
     false,
   )
   assert.equal(w.cash, 2400)
+})
+
+test('a rewarded view pays 50 once, and a second view pays again', () => {
+  const w = base()
+  assert.equal(grantReward(w, 'ad:1', 50, () => true), true)
+  assert.equal(w.cash, 2050)
+  assert.equal(grantReward(w, 'ad:1', 50, () => true), true)
+  assert.equal(w.cash, 2050)
+  assert.equal(grantReward(w, 'ad:2', 50, () => true), true)
+  assert.equal(w.cash, 2100)
+  assert.equal(grantReward(w, '', 50, () => true), false)
+  const before = w.cash
+  assert.equal(grantReward(w, 'ad:3', 50, () => false), false)
+  assert.equal(w.cash, before)
 })

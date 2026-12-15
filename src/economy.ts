@@ -62,6 +62,23 @@ export function upgrade(w: Wallet, key: keyof Perks, skip: boolean, now = Date.n
   } else w.timers[key] = { left: seconds[rank], seen: now }
   return true
 }
+// A rewarded ad pays a flat amount once per completed view. The id is the view's
+// own id, so a retried callback cannot pay twice and a dismissal pays nothing.
+export function grantReward(
+  wallet: { cash: number; receipts: string[] },
+  id: string,
+  amount: number,
+  write: () => boolean,
+) {
+  if (!id || amount <= 0) return false
+  if (wallet.receipts.includes(id)) return true
+  wallet.cash += amount
+  wallet.receipts.push(id)
+  if (write()) return true
+  wallet.receipts.pop()
+  wallet.cash -= amount
+  return false
+}
 // Commit the receipt and coins together before allowing StoreKit to finish.
 export function credit(
   wallet: { cash: number; receipts: string[] },

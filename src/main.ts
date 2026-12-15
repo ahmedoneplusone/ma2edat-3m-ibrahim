@@ -9,8 +9,8 @@ import { falafelURL } from './sandwich'
 import {batchArt} from './batches'
 import {equipment,benefit,specs,migrate} from './equipment'
 import {buyCoins,coinCatalog,recover} from './store'
-import {prices,seconds,complete,upgrade,credit,remaining,keys,skipCost,type Timers,type Timer} from './economy'
-import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift} from './store'
+import {prices,seconds,complete,upgrade,credit,grantReward,remaining,keys,skipCost,type Timers,type Timer} from './economy'
+import {iosStore,bootStore,offer,catalog,checkout,prepareBreak,cancelBreak,nextShift,rewardAd} from './store'
 import { panStatus } from './stationStatus'
 import { describe, recipe } from './recipes'
 import { cairo } from './cairo'
@@ -312,7 +312,7 @@ function shop() {
   panel = 'shop'
   show(
     'طوّر العربية',
-    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
+    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?btn('adcoins','شوف إعلان','+ ٥٠ عملة','orange'):''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء عملات','+ عملات','blue packLink'):''}</div>
   <div class="gearTabs">${['أساسيات','بيض وطعمية وخضار'].map((name,i)=>btn('gear:'+i,name,name,equipmentPage===i?'green':'blue')).join('')}${btn('extension','التوسعة','التوسعة','orange')}</div>
   <div class="perks">${keys.slice(equipmentPage*3,equipmentPage*3+3).map(k=>{
     const {art,label}=equipment[k],info=benefit(k,save.perks[k])
@@ -381,6 +381,25 @@ async function coinShop(){
   status.textContent='المتجر مش متاح دلوقتي'
   host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
  }
+}
+// A rewarded video pays 50 coins, as often as the player wants. It needs a
+// connection, it never blocks play, and a dismissal pays nothing.
+async function watchAd(){
+  if(busy)return
+  if(!navigator.onLine){toast('الإعلان محتاج نت. اللعبة كلها شغالة من غيره.');return}
+  busy=true
+  try{
+    const earned=await rewardAd()
+    if(!earned){toast('الإعلان ما اكتملش، مفيش عملات');return}
+    const id='ad:'+Date.now()+':'+Math.random().toString(36).slice(2)
+    if(grantReward(save,id,50,persist)){
+      audio.effect('coin')
+      toast('+٥٠ عملة')
+      $('gold').textContent=String(save.cash)
+      if(panel==='shop')shop()
+      else if(panel==='packs')void coinShop()
+    }
+  }finally{busy=false}
 }
 async function purchaseCoins(n:number){
  if(panel!=='packs'||busy)return
@@ -1495,6 +1514,7 @@ function act(action: string) {
       break
     case 'gear':equipmentPage=Number(k);shop();break
     case 'packs':void coinShop();break
+    case 'adcoins':void watchAd();break
     case 'coins':void purchaseCoins(+k);break
     case 'rush':rush(k as keyof Perks);break
     case 'skip':

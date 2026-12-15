@@ -9,6 +9,8 @@ const productIdentifier = 'com.aw.ma2edat3mibrahim.noads'
 const productType = PURCHASE_TYPE.INAPP
 const demo = 'ca-app-pub-3940256099942544/4411468910'
 const adId = import.meta.env.VITE_IOS_INTERSTITIAL || demo
+const demoReward = 'ca-app-pub-3940256099942544/5224354917'
+const rewardId = import.meta.env.VITE_IOS_REWARDED || demoReward
 const breaks = new Breaks({
   getItem: (k) => localStorage.getItem(k),
   setItem: (k, v) => localStorage.setItem(k, v),
@@ -125,6 +127,25 @@ export function prepareBreak(day: number, first: boolean) {
 }
 export function cancelBreak() {
   breaks.cancel()
+}
+// A rewarded video that pays a flat amount. Resolves true only when the player
+// actually earned the reward; a dismissal rejects and pays nothing. It never
+// touches the interstitial queue, and it needs a connection.
+export async function rewardAd(): Promise<boolean> {
+  if (!iosStore || !Capacitor.isPluginAvailable('AdMob') || !navigator.onLine) return false
+  try {
+    const info = await AdMob.requestConsentInfo()
+    if (!info.canRequestAds || info.status === 'REQUIRED') return false
+    if (!initialized) {
+      await AdMob.initialize()
+      initialized = true
+    }
+    await AdMob.prepareRewardVideoAd({ adId: rewardId, isTesting: rewardId === demoReward, npa: true })
+    const item = await AdMob.showRewardVideoAd()
+    return !!item
+  } catch {
+    return false
+  }
 }
 export async function nextShift() {
   if (!breaks.take(navigator.onLine, owned === false)) return
