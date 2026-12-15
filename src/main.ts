@@ -62,7 +62,7 @@ const blank = {
   cash: 0,
   ready: 0,
   rushBest:0,
-  best:0,seen:Array<number>(14).fill(0),daily:'',
+  best:0,seen:Array<number>(14).fill(0),daily:'',adDay:'',adCount:0,
   timers:{} as Timers,
   receipts:[] as string[],
   day: 1,
@@ -105,6 +105,7 @@ function load(): typeof blank {
       receipts:Array.isArray(saved.receipts)?saved.receipts.filter((id:unknown)=>typeof id==='string'):[],
       rushBest:integer(saved.rushBest,0,99999),
       best:integer(saved.best,0,999999),daily:typeof saved.daily==='string'?saved.daily:'',
+      adDay:typeof saved.adDay==='string'?saved.adDay:'',adCount:integer(saved.adCount,0,999),
       seen:blank.seen.map((_,i)=>integer(saved.seen?.[i],0,999999)),
       cash: integer(saved.cash, 0, Number.MAX_SAFE_INTEGER),
       ready: integer(saved.ready, 0, 99),
@@ -250,6 +251,20 @@ const close = () => round('close', 'إغلاق', 'close', 'red exit')
 const ratings = (n: number, reveal = false) =>
   `<div class="stars${reveal ? ' reveal' : ''}" role="img" aria-label="${n} من ٣ نجوم">${[1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'off'}">${icon('star')}</span>`).join('')}</div>`
 const today=()=>new Date().toDateString()
+// The rewarded ad is capped per calendar day in the player's own timezone, the
+// same way the daily bonus works, so it needs no network and does not reset on
+// a rolling 24 hours. The stored day is compared as a string, so winding the
+// device clock back does not hand out a fresh day either.
+const adLimit=5
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const adLeft=()=>dayKey()>save.adDay?adLimit:Math.max(0,adLimit-save.adCount)
+const adDigits=(n:number)=>String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])
+function adButton(){
+  const left=adLeft()
+  return left
+    ? btn('adcoins','شوف إعلان','+ ٥٠ جنيه<i class="adLeft">'+adDigits(left)+'/'+adDigits(adLimit)+'</i>','orange')
+    : '<button class="orange adOff" disabled>وصلت للحد النهارده</button>'
+}
 function dailyGoal(){return 2+new Date().getDay()%4}
 const finishes=['الأصلي','بحري','الجنينة','ليالي','دهبي']
 const required=[0,0,6,18,40]
@@ -346,7 +361,7 @@ function shop() {
     .join('')
   show(
     'طوّر العربية',
-    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?btn('adcoins','شوف إعلان','+ ٥٠ جنيه','orange'):''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</div>
+    `${close()}<div class="funds">${icon('coin')} ${save.cash} ${iosStore?adButton():''} ${iosStore && keys.some(k=>save.perks[k]<3)?btn('packs','شراء جنيه','+ جنيه','blue packLink'):''}</div>
   <div class="seg">${tabs}</div>
   <div class="perks cards">${cards}</div>`,
     'store',
@@ -425,6 +440,7 @@ async function coinShop(){
 // connection, it never blocks play, and a dismissal pays nothing.
 async function watchAd(){
   if(busy)return
+  if(adLeft()<=0){toast('وصلت للحد النهارده. بكرة يبقى فيه ٥ تاني.');return}
   if(!navigator.onLine){toast('الإعلان محتاج نت. اللعبة كلها شغالة من غيره.');return}
   busy=true
   try{
@@ -432,6 +448,9 @@ async function watchAd(){
     if(!earned){toast('الإعلان ما اكتملش، مفيش جنيه');return}
     const id='ad:'+Date.now()+':'+Math.random().toString(36).slice(2)
     if(grantReward(save,id,50,persist)){
+      if(dayKey()>save.adDay){save.adDay=dayKey();save.adCount=0}
+      save.adCount++
+      persist()
       audio.effect('coin')
       toast('+٥٠ جنيه')
       $('gold').textContent=String(save.cash)

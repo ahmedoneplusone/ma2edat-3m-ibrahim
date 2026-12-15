@@ -2437,7 +2437,7 @@ nav .active {
 .store {
   width: 140em;
   margin-top: 5em;
-  padding-top: 4.8em;
+  padding-top: 5.6em;
   padding-bottom: 1.6em;
 }
 .store .seg {
@@ -2566,4 +2566,31 @@ nav .active {
 .store .chip svg {
   width: 1.15em;
   height: 1.15em;
+}
+
+/* The funds row carries the ad and pack buttons, so they sit compact inside it
+   rather than at full button size, which would ride up over the title pill. */
+.store .funds button {
+  font-size: 0.8em;
+  padding: 0.12em 0.7em;
+  border-width: 0.38em;
+  box-shadow:
+    0 0 0 0.26em var(--shade),
+    0 0.4em 0 0.22em #712414,
+    inset 0 0.3em 0.2em #fff8,
+    inset 0 -0.5em 0.25em var(--lip);
+}
+
+/* Rewarded ad cap: how many of the day's five are left, and the capped state. */
+.adLeft {
+  font-size: 0.82em;
+  margin-inline-start: 0.5em;
+  padding: 0 0.3em;
+  border-radius: 0.6em;
+  background: #00000024;
+}
+.adOff {
+  font-size: 0.85em;
+  opacity: 0.75;
+  filter: saturate(0.45);
 }
