@@ -663,7 +663,7 @@ function start(day: number,endless=false,rush=false) {
   view.innerHTML = `
     <div class="bar"><div class="group">${round('pause', 'استراحة', 'pause')}${gold(0)}</div>
     <button class="day" data-act="street" dir="rtl" aria-label="اتفرّج على الشارع">${district(day)} • ${occasion}</button>
-    <div class="group"><div class="counter">${icon('smile')}<b id="count">0/${game.config.goal}</b></div>
+    <div class="group"><div class="counter" aria-label="الطلبات المقدَّمة من الهدف"><b id="count">0/${game.config.goal}</b><small>طلب</small></div>
     <div class="counter">${icon('clock')}<b id="time"></b></div></div></div>
     ${trim(save.finish)}<div class="guests">${[0, 1, 2].map((i) => btn('guest:' + i, 'طلب ' + (i + 1), '', 'guest')).join('')}</div>
     <div class="table"><b dir="rtl">يا ولي النعم</b></div>
