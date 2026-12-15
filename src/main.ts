@@ -846,11 +846,12 @@ function start(day: number,endless=false,rush=false) {
         btn('use:' + k, labels[k], '<span>' + img(k) + '<b>' + labels[k] + '</b></span>', 'sauce ' + k),
       )
       .join('')}</div>
+    <div class="toppings">${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
     <div class="kitchen">
-      ${station('foul', 'pot')}
-      ${station('bread', 'basket')}
-      <div class="prep">${station('fries', 'friesidle')}${day >= 4 ? station('egg', 'eggidle') : ''}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 3 ? station('tomato', 'tomatoes') : ''}${day >= unlock.lettuce ? station('lettuce', 'greens') : ''}</div>
       ${station('tea', 'kettle')}
+      ${station('foul', 'pot')}
+      <div class="prep">${station('fries', 'friesidle')}${day >= 9 ? station('falafel', 'falafelidle') : ''}${day >= 4 ? station('egg', 'eggidle') : ''}</div>
+      ${station('bread', 'basket')}
     </div>
     ${dish?btn('feature',dishes[dish][0],img(dish)+'<b>'+dishes[dish][0]+'</b>','specialty'):''}
     <div id="call"></div><div id="combo"></div><div id="guide" dir="rtl"></div>`

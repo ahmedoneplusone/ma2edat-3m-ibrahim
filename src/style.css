@@ -2808,3 +2808,68 @@ nav .active {
   width: 1.05em;
   height: 1.05em;
 }
+
+/* ---- Counter layout, modelled on the reference: plates in the middle, sauces
+   to their left, toppings to their right, cooking along the front band. The
+   whole block is the only thing to revert to get the old counter back. ---- */
+.playing #plates,
+.playing:has(.sauce) #plates {
+  left: 22.5%;
+  right: 22.5%;
+  top: 50.5%;
+  height: 17%;
+}
+.playing .sauces {
+  top: 50.5%;
+  left: 11.5%;
+  width: 9.5%;
+  height: 17%;
+}
+.playing .toppings {
+  position: absolute;
+  top: 50.5%;
+  left: 77.5%;
+  width: 10.5%;
+  height: 17%;
+  display: flex;
+  justify-content: space-evenly;
+  z-index: 3;
+}
+.playing .toppings .station {
+  width: 48%;
+  height: 100%;
+}
+.playing .kitchen {
+  left: 1%;
+  right: 1%;
+  bottom: 10.5%;
+  height: 19%;
+}
+.playing .kitchen > .tea {
+  width: 12%;
+  height: 100%;
+  transform: none;
+}
+.playing:has(.sauce) .station.tea {
+  transform: none;
+  height: 100%;
+}
+.playing .kitchen > .foul {
+  width: 12.5%;
+  height: 100%;
+}
+.playing .kitchen > .bread {
+  width: 12.5%;
+  height: 100%;
+}
+.playing .kitchen .prep {
+  width: 44%;
+  height: 100%;
+  padding: 0;
+}
+.playing .kitchen .prep .station {
+  width: 31%;
+}
+.playing .kitchen .tag {
+  font-size: 3em;
+}
