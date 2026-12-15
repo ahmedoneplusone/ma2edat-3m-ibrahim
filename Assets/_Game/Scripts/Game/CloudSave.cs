@@ -106,6 +106,7 @@ namespace Maeda
 
         static bool _dirty;
         static float _nextPush;
+        static float _nextLook;
 
         /// <summary>Raised when progress arrived from the cloud (the map should redraw).</summary>
         public static event Action Changed;
@@ -121,11 +122,18 @@ namespace Maeda
             });
         }
 
-        /// <summary>Every frame: pushes at most every 20 s while changes wait, and pulls changes from other devices.</summary>
+        /// <summary>
+        /// Every frame: pushes at most every 20 s while changes wait, and looks for another device's copy twice a minute
+        /// (asking the phone's iCloud on every frame would cost battery for nothing).
+        /// </summary>
         public static void Tick()
         {
-            if (Backend.ChangedElsewhere())
-                Backend.Pull(json => { if (Merge(json)) Changed?.Invoke(); });
+            if (Time.unscaledTime >= _nextLook)
+            {
+                _nextLook = Time.unscaledTime + 30f;
+                if (Backend.ChangedElsewhere())
+                    Backend.Pull(json => { if (Merge(json)) Changed?.Invoke(); });
+            }
             if (_dirty && Time.unscaledTime >= _nextPush) Push();
         }
 
