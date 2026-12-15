@@ -81,7 +81,8 @@ export function bootStore(onCredit: typeof grant) {
     })
     .catch(() => {})
   void recover().catch(() => {})
-  void catalog().catch(() => {})
+  // Prices are fetched when the shop is opened, never at boot, so a launch with
+  // no connection never reaches for the network.
 }
 export async function checkout(action: string) {
   breaks.cancel()

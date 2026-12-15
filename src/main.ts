@@ -343,6 +343,11 @@ async function coinShop(){
  <div id="bundles" class="row"></div>
  <p role="status">بنحمّل الأسعار…</p><small>شراء اختياري بفلوس حقيقية. الرصيد على الجهاز ده بس.</small>`,'support bundles')
  const host=$('bundles'),status=overlay.querySelector('[role=status]')!
+ if(!navigator.onLine){
+  status.textContent='شراء العملات محتاج نت. اللعبة كلها شغالة من غيره.'
+  host.innerHTML=btn('packs','حاول تاني','حاول تاني','blue')
+  return
+ }
  try{
   const offers=await coinCatalog()
   if(!host.isConnected)return
@@ -362,6 +367,10 @@ async function purchaseCoins(n:number){
  if(panel!=='packs'||busy)return
  busy=true
  const status=overlay.querySelector('[role=status]')!
+ if(!navigator.onLine){
+  status.textContent='الشراء محتاج نت. جرّب لما الشبكة ترجع.'
+  return
+ }
  status.textContent='في انتظار تأكيد Apple…'
  try{
    const paid=await buyCoins(n)
@@ -386,6 +395,11 @@ async function storeAction(action:string){
   if(busy)return
   busy=true
   let message=''
+  if(!navigator.onLine){
+    busy=false
+    if(panel==='support')support(action==='remove'?'الشراء محتاج نت. اللعبة كلها شغالة من غيره.':'الخدمة دي محتاجة نت. اللعبة كلها شغالة من غيره.')
+    return
+  }
   try{
     if(action==='catalog'){await catalog()}
     else message=await checkout(action)
