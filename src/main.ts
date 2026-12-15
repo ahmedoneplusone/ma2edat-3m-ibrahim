@@ -210,6 +210,7 @@ function toast(msg: string) {
     const h = el.getBoundingClientRect().height
     el.style.top = Math.max(2, window.innerHeight - h - 10) + 'px'
     document.querySelector('.table b')?.classList.add('away')
+    $('guide').classList.add('away')
   }
   overlay.querySelector('.sheet h2')?.classList.add('away')
   clearTimeout(toastTimer)
@@ -218,6 +219,7 @@ function toast(msg: string) {
     el.style.top = ''
     overlay.querySelector('.sheet h2.away')?.classList.remove('away')
     document.querySelector('.table b.away')?.classList.remove('away')
+    $('guide').classList.remove('away')
   }, 1750)
 }
 function pop(el: HTMLElement) {
