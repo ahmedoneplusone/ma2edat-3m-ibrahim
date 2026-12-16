@@ -246,18 +246,22 @@ jobs:
           DIR="$(dirname "$PROJ")"
           echo "DIR=$DIR" >> "$GITHUB_ENV"
           ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
+          # no -destination: a generic simulator destination is refused on this runner's Xcode, and -sdk alone picks
+          # the simulator platform and builds every architecture it needs
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath out \
-              CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 ) || { tail -n 80 "$DIR/build.log"; exit 1; }
+              -sdk iphonesimulator -derivedDataPath out \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
+            || { tail -n 80 "$DIR/build.log"; exit 1; }
           tail -n 10 "$DIR/build.log"
 
       - name: Run it on a simulator and photograph it
         run: |
           set -uo pipefail
           APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print -quit)"
+          find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print 2>/dev/null | head -5
           test -n "$APP" || { echo "::error::no .app built"; exit 1; }
           echo "app: $APP"
-          DEVICE="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/ \(([0-9A-F-]+)\).*/\1/')"
+          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
           echo "device: $DEVICE"
           xcrun simctl boot "$DEVICE" || true
           sleep 20
