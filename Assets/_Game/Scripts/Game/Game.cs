@@ -282,8 +282,8 @@ namespace Maeda
             void Scale(SpriteRenderer sr, float f)
             {
                 if (sr == null) return;
-                float cell = w / 4f;                       // the cells are 1 : 1 : 2 across the bar
-                float full = sr == green ? cell * 2f : cell;
+                float cell = w / 3f;                       // three equal segments, as the web's patience bar has
+                float full = cell;
                 sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, full * f) * U, h * U, 1f);
             }
         }
@@ -292,10 +292,10 @@ namespace Maeda
         {
             var b = new WaitBar { w = w, h = h };
             b.track = Block(parent, left - 1f, top - 1f, w + 2f, h + 2f, Track, order);
-            float cell = w / 4f;
+            float cell = w / 3f;
             b.red = Block(parent, left, top, cell, h, Red, order + 1);
             b.amber = Block(parent, left + cell, top, cell, h, Orange, order + 1);
-            b.green = Block(parent, left + cell * 2f, top, cell * 2f, h, Green, order + 1);
+            b.green = Block(parent, left + cell * 2f, top, cell, h, Green, order + 1);
             return b;
         }
 
