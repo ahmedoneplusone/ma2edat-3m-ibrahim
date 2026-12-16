@@ -631,12 +631,14 @@ namespace Maeda
             // a station is drawn only when the day can ask for it, as the web does: day 1 shows the pot, the bread,
             // the plates and the kettle, and the rest arrive with the menu
             foreach (var s in _stations) if (s.sr != null) s.sr.gameObject.SetActive(s.unlocked());
-            if (_kettle != null) _kettle.gameObject.SetActive(_def.tea);
+            // the web draws the tea kettle on every day (main.ts renders station('tea', 'kettle') unconditionally),
+            // whether or not the day's menu asks for tea, so it is not gated here either
+            if (_kettle != null) _kettle.gameObject.SetActive(true);
             // a tag is only there when its station is: the fries and the tea arrive with the menu
             if (_tagFoul != null) _tagFoul.gameObject.SetActive(true);
             if (_tagBread != null) _tagBread.gameObject.SetActive(true);
             if (_tagFries != null) _tagFries.gameObject.SetActive(_def.fries);
-            if (_tagTea != null) _tagTea.gameObject.SetActive(_def.tea);
+            if (_tagTea != null) _tagTea.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
@@ -1596,7 +1598,7 @@ namespace Maeda
             if (_wall != null) _wall.sprite = Art(WallOf(_def.hood));
             Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
-            _kettle.gameObject.SetActive(_def.tea);
+            _kettle.gameObject.SetActive(true);      // the web draws the kettle on every day
             _cheese.gameObject.SetActive(_def.cheese);
             _mapRoot.gameObject.SetActive(false);
             _playRoot.gameObject.SetActive(true);
@@ -1798,7 +1800,7 @@ namespace Maeda
         // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
         // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
         // clock read as a second day pill.
-        const float PauseX = 78f, CoinX = 152f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 24f;
+        const float PauseX = 78f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 24f;
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
         void BuildHud()
