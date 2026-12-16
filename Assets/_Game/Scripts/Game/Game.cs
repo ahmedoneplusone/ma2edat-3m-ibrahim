@@ -579,8 +579,14 @@ namespace Maeda
                 c.state = CookState.Idle; c.t = 0f; c.inPot = 0; c.onHold = 0;
             }
             _boil.batch = Upgrades.BoilBatch; _boil.holdCap = Upgrades.EggHold;
-            _taameya.cookTime = Upgrades.TaameyaTime(4f); _taameya.holdCap = Upgrades.TaameyaHold;
+            _taameya.cookTime = Upgrades.TaameyaTime(4.2f); _taameya.holdCap = Upgrades.TaameyaHold;
             _fries.batch = Upgrades.FriesBatch; _fries.holdCap = Upgrades.FriesBatch;
+            // The web's own cook and burn numbers (src/equipment.ts and src/game.ts): fries 3.5 s, egg and falafel
+            // 4.2 s at rank 0, and cooked food waits 15 s before it burns, or 21 s from day 4 on.
+            _fries.cookTime = 3.5f;
+            _boil.cookTime = 4.2f;
+            float burn = _def.n >= 4 ? 21f : 15f;
+            _boil.burnTime = burn; _taameya.burnTime = burn; _fries.burnTime = burn;
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
