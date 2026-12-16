@@ -1,0 +1,57 @@
+# Porting the web's customers: what src/gait.ts actually does
+
+The web game has no customer pictures. Every customer is composed at run time from five atlases and three colour
+tables, then animated on four clocks. This note records what the port has to reproduce, so it can be done without
+reading the TypeScript again each session. Source of truth: `src/gait.ts` on `balance/skip-cost`, 588 lines.
+
+## What is already in the port
+
+- `Assets/_Game/Resources/Art/Web/`: `profiles.png`, `front.png`, `turn.png`, `satisfied.png`, `annoyed.png`, the
+  web's own files, committed as plain PNGs.
+- `Assets/_Game/Scripts/Game/GaitData.cs`: the fourteen shirt, seam and complexion colours; the profile crops; the
+  eye centres and lid radii; the front and turn frame rectangles with their lip points; and `BlinkAt(id, t)`.
+  All numbers are the web's, lifted mechanically from the TypeScript.
+
+## The drawing space
+
+The canvas is 110 x 112 units and is drawn at 3x. The origin is translated to `(55, 6 - distance * 3)` and then
+scaled by `z = lerp(1.52, 1.58, distance)`. So a customer is roughly 165 units tall in a 330 x 336 canvas.
+
+Per character: `long` ids are 0,1,3,5,6,7,9,10,13 (long sleeves); `wide` ids are 2,3,7,11,12; breadth is 16 for
+wide, 12 for ids 1,4,5,10, and 14 otherwise. `yaw` turns the figure (side = |yaw|, face = 1 - side, dir = sign(yaw)).
+
+## The pose the web feeds in
+
+`Pose { gaze, headTurn, yaw, distance, step, effort, clock, speech, meal, eat, reaction, angry }`.
+The clocks come from the caller: stride 0.475 per step, turn 0.54, eat 2.07, react 0.93. `step` drives the walk,
+`effort` the bob, `clock` the idle sway and the blink, `speech` the mouth, `eat` the meal animation, `reaction` the
+happy or angry face.
+
+## The order of drawing
+
+1. Head: translate to `(headX, headY + chin)` with `chin = 42`, rotate by `tilt`. If `|yaw| > 0.27` draw the `turn`
+   frame (or the full profile crop past 0.77), mirrored by `dir`. Otherwise draw the `front` frame, then the eyes
+   from the `front` atlas with the blink, then the mouth as three bezier shapes whose height is the larger of the
+   talk, sip and chew amounts.
+2. Body and arms: torso from the shirt gradient with the seam shade, shoulders and chest width from `breadth` and the
+   projection, arms as round-capped lines with the sleeve colour, hands in the skin colour, the ladle or the meal in
+   the right hand during the eat animation, then the reaction frame (`satisfied` or `annoyed`) past 0.44.
+3. The ink outline is `#462133` at 0.78 units, drawn round every path.
+
+## What Unity does not have
+
+`CanvasRenderingContext2D`. The port needs a small painter with: filled ellipse, filled path with bezier segments and
+an optional stroke, round-capped line, image blit with a source crop and a transform, and a clip to an ellipse for
+the eyes. Two routes:
+
+- **Faithful**: a CPU painter that composes each customer into a `Texture2D` (needs the atlases imported readable),
+  with the same operations and the same order. This is the only route that is actually parity, and it is a few
+  hundred lines plus its own visual check.
+- **Reduced**: sprites cut from the atlases at load time, assembled as a child `SpriteRenderer` hierarchy (head,
+  body, two arms, eyes, mouth) and animated by moving and rotating the parts. Cheaper, but the bezier mouth, the eye
+  clip and the sleeve shading will not match the web, so it is not parity and should not be presented as such.
+
+## Status
+
+Tables and atlases in (commit 6fb0f1e). The painter is not written. The customers on screen are still the old Unity
+sprites with separate blink and talk faces, which the web does not have.
