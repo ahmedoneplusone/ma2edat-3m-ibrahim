@@ -72,7 +72,9 @@ namespace Maeda
             if (_front == null) return null;
             id = Mathf.Clamp(id, 0, GaitData.Rects.Length - 1);
 
-            var cv = new GaitCanvas(W * S, H * S);
+            // The web's canvas is 110 x 112 design units at 3x, so 330 x 336 device pixels. The supersample multiplies
+            // that again. Getting this wrong once put every shape off the canvas and the render came out empty.
+            var cv = new GaitCanvas(W * 3 * S, H * 3 * S);
             cv.Clear();
 
             float side = Mathf.Abs(yaw), face = 1f - side, dir = Mathf.Sign(yaw) == 0f ? 1f : Mathf.Sign(yaw);
@@ -132,7 +134,7 @@ namespace Maeda
             float lipX = ((f[4] - sx - sw / 2f) * headW) / sw;
             cv.FillEllipse(lipX, lipY - Chin, 4.2f, 1.1f, Hex("#57131a"));
 
-            return cv.ToTexture(W * S, H * S);
+            return cv.ToTexture(W * 3, H * 3);
         }
 
         /// <summary>The body: the web's contour, filled with the character's shirt colour. The cloth gradients and the
