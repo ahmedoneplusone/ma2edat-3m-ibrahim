@@ -39,8 +39,36 @@ namespace Maeda.EditorTools
             // a device build, which is loud rather than silent.
             SetEnumByProperty(typeof(EditorUserBuildSettings), null, "iOSXcodeBuildConfig");
 
-            // The older switch for the same thing. Kept because it is what actually decides which il2cpp.a is shipped.
-            SetEnumByProperty(typeof(PlayerSettings), "iOS", "sdkVersion");
+            // The switch that actually decides which il2cpp.a is shipped. PlayerSettings.iOS is a nested class, not a
+            // property, which is why the property lookup above missed it: "no iOS on PlayerSettings".
+            SetNestedEnumProperty(typeof(PlayerSettings), "iOS", "sdkVersion");
+        }
+
+        static void SetNestedEnumProperty(Type owner, string nestedName, string propName)
+        {
+            var nested = owner.GetNestedType(nestedName, BindingFlags.Public | BindingFlags.NonPublic);
+            if (nested == null) { Debug.LogWarning("[Maeda] no nested type " + nestedName + " on " + owner.Name); return; }
+            var prop = nested.GetProperty(propName, BindingFlags.Public | BindingFlags.Static);
+            if (prop == null) { Debug.LogWarning("[Maeda] no " + propName + " on " + nested.FullName); return; }
+            if (!prop.PropertyType.IsEnum) { Debug.LogWarning("[Maeda] " + propName + " is not an enum"); return; }
+            var names = Enum.GetNames(prop.PropertyType);
+            Debug.Log("[Maeda] " + nestedName + "." + propName + " options: " + string.Join(", ", names));
+            foreach (var candidate in names)
+            {
+                if (candidate.IndexOf("sim", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                try
+                {
+                    prop.SetValue(null, Enum.Parse(prop.PropertyType, candidate));
+                    Debug.Log("[Maeda] " + nestedName + "." + propName + " set to " + candidate
+                              + " (now " + prop.GetValue(null) + ")");
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("[Maeda] could not set " + propName + " to " + candidate + ": " + e.Message);
+                }
+            }
+            Debug.LogWarning("[Maeda] no simulator value among " + string.Join(", ", names) + " for " + propName);
         }
 
         static void SetEnumByProperty(Type owner, string instanceProperty, string name)
