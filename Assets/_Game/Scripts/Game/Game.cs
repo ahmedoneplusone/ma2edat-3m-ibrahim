@@ -1079,12 +1079,19 @@ namespace Maeda
                 {
                     int gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
                     var tex = GaitFigure.Render(gaitId, Time.time);
-                    Debug.Log("[Maeda] gait: id " + gaitId + " texture " + (tex == null ? "null" : tex.width + "x" + tex.height));
                     if (tex != null)
                     {
+                        int opaque = 0;
+                        var px = tex.GetPixels32();
+                        for (int q = 0; q < px.Length; q++) if (px[q].a > 8) opaque++;
+                        Debug.Log("[Maeda] gait: id " + gaitId + " texture " + tex.width + "x" + tex.height
+                            + " opaque " + opaque + " of " + px.Length);
                         c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
                             new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
+                        Debug.Log("[Maeda] gait: body sprite " + (c.body.sprite == null ? "null" : c.body.sprite.name)
+                            + " bounds " + c.body.bounds.size);
                     }
+                    else Debug.Log("[Maeda] gait: id " + gaitId + " texture null");
                 }
                 catch (Exception e) { Debug.LogException(e); }
             }
