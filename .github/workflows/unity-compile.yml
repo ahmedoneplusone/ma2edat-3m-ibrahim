@@ -157,19 +157,17 @@ jobs:
           DIR="$(dirname "$PROJ")"
           echo "DIR=$DIR" >> "$GITHUB_ENV"
           ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
-          # No -destination: this runner's Xcode lists no simulator destinations at all (only "Any iOS Device" and
-          # Mac), so a destination specifier fails before compiling. The SDKROOT/SUPPORTED_PLATFORMS build settings
-          # on the command line are what actually force the simulator slice; -sdk alone lost to the project's SDKROOT
-          # and produced a Release-iphoneos build, which SpringBoard refuses to launch on a simulator.
+          # No destination, no SDK and no architecture overrides. Unity now exports the project for the simulator SDK
+          # itself (PlayerSettings.iOS.sdkVersion = SimulatorSDK), so the project's own settings are already correct.
+          # Overriding them from the command line is what produced the earlier mismatches: a Release-iphoneos product,
+          # then a device il2cpp.a linked into a simulator build, then UnityFramework symbols missing.
           DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
           test -n "$DEVICE" || { echo "::error::no iPhone simulator available"; exit 1; }
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           echo "--- sdks ---"
           xcodebuild -showsdks 2>&1 | grep -i "ios" || true
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-              -sdk iphonesimulator -derivedDataPath out \
-              SDKROOT=iphonesimulator SUPPORTED_PLATFORMS=iphonesimulator \
-              ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+              -derivedDataPath out \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
             || { tail -n 80 "$DIR/build.log"; exit 1; }
           tail -n 10 "$DIR/build.log"
