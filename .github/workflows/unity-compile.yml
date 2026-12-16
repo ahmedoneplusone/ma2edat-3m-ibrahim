@@ -1,1 +1,206 @@
-{"name":"unity-compile.yml","path":".github/workflows/unity-compile.yml","sha":"75955f7b8e3ecc0e0d2407d2eda85870c901498a","size":4268,"url":"https://api.github.com/repos/ahmedoneplusone/ma2edat-3m-ibrahim/contents/.github/workflows/unity-compile.yml?ref=unity/parity","html_url":"https://github.com/ahmedoneplusone/ma2edat-3m-ibrahim/blob/unity/parity/.github/workflows/unity-compile.yml","git_url":"https://api.github.com/repos/ahmedoneplusone/ma2edat-3m-ibrahim/git/blobs/75955f7b8e3ecc0e0d2407d2eda85870c901498a","download_url":"https://raw.githubusercontent.com/ahmedoneplusone/ma2edat-3m-ibrahim/unity/parity/.github/workflows/unity-compile.yml?token=AIDEH7NDCOIC6SCU4JSOIHTLEJYLTAA","type":"file","content":"bmFtZTogVW5pdHkgY29tcGlsZSBjaGVjawoKIyBJbXBvcnRzIGFuZCBjb21w\naWxlcyB0aGUgd2hvbGUgcHJvamVjdCwgcnVucyB0aGUgc2VsZiB0ZXN0cyBh\nbmQgcmVuZGVycyB0aGUgc2NyZWVucywgdGhlbiBzdG9wcy4gSXQgYnVpbGRz\nIG5vIFhjb2RlCiMgcHJvamVjdCBhbmQgcHVibGlzaGVzIG5vIGlwYTogd2hp\nbGUgdGhlIHBvcnQgaXMgaW4gcHJvZ3Jlc3MgdGhlIG9ubHkgYXJ0aWZhY3Qg\ndGhhdCBsZWF2ZXMgYSBydW4gaXMgdGhlIHJlbmRlcmVkCiMgZnJhbWVzLCBm\nb3IgYSBodW1hbiB0byBsb29rIGF0LiBUaGUgc2lnbmVkL3Vuc2lnbmVkIGlw\nYSB3b3JrZmxvd3Mgc3RheSBpbiB0aGUgcmVwb3NpdG9yeSB1bnRvdWNoZWQg\nYW5kIGFyZSBydW4gYnkKIyBoYW5kIHdoZW4gdGhlIHBvcnQgaXMgZmluaXNo\nZWQuCiMKIyBXaHkgdGhpcyBleGlzdHM6IHRoZXJlIGlzIG5vIFVuaXR5IG9u\nIHRoZSBtYWNoaW5lIHRoYXQgd3JpdGVzIHRoZSBjb2RlLCBzbyB0aGlzIHJ1\nbiBpcyB0aGUgb25seSBwcm9vZiB0aGF0IGEgY2hhbmdlCiMgY29tcGlsZXMu\nIFVuaXR5IGltcG9ydHMgYW5kIGNvbXBpbGVzIGV2ZXJ5IGZpbGUgYmVmb3Jl\nIGl0IGNhbiBjYWxsIHRoZSBtZXRob2QgYmVsb3csIHNvIGEgYnJva2VuIHBh\ndGNoIGZhaWxzIGhlcmUgaW4KIyBhIGZldyBtaW51dGVzLgojCiMgU2VjcmV0\ncywgc2V0IG9uY2UgKFNldHRpbmdzIC0+IFNlY3JldHMgYW5kIHZhcmlhYmxl\ncyAtPiBBY3Rpb25zKTogVU5JVFlfRU1BSUwgYW5kIFVOSVRZX1BBU1NXT1JE\nLCB0aGUgYWNjb3VudCB0aGF0CiMgaG9sZHMgdGhlIGZyZWUgUGVyc29uYWwg\nbGljZW5jZS4gQSBVbml0eSA2IFBlcnNvbmFsIHNlYXQgaGFzIG5vIC51bGYg\nZmlsZTsgR2FtZUNJIGFjdGl2YXRlcyBpdCB3aXRoIHRoZSBhY2NvdW50LgoK\nb246CiAgd29ya2Zsb3dfZGlzcGF0Y2g6CiAgcHVzaDoKICAgIGJyYW5jaGVz\nOiBbdW5pdHkvcGFyaXR5XQoKcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHJl\nYWQKCmNvbmN1cnJlbmN5OgogIGdyb3VwOiB1bml0eS1jb21waWxlLSR7eyBn\naXRodWIucmVmIH19CiAgY2FuY2VsLWluLXByb2dyZXNzOiB0cnVlCgpqb2Jz\nOgogIGNvbXBpbGU6CiAgICAjIExpbnV4IG9uIHB1cnBvc2U6IHRoaXMgam9i\nIG9ubHkgY29tcGlsZXMgYW5kIHJ1bnMgdGhlIHNlbGYgdGVzdHMsIHdoaWNo\nIG5lZWQgbm8gZ3JhcGhpY3MgZGV2aWNlLCBhbmQgTGludXgKICAgICMgbWlu\ndXRlcyBiaWxsIGF0IGEgdGVudGggb2YgbWFjT1Mgb25lcy4gbWFjT1MgaXMg\na2VwdCBmb3IgdGhlIHNpbXVsYXRvciBqb2IsIHdoaWNoIG5lZWRzIFhjb2Rl\nLgogICAgcnVucy1vbjogdWJ1bnR1LWxhdGVzdAogICAgdGltZW91dC1taW51\ndGVzOiA5MAogICAgc3RlcHM6CiAgICAgIC0gbmFtZTogR2V0IHRoZSBwcm9q\nZWN0CiAgICAgICAgIyBsZnM6IHRydWUgaXMgbm90IG9wdGlvbmFsOiBldmVy\neSBzcHJpdGUgYW5kIHNvdW5kIGlzIGluIEdpdCBMRlMsIHNvIGEgcGxhaW4g\nY2hlY2tvdXQgaGFuZHMgVW5pdHkgcG9pbnRlcnMKICAgICAgICB1c2VzOiBh\nY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgICAgd2l0aDoKICAgICAgICAgIGxm\nczogdHJ1ZQoKICAgICAgLSBuYW1lOiBDaGVjayB0aGUgbGljZW5jZSBzZWNy\nZXRzIGFyZSB0aGVyZQogICAgICAgIGVudjoKICAgICAgICAgIFVOSVRZX0xJ\nQ0VOU0U6ICR7eyBzZWNyZXRzLlVOSVRZX0xJQ0VOU0UgfX0KICAgICAgICAg\nIFVOSVRZX0VNQUlMOiAke3sgc2VjcmV0cy5VTklUWV9FTUFJTCB9fQogICAg\nICAgICAgVU5JVFlfUEFTU1dPUkQ6ICR7eyBzZWNyZXRzLlVOSVRZX1BBU1NX\nT1JEIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBzZXQgLWV1byBwaXBl\nZmFpbAogICAgICAgICAgaWYgWyAteiAiJHtVTklUWV9FTUFJTDotfSIgXSB8\nfCBbIC16ICIke1VOSVRZX1BBU1NXT1JEOi19IiBdOyB0aGVuCiAgICAgICAg\nICAgIGlmIFsgLW4gIiR7VU5JVFlfTElDRU5TRTotfSIgXTsgdGhlbgogICAg\nICAgICAgICAgIGVjaG8gIjo6d2FybmluZzo6Tm8gVW5pdHkgYWNjb3VudCBz\nZWNyZXRzOyBhY3RpdmF0aW5nIGZyb20gVU5JVFlfTElDRU5TRSBhbG9uZS4i\nCiAgICAgICAgICAgIGVsc2UKICAgICAgICAgICAgICBlY2hvICI6OmVycm9y\nOjpObyBVbml0eSBsaWNlbmNlLiBTZXQgVU5JVFlfRU1BSUwgYW5kIFVOSVRZ\nX1BBU1NXT1JELCB0aGUgYWNjb3VudCB0aGF0IGhvbGRzIHRoZSBmcmVlIFBl\ncnNvbmFsIGxpY2VuY2UuIgogICAgICAgICAgICAgIGV4aXQgMQogICAgICAg\nICAgICBmaQogICAgICAgICAgZWxzZQogICAgICAgICAgICBlY2hvICJVbml0\neSBhY2NvdW50IHNlY3JldHMgYXJlIHByZXNlbnQuIgogICAgICAgICAgZmkK\nCiAgICAgIC0gbmFtZTogRnJlZSBkaXNrIHNwYWNlCiAgICAgICAgIyB0aGUg\nTGludXggcnVubmVyIGhhcyBubyBzcGFyZSBYY29kZSBpbnN0YWxscyB0byBy\nZW1vdmU7IFVuaXR5J3MgaW1hZ2UgaXMgdGhlIGJpZyB0aGluZyBhbmQgaXQg\naXMgbmVlZGVkCiAgICAgICAgcnVuOiBkZiAtaCAvIHwgdGFpbCAtMQoKICAg\nICAgLSBuYW1lOiBDYWNoZSB0aGUgaW1wb3J0ZWQgcHJvamVjdAogICAgICAg\nIHVzZXM6IGFjdGlvbnMvY2FjaGVAdjQKICAgICAgICB3aXRoOgogICAgICAg\nICAgcGF0aDogTGlicmFyeQogICAgICAgICAga2V5OiBMaWJyYXJ5LSR7eyBy\ndW5uZXIub3MgfX0tJHt7IGhhc2hGaWxlcygnQXNzZXRzLyoqJywgJ1BhY2th\nZ2VzLyoqJywgJ1Byb2plY3RTZXR0aW5ncy8qKicpIH19CiAgICAgICAgICBy\nZXN0b3JlLWtleXM6IExpYnJhcnktJHt7IHJ1bm5lci5vcyB9fS0KCiAgICAg\nIC0gbmFtZTogQ29tcGlsZSBhbmQgcnVuIHRoZSBzZWxmIHRlc3RzCiAgICAg\nICAgIyBUaGUgYWN0aW9uIGV4cGVjdHMgYSBidWlsZCB0byBhcHBlYXIgYW5k\nIHRoaXMgbWV0aG9kIHByb2R1Y2VzIG5vbmUgb24gcHVycG9zZSAobWFudWFs\nRXhpdCksIHNvIGEgImZhaWx1cmUiCiAgICAgICAgIyBoZXJlIG1lYW5zICJu\nbyBidWlsZCIsIG5vdCAiZGlkIG5vdCBjb21waWxlIi4gVGhlIGdhdGUgYmVs\nb3cgdGVsbHMgdGhlIHR3byBhcGFydCBieSB0aGUgc2VsZi10ZXN0IGZpbGUu\nCiAgICAgICAgY29udGludWUtb24tZXJyb3I6IHRydWUKICAgICAgICB1c2Vz\nOiBnYW1lLWNpL3VuaXR5LWJ1aWxkZXJAdjYKICAgICAgICBlbnY6CiAgICAg\nICAgICBVTklUWV9MSUNFTlNFOiAke3sgc2VjcmV0cy5VTklUWV9MSUNFTlNF\nIH19CiAgICAgICAgICBVTklUWV9FTUFJTDogJHt7IHNlY3JldHMuVU5JVFlf\nRU1BSUwgfX0KICAgICAgICAgIFVOSVRZX1BBU1NXT1JEOiAke3sgc2VjcmV0\ncy5VTklUWV9QQVNTV09SRCB9fQogICAgICAgIHdpdGg6CiAgICAgICAgICB0\nYXJnZXRQbGF0Zm9ybTogaU9TCiAgICAgICAgICBidWlsZE1ldGhvZDogTWFl\nZGEuRWRpdG9yVG9vbHMuQmF0Y2guVmVyaWZ5CiAgICAgICAgICBtYW51YWxF\neGl0OiB0cnVlCiAgICAgICAgICBhbGxvd0RpcnR5QnVpbGQ6IHRydWUKICAg\nICAgICAgIGNhY2hlVW5pdHlJbnN0YWxsYXRpb25Pbk1hYzogdHJ1ZQoKICAg\nICAgLSBuYW1lOiBGYWlsIGhlcmUgaWYgdGhlIEMjIGRpZCBub3QgY29tcGls\nZQogICAgICAgIHJ1bjogfAogICAgICAgICAgc2V0IC1ldW8gcGlwZWZhaWwK\nICAgICAgICAgIGlmIFsgISAtZiBMb2dzL3NlbGZ0ZXN0LnR4dCBdOyB0aGVu\nCiAgICAgICAgICAgIGVjaG8gIjo6ZXJyb3I6Ok1hZWRhLkVkaXRvclRvb2xz\nLkJhdGNoLlZlcmlmeSBuZXZlciByYW4sIHNvIHRoZSBwcm9qZWN0IGRpZCBu\nb3QgY29tcGlsZS4gTG9vayBmb3IgJ2Vycm9yIENTJyBpbiB0aGUgc3RlcCBh\nYm92ZS4iCiAgICAgICAgICAgIGV4aXQgMQogICAgICAgICAgZmkKICAgICAg\nICAgIGVjaG8gImNvbXBpbGVkLiBzZWxmIHRlc3RzOiIKICAgICAgICAgIGhl\nYWQgLW4gMjAgTG9ncy9zZWxmdGVzdC50eHQKCiAgICAgIC0gbmFtZTogS2Vl\ncCB0aGUgZnJhbWVzIGFuZCB0aGUgc2VsZi10ZXN0IHJlcG9ydAogICAgICAg\nIGlmOiBhbHdheXMoKQogICAgICAgIHVzZXM6IGFjdGlvbnMvdXBsb2FkLWFy\ndGlmYWN0QHY0CiAgICAgICAgd2l0aDoKICAgICAgICAgIG5hbWU6IGZyYW1l\ncy0ke3sgZ2l0aHViLnJ1bl9udW1iZXIgfX0KICAgICAgICAgIHBhdGg6IHwK\nICAgICAgICAgICAgTG9ncy9TaG90cwogICAgICAgICAgICBMb2dzL3NlbGZ0\nZXN0LnR4dAogICAgICAgICAgICBMb2dzL3Nob3RzLmxvZwogICAgICAgICAg\nICBMb2dzL2FjdGl2YXRlLmxvZwogICAgICAgICAgcmV0ZW50aW9uLWRheXM6\nIDE0CiAgICAgICAgICBpZi1uby1maWxlcy1mb3VuZDogd2Fybgo=\n","encoding":"base64","_links":{"self":"https://api.github.com/repos/ahmedoneplusone/ma2edat-3m-ibrahim/contents/.github/workflows/unity-compile.yml?ref=unity/parity","git":"https://api.github.com/repos/ahmedoneplusone/ma2edat-3m-ibrahim/git/blobs/75955f7b8e3ecc0e0d2407d2eda85870c901498a","html":"https://github.com/ahmedoneplusone/ma2edat-3m-ibrahim/blob/unity/parity/.github/workflows/unity-compile.yml"}}
+name: Unity compile check
+
+# Imports and compiles the whole project, runs the self tests and renders the screens, then stops. It builds no Xcode
+# project and publishes no ipa: while the port is in progress the only artifact that leaves a run is the rendered
+# frames, for a human to look at. The signed/unsigned ipa workflows stay in the repository untouched and are run by
+# hand when the port is finished.
+#
+# Why this exists: there is no Unity on the machine that writes the code, so this run is the only proof that a change
+# compiles. Unity imports and compiles every file before it can call the method below, so a broken patch fails here in
+# a few minutes.
+#
+# Secrets, set once (Settings -> Secrets and variables -> Actions): UNITY_EMAIL and UNITY_PASSWORD, the account that
+# holds the free Personal licence. A Unity 6 Personal seat has no .ulf file; GameCI activates it with the account.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unity/parity]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    # Linux on purpose: this job only compiles and runs the self tests, which need no graphics device, and Linux
+    # minutes bill at a tenth of macOS ones. macOS is kept for the simulator job, which needs Xcode.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Get the project
+        # lfs: true is not optional: every sprite and sound is in Git LFS, so a plain checkout hands Unity pointers
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check the licence secrets are there
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
+            if [ -n "${UNITY_LICENSE:-}" ]; then
+              echo "::warning::No Unity account secrets; activating from UNITY_LICENSE alone."
+            else
+              echo "::error::No Unity licence. Set UNITY_EMAIL and UNITY_PASSWORD, the account that holds the free Personal licence."
+              exit 1
+            fi
+          else
+            echo "Unity account secrets are present."
+          fi
+
+      - name: Free disk space
+        # the Linux runner has no spare Xcode installs to remove; Unity's image is the big thing and it is needed
+        run: df -h / | tail -1
+
+      - name: Cache the imported project
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+
+      - name: Compile and run the self tests
+        # The action expects a build to appear and this method produces none on purpose (manualExit), so a "failure"
+        # here means "no build", not "did not compile". The gate below tells the two apart by the self-test file.
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.Batch.Verify
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Fail here if the C# did not compile
+        run: |
+          set -euo pipefail
+          if [ ! -f Logs/selftest.txt ]; then
+            echo "::error::Maeda.EditorTools.Batch.Verify never ran, so the project did not compile. Look for 'error CS' in the step above."
+            exit 1
+          fi
+          echo "compiled. self tests:"
+          head -n 20 Logs/selftest.txt
+
+      - name: Keep the frames and the self-test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ github.run_number }}
+          path: |
+            Logs/Shots
+            Logs/selftest.txt
+            Logs/shots.log
+            Logs/activate.log
+          retention-days: 14
+          if-no-files-found: warn
+
+  simulator:
+    # The only route to a real frame that needs no second Unity process: the licensed action builds the game for the
+    # simulator, and the simulator draws it. Screenshots come from `simctl`, not from Unity, so no editor is launched.
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Get the project
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+
+      - name: Cache the imported project
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+
+      - name: Build for the simulator
+        id: simbuild
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.SimBuild.CommandLine
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Show what the build produced
+        run: |
+          set -uo pipefail
+          cat Logs/simbuild.txt 2>/dev/null || echo "no Logs/simbuild.txt"
+          find build -maxdepth 3 -name '*.xcodeproj' -print 2>/dev/null || true
+
+      - name: Compile the app for the simulator
+        run: |
+          set -euo pipefail
+          PROJ="$(find build -maxdepth 4 -name 'Unity-iPhone.xcodeproj' -print -quit)"
+          test -n "$PROJ" || { echo "::error::no Xcode project exported"; exit 1; }
+          DIR="$(dirname "$PROJ")"
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
+          # no -destination: a generic simulator destination is refused on this runner's Xcode, and -sdk alone picks
+          # the simulator platform and builds every architecture it needs
+          ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+              -sdk iphonesimulator -derivedDataPath out \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
+            || { tail -n 80 "$DIR/build.log"; exit 1; }
+          tail -n 10 "$DIR/build.log"
+
+      - name: Run it on a simulator and photograph it
+        run: |
+          set -uo pipefail
+          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print -quit)"
+          test -n "$APP" || { echo "::error::no .app built"; exit 1; }
+          echo "app: $APP"
+          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
+          echo "device: $DEVICE"
+          xcrun simctl boot "$DEVICE" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE" -b || true
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p Logs/Sim
+          # the launch output is the evidence: last time the app never reached the foreground and the screenshot was
+          # the home screen, with the failure thrown away by a trailing || true
+          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch.log 2>&1 || true
+          cat Logs/Sim/launch.log
+          for i in 1 2 3 4 5 6; do
+            sleep 5
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$i.png" || true
+            RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
+            echo "attempt $i: app processes = ${RUNNING:-0}"
+          done
+          echo "--- crash reports ---"
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
+            echo "=== $f"; head -40 "$f"; done
+          ls -la Logs/Sim
+
+      - name: Keep the simulator frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-frames-${{ github.run_number }}
+          path: |
+            Logs/Sim
+            Logs/simbuild.txt
+          retention-days: 14
+          if-no-files-found: warn
