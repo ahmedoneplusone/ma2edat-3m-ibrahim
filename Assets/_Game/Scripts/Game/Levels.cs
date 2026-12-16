@@ -119,10 +119,10 @@ namespace Maeda
         public bool cheese;           // العتبة: plates of cheese with tomato
         public int hood;              // 0 = حي الحسين, 1 = السيدة زينب
 
-        /// <summary>Levels in one neighbourhood.</summary>
-        public const int Count = 24;
-        public const int Hoods = 3;
-        /// <summary>Every level in the game, over all neighbourhoods: 1-24 حي الحسين, 25-48 السيدة زينب, 49-72 العتبة.</summary>
+        /// <summary>Days in one neighbourhood, as the web game has them (district = neighborhoods[(day-1)/8]).</summary>
+        public const int Count = 8;
+        public const int Hoods = 7;
+        /// <summary>Every day in the game: 56, eight per neighbourhood. The web game's shape, not the old 72-level ladder.</summary>
         public const int Total = Count * Hoods;
 
         public static int HoodOf(int n) => (Mathf.Clamp(n, 1, Total) - 1) / Count;
@@ -131,56 +131,39 @@ namespace Maeda
 
         public static LevelDef Get(int n)
         {
+            // The web game's own day numbers, from src/game.ts rules(day), recorded in Tools/art/web-day-rules.md:
+            //   total = 5 + floor(min(21, day) / 3.5); goal = total - (day < 4 ? 1 : 2)
+            //   seconds = day 1 ? 90 : round(78 + min(day, 56) * 1.3); patience = max(30, 38 - day * 0.3)
             n = Mathf.Clamp(n, 1, Total);
-            if (n > Count)
-            {
-                // السيدة زينب: everything from al-Hussein is open from the start, tea comes in, and it gets busier.
-                // n stays 23 inside the order rules (all foods, no first-time special orders).
-                int hood = (n - 1) / Count;
-                int m = n - hood * Count;
-                var z = Get(23);
-                z.hood = hood;
-                z.tea = true;
-                z.zeit = hood >= 2 || m >= 5;
-                z.cheese = hood >= 2;
-                if (hood >= 2)
-                {
-                    // العتبة: everything at once, busier and less patient
-                    z.rush = m == 6 || m == 12 || m == 18 || m == 24;
-                    z.goal = 11 + m / 2 + (z.rush ? 3 : 0);
-                    z.patience = Mathf.Max(24f, 42f - m * 0.8f) * (z.rush ? 0.85f : 1f);
-                    z.time = z.goal * Mathf.Max(17f, 26f - m * 0.4f) + 25f;
-                    z.spawnGap = z.rush ? 0.9f : Mathf.Max(1.1f, 2.8f - m * 0.07f);
-                    z.plates = 3;
-                    return z;
-                }
-                z.rush = m == 8 || m == 16 || m == 24;
-                z.goal = 9 + m / 2 + (z.rush ? 3 : 0);
-                z.patience = Mathf.Max(26f, 46f - m * 0.8f) * (z.rush ? 0.85f : 1f);
-                z.time = z.goal * Mathf.Max(18f, 28f - m * 0.4f) + 25f;
-                z.spawnGap = z.rush ? 1.0f : Mathf.Max(1.2f, 3f - m * 0.07f);
-                z.plates = 3;
-                return z;
-            }
-            var d = new LevelDef { n = n };
-            d.rush = n == 10 || n == 14 || n == 24;
-            d.goal = 3 + n / 2 + (d.rush ? 3 : 0);
+            int total = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);
+            var d = new LevelDef { n = n, hood = HoodOf(n) };
+            d.goal = total - (n < 4 ? 1 : 2);
+            d.time = n == 1 ? 90f : Mathf.Round(78f + Mathf.Min(n, 56) * 1.3f);
+            d.patience = Mathf.Max(30f, 38f - n * 0.3f);
             d.slots = n <= 2 ? 2 : 3;
-            d.patience = n == 1 ? 0f : Mathf.Max(30f, 64f - n * 1.4f) * (d.rush ? 0.85f : 1f);
-            d.time = d.goal * Mathf.Max(20f, 36f - n * 0.6f) + 25f;
-            d.spawnGap = d.rush ? 1.2f : Mathf.Max(1.5f, 4.5f - n * 0.12f);
-            d.plates = n < 12 ? 2 : 3;   // the cart gets a third plate at level 12; the market sells more (Upgrades)
-            d.eggs = n >= 3;
-            d.taameya = n >= 5;
-            d.bin = n >= 5;
-            d.dishes = n >= 8;
-            d.wholeBread = n >= 8;
-            d.eggDish = n >= 10;
-            d.fries = n >= 12;
-            d.eggplantPickle = n >= 15;
-            d.tahini = n >= 17;
-            d.shatta = n >= 18;
-            d.salad = n >= 20;
+            d.plates = 3;
+            d.spawnGap = Mathf.Max(1.2f, 3.2f - n * 0.04f);
+            d.rush = false;
+
+            // What the day's menu can ask for, from the web's makeMenu(day) pool and its fixed first orders:
+            // fries and foul from day 1, egg from day 4, mix from day 5, foulEgg from day 6, the foul plate from day 7,
+            // falafel from day 9; tahini from day 11 (foulA), chili from day 14 (friesH), tea from day 2.
+            d.fries = true;
+            d.eggs = n >= 4;
+            d.eggDish = n >= 4;
+            d.wholeBread = n >= 5;
+            d.dishes = n >= 7;
+            d.taameya = n >= 9;
+            d.tahini = n >= 11;
+            d.shatta = n >= 14;
+            d.tea = n >= 2;
+            d.bin = true;
+
+            // Unity-only things the web's menu has no order for. They stay off rather than being invented into the menu.
+            d.salad = false;             // the web's lettuce and tomato dressings have no station in this build yet
+            d.eggplantPickle = false;
+            d.zeit = false;
+            d.cheese = false;
             return d;
         }
 
