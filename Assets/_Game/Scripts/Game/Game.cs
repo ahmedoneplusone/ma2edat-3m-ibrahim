@@ -461,7 +461,7 @@ namespace Maeda
             _tagTea = Place(_kit, "Text/tag_tea", 760f, 346f, 17f, OStationTop);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
-            _cheese = Place(_kit, "Dishes/later_cheese_tomato", 700f, 236f, 44f, OStation);
+            _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
             _board = Place(_kit, "Stations/cutting_board_empty", 200f, StationBottom, 62f, OStation);
             KitHit(176f, StationBottom - 60f, 52f, 60f, () => TapBoard(false), null, 1);
@@ -471,7 +471,9 @@ namespace Maeda
             {
                 var p = new PrepPlate { x = PlateX[i] };
                 p.plate = Place(_kit, "Web/plate", p.x, PlateBottom, 40f, OPlate);
-                p.food = Spr(_kit, "Food/half_plain", OFood);
+                p.food = new GameObject("food").AddComponent<SpriteRenderer>();
+                p.food.transform.SetParent(_kit, false);
+                p.food.sortingOrder = OFood;
                 p.food.gameObject.SetActive(false);
                 int index = i;
                 KitHit(p.x - 46f, PlateTop - 6f, 92f, 56f, () => TapPlate(index), () => _plates[index].open, 2);
@@ -1310,7 +1312,7 @@ namespace Maeda
             if (c == null) { Kick(_cheese); return; }
             c.items[i].cheese--;
             _coins += 3;
-            var fly = Spr(_playRoot, "Dishes/later_cheese_tomato", OBubble);
+            var fly = Spr(_playRoot, "Dishes/cheese", OBubble);
             var cp0 = K(190f, 340f);
             Center(fly, cp0.x, cp0.y, 34f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
