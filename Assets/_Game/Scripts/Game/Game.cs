@@ -567,6 +567,7 @@ namespace Maeda
         {
             var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap, next = next };
             s.sr = Box(_kit, sprite, x, bottom, scale, OStation);
+            s.sr.gameObject.SetActive(s.unlocked());      // the web shows a station only when the day can ask for it
             s.glow = MakeGlow(s.sr);
             AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
             _stations.Add(s);
@@ -590,6 +591,11 @@ namespace Maeda
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
+            // a station is drawn only when the day can ask for it, as the web does: day 1 shows the pot, the bread,
+            // the plates and the kettle, and the rest arrive with the menu
+            foreach (var s in _stations) if (s.sr != null) s.sr.gameObject.SetActive(s.unlocked());
+            if (_kettle != null) _kettle.gameObject.SetActive(_def.tea);
+            if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
                 c.pot.gameObject.SetActive(c.unlocked);
