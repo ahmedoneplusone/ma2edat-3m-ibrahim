@@ -350,7 +350,7 @@ namespace Maeda
             public float fxT, pulse;
             public int shownHold = -1;
             public Transform holdBadge;
-            public SpriteRenderer glow, potGlow;
+            public SpriteRenderer pot;
         }
 
         class PrepPlate
@@ -591,7 +591,6 @@ namespace Maeda
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
             c.bar = MakeBar(_kit, potX + potW / 2f - 25f, StationBottom - potH - 4f, 50f, 7f, OStationTop);
-            c.glow = MakeGlow(c.hold);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
             AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
             return c;
@@ -606,7 +605,6 @@ namespace Maeda
             bool open = false;
             try { open = s.unlocked != null && s.unlocked(); } catch (Exception e) { Debug.LogException(e); }
             s.sr.gameObject.SetActive(open);
-            s.glow = MakeGlow(s.sr);
             AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
             _stations.Add(s);
         }
@@ -690,17 +688,6 @@ namespace Maeda
             }
         }
 
-        SpriteRenderer MakeGlow(SpriteRenderer under)
-        {
-            var g = Spr(_playRoot, "Fx/glow", OStation - 1);
-            var b = under.bounds;
-            g.transform.position = new Vector3(b.center.x, b.min.y + 0.1f, 0f);
-            var gb = g.sprite != null ? g.sprite.bounds.size : Vector3.one;
-            g.transform.localScale = new Vector3(b.size.x * 0.95f / gb.x, 0.3f / gb.y, 1f);
-            g.gameObject.SetActive(false);
-            return g;
-        }
-
         static bool IsPrefix(Item it, Item want)
         {
             if (it == null || want == null || it.kind != want.kind) return false;
@@ -735,23 +722,10 @@ namespace Maeda
             return null;
         }
 
-        /// <summary>A soft glow under whatever can add what an order needs to the selected plate.</summary>
         void UpdateGlows()
         {
-            var p = Selected;
-            var cur = p?.content;
-            bool ready = p != null && !(cur != null && p.matched && !Wanted(cur) );
-            foreach (var st in _stations)
-                st.glow.gameObject.SetActive(ready && st.unlocked() && st.next != null && Wanted(st.next(cur)));
-            foreach (var c in new[] { _boil, _taameya, _fries })
-                c.glow.gameObject.SetActive(ready && Wanted(NextFromHold(c, cur)));
-        }
-
-        void PulseGlows()
-        {
-            float a = 0.55f + 0.35f * Mathf.Sin(Time.time * 5f);
-            foreach (var st in _stations) if (st.glow.gameObject.activeSelf) st.glow.color = new Color(1f, 1f, 1f, a);
-            foreach (var c in new[] { _boil, _taameya, _fries }) if (c.glow.gameObject.activeSelf) c.glow.color = new Color(1f, 1f, 1f, a);
+            // The web marks nothing: a station is either there for the day or not drawn at all. The old Unity glow,
+            // which highlighted whatever could take the held item, had no web counterpart and is gone.
         }
 
         void RefreshCooker(Cooker c)
@@ -1730,7 +1704,6 @@ namespace Maeda
             TickCook();
             TickHint(dt);
             UpdateGlows();
-            PulseGlows();
             if (_endAt < 0f && _fed >= _def.goal) _endAt = _clock + 1.1f;
             if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
             if (_endAt < 0f && _timeLeft <= 0f) { _timeLeft = 0f; Lose(); return; }
