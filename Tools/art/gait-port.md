@@ -55,3 +55,19 @@ the eyes. Two routes:
 
 Tables and atlases in (commit 6fb0f1e). The painter is not written. The customers on screen are still the old Unity
 sprites with separate blink and talk faces, which the web does not have.
+
+## Reference frames to check the port against
+
+`Tools/art/ref/gait/` holds pictures taken from the web game itself, at a 2x device scale, by screenshotting the
+character canvas in a headless Chrome against the running build:
+
+- `customer-0-a.png`, `customer-1-a.png`, `customer-2-a.png`: three customers standing at the cart, the composed
+  result of the whole renderer. A ported figure is right when it can be laid over these and the silhouette, the eyes
+  and the mouth line up.
+- `walk-00` through `walk-08` (every second one kept): one customer walking in from the left, so the stride, the
+  bob and the head turn can be compared frame by frame.
+
+The canvas behind each is the live street, so they are references for the figure, not transparent overlays.
+
+To take more: `gaitref.mjs` and `gaitwalk.mjs` in the web checkout drive `vite preview` on port 4173 and screenshot
+`.guest .actor`; both need the built web game (`npm run build`) and the Chrome on this machine.
