@@ -169,3 +169,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Pre-rendered word art: plain blobs, not LFS (LFS uploads are blocked for this account)
+Assets/_Game/Resources/Art/Text/*.png binary -filter

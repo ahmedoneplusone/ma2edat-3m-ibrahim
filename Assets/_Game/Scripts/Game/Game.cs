@@ -246,6 +246,44 @@ namespace Maeda
             public void Show(bool on) { track.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
         }
 
+        /// <summary>
+        /// The patience bar as the web game draws it: three cells side by side, red then amber then green, the green one
+        /// twice as wide, each shrinking as the guest's patience runs out. It replaces the single colour-shifting fill,
+        /// because a shape that empties reads without the player having to learn what a colour means.
+        /// </summary>
+        class WaitBar
+        {
+            public SpriteRenderer track, red, amber, green;
+            public float w, h;
+
+            public void Set(float t)
+            {
+                t = Mathf.Clamp01(t);
+                Scale(red, Mathf.Clamp01(t / 0.25f));
+                Scale(amber, Mathf.Clamp01((t - 0.25f) / 0.25f));
+                Scale(green, Mathf.Clamp01((t - 0.5f) / 0.5f));
+            }
+
+            void Scale(SpriteRenderer sr, float f)
+            {
+                if (sr == null) return;
+                float cell = w / 4f;                       // the cells are 1 : 1 : 2 across the bar
+                float full = sr == green ? cell * 2f : cell;
+                sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, full * f) * U, h * U, 1f);
+            }
+        }
+
+        WaitBar MakeWaitBar(Transform parent, float left, float top, float w, float h, int order)
+        {
+            var b = new WaitBar { w = w, h = h };
+            b.track = Block(parent, left - 1f, top - 1f, w + 2f, h + 2f, Track, order);
+            float cell = w / 4f;
+            b.red = Block(parent, left, top, cell, h, Red, order + 1);
+            b.amber = Block(parent, left + cell, top, cell, h, Orange, order + 1);
+            b.green = Block(parent, left + cell * 2f, top, cell * 2f, h, Green, order + 1);
+            return b;
+        }
+
         Bar MakeBar(Transform parent, float left, float top, float w, float h, int order)
         {
             var b = new Bar { left = left, top = top, w = w, h = h };
@@ -901,7 +939,7 @@ namespace Maeda
             public SpriteRenderer body, bubble;
             public Transform ticket;
             public float ticketTop = 44f;
-            public Bar patienceBar;
+            public WaitBar patienceBar;
             public List<Item> items;
             public bool[] served;
             public float patience, patienceMax, x, targetX, leaveT;
@@ -1093,9 +1131,8 @@ namespace Maeda
             }
             if (c.patienceMax > 0f)
             {
-                c.patienceBar = MakeBar(c.ticket, x + 12f, 204f, 60f, 9f, OTicketItem);
-                float t = c.patience / c.patienceMax;
-                c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
+                c.patienceBar = MakeWaitBar(c.ticket, x + 12f, 204f, 60f, 9f, OTicketItem);
+                c.patienceBar.Set(c.patience / c.patienceMax);
             }
             else c.patienceBar = null;
         }
@@ -1391,7 +1428,7 @@ namespace Maeda
                 {
                     c.patience -= dt;
                     float t = c.patience / c.patienceMax;
-                    c.patienceBar?.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red);
+                    c.patienceBar?.Set(t);
                     if (c.patience <= 0f) { _angry++; Leave(c, false); }
                     else if (t < 0.45f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "wait", c.pitch); Talk(c, 0.8f); }
                 }
@@ -3030,7 +3067,7 @@ namespace Maeda
                 c.x = c.targetX;
                 c.body.transform.localPosition = D(c.x, 302f);
                 c.ticket.gameObject.SetActive(true);
-                if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t, t > 0.5f ? Green : t > 0.25f ? Orange : Red); }
+                if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t); }
                 c.emoteBorn = -9f;
                 UpdateEmote(c);
                 c.emoteBorn = -9f;
