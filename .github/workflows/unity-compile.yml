@@ -1,0 +1,112 @@
+name: Unity compile check
+
+# Imports and compiles the whole project, runs the self tests and renders the screens, then stops. It builds no Xcode
+# project and publishes no ipa: while the port is in progress the only artifact that leaves a run is the rendered
+# frames, for a human to look at. The signed/unsigned ipa workflows stay in the repository untouched and are run by
+# hand when the port is finished.
+#
+# Why this exists: there is no Unity on the machine that writes the code, so this run is the only proof that a change
+# compiles. Unity imports and compiles every file before it can call the method below, so a broken patch fails here in
+# a few minutes.
+#
+# Secrets, set once (Settings -> Secrets and variables -> Actions): UNITY_EMAIL and UNITY_PASSWORD, the account that
+# holds the free Personal licence. A Unity 6 Personal seat has no .ulf file; GameCI activates it with the account.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unity/parity]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Get the project
+        # lfs: true is not optional: every sprite and sound is in Git LFS, so a plain checkout hands Unity pointers
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check the licence secrets are there
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
+            if [ -n "${UNITY_LICENSE:-}" ]; then
+              echo "::warning::No Unity account secrets; activating from UNITY_LICENSE alone."
+            else
+              echo "::error::No Unity licence. Set UNITY_EMAIL and UNITY_PASSWORD, the account that holds the free Personal licence."
+              exit 1
+            fi
+          else
+            echo "Unity account secrets are present."
+          fi
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          DEFAULT_XCODE="$(cd /Applications/Xcode.app 2>/dev/null && pwd -P || true)"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            resolved="$(cd "$app" 2>/dev/null && pwd -P || echo "$app")"
+            if [ "$resolved" != "$DEFAULT_XCODE" ]; then sudo rm -rf "$app"; fi
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
+          sudo rm -rf ~/Library/Developer/Xcode/DerivedData/* || true
+          df -h / | tail -1
+
+      - name: Cache the imported project
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+
+      - name: Compile, self-test and render the screens
+        # The action expects a build to appear and this method produces none on purpose (manualExit), so a "failure"
+        # here means "no build", not "did not compile". The gate below tells the two apart by the self-test file.
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.Batch.Verify
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Fail here if the C# did not compile
+        run: |
+          set -euo pipefail
+          if [ ! -f Logs/selftest.txt ]; then
+            echo "::error::Maeda.EditorTools.Batch.Verify never ran, so the project did not compile. Look for 'error CS' in the step above."
+            exit 1
+          fi
+          echo "compiled. self tests:"
+          head -n 20 Logs/selftest.txt
+
+      - name: Keep the frames and the self-test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ github.run_number }}
+          path: |
+            Logs/Shots
+            Logs/selftest.txt
+          retention-days: 14
+          if-no-files-found: warn

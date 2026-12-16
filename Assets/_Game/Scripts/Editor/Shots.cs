@@ -24,8 +24,17 @@ namespace Maeda.EditorTools
             var type = Type.GetType("Maeda.Game, Assembly-CSharp");
             if (type == null) { Debug.LogError("[Maeda] Maeda.Game not found"); return; }
             Directory.CreateDirectory("Logs/Shots");
+            // the plan names screens of the finished game, which is longer than the ladder this branch holds: a level
+            // past the last one is skipped rather than photographed, so the rest of the set still comes out
+            var levelDef = Type.GetType("Maeda.LevelDef, Assembly-CSharp");
+            int total = levelDef == null ? int.MaxValue : (int)levelDef.GetField("Total").GetValue(null);
             foreach (var (level, screen, name) in Plan)
             {
+                if (level > total)
+                {
+                    Debug.Log($"[Maeda] shot {name} skipped: level {level} is past this build's {total}");
+                    continue;
+                }
                 EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
                 var go = new GameObject("Game");
                 var game = go.AddComponent(type);

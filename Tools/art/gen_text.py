@@ -11,7 +11,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 K = 4
-FONTS = "/home/claude/fonts-dl"
+FONTS = os.environ.get("MAEDA_FONTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 DISPLAY = f"{FONTS}/lalezar-arabic-400.ttf"
 SIGNS = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 BODY = f"{FONTS}/bb2-arabic-800.ttf"

@@ -122,3 +122,11 @@ InitTestScene*.unity*
 /Tools/_signing/
 *.keystore
 *.jks
+
+# Python tooling: caches from Tools/art
+__pycache__/
+*.pyc
+
+# fetched by Tools/art/get_fonts.sh, and the scratch output of the art pipeline
+Tools/art/fonts/
+Tools/art/out/

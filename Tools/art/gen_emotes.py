@@ -85,7 +85,7 @@ im.save(os.path.join(d, "glow.png"))
 W, H = 1200, 520
 im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 dr = ImageDraw.Draw(im)
-font = ImageFont.truetype("/home/claude/fonts-dl/lalezar-arabic-400.ttf", 150, layout_engine=ImageFont.Layout.RAQM)
+font = ImageFont.truetype(os.path.join(os.environ.get("MAEDA_FONTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"), "lalezar-arabic-400.ttf"), 150, layout_engine=ImageFont.Layout.RAQM)
 text = "مائدة عم إبراهيم"
 l, t, r, b = font.getbbox(text, direction="rtl", language="ar")
 tw = r - l

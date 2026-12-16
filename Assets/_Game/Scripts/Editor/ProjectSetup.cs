@@ -25,14 +25,14 @@ namespace Maeda.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
-            PlayerSettings.bundleVersion = "0.4.0";
-            PlayerSettings.Android.bundleVersionCode = 4;           // raise with every upload
+            PlayerSettings.bundleVersion = Version.Number;
+            PlayerSettings.Android.bundleVersionCode = Version.Build;         // raise with every upload
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             // 64-bit only: Google Play requires it, 32-bit-only phones are rare, and it halves the IL2CPP build
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.iOS.targetOSVersionString = "15.0";
-            PlayerSettings.iOS.buildNumber = "4";                   // CFBundleVersion; raise it with every TestFlight upload
+            PlayerSettings.iOS.buildNumber = Version.Build.ToString();         // CFBundleVersion; raise it with every TestFlight upload
             // the same target as Save the Dates: Android 16 (API 36)
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             // Unity 6 lets every plan turn the Unity splash off

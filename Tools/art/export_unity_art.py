@@ -20,11 +20,18 @@ OUT_DIR, COOK_DIR, CUST_DIR = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.argv[1] = OUT_DIR  # gen_wide reads its output folder from argv[1] at import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_wide as gw  # noqa: E402
-import gen_wide2 as gw2  # noqa: E402
+
+try:
+    import gen_wide2 as gw2  # noqa: E402
+except ImportError:
+    # gen_wide2.py is not in the repository (it was never committed). Only the four "later_*" dish pictures come from
+    # it, so the rest of the export still runs; those four are skipped and named at the end of the run.
+    gw2 = None
 
 SCALE = 4
 ART = os.path.join(OUT_DIR, "Assets", "Art")
 MANIFEST = {"designScreen": [844, 390], "pixelsPerDesignUnit": SCALE, "sprites": []}
+SKIPPED = []    # pictures this run could not draw, named again at the end
 
 
 def render(folder, name, body, vb, px_w, px_h):
@@ -122,9 +129,13 @@ def main():
 
     # ---- small pictures of the later neighbourhoods' items, and the loaf picture of the order papers
     sprite("Dishes", "icon_bread", gw.ic_bread(), 24, 24, pad=2, scale=8)
-    for nm, body, later in (("later_lemon_cumin", gw2.lemon_cumin(), "السيدة زينب"), ("later_green_onion", gw2.green_onion(), "السيدة زينب"),
-                            ("later_cheese_tomato", gw2.cheese_plate(), "العتبة"), ("later_tea", gw2.tea_glass(), "العتبة")):
-        sprite("Dishes", nm, body, 100, 84, later=later)
+    if gw2 is None:
+        SKIPPED.extend(["Dishes/later_lemon_cumin.png", "Dishes/later_green_onion.png",
+                        "Dishes/later_cheese_tomato.png", "Dishes/later_tea.png"])
+    else:
+        for nm, body, later in (("later_lemon_cumin", gw2.lemon_cumin(), "السيدة زينب"), ("later_green_onion", gw2.green_onion(), "السيدة زينب"),
+                                ("later_cheese_tomato", gw2.cheese_plate(), "العتبة"), ("later_tea", gw2.tea_glass(), "العتبة")):
+            sprite("Dishes", nm, body, 100, 84, later=later)
 
     # ---- the cart itself
     sprite("Cart", "foul_cart", gw.foul_cart(), 340, 270, pad=6, label="عربية عم إبراهيم كاملة")
@@ -179,6 +190,10 @@ def main():
     with open(os.path.join(ART, "art-manifest.json"), "w", encoding="utf-8") as fh:
         json.dump(MANIFEST, fh, ensure_ascii=False, indent=1)
     print("sprites:", len(MANIFEST["sprites"]))
+    if SKIPPED:
+        print("skipped (gen_wide2.py is not in the repository): " + ", ".join(SKIPPED))
+        print("  the game reads Dishes/later_cheese_tomato.png for the cheese station and Dishes/later_tea.png for the",
+              "tea glass, so copy those two from the committed art rather than deleting them")
 
 
 if __name__ == "__main__":
