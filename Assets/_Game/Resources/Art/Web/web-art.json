@@ -1,0 +1,222 @@
+{
+ "street": {
+  "w": 1774,
+  "h": 887,
+  "src": "street.webp"
+ },
+ "wood": {
+  "w": 2172,
+  "h": 724,
+  "src": "wood.webp"
+ },
+ "host": {
+  "w": 497,
+  "h": 700,
+  "src": "host.webp"
+ },
+ "chef": {
+  "w": 920,
+  "h": 920,
+  "src": "chef.webp"
+ },
+ "pot": {
+  "w": 405,
+  "h": 410,
+  "src": "pot.webp"
+ },
+ "basket": {
+  "w": 406,
+  "h": 378,
+  "src": "basket.webp"
+ },
+ "pan": {
+  "w": 502,
+  "h": 363,
+  "src": "pan.webp"
+ },
+ "kettle": {
+  "w": 410,
+  "h": 410,
+  "src": "kettle.webp"
+ },
+ "plate": {
+  "w": 520,
+  "h": 247,
+  "src": "plate.webp"
+ },
+ "bowl": {
+  "w": 520,
+  "h": 317,
+  "src": "bowl.webp"
+ },
+ "coin": {
+  "w": 384,
+  "h": 384,
+  "src": "coin.webp"
+ },
+ "microbus": {
+  "w": 786,
+  "h": 411,
+  "src": "microbus.webp"
+ },
+ "rider": {
+  "w": 388,
+  "h": 501,
+  "src": "rider.webp"
+ },
+ "tray": {
+  "w": 711,
+  "h": 227,
+  "src": "tray.webp"
+ },
+ "loaf": {
+  "w": 408,
+  "h": 272,
+  "src": "loaf.webp"
+ },
+ "foul": {
+  "w": 520,
+  "h": 345,
+  "src": "foul.webp"
+ },
+ "fries": {
+  "w": 418,
+  "h": 286,
+  "src": "fries.webp"
+ },
+ "tea": {
+  "w": 389,
+  "h": 404,
+  "src": "tea.webp"
+ },
+ "glass": {
+  "w": 370,
+  "h": 324,
+  "src": "glass.webp"
+ },
+ "tomatoes": {
+  "w": 410,
+  "h": 284,
+  "src": "tomatoes.webp"
+ },
+ "aubergine": {
+  "w": 384,
+  "h": 317,
+  "src": "aubergine.webp"
+ },
+ "pickles": {
+  "w": 372,
+  "h": 336,
+  "src": "pickles.webp"
+ },
+ "greens": {
+  "w": 420,
+  "h": 280,
+  "src": "greens.webp"
+ },
+ "tahini": {
+  "w": 187,
+  "h": 360,
+  "src": "tahini.webp"
+ },
+ "chili": {
+  "w": 166,
+  "h": 360,
+  "src": "chili.webp"
+ },
+ "ladle": {
+  "w": 384,
+  "h": 310,
+  "src": "ladle.webp"
+ },
+ "lane0": {
+  "w": 1254,
+  "h": 416,
+  "src": "lane0.webp"
+ },
+ "lane1": {
+  "w": 1254,
+  "h": 416,
+  "src": "lane1.webp"
+ },
+ "logo": {
+  "w": 1240,
+  "h": 620,
+  "src": "logo.webp"
+ },
+ "c0": {
+  "w": 473,
+  "h": 500,
+  "src": "c0.webp"
+ },
+ "c1": {
+  "w": 388,
+  "h": 470,
+  "src": "c1.webp"
+ },
+ "c2": {
+  "w": 498,
+  "h": 466,
+  "src": "c2.webp"
+ },
+ "c3": {
+  "w": 495,
+  "h": 495,
+  "src": "c3.webp"
+ },
+ "c4": {
+  "w": 495,
+  "h": 508,
+  "src": "c4.webp"
+ },
+ "c5": {
+  "w": 430,
+  "h": 512,
+  "src": "c5.webp"
+ },
+ "c6": {
+  "w": 512,
+  "h": 512,
+  "src": "c6.webp"
+ },
+ "c7": {
+  "w": 512,
+  "h": 512,
+  "src": "c7.webp"
+ },
+ "c8": {
+  "w": 512,
+  "h": 512,
+  "src": "c8.webp"
+ },
+ "c9": {
+  "w": 512,
+  "h": 512,
+  "src": "c9.webp"
+ },
+ "c10": {
+  "w": 512,
+  "h": 512,
+  "src": "c10.webp"
+ },
+ "c11": {
+  "w": 512,
+  "h": 512,
+  "src": "c11.webp"
+ },
+ "c12": {
+  "w": 420,
+  "h": 420,
+  "src": "c12.webp"
+ },
+ "c13": {
+  "w": 420,
+  "h": 420,
+  "src": "c13.webp"
+ },
+ "cart-front": {
+  "w": 3840,
+  "h": 330,
+  "src": "cart-front.svg"
+ }
+}

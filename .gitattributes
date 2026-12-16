@@ -172,3 +172,6 @@ LightingData.asset     binary
 
 # Pre-rendered word art: plain blobs, not LFS (LFS uploads are blocked for this account)
 Assets/_Game/Resources/Art/Text/*.png binary -filter
+
+# Web-game art ported for the play area: plain blobs, not LFS
+Assets/_Game/Resources/Art/Web/*.png binary -filter
