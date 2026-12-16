@@ -1070,6 +1070,23 @@ namespace Maeda
             c.patienceMax = _def.patience > 0f ? _def.patience + 10f * (c.items.Count - 1) : 0f;
             c.patience = c.patienceMax;
             c.body = Spr(_playRoot, "Characters/Customers/customer_" + who, OCustomer + slot);
+            // Screenshot harness only: while the gait is being ported, the frames render the customer through the web's
+            // own compositor instead of the old sprite, so it can be laid against Tools/art/ref/gait. The shipped build
+            // keeps the sprite until the gait is finished and wired in for real.
+            if (AutoPlay)
+            {
+                try
+                {
+                    int gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
+                    var tex = GaitFigure.Render(gaitId, Time.time);
+                    if (tex != null)
+                    {
+                        c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                            new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
+                    }
+                }
+                catch (Exception e) { Debug.LogException(e); }
+            }
             if (Faces.Offsets.TryGetValue(who, out var fo))
             {
                 c.blink = Spr(c.body.transform, $"Characters/Customers/face_{who}_blink", OCustomer + slot);
