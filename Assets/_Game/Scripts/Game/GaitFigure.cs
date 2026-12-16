@@ -47,8 +47,17 @@ namespace Maeda
 
         static Color32[] Load(string path, out int w, out int h)
         {
-            var tex = Resources.Load<Texture2D>("Art/" + path);
-            if (tex == null) { w = 0; h = 0; return null; }
+            // The art importer brings these in as sprites, so the texture is the sprite's texture, not the main asset:
+            // Resources.Load<Texture2D> comes back null on a sprite-imported PNG, which is why the first frame still
+            // showed the old sprites.
+            var sprite = Resources.Load<Sprite>("Art/" + path);
+            var tex = sprite != null ? sprite.texture : Resources.Load<Texture2D>("Art/" + path);
+            if (tex == null)
+            {
+                Debug.LogWarning("[Maeda] gait: no atlas at Art/" + path);
+                w = 0; h = 0;
+                return null;
+            }
             return GaitCanvas.Readable(tex, out w, out h);
         }
 
