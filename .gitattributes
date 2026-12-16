@@ -175,3 +175,10 @@ Assets/_Game/Resources/Art/Text/*.png binary -filter
 
 # Web-game art ported for the play area: plain blobs, not LFS
 Assets/_Game/Resources/Art/Web/*.png binary -filter
+
+# LFS uploads are broken for this account: every art file that goes through the LFS filter lands in the repository
+# as a 130-byte pointer, and the game then ships with no sprites. Keep the art as plain blobs so what CI checks out
+# is the picture itself. Text and Web already had this rule; this covers the rest of the art tree.
+Assets/_Game/Resources/Art/**/*.png binary -filter -lfs
+Assets/_Game/Resources/Art/**/*.ogg binary -filter -lfs
+Assets/_Game/Resources/Art/**/*.wav binary -filter -lfs

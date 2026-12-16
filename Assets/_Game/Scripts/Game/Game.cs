@@ -1977,6 +1977,9 @@ namespace Maeda
             PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
+            // Screenshot harness: this panel waits for a tap, and the simulator cannot be tapped from CI, so every
+            // frame stopped here and never showed play. Autoplay presses the start button itself.
+            if (AutoPlay) Later(1.0f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; });
         }
 
         /// <summary>Springs everything on a panel in except the dim layer behind it.</summary>
