@@ -25,6 +25,7 @@ namespace Maeda
         static void Boot()
         {
             if (Object.FindAnyObjectByType<Game>() != null) return;
+            StartFileLog();
             new GameObject("Game").AddComponent<Game>();
         }
 
@@ -34,6 +35,25 @@ namespace Maeda
         /// It is read from the environment only, so nothing ships with it on.
         /// </summary>
         static bool AutoPlay => Environment.GetEnvironmentVariable("MAEDA_AUTOPLAY") == "1";
+
+        /// <summary>
+        /// Writes every log line and exception to a file in the app's own container, so the harness can copy it out
+        /// with simctl instead of depending on the device log, which came back empty.
+        /// </summary>
+        static void StartFileLog()
+        {
+            string path = System.IO.Path.Combine(Application.persistentDataPath, "maeda.log");
+            Application.logMessageReceived += (condition, stack, type) =>
+            {
+                try
+                {
+                    System.IO.File.AppendAllText(path, DateTime.UtcNow.ToString("HH:mm:ss") + " [" + type + "] "
+                        + condition + (string.IsNullOrEmpty(stack) ? "" : "\n" + stack) + "\n");
+                }
+                catch { }
+            };
+            Debug.Log("[Maeda] log file at " + path);
+        }
 
         const float W = 844f, H = 390f, U = 0.01f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
@@ -3015,7 +3035,13 @@ namespace Maeda
             ResetKitchen();
             FitCamera();
             ShowMap();
-            if (AutoPlay) StartLevel(1);      // screenshot harness: open a day so the frame is the play screen
+            // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
+            // frame has to show why rather than silently sitting on the boot state.
+            if (AutoPlay)
+            {
+                try { StartLevel(1); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
         }
 
         /// <summary>
