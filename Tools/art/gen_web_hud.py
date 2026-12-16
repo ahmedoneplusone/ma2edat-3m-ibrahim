@@ -61,9 +61,27 @@ def band_motto(txt="يا ولي النعم", size=26):
     u.render("Text/band_motto", tw, th, s, "", pad=4)
 
 
+GEAR = ('<path fill-rule="evenodd" d="M25 2H39L41 10L46 12L54 9L61 20L55 27V36L61 42L54 54L46 51L41 54L39 62H25'
+        'L23 54L17 51L10 54L3 42L9 36V27L3 20L10 9L18 12L23 10ZM32 20a12 12 0 1 0 0 24a12 12 0 0 0 0-24"/>')
+STAR = ('<path d="M28 6Q32-1 36 6L43 20L58 22Q65 23 60 29L49 40L51 55Q52 62 45 59L32 52L18 59Q12 62 13 55L15 40'
+        'L4 29Q-1 23 6 22L21 20Z" stroke="#9b410e" stroke-width="3" fill="url(#goldPaint)"/>'
+        '<path d="M11 26L25 24L31 10" stroke="#fffdb7" stroke-width="4" fill="none"/>')
+STAR_EMPTY = ('<path d="M28 6Q32-1 36 6L43 20L58 22Q65 23 60 29L49 40L51 55Q52 62 45 59L32 52L18 59Q12 62 13 55'
+              'L15 40L4 29Q-1 23 6 22L21 20Z" stroke="#7d5a3a" stroke-width="3" fill="#b9b0a2"/>')
+
+
+def icon(name, path, fill="white"):
+    body = ('<g transform="translate(4,4) scale(0.875)" fill="' + fill + '" stroke-linejoin="round"'
+            ' stroke-linecap="round">' + path + '</g>')
+    u.render(name, 64, 64, body, GOLD_DEF, pad=2)
+
+
 def main():
     clock_icon()
     band_motto()
+    icon("Fx/gear", GEAR)
+    icon("UI/icon_star", STAR)
+    icon("UI/icon_star_empty", STAR_EMPTY)
     tag("tag_foul", "فول")
     tag("tag_bread", "عيش")
     tag("tag_fries", "بطاطس")
