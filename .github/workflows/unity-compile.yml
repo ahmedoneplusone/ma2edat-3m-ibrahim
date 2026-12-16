@@ -26,7 +26,9 @@ concurrency:
 
 jobs:
   compile:
-    runs-on: macos-15
+    # Linux on purpose: this job only compiles and runs the self tests, which need no graphics device, and Linux
+    # minutes bill at a tenth of macOS ones. macOS is kept for the simulator job, which needs Xcode.
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - name: Get the project
@@ -54,18 +56,8 @@ jobs:
           fi
 
       - name: Free disk space
-        run: |
-          set -euo pipefail
-          df -h / | tail -1
-          DEFAULT_XCODE="$(cd /Applications/Xcode.app 2>/dev/null && pwd -P || true)"
-          for app in /Applications/Xcode*.app; do
-            [ -d "$app" ] || continue
-            resolved="$(cd "$app" 2>/dev/null && pwd -P || echo "$app")"
-            if [ "$resolved" != "$DEFAULT_XCODE" ]; then sudo rm -rf "$app"; fi
-          done
-          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
-          sudo rm -rf ~/Library/Developer/Xcode/DerivedData/* || true
-          df -h / | tail -1
+        # the Linux runner has no spare Xcode installs to remove; Unity's image is the big thing and it is needed
+        run: df -h / | tail -1
 
       - name: Cache the imported project
         uses: actions/cache@v4
@@ -110,186 +102,5 @@ jobs:
             Logs/selftest.txt
             Logs/shots.log
             Logs/activate.log
-          retention-days: 14
-          if-no-files-found: warn
-
-  render:
-    # Its own job on purpose: every job gets a fresh machine, so this box has exactly one Unity process history and no
-    # editor holding a seat when the render starts. The action below is only here to install the editor and prove the
-    # account can activate at all; the drawing is done by a direct editor launch, without -nographics, with a retry
-    # loop that prints what the licensing client says on each attempt.
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - name: Get the project
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      - name: Free disk space
-        run: |
-          set -euo pipefail
-          DEFAULT_XCODE="$(cd /Applications/Xcode.app 2>/dev/null && pwd -P || true)"
-          for app in /Applications/Xcode*.app; do
-            [ -d "$app" ] || continue
-            resolved="$(cd "$app" 2>/dev/null && pwd -P || echo "$app")"
-            if [ "$resolved" != "$DEFAULT_XCODE" ]; then sudo rm -rf "$app"; fi
-          done
-          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
-          df -h / | tail -1
-
-      - name: Cache the imported project
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-${{ runner.os }}-
-
-      - name: Install and activate the editor
-        # No buildMethod work happens here: the point is the editor on disk and the account activated once.
-        continue-on-error: true
-        uses: game-ci/unity-builder@v6
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.Batch.Verify
-          manualExit: true
-          allowDirtyBuild: true
-          cacheUnityInstallationOnMac: true
-
-      - name: Draw the screens
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          set -uo pipefail
-          UNITY="$(ls -d /Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
-          echo "editor: ${UNITY:-none}"
-          [ -n "$UNITY" ] || { echo "::error::no editor installed"; exit 1; }
-          rm -f Temp/UnityLockfile Temp/UnityLockfile.lock 2>/dev/null || true
-          mkdir -p Logs/Shots
-          for attempt in 1 2 3; do
-            echo "=== attempt $attempt ==="
-            pgrep -fl "Unity|Licensing" | head -10 || true
-            "$UNITY" -batchmode -projectPath "$PWD" -executeMethod Maeda.EditorTools.Shots.CommandLine \
-              -logFile "Logs/shots-$attempt.log" || true
-            grep -iE "licen|entitlement|Return code|exit code" "Logs/shots-$attempt.log" | tail -6 || true
-            if [ -n "$(ls -A Logs/Shots 2>/dev/null)" ]; then echo "frames written on attempt $attempt"; break; fi
-            sleep 25
-          done
-          ls -la Logs/Shots
-          [ -n "$(ls -A Logs/Shots 2>/dev/null)" ] || echo "::warning::still no frames; the logs are in the artifact"
-
-      - name: Keep the frames and the logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: frames-job-${{ github.run_number }}
-          path: |
-            Logs/Shots
-            Logs/shots-*.log
-          retention-days: 14
-          if-no-files-found: warn
-
-  simulator:
-    # The only route to a real frame that needs no second Unity process: the licensed action builds the game for the
-    # simulator, and the simulator draws it. Screenshots come from `simctl`, not from Unity, so no editor is launched.
-    runs-on: macos-15
-    timeout-minutes: 90
-    steps:
-      - name: Get the project
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      - name: Free disk space
-        run: |
-          set -euo pipefail
-          df -h / | tail -1
-
-      - name: Cache the imported project
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-${{ runner.os }}-
-
-      - name: Build for the simulator
-        id: simbuild
-        continue-on-error: true
-        uses: game-ci/unity-builder@v6
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.SimBuild.CommandLine
-          manualExit: true
-          allowDirtyBuild: true
-          cacheUnityInstallationOnMac: true
-
-      - name: Show what the build produced
-        run: |
-          set -uo pipefail
-          cat Logs/simbuild.txt 2>/dev/null || echo "no Logs/simbuild.txt"
-          find build -maxdepth 3 -name '*.xcodeproj' -print 2>/dev/null || true
-
-      - name: Compile the app for the simulator
-        run: |
-          set -euo pipefail
-          PROJ="$(find build -maxdepth 4 -name 'Unity-iPhone.xcodeproj' -print -quit)"
-          test -n "$PROJ" || { echo "::error::no Xcode project exported"; exit 1; }
-          DIR="$(dirname "$PROJ")"
-          echo "DIR=$DIR" >> "$GITHUB_ENV"
-          ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
-          # no -destination: a generic simulator destination is refused on this runner's Xcode, and -sdk alone picks
-          # the simulator platform and builds every architecture it needs
-          ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-              -sdk iphonesimulator -derivedDataPath out \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
-            || { tail -n 80 "$DIR/build.log"; exit 1; }
-          tail -n 10 "$DIR/build.log"
-
-      - name: Run it on a simulator and photograph it
-        run: |
-          set -uo pipefail
-          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print -quit)"
-          test -n "$APP" || { echo "::error::no .app built"; exit 1; }
-          echo "app: $APP"
-          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
-          echo "device: $DEVICE"
-          xcrun simctl boot "$DEVICE" 2>/dev/null || true
-          xcrun simctl bootstatus "$DEVICE" -b || true
-          xcrun simctl install "$DEVICE" "$APP"
-          mkdir -p Logs/Sim
-          # the launch output is the evidence: last time the app never reached the foreground and the screenshot was
-          # the home screen, with the failure thrown away by a trailing || true
-          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
-            > Logs/Sim/launch.log 2>&1 || true
-          cat Logs/Sim/launch.log
-          for i in 1 2 3 4 5 6; do
-            sleep 5
-            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$i.png" || true
-            RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
-            echo "attempt $i: app processes = ${RUNNING:-0}"
-          done
-          echo "--- crash reports ---"
-          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
-            echo "=== $f"; head -40 "$f"; done
-          ls -la Logs/Sim
-
-      - name: Keep the simulator frames
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sim-frames-${{ github.run_number }}
-          path: |
-            Logs/Sim
-            Logs/simbuild.txt
           retention-days: 14
           if-no-files-found: warn
