@@ -1079,6 +1079,7 @@ namespace Maeda
                 {
                     int gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
                     var tex = GaitFigure.Render(gaitId, Time.time);
+                    Debug.Log("[Maeda] gait: id " + gaitId + " texture " + (tex == null ? "null" : tex.width + "x" + tex.height));
                     if (tex != null)
                     {
                         c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
