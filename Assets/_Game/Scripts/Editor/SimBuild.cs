@@ -115,6 +115,10 @@ namespace Maeda.EditorTools
         {
             GameSetup.CreateMainScene();
             UseSimulator();
+            // A development build draws the Development Console watermark over the game, which must never be in a
+            // frame anyone looks at, and the editor flag wins over BuildOptions.None. Set it off and log the value.
+            EditorUserBuildSettings.development = false;
+            Debug.Log("[Maeda] development build: " + EditorUserBuildSettings.development);
             EditorUserBuildSettings.symlinkSources = false;
             var options = new BuildPlayerOptions
             {

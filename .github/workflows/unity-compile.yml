@@ -202,6 +202,15 @@ jobs:
           for i in 1 2 3 4 5 6; do
             sleep 5
             xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$i.png" || true
+            # The device is portrait and the game is landscape by design (the web game rotates its stage on a
+            # portrait phone too), so simctl writes a sideways frame. Turn it back so every frame is readable.
+            if [ -f "Logs/Sim/shot-$i.png" ]; then
+              W=$(sips -g pixelWidth "Logs/Sim/shot-$i.png" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "Logs/Sim/shot-$i.png" | awk '/pixelHeight/{print $2}')
+              if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+                sips -r 270 "Logs/Sim/shot-$i.png" >/dev/null && echo "shot-$i rotated to landscape"
+              fi
+            fi
             RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
             echo "attempt $i: app processes = ${RUNNING:-0}"
           done
