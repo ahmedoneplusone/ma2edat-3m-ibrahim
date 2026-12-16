@@ -71,3 +71,11 @@ The canvas behind each is the live street, so they are references for the figure
 
 To take more: `gaitref.mjs` and `gaitwalk.mjs` in the web checkout drive `vite preview` on port 4173 and screenshot
 `.guest .actor`; both need the built web game (`npm run build`) and the Chrome on this machine.
+
+## Two things that cost a frame each
+
+- `Resources.Load<Texture2D>("Art/Web/front")` comes back null: the art importer brings these PNGs in as sprites, so
+  the texture is the sprite's texture. Load the `Sprite` and use `.texture`. The renderer now logs
+  `[Maeda] gait: no atlas at ...` when that fails, so a silent miss cannot happen twice.
+- The gait path runs only under `MAEDA_AUTOPLAY` for now. The shipped build still draws the old customer sprites, so
+  a normal build says nothing about whether the compositor works.
