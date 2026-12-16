@@ -218,6 +218,13 @@ jobs:
             RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
             echo "attempt $i: app processes = ${RUNNING:-0}"
           done
+          # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
+          # output only says whether the process started.
+          echo "--- app log ---"
+          xcrun simctl spawn "$DEVICE" log show --last 3m --style compact \
+            --predicate 'processImagePath CONTAINS "ma2edat" OR senderImagePath CONTAINS "UnityFramework"' \
+            > Logs/Sim/app.log 2>&1 || true
+          grep -n -i "exception\|error\|nullreference" Logs/Sim/app.log | head -40 || true
           echo "--- crash reports ---"
           ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
