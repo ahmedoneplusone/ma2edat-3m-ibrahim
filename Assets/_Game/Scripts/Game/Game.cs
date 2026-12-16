@@ -453,7 +453,8 @@ namespace Maeda
             }
 
             // the cart-front band along the bottom of the screen
-            Place(_playRoot, "Web/cart-front", W / 2f, H, 34f, OFront + 1);
+            Place(_playRoot, "Web/cart-front", W / 2f, H, 30f, OFront + 1);
+            Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
         }
 
         float _cheerUntil = -1f;
@@ -1016,7 +1017,7 @@ namespace Maeda
         }
 
         static readonly float[] SlotX = { 180.5f, 360.5f, 540.5f };
-        static readonly float[] TicketX = { 64f, 244f, 424f };
+        static readonly float[] TicketX = { 253f, 481f, 658f };   // over the three customers, as placed in BuildKitchen
         static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
             "mowazafa", "omm", "osta", "saby", "sitt", "soghayar", "taleb", "taleba", "telmeez", "telmeeza", "teta" };
         /// <summary>Regulars of the later neighbourhoods, who join the crowd there (and only there).</summary>
