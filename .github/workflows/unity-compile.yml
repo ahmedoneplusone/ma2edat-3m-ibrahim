@@ -258,18 +258,29 @@ jobs:
         run: |
           set -uo pipefail
           APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print -quit)"
-          find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print 2>/dev/null | head -5
           test -n "$APP" || { echo "::error::no .app built"; exit 1; }
           echo "app: $APP"
           DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
           echo "device: $DEVICE"
-          xcrun simctl boot "$DEVICE" || true
-          sleep 20
+          xcrun simctl boot "$DEVICE" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE" -b || true
           xcrun simctl install "$DEVICE" "$APP"
-          xcrun simctl launch "$DEVICE" com.aw.ma2edat3mibrahim.unity || true
           mkdir -p Logs/Sim
-          sleep 12
-          xcrun simctl io "$DEVICE" screenshot Logs/Sim/boot.png || true
+          # the launch output is the evidence: last time the app never reached the foreground and the screenshot was
+          # the home screen, with the failure thrown away by a trailing || true
+          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch.log 2>&1 || true
+          cat Logs/Sim/launch.log
+          for i in 1 2 3 4 5 6; do
+            sleep 5
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$i.png" || true
+            RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
+            echo "attempt $i: app processes = ${RUNNING:-0}"
+          done
+          echo "--- crash reports ---"
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
+            echo "=== $f"; head -40 "$f"; done
           ls -la Logs/Sim
 
       - name: Keep the simulator frames
