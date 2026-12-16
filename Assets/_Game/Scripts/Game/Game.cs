@@ -96,6 +96,21 @@ namespace Maeda
 
         static float WidthOf(SpriteRenderer sr) => sr.sprite == null ? 0f : sr.sprite.bounds.size.x / U * sr.transform.localScale.x;
 
+        /// <summary>The scale that draws a sprite at a given height in design units.</summary>
+        static float ScaleFor(string path, float designHeight)
+        {
+            var s = Art(path);
+            return s == null || s.bounds.size.y <= 0f ? 1f : designHeight * U / s.bounds.size.y;
+        }
+
+        /// <summary>Puts a sprite at a design height, centred on cx, with its bottom edge on bottomY.</summary>
+        static SpriteRenderer Place(Transform parent, string path, float cx, float bottomY, float designHeight, int order)
+        {
+            var sr = Spr(parent, path, order);
+            Center(sr, cx, bottomY - designHeight / 2f, designHeight);
+            return sr;
+        }
+
         static SpriteRenderer Block(Transform parent, float left, float top, float w, float h, Color c, int order)
         {
             var sr = Spr(parent, null, order);
@@ -339,77 +354,99 @@ namespace Maeda
         int _zeitStation, _foulStation;
         int _boardState;   // 0 empty, 1 loaf, 2 one half left
 
-        static readonly float[] PlateX = { 532f, 434f, 336f, 234f };   // right to left
-        const float PlateTop = 312f, PlateBottom = 382f;
+        static readonly float[] PlateX = { 268f, 402f, 536f };   // left to right, as on the web screen
+        const float PlateTop = 292f, PlateBottom = 330f;
+
+        // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
+        const float CounterTop = 221f, CounterBottom = 361f;
+        // Stations stand on the counter with their feet on this line, as the web's flex row does.
+        const float StationBottom = 330f;
 
         // Everything on the cart's worktop lives under _kit, drawn a little smaller (KitScale) around the worktop's back
         // edge (y KitPivotY) so the right edge of the cart is free for عم إبراهيم, who stands there nearest the player.
         // Kitchen code keeps its own design coordinates; K() turns one into a screen design point.
         Transform _kit;
-        const float KitScale = 0.82f, KitPivotY = 300f;
+        // The kitchen now stands in the screen's own design coordinates (the web's composition), so the transform is
+        // the identity and K() is the identity too.
+        const float KitScale = 1f, KitPivotY = 300f;
         static Vector2 K(float x, float y) => new Vector2(x * KitScale, KitPivotY + (y - KitPivotY) * KitScale);
 
         void BuildKitchen()
         {
-            _wall = Box(_playRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
-            var front = Box(_playRoot, "Backgrounds/play_front", 0f, H, 1f, OFront);
-            Box(_playRoot, "Backgrounds/play_rail", 0f, H, 1f, OCook - 2);   // the cart's back board, in front of the customers
+            // The web play screen, back to front: the street, the traffic, the customers, the counter band, the
+            // stations standing on it, and the cart-front band along the bottom. Every number here comes from the
+            // web's own CSS and DOM, recorded in Tools/art/web-play-layout.md.
+            var street = Spr(_playRoot, "Web/street", OWall);
+            if (street.sprite != null)
+            {
+                float sh = W * street.sprite.bounds.size.y / street.sprite.bounds.size.x;
+                Center(street, W / 2f, H / 2f, sh);
+            }
+            Place(_playRoot, "Web/microbus", 0.90f * W, CounterTop + 4f, 62f, OWall + 1);
+            Place(_playRoot, "Web/rider", 0.66f * W, CounterTop + 2f, 72f, OWall + 1);
+
+            // the host and three customers, feet just above the band, as the web's customer row has them
+            _cook = Place(_playRoot, "Web/host", 0.115f * W, CounterTop + 12f, 158f, OCustomer);
+            Place(_playRoot, "Web/c1", 0.30f * W, CounterTop + 8f, 126f, OCustomer);
+            Place(_playRoot, "Web/c6", 0.57f * W, CounterTop + 8f, 130f, OCustomer);
+            Place(_playRoot, "Web/c9", 0.78f * W, CounterTop + 8f, 124f, OCustomer);
+
+            // the counter the whole play area stands on
+            Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
+            Block(_playRoot, 0f, CounterTop, W, 3f, Hex(0x6f7a67), OCook + 1);
+
             _kit = new GameObject("kitchen").transform;
             _kit.SetParent(_playRoot, false);
-            _kit.localScale = Vector3.one * KitScale;
-            _kit.localPosition = new Vector3(0f, (H - KitPivotY) * U * (1f - KitScale), 0f);
-            // عم إبراهيم stands on the player's side of the worktop, in front of it, at the right edge
-            _cook = Spr(_playRoot, "Characters/AmIbrahim/am_ibrahim_point", OCookFront);
-            CookPose("point");
 
-            // cook row: holding plates, pot and pans
-            _boil = MakeCooker("boil", "Stations/boil_pot_idle", 70f, 1f, "Stations/hold_plate_egg_0", 10f, Fill.Egg, 5f, 0f);
-            _taameya = MakeCooker("taameya", "Stations/fry_pan_taameya_idle", 210f, 0.8f, "Stations/hold_plate_taameya_0", 150f, Fill.Taameya, 4f, 6f);
-            _fries = MakeCooker("fries", "Stations/fry_pan_fries_idle", 354f, 0.8f, "Stations/hold_plate_fries_0", 294f, Fill.Fries, 5f, 7f);
+            // the cookers: the foul pot at the left end, the taameya pan and the fries pan along the counter
+            _boil = MakeCooker("boil", "Web/pot", 34f, ScaleFor("Web/pot", 104f), "Stations/hold_plate_egg_0", 140f, Fill.Egg, 5f, 0f);
+            _taameya = MakeCooker("taameya", "Web/pan", 452f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_taameya_0", 560f, Fill.Taameya, 4f, 6f);
+            _fries = MakeCooker("fries", "Web/pan", 600f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_fries_0", 690f, Fill.Fries, 5f, 7f);
 
-            // one-tap stations
+            // one-tap stations, on the counter's back edge behind the cook row
             Func<DishKind, Func<Item, Item>> dish = k => cur => cur == null && _def.dishes ? Item.MakeDish(k) : null;
             Func<Topping, Func<Item, Item>> top = t => cur => cur != null && cur.kind == Kind.Dish && cur.dish == DishKind.Foul && cur.top == Topping.None
                 ? Item.MakeDish(DishKind.Foul, 0, t) : null;
-            AddStation("Stations/station_eggplant", 435f, 300f, 0.66f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant), dish(DishKind.Eggplant));
-            AddStation("Stations/station_pickle", 503f, 300f, 0.7f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle), dish(DishKind.Pickle));
-            AddStation("Stations/station_salad", 554f, 300f, 0.62f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
-            AddStation("Stations/station_tahini", 617f, 300f, 0.58f, () => _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
-            AddStation("Stations/station_shatta", 677f, 300f, 0.66f, () => _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
+            AddStation("Stations/station_eggplant", 300f, 236f, 0.5f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant), dish(DishKind.Eggplant));
+            AddStation("Stations/station_pickle", 352f, 236f, 0.52f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle), dish(DishKind.Pickle));
+            AddStation("Stations/station_salad", 402f, 236f, 0.48f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
+            AddStation("Stations/station_tahini", 452f, 236f, 0.46f, () => _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
+            AddStation("Stations/station_shatta", 500f, 236f, 0.5f, () => _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
             _foulStation = _stations.Count;
-            AddStation("Stations/station_foul_pot", 724f, 300f, 1.1f, () => true, TapFoul, cur =>
+            AddStation("Web/pot", 34f, StationBottom, ScaleFor("Web/pot", 104f), () => true, TapFoul, cur =>
                 cur == null ? (_def.dishes ? Item.MakeDish(DishKind.Foul) : null)
                 : cur.kind == Kind.Half && (cur.fills & Fill.Foul) == 0 ? Item.Half(cur.fills | Fill.Foul) : null);
 
-            // prep row
-            _bin = Box(_kit, "Stations/bin_basket", 18f, 382f, 0.85f, OStation);
-            AddHit(Layer.Play, _bin, TapBin);
-            _basket = Box(_kit, "Stations/station_bread_basket", 746f, 382f, 0.86f, OStation);
+            // the bread basket, the three prep plates and the tea kettle, at the web's own positions
+            // The web screen has one bread basket and no bin, so the bin is not drawn. Its action stays in the code
+            // (TapBin) and is reported as a gap rather than being hidden inside another station's tap area.
+            _bin = Place(_kit, "Web/basket", 168f, StationBottom, 78f, OStation);
+            _bin.gameObject.SetActive(false);
+            _basket = Place(_kit, "Web/basket", 168f, StationBottom, 78f, OStation);
             AddHit(Layer.Play, _basket, TapBasket);
-            // السيدة زينب's tea kettle, on the board between the bin and the plates
-            // the later neighbourhoods' things, side by side on the board between the bin and the plates:
-            // the tea kettle, the hot chili oil bottle (a foul topping, like tahini) and the cheese-with-tomato plate
-            _kettle = Box(_kit, "Stations/station_kettle", 70f, 382f, 0.62f, OStation);
+            _kettle = Place(_kit, "Web/kettle", 760f, StationBottom, 92f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             _zeitStation = _stations.Count;
-            AddStation("Stations/station_zeit_har", 128f, 382f, 0.62f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
-            _cheese = Box(_kit, "Dishes/later_cheese_tomato", 166f, 386f, 0.52f, OStation);
+            AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
+            _cheese = Place(_kit, "Dishes/later_cheese_tomato", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
-            _board = Box(_kit, "Stations/cutting_board_empty", 636f, 382f, 1f, OStation);
-            // the loaf sits on the left of the board, the knife on the right
-            KitHit(636f, 318f, 56f, 64f, () => TapBoard(false), null, 1);
-            KitHit(692f, 318f, 46f, 64f, () => TapBoard(true), null, 1);
+            _board = Place(_kit, "Stations/cutting_board_empty", 200f, StationBottom, 62f, OStation);
+            KitHit(176f, StationBottom - 60f, 52f, 60f, () => TapBoard(false), null, 1);
+            KitHit(216f, StationBottom - 60f, 44f, 60f, () => TapBoard(true), null, 1);
 
             for (int i = 0; i < PlateX.Length; i++)
             {
                 var p = new PrepPlate { x = PlateX[i] };
-                p.plate = Box(_kit, "Stations/prep_plate_empty", p.x, PlateBottom, 1f, OPlate);
+                p.plate = Place(_kit, "Web/plate", p.x, PlateBottom, 40f, OPlate);
                 p.food = Spr(_kit, "Food/half_plain", OFood);
                 p.food.gameObject.SetActive(false);
                 int index = i;
-                KitHit(p.x, PlateTop, 96f, 70f, () => TapPlate(index), () => _plates[index].open, 2);
+                KitHit(p.x - 46f, PlateTop - 6f, 92f, 56f, () => TapPlate(index), () => _plates[index].open, 2);
                 _plates.Add(p);
             }
+
+            // the cart-front band along the bottom of the screen
+            Place(_playRoot, "Web/cart-front", W / 2f, H, 34f, OFront + 1);
         }
 
         float _cheerUntil = -1f;
@@ -431,6 +468,9 @@ namespace Maeda
 
         void CookPose(string pose)
         {
+            // Batch 1b gap, named rather than faked: the web screen has one host picture (host.webp) and the port has
+            // no cheer / upset poses in that art yet, so the pose swap stays off until they exist.
+            if (true) return;
             if (_pose == pose) return;
             _pose = pose;
             _cook.sprite = Art(Extras.CookSprite(pose)) ?? Art("Characters/AmIbrahim/am_ibrahim_" + pose);
@@ -510,14 +550,14 @@ namespace Maeda
         Cooker MakeCooker(string name, string potSprite, float potX, float potScale, string holdSprite, float holdX, int fill, float cook, float burn)
         {
             var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
-            c.pot = Box(_kit, potSprite, potX, 300f, potScale, OStation);
-            c.hold = Box(_kit, holdSprite, holdX, 300f, 0.9f, OStation);
+            c.pot = Box(_kit, potSprite, potX, StationBottom, potScale, OStation);
+            c.hold = Box(_kit, holdSprite, holdX, StationBottom, 0.9f, OStation);
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
-            c.bar = MakeBar(_kit, potX + potW / 2f - 25f, 300f - potH - 4f, 50f, 7f, OStationTop);
+            c.bar = MakeBar(_kit, potX + potW / 2f - 25f, StationBottom - potH - 4f, 50f, 7f, OStationTop);
             c.glow = MakeGlow(c.hold);
             c.check = Spr(_kit, "UI/timer_done", OStationTop + 2);
-            Center(c.check, potX + potW - 8f, 300f - potH + 6f, 20f);
+            Center(c.check, potX + potW - 8f, StationBottom - potH + 6f, 20f);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
             AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
             return c;
@@ -1522,9 +1562,10 @@ namespace Maeda
             _clock = 0f;
             _nextSpawn = 0.6f;
             ResetKitchen();
-            _wall.sprite = Art(WallOf(_def.hood));
+            // The street is the play screen's backdrop now, as on the web; the old per-hood wall art is kept for the
+            // map screens only, so this is guarded rather than drawn.
+            if (_wall != null) _wall.sprite = Art(WallOf(_def.hood));
             Sound.Hood = _def.hood;
-            SetBleed(WallOf(_def.hood), "Backgrounds/play_front");
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(_def.tea);
             _cheese.gameObject.SetActive(_def.cheese);
