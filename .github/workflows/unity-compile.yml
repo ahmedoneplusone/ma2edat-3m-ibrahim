@@ -102,12 +102,13 @@ jobs:
 
       - name: Render the screens
         # Run the editor directly instead of through the action, on purpose: the action starts Unity with
-        # -nographics, which swaps the GPU for a null device and makes every RenderTexture fail ("RenderTexture.Create
-        # failed" on the first attempt at this step). The editor the step above installed is still on the machine and
-        # still licensed, so a second run from the same project folder draws the screens for real.
+        # -nographics, which swaps the GPU for a null device and makes every RenderTexture fail. Two other things this
+        # step has to do that the first version did not: clear the project lock the previous editor may still hold (a
+        # locked project makes the second editor exit in about twenty seconds with nothing written), and put the
+        # editor's own log into the run output and the artifact, because without it a silent failure is unreadable.
         continue-on-error: true
         run: |
-          set -euo pipefail
+          set -uo pipefail
           UNITY="$(ls -d /Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
           if [ -z "$UNITY" ]; then
             UNITY="$(ls -d "$HOME"/Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
@@ -118,11 +119,19 @@ jobs:
             exit 1
           fi
           echo "editor: $UNITY"
+          rm -f Temp/UnityLockfile Temp/UnityLockfile.lock 2>/dev/null || true
+          sleep 8
           mkdir -p Logs/Shots
           "$UNITY" -batchmode -projectPath "$PWD" -executeMethod Maeda.EditorTools.Shots.CommandLine \
-            -logFile "$PWD/Logs/shots.log" || { tail -n 60 Logs/shots.log; exit 1; }
-          echo "rendered:"
+            -logFile - 2>&1 | tee Logs/shots.log
+          code=${PIPESTATUS[0]}
+          echo "editor exit code: $code"
+          echo "frames written:"
           ls -la Logs/Shots
+          grep -c "" Logs/shots.log || true
+          if [ "$code" -ne 0 ] || [ -z "$(ls -A Logs/Shots 2>/dev/null)" ]; then
+            echo "::warning::the render step wrote no frames (exit $code); the editor log is above and in the artifact"
+          fi
 
       - name: Keep the frames and the self-test report
         if: always()
@@ -132,5 +141,6 @@ jobs:
           path: |
             Logs/Shots
             Logs/selftest.txt
+            Logs/shots.log
           retention-days: 14
           if-no-files-found: warn
