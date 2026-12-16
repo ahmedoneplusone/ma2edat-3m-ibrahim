@@ -378,6 +378,7 @@ namespace Maeda
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _board, _bin, _basket, _cook, _wall, _kettle, _cheese;
+        SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
         int _boardState;   // 0 empty, 1 loaf, 2 one half left
 
@@ -453,6 +454,11 @@ namespace Maeda
             AddHit(Layer.Play, _basket, TapBasket);
             _kettle = Place(_kit, "Web/kettle", 760f, StationBottom, 92f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
+            // the web's station tags: the brown pill with the name of the thing, under each station
+            _tagFoul = Place(_kit, "Text/tag_foul", 34f, 346f, 17f, OStationTop);
+            _tagBread = Place(_kit, "Text/tag_bread", 168f, 346f, 17f, OStationTop);
+            _tagFries = Place(_kit, "Text/tag_fries", 600f, 346f, 17f, OStationTop);
+            _tagTea = Place(_kit, "Text/tag_tea", 760f, 346f, 17f, OStationTop);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/later_cheese_tomato", 700f, 236f, 44f, OStation);
@@ -474,6 +480,8 @@ namespace Maeda
 
             // the cart-front band along the bottom of the screen
             Place(_playRoot, "Web/cart-front", W / 2f, H, 30f, OFront + 1);
+            // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
+            Place(_playRoot, "Text/band_motto", W / 2f, H - 4f, 21f, OFront + 2);
             Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
         }
 
@@ -627,6 +635,11 @@ namespace Maeda
             // the plates and the kettle, and the rest arrive with the menu
             foreach (var s in _stations) if (s.sr != null) s.sr.gameObject.SetActive(s.unlocked());
             if (_kettle != null) _kettle.gameObject.SetActive(_def.tea);
+            // a tag is only there when its station is: the fries and the tea arrive with the menu
+            if (_tagFoul != null) _tagFoul.gameObject.SetActive(true);
+            if (_tagBread != null) _tagBread.gameObject.SetActive(true);
+            if (_tagFries != null) _tagFries.gameObject.SetActive(_def.fries);
+            if (_tagTea != null) _tagTea.gameObject.SetActive(_def.tea);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
@@ -1883,9 +1896,9 @@ namespace Maeda
             float gap = 5f;
             float total = hw + gap + ww + gap + nw;
             float x = DayX + total / 2f;
-            hood.localPosition += new Vector3((x - hw / 2f) * U, 0f, 0f);
+            hood.transform.localPosition += new Vector3((x - hw / 2f) * U, 0f, 0f);
             x -= hw + gap;
-            word.localPosition += new Vector3((x - ww / 2f) * U, 0f, 0f);
+            word.transform.localPosition += new Vector3((x - ww / 2f) * U, 0f, 0f);
             x -= ww + gap;
             num.localPosition += new Vector3((x - nw / 2f) * U, 0f, 0f);
 

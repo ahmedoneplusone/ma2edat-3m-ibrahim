@@ -50,8 +50,20 @@ def hoodname(n, txt, size=19):
     u.render(f"Text/hoodname_{n}", tw, th, u.label(tw / 2, th * 0.72, txt + "،", size, "#fff6e0", sw=size * 0.13), pad=4)
 
 
+def band_motto(txt="يا ولي النعم", size=26):
+    """The cart band's motto: the web's .playing .table b, cream gold over a dark red shadow, no outline."""
+    tw = size * len(txt) * 0.60 + 24
+    th = size * 1.55
+    s = (f'<text x="{tw/2}" y="{th*0.72 + size*0.085}" font-family="{u.BODY_FONT}" font-size="{size}" text-anchor="middle"'
+         f' direction="rtl" fill="#64200e">{txt}</text>')
+    s += (f'<text x="{tw/2}" y="{th*0.72}" font-family="{u.BODY_FONT}" font-size="{size}" text-anchor="middle"'
+          f' direction="rtl" fill="#ffdea1">{txt}</text>')
+    u.render("Text/band_motto", tw, th, s, "", pad=4)
+
+
 def main():
     clock_icon()
+    band_motto()
     tag("tag_foul", "فول")
     tag("tag_bread", "عيش")
     tag("tag_fries", "بطاطس")
