@@ -157,21 +157,35 @@ jobs:
           DIR="$(dirname "$PROJ")"
           echo "DIR=$DIR" >> "$GITHUB_ENV"
           ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
-          # no -destination: a generic simulator destination is refused on this runner's Xcode, and -sdk alone picks
-          # the simulator platform and builds every architecture it needs
+          # A device UDID as the destination, plus SDKROOT/SUPPORTED_PLATFORMS on the command line: -sdk alone lost to
+          # the project's own SDKROOT and produced a Release-iphoneos build, which SpringBoard refuses to launch.
+          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
+          test -n "$DEVICE" || { echo "::error::no iPhone simulator available"; exit 1; }
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-              -sdk iphonesimulator -derivedDataPath out \
+              -destination "id=$DEVICE" -derivedDataPath out \
+              SDKROOT=iphonesimulator SUPPORTED_PLATFORMS=iphonesimulator \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
             || { tail -n 80 "$DIR/build.log"; exit 1; }
           tail -n 10 "$DIR/build.log"
+          echo "--- products ---"
+          find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -print 2>/dev/null || true
 
       - name: Run it on a simulator and photograph it
         run: |
           set -uo pipefail
-          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -name '*.app' -print -quit)"
-          test -n "$APP" || { echo "::error::no .app built"; exit 1; }
+          # simulator slice only: installing the device build is what made the launch fail with
+          # "denied by service delegate (SBMainWorkspace)" while every attempt showed 0 app processes
+          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"
+          if [ -z "$APP" ]; then
+            echo "::error::no simulator .app produced; products were:"
+            ls -d "$DIR"/out/Build/Products/* 2>/dev/null || true
+            exit 1
+          fi
           echo "app: $APP"
-          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
+          plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleExecutable|MinimumOSVersion' || true
+          file "$APP/$(basename "$APP" .app)" || true
+          DEVICE="${DEVICE:-$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')}"
           echo "device: $DEVICE"
           xcrun simctl boot "$DEVICE" 2>/dev/null || true
           xcrun simctl bootstatus "$DEVICE" -b || true
