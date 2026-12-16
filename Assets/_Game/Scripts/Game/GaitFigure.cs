@@ -87,6 +87,7 @@ namespace Maeda
             // supersample that is a factor of 3*z*S on every length and the origin at (55, 6-3d) in design units.
             float k = 3f * z * S;
             Torso(cv, id, dir, side, yaw, step, effort, bob, originX, originY, k, z);
+            Arms(cv, id, dir, side, yaw, step, effort, bob, originX, originY, k, z);
 
             // the head, registered at the chin and tilted, exactly as the web places it
             cv.SetTransform(S * 3f * (originX + z * headX), S * 3f * (originY + z * (headY + Chin)), k, k, tilt);
@@ -154,6 +155,49 @@ namespace Maeda
             contour.Add(new Vector2(5f, 35f));
 
             cv.FillPolygon(contour, Hex(GaitData.Shirt[id]));
+        }
+
+        /// <summary>
+        /// The two sleeves, in the web's relaxed pose: a sleeve from the sloping shoulder to the cuff with the hand
+        /// below it. The web paints each sleeve with a three-stop gradient and sweeps its outline; this uses the same
+        /// shoulder, elbow and wrist points with a round-capped stroke and the shirt colour, so the pose matches and
+        /// the shading does not yet. The grip poses (the meal, the ladle, the tea) are not here.
+        /// </summary>
+        static void Arms(GaitCanvas cv, int id, float dir, float side, float yaw, float step, float effort,
+            float bob, float originX, float originY, float k, float z)
+        {
+            bool wide = id == 2 || id == 3 || id == 7 || id == 11 || id == 12;
+            bool longSleeve = id == 0 || id == 1 || id == 3 || id == 5 || id == 6 || id == 7 || id == 9 || id == 10 || id == 13;
+            float breadth = wide ? 16f : (id == 1 || id == 4 || id == 5 || id == 10) ? 12f : 14f;
+            float projection = Mathf.Cos(side * Mathf.PI / 2f);
+            float sway = Mathf.Sin(step * 2f * Mathf.PI - 0.45f) * effort;
+            float lean = yaw * 2.3f + sway * 0.55f;
+            float shoulder = breadth * projection;
+            var shirt = Hex(GaitData.Shirt[id]);
+            var skin = Hex(GaitData.Skin[id]);
+
+            for (int i = 0; i < 2; i++)
+            {
+                float sgn = i == 0 ? -1f : 1f;
+                bool near = Mathf.Approximately(sgn, -dir);
+                float swing = Mathf.Cos(step * 2f * Mathf.PI - 0.36f) * effort * sgn;
+                float x = shoulder + (near ? 2f : -3f) * side;
+                float elbow = Mathf.Lerp((near ? 3f : -4f) + swing * 3.5f, breadth + 4f, projection);
+                float wrist = Mathf.Lerp((near ? 1f : -4f) + swing * 8f, breadth + 3f, projection);
+                float y = 45f + 0.8f * side * (near ? 1f : -1f) + sway * sgn * 0.65f;
+                float cuff = longSleeve ? wrist : elbow;
+                float h = longSleeve ? 72f : 56f;
+
+                cv.SetTransform(S * 3f * (originX + z * lean), S * 3f * (originY + z * bob), k * sgn, k);
+                if (!longSleeve)
+                {
+                    // a short sleeve ends at the elbow, and the forearm below it is skin
+                    cv.Line(new Vector2(elbow - 4f, 53f), new Vector2(wrist - 3f, 73f), 7.7f, shirt);
+                    cv.Line(new Vector2(elbow - 4f, 53f), new Vector2(wrist - 3f, 73f), 5.2f, skin);
+                }
+                cv.Line(new Vector2(x, y), new Vector2(cuff, h), 7.7f, shirt);
+                cv.FillEllipse(cuff, h + 1.2f, 3.4f, 3.6f, skin);
+            }
         }
 
         static void Quad(List<Vector2> into, float x0, float y0, float cx, float cy, float x1, float y1)
