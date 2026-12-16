@@ -108,6 +108,10 @@ jobs:
   simulator:
     # The only route to a real frame that needs no second Unity process: the licensed action builds the game for the
     # simulator, and the simulator draws it. Screenshots come from `simctl`, not from Unity, so no editor is launched.
+    #
+    # Frames are wanted at the end of a drop, not on every push: the compile job still runs every time, because a
+    # silent C# break costs more than the check. Put [frame] in the commit message, or run the workflow by hand.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[frame]')
     runs-on: macos-15
     timeout-minutes: 90
     steps:
