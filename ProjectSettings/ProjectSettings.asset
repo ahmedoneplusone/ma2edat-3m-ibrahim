@@ -170,9 +170,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.aw.ma2edat3mibrahim
+    Android: com.aw.ma2edat3mibrahim.unity
     Standalone: com.DefaultCompany.2D-URP
-    iPhone: com.aw.ma2edat3mibrahim
+    iPhone: com.aw.ma2edat3mibrahim.unity
   buildNumber:
     Standalone: 0
     VisionOS: 0

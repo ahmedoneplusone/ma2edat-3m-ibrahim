@@ -74,7 +74,7 @@ jobs:
           key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-${{ runner.os }}-
 
-      - name: Compile, self-test and render the screens
+      - name: Compile and run the self tests
         # The action expects a build to appear and this method produces none on purpose (manualExit), so a "failure"
         # here means "no build", not "did not compile". The gate below tells the two apart by the self-test file.
         continue-on-error: true
@@ -99,6 +99,30 @@ jobs:
           fi
           echo "compiled. self tests:"
           head -n 20 Logs/selftest.txt
+
+      - name: Render the screens
+        # Run the editor directly instead of through the action, on purpose: the action starts Unity with
+        # -nographics, which swaps the GPU for a null device and makes every RenderTexture fail ("RenderTexture.Create
+        # failed" on the first attempt at this step). The editor the step above installed is still on the machine and
+        # still licensed, so a second run from the same project folder draws the screens for real.
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          UNITY="$(ls -d /Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
+          if [ -z "$UNITY" ]; then
+            UNITY="$(ls -d "$HOME"/Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
+          fi
+          if [ -z "$UNITY" ]; then
+            echo "::error::no Unity editor on the runner after the compile step"
+            find / -maxdepth 7 -name 'Unity.app' -type d 2>/dev/null | head -5
+            exit 1
+          fi
+          echo "editor: $UNITY"
+          mkdir -p Logs/Shots
+          "$UNITY" -batchmode -projectPath "$PWD" -executeMethod Maeda.EditorTools.Shots.CommandLine \
+            -logFile "$PWD/Logs/shots.log" || { tail -n 60 Logs/shots.log; exit 1; }
+          echo "rendered:"
+          ls -la Logs/Shots
 
       - name: Keep the frames and the self-test report
         if: always()

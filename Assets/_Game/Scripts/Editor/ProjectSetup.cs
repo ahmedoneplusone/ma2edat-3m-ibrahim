@@ -8,7 +8,7 @@ namespace Maeda.EditorTools
     public static class ProjectSetup
     {
         /// <summary>Provisional, like the game's name: it can change freely until the first store upload.</summary>
-        public const string AppId = "com.aw.ma2edat3mibrahim";
+        public const string AppId = "com.aw.ma2edat3mibrahim.unity";
 
         [MenuItem("Maeda/Apply Project Settings", priority = 2)]
         public static void ApplyProjectSettings()
