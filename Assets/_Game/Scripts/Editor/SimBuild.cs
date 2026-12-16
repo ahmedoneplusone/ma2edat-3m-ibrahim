@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -32,18 +33,53 @@ namespace Maeda.EditorTools
         /// </summary>
         static void UseSimulator()
         {
-            var prop = typeof(EditorUserBuildSettings).GetProperty("iOSXcodeBuildConfig");
-            if (prop == null) { Debug.LogWarning("[Maeda] no iOSXcodeBuildConfig on this Unity; building for the device"); return; }
-            try
+            // Unity 6 renamed this enum more than once, and the value is not literally "Simulator" (a build with that
+            // name failed with "Requested value 'Simulator' was not found"). So: print every name the property offers,
+            // then pick the one that looks like the simulator. If nothing matches, the log says so and the build stays
+            // a device build, which is loud rather than silent.
+            SetEnumByProperty(typeof(EditorUserBuildSettings), null, "iOSXcodeBuildConfig");
+
+            // The older switch for the same thing. Kept because it is what actually decides which il2cpp.a is shipped.
+            SetEnumByProperty(typeof(PlayerSettings), "iOS", "sdkVersion");
+        }
+
+        static void SetEnumByProperty(Type owner, string instanceProperty, string name)
+        {
+            object target = null;
+            Type type = owner;
+            if (!string.IsNullOrEmpty(instanceProperty))
             {
-                object simulator = Enum.Parse(prop.PropertyType, "Simulator");
-                prop.SetValue(null, simulator);
-                Debug.Log("[Maeda] iOS build config set to " + prop.GetValue(null) + " (" + prop.PropertyType.Name + ")");
+                var outer = owner.GetProperty(instanceProperty, BindingFlags.Public | BindingFlags.Static);
+                if (outer == null) { Debug.LogWarning("[Maeda] no " + instanceProperty + " on " + owner.Name); return; }
+                target = outer.GetValue(null);
+                if (target == null) { Debug.LogWarning("[Maeda] " + instanceProperty + " is null"); return; }
+                type = target.GetType();
             }
-            catch (Exception e)
+
+            var prop = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
+            if (prop == null || !prop.PropertyType.IsEnum)
             {
-                Debug.LogWarning("[Maeda] could not set the simulator config: " + e.Message + "; building for the device");
+                Debug.LogWarning("[Maeda] " + name + " is not an enum property on " + type.Name);
+                return;
             }
+
+            var names = Enum.GetNames(prop.PropertyType);
+            Debug.Log("[Maeda] " + name + " options: " + string.Join(", ", names));
+            foreach (var candidate in names)
+            {
+                if (candidate.IndexOf("sim", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                try
+                {
+                    prop.SetValue(target, Enum.Parse(prop.PropertyType, candidate));
+                    Debug.Log("[Maeda] " + name + " set to " + candidate + " (now " + prop.GetValue(target) + ")");
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("[Maeda] could not set " + name + " to " + candidate + ": " + e.Message);
+                }
+            }
+            Debug.LogWarning("[Maeda] no simulator value among " + string.Join(", ", names) + " for " + name);
         }
 
         [MenuItem("Maeda/Build iOS Simulator", priority = 40)]
