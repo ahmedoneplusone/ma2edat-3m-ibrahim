@@ -157,14 +157,19 @@ jobs:
           DIR="$(dirname "$PROJ")"
           echo "DIR=$DIR" >> "$GITHUB_ENV"
           ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
-          # A device UDID as the destination, plus SDKROOT/SUPPORTED_PLATFORMS on the command line: -sdk alone lost to
-          # the project's own SDKROOT and produced a Release-iphoneos build, which SpringBoard refuses to launch.
+          # No -destination: this runner's Xcode lists no simulator destinations at all (only "Any iOS Device" and
+          # Mac), so a destination specifier fails before compiling. The SDKROOT/SUPPORTED_PLATFORMS build settings
+          # on the command line are what actually force the simulator slice; -sdk alone lost to the project's SDKROOT
+          # and produced a Release-iphoneos build, which SpringBoard refuses to launch on a simulator.
           DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
           test -n "$DEVICE" || { echo "::error::no iPhone simulator available"; exit 1; }
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          echo "--- sdks ---"
+          xcodebuild -showsdks 2>&1 | grep -i "ios" || true
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-              -destination "id=$DEVICE" -derivedDataPath out \
+              -sdk iphonesimulator -derivedDataPath out \
               SDKROOT=iphonesimulator SUPPORTED_PLATFORMS=iphonesimulator \
+              ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
             || { tail -n 80 "$DIR/build.log"; exit 1; }
           tail -n 10 "$DIR/build.log"
