@@ -117,6 +117,10 @@ def main():
     save("map_note", text_img("حي الحسين", DISPLAY, 24, GREEN))
     save("tap_hint", text_img("دوس هنا", DISPLAY, 15, CREAM, outline=INK, ow=1.8))
 
+    # the play bar's labels, so a counter reads as what it counts instead of as an icon with a number
+    save("word_order", text_img("طلب", BODY, 12, INK, pad=0.4))
+    save("word_day", text_img("يوم", DISPLAY, 22, INK, pad=0.6))
+
     # buttons
     button("btn_start", "يلّا بينا")
     button("btn_next", "اللي بعده")
