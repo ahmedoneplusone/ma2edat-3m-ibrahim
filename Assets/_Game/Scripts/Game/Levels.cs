@@ -39,7 +39,7 @@ namespace Maeda
             if (o == null || kind != o.kind) return false;
             switch (kind)
             {
-                case Kind.Half: return fills == o.fills;
+                case Kind.Half: return fills == o.fills && top == o.top;
                 case Kind.Dish: return dish == o.dish && top == o.top && (dish != DishKind.Eggs || eggs == o.eggs);
                 case Kind.Bread: return true;
                 case Kind.Tea: return true;
@@ -47,6 +47,11 @@ namespace Maeda
                 default: return true;
             }
         }
+
+        public Item Clone() => new Item
+        {
+            kind = kind, fills = fills, dish = dish, eggs = eggs, top = top, bread = bread, tea = tea, cheese = cheese,
+        };
 
         public int Price()
         {
@@ -219,39 +224,72 @@ namespace Maeda
             return Item.MakeDish(kind, eggCount, top);
         }
 
+        /// <summary>
+        /// The web game's own order code: a food plus its dressing letters, e.g. foulA, friesH, falafelAH, bowl, tea.
+        /// Mapping recorded in Tools/art/web-day-rules.md.
+        /// </summary>
+        static Item Code(string code)
+        {
+            string food = code.TrimEnd('A', 'H', 'L', 'T');
+            string dress = code.Substring(food.Length);
+            Item it;
+            switch (food)
+            {
+                case "foul": it = Item.Half(Fill.Foul); break;
+                case "fries": it = Item.Half(Fill.Fries); break;
+                case "falafel": it = Item.Half(Fill.Taameya); break;
+                case "mix": it = Item.Half(Fill.Foul | Fill.Fries); break;
+                case "foulEgg": it = Item.Half(Fill.Foul | Fill.Egg); break;
+                case "egg": return Item.MakeDish(DishKind.Eggs, 1);
+                case "bowl": return Item.MakeDish(DishKind.Foul);
+                case "tea": return Item.Teas(1);
+                default: it = Item.Half(Fill.Foul); break;
+            }
+            // A = tahini, H = chili. L (lettuce) and T (tomato) have no station in this build yet, so an order that
+            // asks for them still asks, and the station is reported missing rather than the dressing being dropped.
+            if (dress.IndexOf('A') >= 0) it.top = Topping.Tahini;
+            else if (dress.IndexOf('H') >= 0) it.top = Topping.Shatta;
+            return it;
+        }
+
+        List<Item> _menu;
+        int _menuAt;
+
+        /// <summary>The day's order list, built the way the web's makeMenu(day) builds it.</summary>
+        public List<Item> Menu()
+        {
+            var list = new List<Item>();
+            if (n == 1)
+            {
+                foreach (var c in new[] { "foul", "fries", "foul", "fries", "foul" }) list.Add(Code(c));
+                return list;
+            }
+
+            // the pool grows with the day, as the web's does
+            var pool = new List<string> { "foul", "fries" };
+            if (n >= 4) pool.Add("egg");
+            if (n >= 5) pool.Add("mix");
+            if (n >= 6) pool.Add("foulEgg");
+            if (n >= 7) pool.Add("bowl");
+            if (n >= 9) { pool.Add("falafel"); pool.Add("falafel"); }
+
+            // the fixed first order on particular days
+            string first = n == 2 ? "tea" : n == 11 ? "foulA" : n == 14 ? "friesH" : n == 16 ? "falafelAH"
+                : n == 19 ? "foulL" : n == 20 ? "friesL" : n == 21 ? "falafelAL" : null;
+            if (first != null) list.Add(Code(first));
+
+            int want = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);   // the web's rules(day).total
+            while (list.Count < want) list.Add(Code(pool[Random.Range(0, pool.Count)]));
+            return list;
+        }
+
+        /// <summary>One customer's order: the web gives each customer a single order, taken in the day's own sequence.</summary>
         public List<Item> RandomOrder()
         {
-            var items = new List<Item>();
-            if (!dishes)
-            {
-                items.Add(Item.Half(RandomFills()));
-                if (n >= 6 && Chance(0.3f)) items.Add(Item.Half(RandomFills()));
-                return items;
-            }
-            int lines = n >= 22 ? Random.Range(2, 4) : Random.Range(1, 3);
-            bool anyDish = false;
-            for (int i = 0; i < lines; i++)
-            {
-                bool dish = (i == 0 && (n == 8 || n == 10 || n == 15 || n == 17 || n == 18 || n == 20)) ? Chance(0.8f) : Chance(0.45f);
-                if (dish) { items.Add(RandomDish()); anyDish = true; }
-                else items.Add(Item.Half(RandomFills()));
-            }
-            if (wholeBread && anyDish && Chance(0.55f))
-            {
-                if (items.Count >= 3) items.RemoveAt(items.Count - 1);
-                items.Add(Item.Loaves(Random.Range(1, n >= 22 ? 5 : 3)));
-            }
-            if (tea && Chance(cheese ? 0.35f : 0.45f))
-            {
-                if (items.Count >= 3) items.RemoveAt(items.Count - 1);
-                items.Add(Item.Teas(Random.Range(1, 3)));
-            }
-            if (cheese && Chance(0.4f))
-            {
-                if (items.Count >= 3) items.RemoveAt(items.Count - 1);
-                items.Add(Item.Cheeses(Random.Range(1, 3)));
-            }
-            return items;
+            if (_menu == null) _menu = Menu();
+            var it = _menu[_menuAt % _menu.Count];
+            _menuAt++;
+            return new List<Item> { it.Clone() };
         }
     }
 }
