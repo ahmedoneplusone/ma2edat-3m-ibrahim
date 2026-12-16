@@ -1809,28 +1809,29 @@ namespace Maeda
         SpriteRenderer _clockChip, _coinChip;
         int _shownCoins = -1, _shownFed = -1;
 
-        // HUD pills: centre x of each pill; the icon pokes out of the right end, the value is centred in the rest
-        // The bar follows the web game's order, right to left: pause and the coin pill at the right edge, the day pill
-        // in the middle, orders and the clock at the left. LevelX/FedX were the old cream-chip row.
-        const float OrdersX = 150f, ClockX = 330f, DayX = 448f, CoinX = 700f, HudY = 20f;
+        // HUD pills: centre x of each pill; the icon sits at its left end, the value in the rest.
+        // These are the web game's own positions, read off its bar in design units 844 wide: the round pause button
+        // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
+        // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
+        // clock read as a second day pill.
+        const float PauseX = 78f, CoinX = 152f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 24f;
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
         void BuildHud()
         {
-            // right edge: pause, then the coin pill
-            Center(Spr(_hudRoot, "Text/round_btn", OHud), 812f, 21f, 40f);
-            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), 812f, 20f, 18f);
-            AddHit(Layer.Play, 780f, 0f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
-            _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, 21f, 42f);
-            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, 20f, 26f);
-            // middle: the day pill
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), DayX, 21f, 42f);
-            Center(Spr(_hudRoot, "Text/word_day", OHud + 1), DayX - WideBody / 2f + 20f, 20f, 22f);
-            // left: orders served against the goal, then the clock
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), OrdersX, 21f, 42f);
-            Center(Spr(_hudRoot, "Text/word_order", OHud + 1), OrdersX - WideBody / 2f + 18f, 19f, 20f);
-            _clockChip = Center(Spr(_hudRoot, "Text/chip", OHud), ClockX, 21f, 42f);
-            Center(Spr(_hudRoot, "UI/icon_hourglass", OHud + 1), ClockX - ChipBody / 2f + 4f, 20f, 26f);
+            // left edge: the round pause button, then the coin pill
+            Center(Spr(_hudRoot, "Text/round_btn", OHud), PauseX, HudY + 1f, 40f);
+            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, 18f);
+            AddHit(Layer.Play, PauseX - 32f, HudY - 22f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
+            _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
+            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, HudY, 26f);
+            // middle: the day pill, «الحسين، يوم ١» - the neighbourhood and the day, as the web writes it
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), DayX, HudY + 1f, 42f);
+            // then orders served against the goal, with the clock at the right end of the bar
+            Center(Spr(_hudRoot, "Text/chip_wide", OHud), OrdersX, HudY + 1f, 42f);
+            Center(Spr(_hudRoot, "Text/word_order", OHud + 1), OrdersX + WideBody / 2f - 22f, HudY - 1f, 20f);
+            _clockChip = Center(Spr(_hudRoot, "Text/chip", OHud), ClockX, HudY + 1f, 42f);
+            Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ChipBody / 2f + 4f, HudY, 26f);
         }
 
         /// <summary>Width in design units of everything drawn under a group.</summary>
@@ -1853,25 +1854,43 @@ namespace Maeda
             return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);     // digits are 36% ink: 32 gives ~12 units of number
         }
 
+        /// <summary>A number in the left part of a pill, leaving room for a word at its right end (the orders pill
+        /// reads «٠/٤ طلب» in the web's bar, the count first and the word after it).</summary>
+        Transform PillNumberLeft(string text, float pillX, float body, float wordReserve)
+        {
+            float free = body - wordReserve;
+            float cx = pillX - body / 2f + free / 2f + 4f;
+            return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);
+        }
+
         Transform _levelNum;
 
         void RefreshHud()
         {
-            // the day pill: «يوم ١٢», the same pair of sprites the level word used, so the bar says which day it is
+            // the day pill reads like the web's bar: the neighbourhood, a comma, «يوم», then the day number. Arabic
+            // reads right to left, so the name sits at the right end of the pill and the number at its left.
             if (_levelNum != null) Kill(_levelNum.gameObject);
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
+            var hood = Spr(_levelNum, "Text/hoodname_" + Mathf.Clamp(_def.hood + 1, 1, 7), OHud + 1);
+            Center(hood, 0f, HudY + 1f, 19f);
+            float hw = WidthOf(hood);
             var word = Spr(_levelNum, "Text/word_day", OHud + 1);
             Center(word, 0f, HudY + 1f, 22f);
             float ww = WidthOf(word);
             var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 30f);
             float nw = GroupWidth(num);
-            float total = ww + 6f + nw;
-            Center(word, DayX + total / 2f - ww / 2f - 6f, HudY + 1f, 22f);
-            num.localPosition += new Vector3((DayX - total / 2f + nw / 2f + 6f) * U, 0f, 0f);
+            float gap = 5f;
+            float total = hw + gap + ww + gap + nw;
+            float x = DayX + total / 2f;
+            hood.localPosition += new Vector3((x - hw / 2f) * U, 0f, 0f);
+            x -= hw + gap;
+            word.localPosition += new Vector3((x - ww / 2f) * U, 0f, 0f);
+            x -= ww + gap;
+            num.localPosition += new Vector3((x - nw / 2f) * U, 0f, 0f);
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
-            _fedNum = PillNumber($"{Math.Min(_fed, _def.goal)}/{_def.goal}", OrdersX, WideBody, 18f);
+            _fedNum = PillNumberLeft($"{Math.Min(_fed, _def.goal)}/{_def.goal}", OrdersX, WideBody, 40f);
             if (_coinNum != null) Kill(_coinNum.gameObject);
             _coinNum = PillNumber(_coins.ToString(), CoinX, ChipBody, 20f);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
