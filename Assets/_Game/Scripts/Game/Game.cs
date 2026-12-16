@@ -340,7 +340,7 @@ namespace Maeda
         class Cooker
         {
             public string name;              // "boil", "taameya", "fries"
-            public SpriteRenderer pot, hold, check;
+            public SpriteRenderer pot, hold;
             public Bar bar;
             public CookState state;
             public float t, cookTime, burnTime;    // burnTime 0: never burns
@@ -592,8 +592,6 @@ namespace Maeda
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
             c.bar = MakeBar(_kit, potX + potW / 2f - 25f, StationBottom - potH - 4f, 50f, 7f, OStationTop);
             c.glow = MakeGlow(c.hold);
-            c.check = Spr(_kit, "UI/timer_done", OStationTop + 2);
-            Center(c.check, potX + potW - 8f, StationBottom - potH + 6f, 20f);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
             AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
             return c;
@@ -758,7 +756,7 @@ namespace Maeda
 
         void RefreshCooker(Cooker c)
         {
-            if (!c.unlocked) { c.bar.Show(false); c.check.gameObject.SetActive(false); return; }
+            if (!c.unlocked) { c.bar.Show(false); return; }
             string state = c.name == "boil"
                 ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
                 : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
@@ -779,7 +777,6 @@ namespace Maeda
                     Badge(c.holdBadge, c.onHold, hb.max.x / U - 10f, H - hb.max.y / U + 12f);
                 }
             }
-            c.check.gameObject.SetActive(c.state == CookState.Ready);
             bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
             c.bar.Show(bar);
             if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, c.name == "boil" ? Teal : Orange);
@@ -815,7 +812,7 @@ namespace Maeda
                 if (c.state == CookState.Cooking)
                 {
                     c.t += dt;
-                    if (c.t >= c.cookTime) { c.state = CookState.Ready; c.t = 0f; Sound.Play("ready", 0.7f); Fx.Pop(c.check.transform, 0.4f, 0.35f); }
+                    if (c.t >= c.cookTime) { c.state = CookState.Ready; c.t = 0f; Sound.Play("ready", 0.7f); }
                     c.fxT -= dt;
                     if (c.fxT <= 0f)
                     {
@@ -828,7 +825,7 @@ namespace Maeda
                 else if (c.state == CookState.Ready && c.burnTime <= 0f)
                 {
                     c.pulse -= dt;
-                    if (c.pulse <= 0f) { c.pulse = 0.8f; Fx.Pop(c.check.transform, 0.25f, 0.3f); }
+                    if (c.pulse <= 0f) c.pulse = 0.8f;
                 }
                 else if (c.state == CookState.Burnt)
                 {
@@ -854,7 +851,7 @@ namespace Maeda
                         Fx.Puffs(_playRoot, new Vector3(top.center.x, top.max.y - 0.15f, 0f), new Color(0.25f, 0.22f, 0.2f, 0.7f), 6, 0.22f, 0.5f, 1.4f, OStationTop - 1, 0.15f);
                     }
                     c.pulse -= dt;
-                    if (c.pulse <= 0f) { c.pulse = c.burnTime > 0f && c.t > c.burnTime * 0.5f ? 0.35f : 0.8f; Fx.Pop(c.check.transform, 0.25f, 0.3f); }
+                    if (c.pulse <= 0f) c.pulse = c.burnTime > 0f && c.t > c.burnTime * 0.5f ? 0.35f : 0.8f;
                     RefreshCooker(c);
                 }
             }
@@ -1968,7 +1965,6 @@ namespace Maeda
             var b = Spr(g, sprite, OPanelItem);
             Center(b, cx, cy, height);
             float w = WidthOf(b);
-            Center(Spr(g, "UI/icon_ad", OPanelItem + 1), cx - w / 2f + 14f, cy - (height > 0f ? height : 50f) * 0.32f, 20f);
             bool used = false;
             AddHit(Layer.Panel, b, () =>
             {
@@ -2192,8 +2188,6 @@ namespace Maeda
                 }
                 return true;
             });
-            // the levels sit on a café menu board in walnut and green felt, with the quarter's name as its nameplate
-            Center(Spr(_mapRoot, "UI/level_board", OStation + 2), 650f, 226f, 315f);
             Center(Spr(_mapRoot, _hood == 2 ? "Text/map_note_ataba" : _hood == 1 ? "Text/map_note_zeinab" : "Text/map_note", OStation + 7), 650f, 72f, 44f);
             // arrows between the neighbourhoods that are open (in Arabic reading, «next» points left)
             int openHoods = LevelDef.HoodOf(Save.Unlocked) + 1;
@@ -2223,7 +2217,6 @@ namespace Maeda
             }
             // today's tasks, with a red dot while a finished one waits to be collected
             var achBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 30f, 40f);
-            Center(Spr(_mapRoot, "UI/medal_gold", OStation + 5), 36f, 30f, 28f);
             AddHit(Layer.Map, achBg, () => { Sound.Play("button", 0.8f); ShowAchievements(); }, null, 1, 4f);
             if (Extras.AnyAchClaimable)
             {
@@ -2565,7 +2558,6 @@ namespace Maeda
                 Number(p, (i + 1).ToString(), cx, cy - 4f, OPanelItem + 1, 28f);
                 Center(Spr(p, "UI/icon_coin", OPanelItem + 1), cx + 13f, cy + 34f, 13f);
                 Number(p, Extras.DayCoins[i].ToString(), cx - 6f, cy + 35f, OPanelItem + 1, 22f);
-                if (taken) Center(Spr(p, "UI/timer_done", OPanelItem + 2), cx + 15f, cy - 18f, 18f);
             }
             if (todayTile != null)
             {
@@ -2669,7 +2661,6 @@ namespace Maeda
                 var card = Center(Spr(_mapRoot, "Text/chip_wide", OStation + 3), cx, cy, 38f);
                 card.transform.localScale = new Vector3(380f * U / card.sprite.bounds.size.x, card.transform.localScale.y, 1f);
                 bool claimed = Extras.AchClaimed(a), done = Extras.AchDone(a);
-                Center(Spr(_mapRoot, done ? "UI/medal_gold" : "UI/medal_grey", OStation + 4), cx + 170f, cy, 32f);
                 var tx = Spr(_mapRoot, "Text/ach_" + a.id, OStation + 4);
                 if (tx.sprite != null)
                 {
@@ -2713,7 +2704,6 @@ namespace Maeda
             chip.transform.localScale = new Vector3(chip.transform.localScale.x * 1.6f, chip.transform.localScale.y, 1f);
             var tx = Spr(g, "Text/ach_" + a.id, OOverlay + 6);
             if (tx.sprite != null) FitCenter(tx, W / 2f - 6f, 116f, 220f);
-            Center(Spr(g, "UI/medal_gold", OOverlay + 6), W / 2f + 136f, 114f, 30f);
             Fx.SpringIn(g, 0.35f, 0.4f);
             Sound.Play("combo_4", 0.6f, 0f);
             Later(2.2f, () => { if (g != null) Fx.FloatAway(g, 0.3f, 0.6f); });
@@ -2729,7 +2719,6 @@ namespace Maeda
             chip.transform.localScale = new Vector3(chip.transform.localScale.x * 1.6f, chip.transform.localScale.y, 1f);
             var tx = Spr(g, "Text/task_" + Extras.TodayTasks[i].id, OOverlay + 6);
             if (tx.sprite != null) FitCenter(tx, W / 2f + 10f, 72f, 230f);
-            Center(Spr(g, "UI/timer_done", OOverlay + 6), W / 2f - 140f, 70f, 22f);
             Fx.SpringIn(g, 0.35f, 0.4f);
             Sound.Play("unlock", 0.7f);
             Later(1.9f, () => { if (g != null) Fx.FloatAway(g, 0.3f, 0.6f); });
@@ -2775,7 +2764,6 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the helping arrow
 
-        SpriteRenderer _arrow;
         float _hintIdle, _arrowT;
 
         /// <summary>
@@ -2784,25 +2772,17 @@ namespace Maeda
         /// </summary>
         void TickHint(float dt)
         {
-            if (_arrow == null)
-            {
-                _arrow = Spr(_playRoot, "Fx/arrow", OBubble + 5);
-                _arrow.gameObject.SetActive(false);
-            }
             _hintIdle += dt;
             var guided = GuideKeys(_level);
             float wait = _level <= 2 ? 0.6f : guided != null || _level <= 6 ? 4f : 9f;
             _hintKey = "";
             Vector2? target = _hintIdle > wait ? NextHint() : null;
-            _arrow.gameObject.SetActive(target.HasValue);
             string say = Time.time < _guideFlashUntil ? _guideFlash
                 : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0)
                   && (target.HasValue || _hintKey == "wait") ? _hintKey : "";
             Guide(say);
             if (!target.HasValue) return;
             _arrowT += dt * 6f;
-            float bob = Mathf.Abs(Mathf.Sin(_arrowT)) * 8f;
-            Center(_arrow, target.Value.x, target.Value.y - 16f - bob, 30f);
         }
 
         // ---------------------------------------------------------------- عم إبراهيم talks the player through it
