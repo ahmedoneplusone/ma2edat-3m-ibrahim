@@ -97,9 +97,9 @@ namespace Maeda
             float blink = GaitData.BlinkAt(id, clock);
             float ratio = _frontW / 840f;
             var e = GaitData.Eyes[id];
-            for (int k = 0; k < 2; k++)
+            for (int eye = 0; eye < 2; eye++)
             {
-                float cx = e[k == 0 ? 0 : 1], cy = e[2], rx = e[3], ry = e[4];
+                float cx = e[eye == 0 ? 0 : 1], cy = e[2], rx = e[3], ry = e[4];
                 float lx = (cx * ratio - sx - sw / 2f) * headH / sh;
                 float ly = (cy * ratio - sy - sh) * headH / sh;
                 if (blink > 0.58f)
