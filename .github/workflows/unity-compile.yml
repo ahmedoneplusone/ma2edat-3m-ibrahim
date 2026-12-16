@@ -100,47 +100,6 @@ jobs:
           echo "compiled. self tests:"
           head -n 20 Logs/selftest.txt
 
-      - name: Render the screens
-        # Two separate obstacles, both proved from the logs rather than guessed:
-        #  - the GameCI action starts Unity with -nographics, which replaces the graphics device with a null one
-        #    ("Forcing GfxDevice: Null"), so RenderTexture.Create fails and nothing is drawn. Hence a direct editor run.
-        #  - a direct editor run is not licensed: the action activates a Unity Personal seat for its own process and
-        #    returns it when it exits, so the second launch exits 198 with "No valid Unity Editor license found".
-        #    Hence the activation below, with the same account secrets the action uses.
-        continue-on-error: true
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          set -uo pipefail
-          UNITY="$(ls -d /Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
-          if [ -z "$UNITY" ]; then
-            UNITY="$(ls -d "$HOME"/Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
-          fi
-          if [ -z "$UNITY" ]; then
-            echo "::error::no Unity editor on the runner after the compile step"
-            exit 1
-          fi
-          echo "editor: $UNITY"
-          rm -f Temp/UnityLockfile Temp/UnityLockfile.lock 2>/dev/null || true
-          sleep 8
-          mkdir -p Logs/Shots
-          if [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
-            echo "activating the editor for this run"
-            "$UNITY" -batchmode -quit -nographics -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" \
-              -logFile "$PWD/Logs/activate.log" || true
-            grep -i "license\|entitlement" Logs/activate.log | tail -8 || true
-          fi
-          echo "drawing the screens"
-          "$UNITY" -batchmode -projectPath "$PWD" -executeMethod Maeda.EditorTools.Shots.CommandLine \
-            -logFile - 2>&1 | tee Logs/shots.log
-          code=${PIPESTATUS[0]}
-          echo "editor exit code: $code"
-          ls -la Logs/Shots
-          if [ "$code" -ne 0 ] || [ -z "$(ls -A Logs/Shots 2>/dev/null)" ]; then
-            echo "::warning::the render step wrote no frames (exit $code); the editor log is above and in the artifact"
-          fi
-
       - name: Keep the frames and the self-test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -151,5 +110,86 @@ jobs:
             Logs/selftest.txt
             Logs/shots.log
             Logs/activate.log
+          retention-days: 14
+          if-no-files-found: warn
+
+  render:
+    # Its own job on purpose: every job gets a fresh machine, so this box has exactly one Unity process history and no
+    # editor holding a seat when the render starts. The action below is only here to install the editor and prove the
+    # account can activate at all; the drawing is done by a direct editor launch, without -nographics, with a retry
+    # loop that prints what the licensing client says on each attempt.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Get the project
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          DEFAULT_XCODE="$(cd /Applications/Xcode.app 2>/dev/null && pwd -P || true)"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            resolved="$(cd "$app" 2>/dev/null && pwd -P || echo "$app")"
+            if [ "$resolved" != "$DEFAULT_XCODE" ]; then sudo rm -rf "$app"; fi
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
+          df -h / | tail -1
+
+      - name: Cache the imported project
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+
+      - name: Install and activate the editor
+        # No buildMethod work happens here: the point is the editor on disk and the account activated once.
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.Batch.Verify
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+
+      - name: Draw the screens
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          UNITY="$(ls -d /Applications/Unity/Hub/Editor/*/Unity.app/Contents/MacOS/Unity 2>/dev/null | head -1 || true)"
+          echo "editor: ${UNITY:-none}"
+          [ -n "$UNITY" ] || { echo "::error::no editor installed"; exit 1; }
+          rm -f Temp/UnityLockfile Temp/UnityLockfile.lock 2>/dev/null || true
+          mkdir -p Logs/Shots
+          for attempt in 1 2 3; do
+            echo "=== attempt $attempt ==="
+            pgrep -fl "Unity|Licensing" | head -10 || true
+            "$UNITY" -batchmode -projectPath "$PWD" -executeMethod Maeda.EditorTools.Shots.CommandLine \
+              -logFile "Logs/shots-$attempt.log" || true
+            grep -iE "licen|entitlement|Return code|exit code" "Logs/shots-$attempt.log" | tail -6 || true
+            if [ -n "$(ls -A Logs/Shots 2>/dev/null)" ]; then echo "frames written on attempt $attempt"; break; fi
+            sleep 25
+          done
+          ls -la Logs/Shots
+          [ -n "$(ls -A Logs/Shots 2>/dev/null)" ] || echo "::warning::still no frames; the logs are in the artifact"
+
+      - name: Keep the frames and the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-job-${{ github.run_number }}
+          path: |
+            Logs/Shots
+            Logs/shots-*.log
           retention-days: 14
           if-no-files-found: warn
