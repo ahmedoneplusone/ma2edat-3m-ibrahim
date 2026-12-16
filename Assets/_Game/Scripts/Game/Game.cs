@@ -595,7 +595,11 @@ namespace Maeda
         {
             var s = new Station { sprite = sprite, unlocked = unlocked, tap = tap, next = next };
             s.sr = Box(_kit, sprite, x, bottom, scale, OStation);
-            s.sr.gameObject.SetActive(s.unlocked());      // the web shows a station only when the day can ask for it
+            // the web shows a station only when the day can ask for it; an unlock rule that throws must not take the
+            // whole build down, so it is asked safely and a station with no rule stays hidden
+            bool open = false;
+            try { open = s.unlocked != null && s.unlocked(); } catch (Exception e) { Debug.LogException(e); }
+            s.sr.gameObject.SetActive(open);
             s.glow = MakeGlow(s.sr);
             AddHit(Layer.Play, s.sr, () => s.tap(), () => s.unlocked(), 0, -8f * scale);
             _stations.Add(s);
@@ -3029,9 +3033,12 @@ namespace Maeda
             _hudRoot = new GameObject("Hud").transform; _hudRoot.SetParent(_root, false);
             _overlayRoot = new GameObject("Overlay").transform; _overlayRoot.SetParent(_root, false);
             _mapRoot = new GameObject("Map").transform; _mapRoot.SetParent(_root, false);
+            // The day has to exist before the kitchen is built: AddStation asks each station's unlock rule, and those
+            // rules read _def. That order was wrong, the NullReferenceException came from it, and it aborted Init, which
+            // is why the app sat on the boot state with no HUD.
+            _def = LevelDef.Get(1);
             BuildKitchen();
             BuildHud();
-            _def = LevelDef.Get(1);
             ResetKitchen();
             FitCamera();
             ShowMap();
