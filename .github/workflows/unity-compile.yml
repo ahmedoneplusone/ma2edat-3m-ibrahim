@@ -200,6 +200,9 @@ jobs:
           mkdir -p Logs/Sim
           # the launch output is the evidence: last time the app never reached the foreground and the screenshot was
           # the home screen, with the failure thrown away by a trailing || true
+          # MAEDA_AUTOPLAY makes the game open day 1 by itself: the simulator cannot be tapped from here, and the
+          # boot screen is the map, so without it the frame is never the play screen.
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 \
           xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
             > Logs/Sim/launch.log 2>&1 || true
           cat Logs/Sim/launch.log
@@ -221,9 +224,11 @@ jobs:
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"
-          xcrun simctl spawn "$DEVICE" log show --last 3m --style compact \
-            --predicate 'processImagePath CONTAINS "ma2edat" OR senderImagePath CONTAINS "UnityFramework"' \
+          xcrun simctl spawn "$DEVICE" log show --last 4m --style compact \
+            --predicate 'process == "ma2edat3mibrahim"' \
             > Logs/Sim/app.log 2>&1 || true
+          echo "app.log lines: $(wc -l < Logs/Sim/app.log 2>/dev/null || echo 0)"
+          grep -n -i "exception\|nullreference\|error" Logs/Sim/app.log | head -60 || true
           grep -n -i "exception\|error\|nullreference" Logs/Sim/app.log | head -40 || true
           echo "--- crash reports ---"
           ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true

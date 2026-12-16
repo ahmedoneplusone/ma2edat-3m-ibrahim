@@ -28,6 +28,13 @@ namespace Maeda
             new GameObject("Game").AddComponent<Game>();
         }
 
+        /// <summary>
+        /// Screenshot harness hook. The simulator has no way to tap, so a frame of the play screen needs the game to
+        /// open a day by itself: the workflow launches with SIMCTL_CHILD_MAEDA_AUTOPLAY=1 and the first day starts.
+        /// It is read from the environment only, so nothing ships with it on.
+        /// </summary>
+        static bool AutoPlay => Environment.GetEnvironmentVariable("MAEDA_AUTOPLAY") == "1";
+
         const float W = 844f, H = 390f, U = 0.01f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
@@ -3007,6 +3014,7 @@ namespace Maeda
             ResetKitchen();
             FitCamera();
             ShowMap();
+            if (AutoPlay) StartLevel(1);      // screenshot harness: open a day so the frame is the play screen
         }
 
         /// <summary>
