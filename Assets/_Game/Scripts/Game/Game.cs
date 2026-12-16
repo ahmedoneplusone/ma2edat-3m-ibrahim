@@ -350,7 +350,6 @@ namespace Maeda
             public float fxT, pulse;
             public int shownHold = -1;
             public Transform holdBadge;
-            public SpriteRenderer pot;
         }
 
         class PrepPlate
