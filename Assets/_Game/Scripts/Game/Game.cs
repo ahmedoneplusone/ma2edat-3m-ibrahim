@@ -427,7 +427,9 @@ namespace Maeda
             // he was invisible for a long time without a word in the log, so he says where he is now
             Debug.Log("[Maeda] host: sprite " + (_cook.sprite == null ? "NULL" : _cook.sprite.name + " rect " + _cook.sprite.rect)
                 + " pos " + _cook.transform.localPosition + " scale " + _cook.transform.localScale
-                + " order " + _cook.sortingOrder + " active " + _cook.gameObject.activeInHierarchy);
+                + " order " + _cook.sortingOrder + " active " + _cook.gameObject.activeInHierarchy
+                + " bounds " + _cook.bounds + " layer " + _cook.sortingLayerName + " enabled " + _cook.enabled
+                + " colour " + _cook.color);
 
             // the counter the whole play area stands on
             Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
