@@ -1090,6 +1090,12 @@ namespace Maeda
                             new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
                         Debug.Log("[Maeda] gait: body sprite " + (c.body.sprite == null ? "null" : c.body.sprite.name)
                             + " bounds " + c.body.bounds.size);
+                        try
+                        {
+                            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
+                                "maeda-gait-" + gaitId + ".png"), tex.EncodeToPNG());
+                        }
+                        catch (Exception e) { Debug.LogException(e); }
                     }
                     else Debug.Log("[Maeda] gait: id " + gaitId + " texture null");
                 }

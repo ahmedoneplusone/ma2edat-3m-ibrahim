@@ -233,6 +233,8 @@ jobs:
           CONTAINER="$(xcrun simctl get_app_container "$DEVICE" com.aw.ma2edat3mibrahim.unity data 2>/dev/null || true)"
           if [ -n "$CONTAINER" ]; then
             find "$CONTAINER" -name 'maeda.log' -exec cp {} Logs/Sim/maeda.log \; 2>/dev/null || true
+            # anything the app drew for us to look at (the gait render writes one PNG per character)
+            find "$CONTAINER" -name 'maeda-*.png' -exec cp {} Logs/Sim/ \; 2>/dev/null || true
             echo "--- maeda.log ---"
             tail -n 80 Logs/Sim/maeda.log 2>/dev/null || echo "no maeda.log in the container"
           else
