@@ -626,11 +626,17 @@ namespace Maeda
         /// box-shadow: 0 0 0 0.75em #00e8ff, 0 0 0 1.17em #055092, 0 0 2em 1.2em #fff98a, on an element that is
         /// inset: 0 of the plate's own box with border-radius 50%. 1em is 3.9 design units (#stage font-size: 1vh),
         /// so the cyan band runs from the plate's edge out to 2.925, the dark blue from there to 4.563, and the
-        /// pale yellow glow spreads to about 12.5. A box-shadow is clipped inside the border box, so every band
-        /// sits OUTSIDE the plate: drawing it inside is what made the ring read as small and off centre.
+        /// pale yellow halo is that shape's own edge at 1.2em blurred by 2em, a Gaussian with one em of standard
+        /// deviation. A box-shadow is clipped inside the border box, so every band sits OUTSIDE the plate:
+        /// drawing it inside is what made the ring read as small and off centre.
         /// </summary>
         const float RingAx = 72.85f, RingAy = 27f;
-        const float RingCyan = 2.925f, RingBlue = 4.563f, RingGlow = 12.5f;
+        const float RingCyan = 2.925f, RingBlue = 4.563f;
+        // The halo is the third shadow, "0 0 2em 1.2em #fff98a": its own edge sits at 1.2em from the plate, and a
+        // 2em blur is a Gaussian whose standard deviation is half the blur, so one em. 1em is 3.9 design units.
+        const float RingGlowSpread = 4.68f, RingGlowSigma = 3.9f;
+        // how far the generated texture reaches: the shadow's edge plus three sigma, where it has faded to nothing
+        const float RingGlowEdge = 16.4f;
 
         static Sprite _bubbleSprite;
 
@@ -790,20 +796,20 @@ namespace Maeda
         static Sprite RingSprite()
         {
             if (_ringSprite != null) return _ringSprite;
-            float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, glow = RingGlow;
+            float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, edge = RingGlowEdge;
             // 4 px per design unit, and every band edge covered rather than switched on. It used to be
             // generated at 2 px per unit with a hard on/off alpha and then drawn at 3.11 px per unit on the
             // phone, so its edge was a 1.55x upscale of a staircase. Band widths and colours are unchanged.
-            int w = Mathf.RoundToInt((ax + glow) * 8f), h = Mathf.RoundToInt((ay + glow) * 8f);
+            int w = Mathf.RoundToInt((ax + edge) * 8f), h = Mathf.RoundToInt((ay + edge) * 8f);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var px = new Color32[w * h];
-            float du = 2f * (ax + glow) / w;          // design units per texel
+            float du = 2f * (ax + edge) / w;          // design units per texel
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + glow);
-                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + glow);
+                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + edge);
+                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + edge);
                     // how far the ellipse has to grow to reach this pixel: a box-shadow's spread grows the whole
                     // shape by a constant, so the bands keep their width at the top and bottom. Normalising the
                     // radius instead (dividing by ax) thins them to half at the ends, which is what made our cyan
@@ -813,12 +819,16 @@ namespace Maeda
                     float inner = Mathf.Clamp01(0.5f + d / du);
                     float cCyan = Mathf.Clamp01(0.5f + (cyan - d) / du);
                     float cBlue = Mathf.Clamp01(0.5f + (blue - d) / du);
-                    float cGlow = Mathf.Clamp01(0.5f + (glow - d) / du);
+                    // The halo is a blurred shadow, not a linear fade. A linear ramp from the blue's edge was about
+                    // twice as strong as the web's at five units out and still visible at ten, where the web's has
+                    // already gone; the Gaussian is what the web actually draws.
+                    float glowA = 0.5f * (1f + Erf((RingGlowSpread - d) / (RingGlowSigma * 1.41421356f)));
                     Color c = new Color(0f, 0f, 0f, 0f);
                     // outermost first, the way the web's box-shadow layers them: the glow, the dark blue over it,
                     // then the cyan band on top. Only the edges are softened; the colours are the web's.
-                    float glowAlpha = Mathf.Clamp01(1f - (d - blue) / Mathf.Max(0.01f, glow - blue));
-                    Over(ref c, new Color32(0xff, 0xf9, 0x8a, 255), 0.588f * glowAlpha * cGlow);
+                    // times the plate's own edge coverage: the shadow is painted behind the element, so it must
+                    // not flood the plate's inside, which is transparent in this sprite
+                    Over(ref c, new Color32(0xff, 0xf9, 0x8a, 255), glowA * inner);
                     Over(ref c, new Color32(0x05, 0x50, 0x92, 255), Mathf.Min(cBlue, 1f - cCyan));
                     Over(ref c, new Color32(0x00, 0xe8, 0xff, 255), Mathf.Min(cCyan, inner));
                     px[y * w + x] = c;
@@ -829,6 +839,17 @@ namespace Maeda
             tex.Apply(false, false);
             _ringSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
             return _ringSprite;
+        }
+
+        /// <summary>Error function, Abramowitz and Stegun 7.1.26: good to about 1e-7, which is plenty for a shadow.</summary>
+        static float Erf(float x)
+        {
+            float sign = x < 0f ? -1f : 1f;
+            x = Mathf.Abs(x);
+            float t = 1f / (1f + 0.3275911f * x);
+            float y = 1f - (((((1.061405429f * t - 1.453152027f) * t) + 1.421413741f) * t - 0.284496736f) * t
+                + 0.254829592f) * t * Mathf.Exp(-x * x);
+            return sign * y;
         }
 
         /// <summary>Source-over one colour onto another in floats, so a partly covered edge keeps its colour.</summary>
@@ -1080,7 +1101,7 @@ namespace Maeda
                 _ring.gameObject.SetActive(showRing);
                 if (showRing)
                 {
-                    Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlow));
+                    Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
                     if (Time.time < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
