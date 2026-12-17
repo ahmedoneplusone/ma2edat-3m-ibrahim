@@ -659,6 +659,208 @@ namespace Maeda
         {
             if (_roundBtnSprite != null) return _roundBtnSprite;
             const float s = 4f, rad = RoundBtnSize / 2f, bor = RoundBtnBorder, shade = RoundBtnShade;
+            int px = Mathf.RoundToInt((RoundBtnOut + 16f) * s);   // room under the disc for the offset shadow
+            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * px];
+            float c = px / 2f;
+            for (int j = 0; j < px; j++)
+            {
+                float y = (j + 0.5f - c) / s;                 // design units from the centre, up positive
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f - c) / s;
+                    float d = Mathf.Sqrt(x * x + y * y);
+                    bool insideShown = d <= rad + bor + shade;
+                    Color32 col = new Color32(0, 0, 0, 0);
+                    if (d <= rad)
+                    {
+                        // the gradient runs top to bottom across the 46.8: #48eeff, #07bce4 at half, #0774bf just past it
+                        float t = Mathf.InverseLerp(rad, -rad, y);
+                        Color32 top = Hex(0x48eeff), mid = Hex(0x07bce4), bot = Hex(0x0774bf);
+                        col = t <= 0.5f ? Color32.Lerp(top, mid, t / 0.5f) : Color32.Lerp(bot, mid, (t - 0.5f) / 0.5f);
+                    }
+                    else if (d <= rad + bor) col = Hex(0xffda60);
+                    else if (d <= rad + bor + shade) col = Hex(0x562015);
+                    else if (!insideShown)
+                    {
+                        // box-shadow 0 1.05em 0 0.44em #712414: the same disc pushed down, which only shows as a
+                        // crescent under the button and is where the web's depth comes from
+                        float dy = y + 1.05f * 3.9f;
+                        if (Mathf.Sqrt(x * x + dy * dy) <= rad + bor + 0.44f * 3.9f) col = Hex(0x712414);
+                    }
+                    buf[j * px + i] = col;
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _roundBtnSprite = Sprite.Create(tex, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), 100f);
+            return _roundBtnSprite;
+        }
+
+        static Sprite _counterSprite;
+
+        /// <summary>
+        /// The counter surface's marbled gradient, exactly the stops `.playing .table` paints:
+        /// linear-gradient(98deg, #52493f 0%, #ab9679 18%, #736e63 27%, #aaa292 45%, #77746d 62%,
+        /// #afa794 80%, #514e48 100%). 98deg is close enough to horizontal that a one-row texture stretched
+        /// across the band carries the same colours in the same places.
+        /// </summary>
+        static Sprite CounterSprite()
+        {
+            if (_counterSprite != null) return _counterSprite;
+            var stops = new[] { Hex(0x52493f), Hex(0xab9679), Hex(0x736e63), Hex(0xaaa292), Hex(0x77746d), Hex(0xafa794), Hex(0x514e48) };
+            var at = new[] { 0f, 0.18f, 0.27f, 0.45f, 0.62f, 0.80f, 1f };
+            const int w = 256;
+            var tex = new Texture2D(w, 1, TextureFormat.RGBA32, false);
+            var px = new Color32[w];
+            for (int i = 0; i < w; i++)
+            {
+                float t = (i + 0.5f) / w;
+                int k = 0;
+                while (k < at.Length - 2 && t > at[k + 1]) k++;
+                px[i] = Color32.Lerp(stops[k], stops[k + 1], Mathf.InverseLerp(at[k], at[k + 1], t));
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.Apply(false, false);
+            _counterSprite = Sprite.Create(tex, new Rect(0f, 0f, w, 1f), new Vector2(0.5f, 0.5f), 100f);
+            return _counterSprite;
+        }
+
+        static Sprite RingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+            float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, glow = RingGlow;
+            int w = Mathf.RoundToInt((ax + glow) * 4f), h = Mathf.RoundToInt((ay + glow) * 4f);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + glow);
+                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + glow);
+                    // how far the ellipse has to grow to reach this pixel: a box-shadow's spread grows the whole
+                    // shape by a constant, so the bands keep their width at the top and bottom. Normalising the
+                    // radius instead (dividing by ax) thins them to half at the ends, which is what made our cyan
+                    // band read as thinner than the web's and the dark blue band disappear.
+                    float d = EllipseGrow(u, v, ax, ay);
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    if (d > 0f && d <= cyan) c = new Color32(0x00, 0xe8, 0xff, 255);
+                    else if (d > cyan && d <= blue) c = new Color32(0x05, 0x50, 0x92, 255);
+                    else if (d > blue && d <= glow)
+                        c = new Color32(0xff, 0xf9, 0x8a, (byte)Mathf.Clamp(150f * (1f - (d - blue) / (glow - blue)), 0f, 255f));
+                    px[y * w + x] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _ringSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return _ringSprite;
+        }
+
+        /// <summary>How far the ellipse with semi-axes ax, ay must grow to pass through (u, v). 0 on the edge.</summary>
+        static float EllipseGrow(float u, float v, float ax, float ay)
+        {
+            float lo = -Mathf.Min(ax, ay) + 0.02f, hi = 80f;
+            for (int i = 0; i < 26; i++)
+            {
+                float m = (lo + hi) * 0.5f;
+                float a = ax + m, b = ay + m;
+                if (a <= 0.02f || b <= 0.02f) { lo = m; continue; }
+                if (u * u / (a * a) + v * v / (b * b) <= 1f) lo = m; else hi = m;
+            }
+            return lo;
+        }
+
+        static Sprite _bubbleSprite;
+
+        /// <summary>
+        /// The web's order bubble, generated from .bubble in src/style.css rather than from a picture:
+        /// a 112.9 x 96.7 box, border-radius 5em, a 0.5em #823a14 edge, a #fff to #fff8e1 gradient, an inset
+        /// warm shadow along the bottom (#f3cd93), a soft #733823 drop shadow, and a 4em square rotated 45
+        /// degrees as the tail, set 2.4em out to the left at 40% of the height so it points at the guest.
+        /// 1em is 3.9 design units. The port's own UI/bubble is a tall portrait box, the wrong shape entirely.
+        /// </summary>
+        static Sprite BubbleSprite()
+        {
+            if (_bubbleSprite != null) return _bubbleSprite;
+            const float em = 3.9f, bw = BubbleW, bh = BubbleH, rad = 5f * em, bor = 0.5f * em;
+            const float tsq = 4f * em, tleft = -2.4f * em, drop = 1.1f * em, spread = 0.4f * em;
+            float tcx = tleft + tsq * 0.5f, tcy = 0.40f * bh + tsq * 0.5f, thalf = tsq * 0.5f * 1.41421356f;
+            const float x0 = -14f, y0 = -3f, x1 = BubbleW + 4f, y1 = BubbleH + 7f;
+            const float s = 4f;
+            int w = Mathf.RoundToInt((x1 - x0) * s), h = Mathf.RoundToInt((y1 - y0) * s);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+            {
+                // texture rows run bottom-up, the design's y runs down
+                float y = y1 - (j + 0.5f) / s;
+                for (int i = 0; i < w; i++)
+                {
+                    float x = x0 + (i + 0.5f) / s;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    float d = BodyDist(x, y, bw, bh, rad);
+                    bool inBody = d <= 0f;
+                    if (inBody)
+                    {
+                        if (-d <= bor) c = new Color32(0x82, 0x3a, 0x14, 255);
+                        else
+                        {
+                            float t = Mathf.Clamp01(y / bh);
+                            float rr = 255f, gg = Mathf.Lerp(255f, 248f, t), bb = Mathf.Lerp(255f, 225f, t);
+                            if (y > bh - em)
+                            {
+                                float k = Mathf.Clamp01((y - (bh - em)) / em) * 0.85f;
+                                rr = Mathf.Lerp(rr, 243f, k); gg = Mathf.Lerp(gg, 205f, k); bb = Mathf.Lerp(bb, 147f, k);
+                            }
+                            c = new Color32((byte)rr, (byte)gg, (byte)bb, 255);
+                        }
+                    }
+                    else
+                    {
+                        float tail = Mathf.Abs(x - tcx) + Mathf.Abs(y - tcy);
+                        if (tail <= thalf)
+                        {
+                            float e = (thalf - tail) * 0.70710678f;
+                            c = e <= bor ? new Color32(0x82, 0x3a, 0x14, 255) : new Color32(0xff, 0xfd, 0xf0, 255);
+                        }
+                        else if (BodyDist(x, y - drop, bw, bh, rad) <= spread)
+                            c = new Color32(0x73, 0x38, 0x23, 0x87);
+                    }
+                    px[j * w + i] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _bubbleSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return _bubbleSprite;
+        }
+
+        /// <summary>Signed distance to a rounded rectangle, negative inside.</summary>
+        static float BodyDist(float x, float y, float w, float h, float r)
+        {
+            float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
+            float dx = x - cx, dy = y - cy;
+            return Mathf.Sqrt(dx * dx + dy * dy) - r;
+        }
+
+        static Sprite _roundBtnSprite;
+
+        /// <summary>
+        /// The web's round button, from `.round` in its stylesheet: a 46.8 circle with a 2.65 #ffda60 border, the
+        /// cyan gradient #48eeff to #07bce4 to #0774bf, and a 2.03 #562015 shade ring outside the border. The port
+        /// was drawing a beige disc with a white pause glyph on it, which is why the button read as an empty circle.
+        /// </summary>
+        static Sprite RoundButtonSprite()
+        {
+            if (_roundBtnSprite != null) return _roundBtnSprite;
+            const float s = 4f, rad = RoundBtnSize / 2f, bor = RoundBtnBorder, shade = RoundBtnShade;
             int px = Mathf.RoundToInt(RoundBtnOut * s);
             var tex = new Texture2D(px, px, TextureFormat.RGBA32, false);
             var buf = new Color32[px * px];
@@ -2199,7 +2401,7 @@ namespace Maeda
             // left edge: the round pause button, then the coin pill
             var pauseBtn = Spr(_hudRoot, null, OHud);
             pauseBtn.sprite = RoundButtonSprite();
-            Center(pauseBtn, PauseX, HudY, RoundBtnOut);
+            Center(pauseBtn, PauseX, HudY, RoundBtnOut + 16f);
             Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, RoundBtnSize * 0.6f);
             AddHit(Layer.Play, PauseX - 32f, HudY - 22f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
             _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
