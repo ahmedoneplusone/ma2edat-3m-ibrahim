@@ -381,7 +381,10 @@ namespace Maeda
         int _zeitStation, _foulStation;
 
         static readonly float[] PlateX = { 268f, 402f, 536f };   // left to right, as on the web screen
-        const float PlateTop = 292f, PlateBottom = 330f;
+        // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
+        // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
+        // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
+        const float PlateTop = 200f, PlateBottom = 269f, PlateH = 63f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         const float CounterTop = 221f, CounterBottom = 361f;
@@ -474,21 +477,63 @@ namespace Maeda
             for (int i = 0; i < PlateX.Length; i++)
             {
                 var p = new PrepPlate { x = PlateX[i] };
-                p.plate = Place(_kit, "Web/plate", p.x, PlateBottom, 40f, OPlate);
+                p.plate = Place(_kit, "Web/plate", p.x, PlateBottom, PlateH, OPlate);
                 p.food = new GameObject("food").AddComponent<SpriteRenderer>();
                 p.food.transform.SetParent(_kit, false);
                 p.food.sortingOrder = OFood;
                 p.food.gameObject.SetActive(false);
                 int index = i;
-                KitHit(p.x - 46f, PlateTop - 6f, 92f, 56f, () => TapPlate(index), () => _plates[index].open, 2);
+                KitHit(p.x - 66f, PlateTop - 8f, 132f, 74f, () => TapPlate(index), () => _plates[index].open, 2);
                 _plates.Add(p);
             }
+            _ring = Spr(_kit, null, OPlate - 1);
+            _ring.sprite = RingSprite();
+            _ring.gameObject.SetActive(false);
 
             // the cart-front band along the bottom of the screen
             Place(_playRoot, "Web/cart-front", W / 2f, H, 30f, OFront + 1);
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Place(_playRoot, "Text/band_motto", W / 2f, H - 4f, 21f, OFront + 2);
             Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
+        }
+
+        SpriteRenderer _ring;
+        static Sprite _ringSprite;
+
+        /// <summary>
+        /// The web's selected-plate ring, from .plate.selected:after in src/style.css:
+        /// box-shadow: 0 0 0 0.75em #00e8ff, 0 0 0 1.17em #055092, 0 0 2em 1.2em #fff98a.
+        /// Measured off the web's play screen, the cyan band's outer edge is 138.5 by 71 design units with the band
+        /// about four units thick, which puts the plate itself at 130.5 by 63. The ring is drawn behind the plate, so
+        /// its middle is covered and only the bands show.
+        /// </summary>
+        static Sprite RingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+            const float ax = 69.25f, ay = 35.5f, band = 4f, blue = 2.2f, glow = 6f;
+            int w = Mathf.RoundToInt((ax + blue + glow) * 4f), h = Mathf.RoundToInt((ay + blue + glow) * 4f);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + blue + glow);
+                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + blue + glow);
+                    float d = Mathf.Sqrt((u / ax) * (u / ax) + (v / ay) * (v / ay)) * ax;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    if (d <= ax && d > ax - band) c = new Color32(0x00, 0xe8, 0xff, 255);
+                    else if (d > ax && d <= ax + blue) c = new Color32(0x05, 0x50, 0x92, 255);
+                    else if (d > ax + blue && d <= ax + blue + glow)
+                        c = new Color32(0xff, 0xf9, 0x8a, (byte)Mathf.Clamp(160f * (1f - (d - ax - blue) / glow), 0f, 255f));
+                    px[y * w + x] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _ringSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return _ringSprite;
         }
 
         float _cheerUntil = -1f;
@@ -694,6 +739,14 @@ namespace Maeda
                     p.food.transform.localPosition = D(p.x + 8f, PlateTop + 72.4f);
                     p.food.transform.localScale = Vector3.one * 1.25f;
                 }
+            }
+            // the web's cyan ring sits on the selected plate only
+            if (_ring != null)
+            {
+                var ringOn = Selected;
+                bool showRing = ringOn != null && ringOn.open;
+                _ring.gameObject.SetActive(showRing);
+                if (showRing) Center(_ring, ringOn.x, PlateBottom - PlateH / 2f, (PlateH + 14f) * 1.12f);
             }
         }
 
