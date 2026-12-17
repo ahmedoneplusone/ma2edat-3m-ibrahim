@@ -421,6 +421,10 @@ namespace Maeda
             // left 1.5%, width 20%, bottom 27%, height 43% of the 844 x 390 play area. Placing him at the counter top
             // put his feet on it, and his sprite was coming back null anyway, so he was never on screen at all.
             _cook = Place(_playRoot, "Web/host", 0.015f * W + 0.10f * W, 0.73f * H, 0.43f * H, OCustomer);
+            // he was invisible for a long time without a word in the log, so he says where he is now
+            Debug.Log("[Maeda] host: sprite " + (_cook.sprite == null ? "NULL" : _cook.sprite.name + " rect " + _cook.sprite.rect)
+                + " pos " + _cook.transform.localPosition + " scale " + _cook.transform.localScale
+                + " order " + _cook.sortingOrder + " active " + _cook.gameObject.activeInHierarchy);
 
             // the counter the whole play area stands on
             Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
