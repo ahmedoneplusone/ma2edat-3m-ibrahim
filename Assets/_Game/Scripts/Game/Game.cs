@@ -376,10 +376,9 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _board, _bin, _basket, _cook, _wall, _kettle, _cheese;
+        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _cheese;
         SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
-        int _boardState;   // 0 empty, 1 loaf, 2 one half left
 
         static readonly float[] PlateX = { 268f, 402f, 536f };   // left to right, as on the web screen
         const float PlateTop = 292f, PlateBottom = 330f;
@@ -464,15 +463,6 @@ namespace Maeda
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
-            // The web has no cutting board at all - the loaf goes from the basket straight onto a plate - and none of
-            // the board art this port used to ask for (empty, loaf, half) was ever in the repository. So there is no
-            // picture to ask for: the board is the tap target and the loaf's home, and it draws nothing. This is a
-            // real difference from the web and is written up in Tools/art/gait-port.md.
-            _board = Spr(_kit, null, OStation);
-            _board.transform.localPosition = D(200f, StationBottom);
-            _board.transform.localScale = Vector3.one * 62f;
-            KitHit(176f, StationBottom - 60f, 52f, 60f, () => TapBoard(false), null, 1);
-            KitHit(216f, StationBottom - 60f, 44f, 60f, () => TapBoard(true), null, 1);
 
             for (int i = 0; i < PlateX.Length; i++)
             {
@@ -655,7 +645,6 @@ namespace Maeda
             }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(_def.bin);
-            _boardState = 0;
             int plates = Mathf.Min(_plates.Count, _def.plates + Upgrades.ExtraPlates);
             for (int i = 0; i < _plates.Count; i++)
             {
@@ -669,7 +658,6 @@ namespace Maeda
 
         void RefreshKitchen()
         {
-            // nothing to draw: see the note in BuildKitchen
             foreach (var c in new[] { _boil, _taameya, _fries }) RefreshCooker(c);
             UpdateMatches();
             UpdateGlows();
@@ -933,38 +921,25 @@ namespace Maeda
 
         void TapBasket()
         {
-            if (_boardState != 0) { Kick(_board); return; }
-            _boardState = 1;
+            // The web's bread station: a press puts a loaf on the first free plates, and only one if a loaf is already
+            // waiting on a plate. There is no board and no knife - the web has neither.
+            bool waiting = false;
+            foreach (var p in _plates)
+                if (p.open && p.content != null && p.content.kind == Kind.Half && p.content.fills == 0) waiting = true;
+            int want = waiting ? 1 : 2, placed = 0;
+            var sel = Selected;
+            if (sel != null && sel.open && sel.content == null) { PutHalfOn(sel); placed++; }
+            for (int i = _plates.Count - 1; i >= 0 && placed < want; i--)
+            {
+                var p = _plates[i];
+                if (!p.open || p.content != null || p == sel) continue;
+                PutHalfOn(p);
+                placed++;
+            }
+            if (placed == 0) { Kick(_basket); return; }
             Sound.Play("bread");
             Fx.Pop(_basket.transform, 0.06f);
             RefreshKitchen();
-            Fx.Pop(_board.transform, 0.06f);
-        }
-
-        void TapBoard(bool knife)
-        {
-            if (_boardState == 0) { TapBasket(); return; }
-            if (_boardState == 2)
-            {
-                var t = EmptyTarget();
-                if (t == null) { Kick(_board); return; }
-                PutHalfOn(t);
-                _boardState = 0;
-                Sound.Play("place", 0.7f);
-                Changed(t);
-                return;
-            }
-            // a whole loaf: the loaf itself is served whole when someone is waiting for bread, the knife cuts it
-            if (!knife && _def.wholeBread && ServeBread()) { _boardState = 0; RefreshKitchen(); return; }
-            var first = EmptyTarget();
-            if (first == null) { Kick(_board); return; }
-            PutHalfOn(first);
-            Sound.Play("cut");
-            Fx.Pop(_board.transform, 0.06f);
-            var second = EmptyTarget();
-            if (second != null) { PutHalfOn(second); _boardState = 0; }
-            else _boardState = 2;     // the other half waits on the board for a free plate
-            Changed(first);
         }
 
         /// <summary>The selected plate when it is free, else the first free plate from the right.</summary>
@@ -1106,7 +1081,12 @@ namespace Maeda
         {
             try
             {
+                // The web redraws this canvas every frame. Before deciding how often Unity can afford to, the cost has
+                // to be a measured number rather than a guess, so every paint is timed.
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 var tex = GaitFigure.Render(c.gaitId, Time.time);
+                watch.Stop();
+                Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
                 if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
                 var old = c.body.sprite;
                 c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
@@ -1276,10 +1256,21 @@ namespace Maeda
         bool Serve(PrepPlate p)
         {
             var it = p.content;
-            var c = OldestWanting(o => o.Same(it), out int i);
+            // A plain loaf on a plate is the web's 'loaf': it answers a bread order one loaf at a time. This is the
+            // only way bread reaches a customer now that the cutting board is gone.
+            bool loaf = it.kind == Kind.Half && it.fills == 0;
+            var c = OldestWanting(o => loaf ? o.kind == Kind.Bread : o.Same(it), out int i);
             if (c == null) return false;
-            c.served[i] = true;
-            _coins += it.Price();
+            int price = it.Price();
+            if (loaf)
+            {
+                price = 1;
+                c.items[i].bread--;
+                if (c.items[i].bread <= 0) c.served[i] = true;
+                Extras.Report("bread", 1);
+            }
+            else c.served[i] = true;
+            _coins += price;
             if (it.kind == Kind.Half)
             {
                 if ((it.fills & Fill.Taameya) != 0) Extras.Report("taameya", 1);
@@ -1293,7 +1284,7 @@ namespace Maeda
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
             Sound.Play("serve", 0.8f);
             Haptics.Play(Haptics.Kind.Light);
-            FloatCoins(it.Price(), c.x + 30f, 140f);
+            FloatCoins(price, c.x + 30f, 140f);
             p.content = null;
             bool wasSelected = _plates.IndexOf(p) == _selected;
             AfterServe(c);
@@ -1380,42 +1371,6 @@ namespace Maeda
             Extras.Report("tea", 1);
             AfterServe(c);
             return true;
-        }
-
-        bool ServeBread()
-        {
-            var c = OldestWanting(o => o.kind == Kind.Bread, out int i);
-            if (c == null) return false;
-            c.items[i].bread--;
-            _coins += 1;
-            var fly = Spr(_playRoot, "Dishes/icon_bread", OBubble);
-            var bp = K(664f, 340f);
-            Center(fly, bp.x, bp.y, 30f);
-            Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
-            Sound.Play("bread");
-            FloatCoins(1, c.x + 30f, 140f);
-            if (c.items[i].bread <= 0) c.served[i] = true;
-            AfterServe(c);
-            return true;
-        }
-
-        static void Later(float seconds, Action a)
-        {
-            float t = 0f;
-            Fx.Run(dt => { t += dt; if (t < seconds) return true; a(); return false; });
-        }
-
-        /// <summary>"+n" with a coin rising from the counter; the HUD coin counter bumps when it lands.</summary>
-        void FloatCoins(int n, float cx, float cy, bool tip = false)
-        {
-            if (n <= 0) return;
-            var g = new GameObject("coins").transform;
-            g.SetParent(_playRoot, false);
-            Center(Spr(g, "UI/icon_coin", OBubble + 2), cx + 16f, cy, tip ? 15f : 18f);
-            Number(g, "+" + n, cx - 10f, cy, OBubble + 2, tip ? 26f : 30f, true);
-            Fx.SpringIn(g, 0.25f, 0.4f);
-            Fx.FloatAway(g, 0.45f, 0.9f);
-            Sound.Play("coin", 0.5f);
         }
 
         void AfterServe(Customer c)
@@ -2863,12 +2818,7 @@ namespace Maeda
             var want = c.items[i];
             if (want.kind == Kind.Tea) { _hintKey = "tea"; return Top(_kettle, 10f); }
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
-            if (want.kind == Kind.Bread)
-            {
-                if (_boardState == 1) { _hintKey = "loaf"; return K(664f, 318f); }
-                if (_boardState == 0) { _hintKey = "bread"; return Top(_basket, 10f); }
-                return null;
-            }
+            if (want.kind == Kind.Bread) { _hintKey = "bread"; return Top(_basket, 10f); }
             // a plate already on its way to this item
             PrepPlate best = null;
             foreach (var pl in _plates)
@@ -2884,8 +2834,6 @@ namespace Maeda
             {
                 if (want.kind == Kind.Half)
                 {
-                    if (_boardState == 2) { _hintKey = "half"; return K(664f, 318f); }
-                    if (_boardState == 1) { _hintKey = "cut"; return K(715f, 318f); }
                     if (EmptyTarget() == null)
                     {
                         if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
@@ -3192,7 +3140,6 @@ namespace Maeda
             if (_def.eggs) { _boil.state = CookState.Ready; _boil.inPot = 2; _boil.onHold = 1; }
             if (_def.taameya) { _taameya.state = CookState.Cooking; _taameya.t = 2f; }
             if (_def.fries) { _fries.state = CookState.Ready; _fries.t = 3f; _fries.inPot = 2; }
-            _boardState = 1;
             _fed = 2; _coins = 23; _timeLeft = 74f;
             RefreshKitchen();
             RefreshHud();

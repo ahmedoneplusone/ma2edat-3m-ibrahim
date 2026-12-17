@@ -88,7 +88,7 @@ namespace Maeda
             // multiplies that again. Every coordinate below is then in the web's own design units.
             var cv = new GaitCanvas(W * 3 * S, H * 3 * S);
             cv.Clear();
-            cv.SetTransform(3f * S, 0f, 0f, 3f * S, 0f, 0f);
+            cv.SetMatrix(3f * S, 0f, 0f, 3f * S, 0f, 0f);
             cv.Translate(55f, 6f - distance * 3f);
 
             float side = Mathf.Abs(yaw), face = 1f - side, dir = Mathf.Sign(yaw) == 0f ? 1f : Mathf.Sign(yaw);
@@ -141,8 +141,8 @@ namespace Maeda
                 cv.Save();
                 cv.Translate(20f, -4f * reaction + 11f);
                 cv.Scale(reaction, reaction);
-                if (angry) Path(cv, "M-7 -1L-2 -2L-1 -7L1 -7L2 -2L7 -1L7 1L2 2L1 7H-1L-2 2L-7 1Z", Hex("#ff390a"), Color32.white, 1f);
-                else Path(cv, "M0 6C-16 -4 -3 -11 0 -4C4 -11 15 -3 0 6Z", Hex("#ff3764"), Color32.white, 0.9f);
+                if (angry) Path(cv, "M-7 -1L-2 -2L-1 -7L1 -7L2 -2L7 -1L7 1L2 2L1 7H-1L-2 2L-7 1Z", Hex("#ff390a"), new Color32(255, 255, 255, 255), 1f);
+                else Path(cv, "M0 6C-16 -4 -3 -11 0 -4C4 -11 15 -3 0 6Z", Hex("#ff3764"), new Color32(255, 255, 255, 255), 0.9f);
                 cv.Restore();
             }
 
