@@ -74,6 +74,12 @@ namespace Maeda
         void Make(int order)
         {
             _t0 = Time.time;
+            var pin = Environment.GetEnvironmentVariable("MAEDA_BIKE_GX");
+            if (!string.IsNullOrEmpty(pin) && float.TryParse(pin, out float gx))
+            {
+                _frozenGx = gx;
+                Debug.Log("[Maeda] bike pinned at gx " + gx);
+            }
             _root = new GameObject("bread bike").transform;
             _root.SetParent(transform, false);
 
@@ -198,9 +204,18 @@ namespace Maeda
             }
         }
 
+        /// <summary>
+        /// Screenshot harness hook, the same kind as MAEDA_AUTOPLAY: the bike crosses in the first 6.3 seconds of
+        /// each 18 second cycle, so a frame taken half a minute in never catches it, and a periodic element cannot
+        /// be compared with the web's without pinning it. Read from the environment only, so nothing ships with it
+        /// on and the game's own timing is untouched when it is unset.
+        /// </summary>
+        static float _frozenGx = float.NaN;
+
         /// <summary>The web's animateTransform values 40;1720;1720;-290;40 at keyTimes 0;.35;.93;.931;1.</summary>
         static float Gx(float t)
         {
+            if (!float.IsNaN(_frozenGx)) return _frozenGx;
             if (t < 6.3f) return Mathf.Lerp(40f, 1720f, t / 6.3f);
             if (t < 16.74f) return 1720f;
             if (t < 16.758f) return Mathf.Lerp(1720f, -290f, (t - 16.74f) / 0.018f);

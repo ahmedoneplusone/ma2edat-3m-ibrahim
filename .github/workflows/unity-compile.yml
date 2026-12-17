@@ -221,6 +221,21 @@ jobs:
             RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
             echo "attempt $i: app processes = ${RUNNING:-0}"
           done
+          # The bike crosses the street in the first 6.3 seconds of each 18 second cycle, and the six frames above
+          # land about thirty seconds in, so the street is empty in every one of them. A second launch with the bike
+          # pinned at the web's own phase gives the crop rig a frame of it that can be put beside the web's.
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_BIKE_GX=970 \
+          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch-bike.log 2>&1 || true
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-bike.png" || true
+          if [ -f "Logs/Sim/shot-bike.png" ]; then
+            W=$(sips -g pixelWidth "Logs/Sim/shot-bike.png" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "Logs/Sim/shot-bike.png" | awk '/pixelHeight/{print $2}')
+            if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+              sips -r 270 "Logs/Sim/shot-bike.png" >/dev/null && echo "shot-bike rotated to landscape"
+            fi
+          fi
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"
