@@ -367,11 +367,14 @@ namespace Maeda
             var dst = _px[i];
             if (col.a == 255) { _px[i] = col; return; }
             float a = col.a / 255f;
-            float outA = a + dst.a / 255f * (1f - a);
+            float da = dst.a / 255f;
+            float outA = a + da * (1f - a);
             if (outA <= 0.0001f) { _px[i] = new Color32(0, 0, 0, 0); return; }
-            float r = (col.r * a + dst.r / 255f * (dst.a / 255f) * (1f - a)) / outA;
-            float g = (col.g * a + dst.g / 255f * (dst.a / 255f) * (1f - a)) / outA;
-            float b = (col.b * a + dst.b / 255f * (dst.a / 255f) * (1f - a)) / outA;
+            // Both terms are in 0..255. Dividing the destination by 255 as well made every translucent fill come out
+            // multiplied by its own alpha: the torso's shadow crease, painted at 22 percent, landed almost black.
+            float r = (col.r * a + dst.r * da * (1f - a)) / outA;
+            float g = (col.g * a + dst.g * da * (1f - a)) / outA;
+            float b = (col.b * a + dst.b * da * (1f - a)) / outA;
             _px[i] = new Color32((byte)Mathf.Clamp(r, 0f, 255f), (byte)Mathf.Clamp(g, 0f, 255f),
                 (byte)Mathf.Clamp(b, 0f, 255f), (byte)Mathf.Clamp(outA * 255f, 0f, 255f));
         }
