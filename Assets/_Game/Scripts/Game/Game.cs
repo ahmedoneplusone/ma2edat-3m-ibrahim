@@ -462,8 +462,8 @@ namespace Maeda
             // ground strip below it and an 8% #ffb126 wash over the whole thing. zone is the neighbourhood, as in
             // the web, where district = neighborhoods[(day-1)/8] and day 1 is zone 0.
             _street = Spr(_playRoot, "Web/lane0", OWall);
-            Block(_playRoot, 0f, 211.3f, W, 34.4f, Hex(0x724748), OWall + 1);
-            Block(_playRoot, 0f, 0f, W, 212.9f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
+            Block(_playRoot, StreetX, 213.0f, StreetW, 35.1f, Hex(0x724748), OWall + 1);
+            Block(_playRoot, StreetX, -2.5f, StreetW, 217.2f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
             PlaceStreet();
             Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 3);
             Place(_playRoot, "Web/rider", 0.66f * W, 223f, 72f, OWall + 3);
@@ -655,10 +655,13 @@ namespace Maeda
 
         SpriteRenderer _street;
 
-        /// <summary>
-        /// Draws the neighbourhood's lane art at the web's size: the SVG's viewBox is 1500 by 450 and the lane image
-        /// fills its top 388, inside a container that is 63% of the 390 tall stage, so the lane is 844 by 211.9.
-        /// </summary>
+        // Measured in a headless browser on the web's own markup and CSS, not derived: with .playing #street at 63%
+        // height, its scale(1.02) and the SVG's 1500 by 450 viewBox filling it, the lane image lands at
+        // x -8.4, y -2.5, 860.9 wide by 216.1 tall, the #724748 ground strip at y 213.0..248.1 and the 8% #ffb126
+        // wash over y -2.5..214.7. The lane's own import carries the web's saturate(0.86) and blur(0.21em).
+        const float StreetX = -8.4f, StreetW = 860.9f, StreetH = 216.1f, StreetY = -2.5f;
+
+        /// <summary>Draws the neighbourhood's lane art where the web draws it.</summary>
         void PlaceStreet()
         {
             if (_street == null) return;
@@ -666,7 +669,7 @@ namespace Maeda
             var art = Art("Web/lane" + zone) ?? Art("Web/lane0");
             if (art != null) _street.sprite = art;
             if (_street.sprite == null) return;
-            Stretch(_street, W / 2f, 211.9f / 2f, W, 211.9f);
+            Stretch(_street, StreetX + StreetW / 2f, StreetY + StreetH / 2f, StreetW, StreetH);
         }
 
         SpriteRenderer _ring;

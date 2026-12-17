@@ -42,6 +42,56 @@ namespace Maeda.EditorTools
             return _manifest;
         }
 
+        /// <summary>
+        /// The web's play screen draws the street under ".playing #street { filter: saturate(0.86) blur(0.21em) }".
+        /// 0.21em is 0.82 design units and the lane art is about 1.49 source pixels per design unit, so the blur is a
+        /// Gaussian of 1.2 source pixels. Baking it here keeps the asset the web's own file and still lands the
+        /// picture the player sees; the alternative was a blur pass on the GPU every frame for a static image.
+        /// </summary>
+        void OnPostprocessTexture(Texture2D texture)
+        {
+            if (!assetPath.StartsWith(Root) || !assetPath.EndsWith(".png")) return;
+            if (!assetPath.Contains("/Web/lane")) return;
+            var px = texture.GetPixels32();
+            int w = texture.width, h = texture.height;
+            // separable 5-tap Gaussian, sigma 1.2 px
+            float[] k = { 0.0855f, 0.2427f, 0.3435f, 0.2427f, 0.0855f };
+            var tmp = new Color32[px.Length];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float r = 0, g = 0, b = 0, a = 0;
+                    for (int i = -2; i <= 2; i++)
+                    {
+                        int sx = Mathf.Clamp(x + i, 0, w - 1);
+                        var c = px[y * w + sx];
+                        r += c.r * k[i + 2]; g += c.g * k[i + 2]; b += c.b * k[i + 2]; a += c.a * k[i + 2];
+                    }
+                    tmp[y * w + x] = new Color32((byte)Mathf.Clamp(r, 0f, 255f), (byte)Mathf.Clamp(g, 0f, 255f),
+                        (byte)Mathf.Clamp(b, 0f, 255f), (byte)Mathf.Clamp(a, 0f, 255f));
+                }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float r = 0, g = 0, b = 0, a = 0;
+                    for (int i = -2; i <= 2; i++)
+                    {
+                        int sy = Mathf.Clamp(y + i, 0, h - 1);
+                        var c = tmp[sy * w + x];
+                        r += c.r * k[i + 2]; g += c.g * k[i + 2]; b += c.b * k[i + 2]; a += c.a * k[i + 2];
+                    }
+                    // saturate(0.86): pull 14% of the way to the luminance
+                    float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                    px[y * w + x] = new Color32(
+                        (byte)Mathf.Clamp(lum + 0.86f * (r - lum), 0f, 255f),
+                        (byte)Mathf.Clamp(lum + 0.86f * (g - lum), 0f, 255f),
+                        (byte)Mathf.Clamp(lum + 0.86f * (b - lum), 0f, 255f),
+                        (byte)Mathf.Clamp(a, 0f, 255f));
+                }
+            texture.SetPixels32(px);
+            texture.Apply(false, false);
+        }
+
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Root) || !assetPath.EndsWith(".png")) return;
