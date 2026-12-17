@@ -359,8 +359,8 @@ namespace Maeda
                         Quad(tongue, 2.85f, 3.05f, 0f, 5f, -2.85f, 3.05f);
                         cv.FillPolygon(tongue, Hex("#ff7975"));
                     }
-                    else
-                        cv.FillEllipse(0f, 0f, 4.2f, 1.1f, Hex("#57131a"));
+                    // Nothing at all when the mouth is shut: the web draws no closed mouth, it lets the lips painted
+                    // in the atlas show. Drawing an ellipse there put a dark hole over every customer's smile.
                 }
             }
             cv.Restore();
