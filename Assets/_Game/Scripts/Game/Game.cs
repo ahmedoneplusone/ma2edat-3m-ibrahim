@@ -351,6 +351,7 @@ namespace Maeda
         class Cooker
         {
             public string name;              // "boil", "taameya", "fries"
+            public float potX;
             public SpriteRenderer pot, hold;
             public Bar bar;
             public CookState state;
@@ -399,6 +400,8 @@ namespace Maeda
         // the web's plate box: .plate fills a .spot that is 30% of the plate row, and its image is
         // object-fit: fill, so the picture is stretched to the box rather than keeping its own aspect
         const float PlateBoxW = 140.7f, PlateBoxH = 69.8f;
+        // a prep station's picture box, from .prep .station in the web's stylesheet
+        const float StationArtW = 111.4f, StationArtH = 91.3f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         const float CounterTop = 221f, CounterBottom = 361f;
@@ -438,6 +441,11 @@ namespace Maeda
             // left 1.5%, width 20%, bottom 27%, height 43% of the 844 x 390 play area. Placing him at the counter top
             // put his feet on it, and his sprite was coming back null anyway, so he was never on screen at all.
             _cook = Place(_playRoot, "Web/host", 0.015f * W + 0.10f * W, 0.73f * H, 0.43f * H, OCustomer);
+            // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
+            // writer: it returns early while the cheer and upset poses are still missing, which left both at
+            // zero and shrank him to nothing on the first frame after he was placed.
+            _cookHome = _cook.transform.localPosition;
+            _cookScale = _cook.transform.localScale;
             // he was invisible for a long time without a word in the log, so he says where he is now
             Debug.Log("[Maeda] host: sprite " + (_cook.sprite == null ? "NULL" : _cook.sprite.name + " rect " + _cook.sprite.rect)
                 + " pos " + _cook.transform.localPosition + " scale " + _cook.transform.localScale
@@ -662,6 +670,7 @@ namespace Maeda
         {
             var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
             c.pot = Box(_kit, potSprite, potX, StationBottom, potScale, OStation);
+            c.potX = potX;
             c.hold = Box(_kit, holdSprite, holdX, StationBottom, 0.9f, OStation);
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
@@ -824,7 +833,22 @@ namespace Maeda
                 ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
                 : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
             string three = c.name == "boil" && c.batch >= 3 && state != "idle" ? "3" : "";
-            c.pot.sprite = Art(c.name == "boil" ? "Stations/boil_pot_" + state + three : $"Stations/fry_pan_{c.name}_{state}");
+            if (c.name == "boil") c.pot.sprite = Art("Stations/boil_pot_" + state + three);
+            else
+            {
+                // the web's own pan pictures, one per state, from src/main.ts: a ready pan shows the food
+                // (friestwo once there are two helpings), a burnt one shows a single helping, and the idle
+                // and cooking states have their own drawings of the pan full of oil
+                string key = c.name == "taameya" ? "falafel" : "fries";
+                string art;
+                if (c.state == CookState.Ready) art = key == "fries" && c.inPot >= 2 ? "Web/friestwo" : "Web/" + key + "one";
+                else if (c.state == CookState.Burnt) art = "Web/" + key + "one";
+                else art = "Web/" + key + (c.state == CookState.Cooking ? "cooking" : "idle");
+                c.pot.sprite = Art(art);
+                // .prep .station is 24% of a 62%-wide prep row by 65% of a 36%-tall kitchen row, and the web
+                // stretches the picture to that box, so the pan is drawn 111.4 by 91.3 design units
+                Stretch(c.pot, c.potX, StationBottom - StationArtH / 2f, StationArtW, StationArtH);
+            }
             string holdName = c.name == "boil" ? "egg" : c.name;
             c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 3)}");
             if (c.onHold != c.shownHold)
