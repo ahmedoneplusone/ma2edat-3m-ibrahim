@@ -466,7 +466,11 @@ namespace Maeda
             Block(_playRoot, StreetX, -2.5f, StreetW, 217.2f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
             PlaceStreet();
             Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 3);
-            Place(_playRoot, "Web/rider", 0.66f * W, 223f, 72f, OWall + 3);
+            // The rider is not a still: in the web the bread bike is the group traffic() draws inside the SVG,
+            // 116.9 by 150.7 design units with its wheels on the road edge at 215 and its tray top at 64, moving
+            // across on an 18 second cycle. A hand-placed still at 72 tall was less than half its size and sat
+            // with its lower half behind the counter. See StreetTraffic.
+            StreetTraffic.Build(_playRoot, OWall + 4);
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
@@ -2199,6 +2203,7 @@ namespace Maeda
             // map screens only, so this is guarded rather than drawn.
             if (_wall != null) _wall.sprite = Art(WallOf(_def.hood));
             PlaceStreet();
+            StreetTraffic.Restart();
             Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(true);      // the web draws the kettle on every day

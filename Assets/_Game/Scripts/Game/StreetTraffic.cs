@@ -1,0 +1,467 @@
+using System;
+using UnityEngine;
+
+namespace Maeda
+{
+    /// <summary>
+    /// The street's moving layer, ported from src/neighborhood.ts and src/cairo.ts.
+    ///
+    /// The web's street is not a picture. cairo.ts builds an SVG with a 1500 by 450 viewBox, puts
+    /// /art/lane${zone}.webp in it at 1500 by 388 with preserveAspectRatio="none", and then draws everything that
+    /// moves on top of that picture in the same coordinate system: the road, the flags, the microbus, traffic()
+    /// (two walkers and the bread bike) and the street cat. The lane image itself carries none of them, which is
+    /// why a port that only draws lane0.webp leaves the street empty and the one hand-placed rider standing alone.
+    ///
+    /// This is the bread bike, the group the web marks data-secret="bread": group scale .835, animated translate
+    /// at y 343 from x 40 to x 1720 on an 18 second cycle, carrying /art/rider.webp 103 by 133 at (24,-213) and
+    /// /art/tray.webp 190 by 60 on a tray that rocks -1.2 to 1 degrees over 1.82 seconds, over a vector frame, two
+    /// spoked wheels (0.95 seconds a turn) and two legs whose ankles run a 21 unit circle (0.91 seconds a cycle).
+    ///
+    /// Coordinates: the SVG's own, mapped into design units with the mapping a headless browser measured off the
+    /// web's markup, SX/SY below. Every shape is drawn from the web's own path data and colours, at 4 pixels per
+    /// design unit, then placed by its transform.
+    /// </summary>
+    public sealed class StreetTraffic : MonoBehaviour
+    {
+        const float U = 0.01f, H = 390f;
+        static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
+
+        // The SVG's mapping into design units: the 1500 wide viewBox fills design x -8.4..852.5, and the lane
+        // image's 388 units fill design y -2.5..213.6. Measured in headless Chrome on the app's own SVG, not
+        // derived from the CSS by hand.
+        const float SX = 0.573933f, SY = 0.556959f, OX = -8.4f, OY = -2.5f;
+        const float GS = 0.835f;                    // the bread bike's own scale inside the SVG
+        const float KX = GS * SX, KY = GS * SY;     // one of its user units, in design units
+
+        // The bike's cycle, exactly the web's keyTimes and values.
+        const float Cycle = 18f;
+
+        Transform _root, _tray, _spokeL, _spokeR;
+        Leg _front, _back;
+        float _t0;
+        float _loggedAt = -1f;
+
+        static Sprite _body, _spokes, _shoe, _shadow, _disc, _bar;
+        static Sprite _rider, _trayArt;
+
+        static StreetTraffic _live;
+
+        /// <summary>The web builds its street SVG when the day opens, so the bike's 18 second cycle starts there.</summary>
+        public static void Restart()
+        {
+            if (_live != null) _live._t0 = Time.time;
+        }
+
+        public static StreetTraffic Build(Transform parent, int order)
+        {
+            var have = parent.Find("street traffic");
+            if (have != null && have.TryGetComponent(out StreetTraffic old)) return old;
+            var go = new GameObject("street traffic");
+            go.transform.SetParent(parent, false);
+            var st = go.AddComponent<StreetTraffic>();
+            st.Make(order);
+            _live = st;
+            return st;
+        }
+
+        sealed class Leg
+        {
+            public SpriteRenderer Thigh, Calf, Hip, Knee, Ankle, Shoe;
+        }
+
+        // ------------------------------------------------------------------ build
+
+        void Make(int order)
+        {
+            _t0 = Time.time;
+            _root = new GameObject("bread bike").transform;
+            _root.SetParent(transform, false);
+
+            // the web's order inside the group: shadow, wheels, legs, frame, seat, rider, tray, front leg
+            Center(New(_root, Shadow(), order - 3), 70f, 48f, 246f, 20f);
+
+            _spokeL = Spoke(_root, order - 1, 0f);
+            _spokeR = Spoke(_root, order - 1, 147f);
+
+            _back = MakeLeg(_root, order - 2);
+            Center(New(_root, Body(), order), 71.5f, -23f, 249f, 162f);
+            _front = MakeLeg(_root, order + 3);
+
+            var rider = New(_root, Rider(), order + 1);
+            Part(rider, 75.5f, -146.5f, 103f, 133f);
+
+            var trayPivot = new GameObject("tray").transform;
+            trayPivot.SetParent(_root, false);
+            trayPivot.localPosition = new Vector3(KX * 70f * U, KY * 210f * U, 0f);
+            _tray = trayPivot;
+            var tray = New(trayPivot, TrayArt(), order + 2);
+            tray.transform.localPosition = new Vector3(0f, KY * 27f * U, 0f);
+            if (tray.sprite == null) return;
+            var tb = tray.sprite.bounds;
+            tray.transform.localScale = new Vector3(190f * KX * U / tb.size.x, 60f * KY * U / tb.size.y, 1f);
+
+            Tick(0f);
+        }
+
+        SpriteRenderer New(Transform parent, Sprite s, int order)
+        {
+            var go = new GameObject("part");
+            go.transform.SetParent(parent, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = s;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        /// <summary>Centres a sprite covering (u,v,w,h) in the bike's user units on that rectangle's middle.</summary>
+        static void Part(SpriteRenderer sr, float u, float v, float uw, float vh)
+        {
+            if (sr == null || sr.sprite == null) return;
+            var b = sr.sprite.bounds;
+            sr.transform.localPosition = new Vector3(KX * u * U, -KY * v * U, 0f);
+            sr.transform.localScale = new Vector3(uw * KX * U / b.size.x, vh * KY * U / b.size.y, 1f);
+        }
+
+        void Center(SpriteRenderer sr, float u, float v, float uw, float vh) => Part(sr, u, v, uw, vh);
+
+        Transform Spoke(Transform parent, int order, float cx)
+        {
+            var go = new GameObject("spokes");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(KX * cx * U, 0f, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = Spokes();
+            sr.sortingOrder = order;
+            var b = sr.sprite.bounds;
+            go.transform.localScale = new Vector3(80f * KX * U / b.size.x, 80f * KX * U / b.size.y, 1f);
+            return go.transform;
+        }
+
+        Leg MakeLeg(Transform parent, int order)
+        {
+            var leg = new Leg();
+            leg.Thigh = Bar(parent, order);
+            leg.Calf = Bar(parent, order);
+            leg.Hip = Dot(parent, order);
+            leg.Knee = Dot(parent, order);
+            leg.Ankle = Dot(parent, order);
+            leg.Shoe = New(parent, Shoe(), order + 1);
+            return leg;
+        }
+
+        SpriteRenderer Bar(Transform parent, int order)
+        {
+            var sr = New(parent, BarSprite(), order);
+            return sr;
+        }
+
+        SpriteRenderer Dot(Transform parent, int order) => New(parent, Disc(), order);
+
+        // ------------------------------------------------------------------ animation
+
+        void Update() => Tick(Time.time - _t0);
+
+        void Tick(float elapsed)
+        {
+            if (_root == null) return;
+            float t = Mathf.Repeat(elapsed, Cycle);
+            float gx = Gx(t);
+            _root.localPosition = D(OX + SX * gx, OY + SY * 343f);
+
+            // the wheels turn 360 degrees in 0.95 seconds; SVG's positive rotation runs clockwise on screen, so it
+            // is a negative angle here, where y points up
+            float spin = -360f * Mathf.Repeat(t, 0.95f) / 0.95f;
+            if (_spokeL != null) _spokeL.localRotation = Quaternion.Euler(0f, 0f, spin);
+            if (_spokeR != null) _spokeR.localRotation = Quaternion.Euler(0f, 0f, spin);
+
+            // the ankles run a 21 unit circle, 0.91 seconds a cycle, the two legs half a turn apart
+            float a = 2f * Mathf.PI * Mathf.Repeat(t, 0.91f) / 0.91f;
+            Pose(_back, a + Mathf.PI);
+            Pose(_front, a);
+
+            // the tray rocks -1.2 to 1 degrees and back over 1.82 seconds
+            if (_tray != null)
+            {
+                float k = Mathf.Repeat(t, 1.82f) / 1.82f;
+                float deg = k < 0.5f ? Mathf.Lerp(-1.2f, 1f, k * 2f) : Mathf.Lerp(1f, -1.2f, (k - 0.5f) * 2f);
+                _tray.localRotation = Quaternion.Euler(0f, 0f, -deg);
+            }
+
+            if (elapsed < 30f && elapsed - _loggedAt > 1f)
+            {
+                _loggedAt = elapsed;
+                // the box the bike occupies in design units, so the build itself says where it is
+                float left = OX + SX * (gx + GS * -52f), right = OX + SX * (gx + GS * 196f);
+                float top = OY + SY * (343f + GS * -267f), bottom = OY + SY * (343f + GS * 58f);
+                Debug.Log("[Maeda] bike: gx " + gx.ToString("0.0") + " box " + left.ToString("0.0") + ","
+                    + top.ToString("0.0") + ".." + right.ToString("0.0") + "," + bottom.ToString("0.0"));
+            }
+        }
+
+        /// <summary>The web's animateTransform values 40;1720;1720;-290;40 at keyTimes 0;.35;.93;.931;1.</summary>
+        static float Gx(float t)
+        {
+            if (t < 6.3f) return Mathf.Lerp(40f, 1720f, t / 6.3f);
+            if (t < 16.74f) return 1720f;
+            if (t < 16.758f) return Mathf.Lerp(1720f, -290f, (t - 16.74f) / 0.018f);
+            return Mathf.Lerp(-290f, 40f, (t - 16.758f) / (Cycle - 16.758f));
+        }
+
+        /// <summary>
+        /// One leg of the web's breadBike(): a two-link chain from the hip at (47,-86) to an ankle running
+        /// 69 + 21 cos(a), -13 + 21 sin(a), with the knee at the intersection of a 54 unit thigh and the calf.
+        /// The stroke is 19 wide with round caps and joins, which is a rectangle per bone and a disc per joint.
+        /// </summary>
+        void Pose(Leg leg, float a)
+        {
+            if (leg == null) return;
+            float ax = 69f + 21f * Mathf.Cos(a), ay = -13f + 21f * Mathf.Sin(a);
+            const float hx = 47f, hy = -86f;
+            float dx = ax - hx, dy = ay - hy;
+            float k = Mathf.Sqrt(54f * 54f / (dx * dx + dy * dy) - 0.25f);
+            float kx = hx + dx / 2f + dy * k, ky = hy + dy / 2f - dx * k;
+            Bone(leg.Thigh, hx, hy, kx, ky);
+            Bone(leg.Calf, kx, ky, ax, ay);
+            Joint(leg.Hip, hx, hy);
+            Joint(leg.Knee, kx, ky);
+            Joint(leg.Ankle, ax, ay);
+            // the web's shoe path sits in a group translated to the ankle; its own box runs x -10..22, y -6..7,
+            // and the texture adds the 3 wide edge around it
+            if (leg.Shoe.sprite == null) return;
+            var b = leg.Shoe.sprite.bounds;
+            leg.Shoe.transform.localPosition = new Vector3(KX * (ax + 6f) * U, -KY * (ay + 0.5f) * U, 0f);
+            leg.Shoe.transform.localScale = new Vector3(40f * KX * U / b.size.x, 21f * KY * U / b.size.y, 1f);
+        }
+
+        const float LegW = 19f;      // the web's stroke-width
+
+        void Bone(SpriteRenderer sr, float ux, float uy, float vx, float vy)
+        {
+            if (sr == null || sr.sprite == null) return;
+            var b = sr.sprite.bounds;
+            float x0 = KX * ux * U, y0 = -KY * uy * U;
+            float x1 = KX * vx * U, y1 = -KY * vy * U;
+            float len = Mathf.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            sr.transform.localPosition = new Vector3(x0, y0, 0f);
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(y1 - y0, x1 - x0) * Mathf.Rad2Deg);
+            sr.transform.localScale = new Vector3(len / b.size.x, LegW * KX * U / b.size.y, 1f);
+        }
+
+        void Joint(SpriteRenderer sr, float ux, float uy)
+        {
+            if (sr == null || sr.sprite == null) return;
+            var b = sr.sprite.bounds;
+            sr.transform.localPosition = new Vector3(KX * ux * U, -KY * uy * U, 0f);
+            float d = LegW * KX * U;
+            sr.transform.localScale = new Vector3(d / b.size.x, d / b.size.y, 1f);
+        }
+
+        // ------------------------------------------------------------------ sprites
+
+        static Sprite Rider() => _rider ??= Load("Art/Web/rider");
+        static Sprite TrayArt() => _trayArt ??= Load("Art/Web/tray");
+
+        static Sprite Load(string path)
+        {
+            var s = Resources.Load<Sprite>(path);
+            if (s == null) Debug.LogWarning("[Maeda] missing sprite " + path);
+            return s;
+        }
+
+        static Sprite Disc()
+        {
+            if (_disc != null) return _disc;
+            const int n = 64;
+            _disc = Bake(n, n, (x, y) =>
+            {
+                float dx = x - n * 0.5f, dy = y - n * 0.5f;
+                return Mathf.Sqrt(dx * dx + dy * dy) <= n * 0.5f - 0.5f ? Color.white : new Color(1f, 1f, 1f, 0f);
+            });
+            return _disc;
+        }
+
+        static Sprite BarSprite()
+        {
+            if (_bar != null) return _bar;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
+            t.Apply();
+            _bar = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0f, 0.5f), 100f);
+            return _bar;
+        }
+
+        static Sprite Shadow()
+        {
+            if (_shadow != null) return _shadow;
+            const float u0 = -53f, u1 = 193f, v0 = 38f, v1 = 58f;
+            int w = Mathf.RoundToInt((u1 - u0) * KX * 4f), h = Mathf.RoundToInt((v1 - v0) * KY * 4f);
+            _shadow = Bake(w, h, (px, py) =>
+            {
+                float u = u0 + px / w * (u1 - u0), v = v0 + py / h * (v1 - v0);
+                float e = (u - 70f) / 122f, f = (v - 48f) / 9f;
+                return e * e + f * f <= 1f ? new Color(0.275f, 0.102f, 0.259f, 0.26f) : new Color(0f, 0f, 0f, 0f);
+            });
+            return _shadow;
+        }
+
+        /// <summary>The bike's frame, seat and wheel rims: everything in the group that does not move inside it.</summary>
+        static Sprite Body()
+        {
+            if (_body != null) return _body;
+            const float u0 = -53f, u1 = 196f, v0 = -104f, v1 = 58f;
+            int w = Mathf.RoundToInt((u1 - u0) * KX * 4f), h = Mathf.RoundToInt((v1 - v0) * KY * 4f);
+            _body = Bake(w, h, (px, py) =>
+            {
+                float u = u0 + px / w * (u1 - u0), v = v0 + py / h * (v1 - v0);
+                Color c = new Color(0f, 0f, 0f, 0f);
+                for (int i = 0; i < 2; i++)
+                {
+                    float cx = i == 0 ? 0f : 147f;
+                    float d = Mathf.Sqrt((u - cx) * (u - cx) + v * v);
+                    if (Mathf.Abs(d - 44f) <= 4.5f) c = Hex(0x33283b);
+                    if (Mathf.Abs(d - 39f) <= 1f) c = Hex(0xf3c67f);
+                    if (Mathf.Abs(d - 7f) <= 1.5f) c = Hex(0x342438);
+                    if (d <= 7f) c = Hex(0xf4c65a);
+                }
+                if (Stroke(u, v, Frame, 10f)) c = Hex(0x154769);
+                if (Stroke(u, v, FrameCyan, 5f)) c = Hex(0x26e2ea);
+                if (Stroke(u, v, Seat, 11f)) c = Hex(0x38223d);
+                return c;
+            });
+            return _body;
+        }
+
+        static Sprite Spokes()
+        {
+            if (_spokes != null) return _spokes;
+            const float r = 40f;
+            int n = Mathf.RoundToInt(2f * r * KX * 4f);
+            _spokes = Bake(n, n, (px, py) =>
+            {
+                float u = -r + px / n * 2f * r, v = -r + py / n * 2f * r;
+                Color c = new Color(0f, 0f, 0f, 0f);
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = 22.5f * i * Mathf.Deg2Rad;
+                    float sx = Mathf.Sin(a) * 39f, sy = -Mathf.Cos(a) * 39f;
+                    if (SegDist(u, v, -sx, -sy, sx, sy) <= 0.7f) c = Hex(0xe4e4ee);
+                }
+                if (u >= -4f && u <= 5f && v >= -38f && v <= -32f) c = Hex(0xffb21f);
+                return c;
+            });
+            return _spokes;
+        }
+
+        static Sprite Shoe()
+        {
+            if (_shoe != null) return _shoe;
+            const float u0 = -14f, u1 = 26f, v0 = -10f, v1 = 11f;
+            int w = Mathf.RoundToInt((u1 - u0) * KX * 8f), h = Mathf.RoundToInt((v1 - v0) * KY * 8f);
+            var poly = new Vector2[14];
+            // M-10 -3Q5 -6 21 2L22 7H-10Z, the quadratic sampled into a polygon
+            for (int i = 0; i < 9; i++)
+            {
+                float t = i / 8f, it = 1f - t;
+                poly[i] = new Vector2(it * it * -10f + 2f * it * t * 5f + t * t * 21f,
+                    it * it * -3f + 2f * it * t * -6f + t * t * 2f);
+            }
+            poly[9] = new Vector2(22f, 7f);
+            poly[10] = new Vector2(-10f, 7f);
+            poly[11] = new Vector2(-10f, -3f);
+            poly[12] = poly[11];
+            poly[13] = poly[11];
+            _shoe = Bake(w, h, (px, py) =>
+            {
+                float u = u0 + px / w * (u1 - u0), v = v0 + py / h * (v1 - v0);
+                Color c = new Color(0f, 0f, 0f, 0f);
+                if (InPoly(u, v, poly)) c = Hex(0x372336);
+                if (Stroke(u, v, poly, 3f)) c = Hex(0xfff4c9);
+                return c;
+            });
+            return _shoe;
+        }
+
+        // the web's frame path data, segment by segment
+        static readonly Vector2[] Frame =
+        {
+            new Vector2(0f, 0f), new Vector2(45f, -73f), new Vector2(69f, -13f), new Vector2(0f, 0f),
+            new Vector2(45f, -65f), new Vector2(124f, -68f), new Vector2(69f, -13f),
+            new Vector2(147f, 0f), new Vector2(114f, -88f), new Vector2(102f, -96f), new Vector2(126f, -96f)
+        };
+
+        static readonly Vector2[] FrameCyan =
+        {
+            new Vector2(0f, 0f), new Vector2(45f, -73f), new Vector2(69f, -13f), new Vector2(0f, 0f),
+            new Vector2(45f, -65f), new Vector2(124f, -68f), new Vector2(69f, -13f),
+            new Vector2(147f, 0f), new Vector2(114f, -88f)
+        };
+
+        static readonly Vector2[] Seat = { new Vector2(28f, -78f), new Vector2(62f, -78f), new Vector2(102f, -96f), new Vector2(127f, -96f) };
+
+        // ------------------------------------------------------------------ geometry
+
+        static bool Stroke(float x, float y, Vector2[] path, float width)
+        {
+            float h = width * 0.5f;
+            for (int i = 0; i + 1 < path.Length; i++)
+                if (SegDist(x, y, path[i].x, path[i].y, path[i + 1].x, path[i + 1].y) <= h) return true;
+            return false;
+        }
+
+        static float SegDist(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+            float len2 = vx * vx + vy * vy;
+            float t = len2 <= 0f ? 0f : Mathf.Clamp01((wx * vx + wy * vy) / len2);
+            float dx = wx - vx * t, dy = wy - vy * t;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        static bool InPoly(float x, float y, Vector2[] p)
+        {
+            bool inside = false;
+            for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
+            {
+                if ((p[i].y > y) != (p[j].y > y) &&
+                    x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>
+        /// Paints one texture. The shade function is handed the pixel's centre in image space, x to the right and
+        /// y down, so a shape written in the web's own y-down numbers needs no flipping. Each pixel is sampled 3 by
+        /// 3 and averaged, which is how the edges come out covered rather than switched on.
+        /// </summary>
+        static Sprite Bake(int w, int h, Func<float, float, Color> shade)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+            {
+                int row = (h - 1 - j) * w;
+                for (int i = 0; i < w; i++)
+                {
+                    float r = 0f, g = 0f, b = 0f, a = 0f;
+                    for (int sy = 0; sy < 3; sy++)
+                    {
+                        for (int sx = 0; sx < 3; sx++)
+                        {
+                            var c = shade(i + (sx + 0.5f) / 3f, j + (sy + 0.5f) / 3f);
+                            r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; a += c.a;
+                        }
+                    }
+                    if (a <= 0.0001f) { px[row + i] = new Color32(0, 0, 0, 0); continue; }
+                    px[row + i] = new Color(r / a, g / a, b / a, a / 9f);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+    }
+}
