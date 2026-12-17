@@ -479,11 +479,13 @@ namespace Maeda
             // He stands in front of the counter surface, not behind it: in the web .cookHost is drawn after .table,
             // so his apron and his ladle sit over the counter and only his head is above the band. At OCustomer he
             // was painted under the surface, which is why his ladle and the bowl of foul never appeared at all.
-            // The box is the web's own: .playing .cookHost is left 0, width 20% and height 53% of the 844 by 390
-            // stage, so 168.8 by 206.7. But the web's global img rule is object-fit: contain, so the 497 by 700 art
-            // keeps its aspect inside that box and is drawn 146.8 by 206.7, bottom centred. Filling the box instead
-            // stretched him 1.36 in x against 1.18 in y, 15% too wide against the web.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 84.4f, 202.65f, 146.8f, 206.7f);
+            // His box is .playing .cookHost, width 20% of the 844 by 390 stage, but the picture inside it is not
+            // fitted to that box: road.css says "#stage .cookHost img { position:absolute; bottom:0; height:auto;
+            // max-width:49.7em }", so the image keeps its own 497 by 700 aspect at the box's width. Measured off the
+            // web's frame with the art as the ruler, he is drawn 165.5 by 233 at x 6.4..171.9, y 86.8..319.8, so his
+            // picture is bigger than the box and hangs below it. Filling 168.8 by 206.7 stretched him 1.36 by 1.18;
+            // 146.8 by 206.7 kept the aspect but made him 13% small. 165.5 by 233 is uniform and the right size.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 89.2f, 203.3f, 165.5f, 233f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
