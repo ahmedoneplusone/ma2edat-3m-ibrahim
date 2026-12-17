@@ -121,6 +121,17 @@ namespace Maeda
             return sr;
         }
 
+        /// <summary>Draws a sprite into an exact design box the way the web's object-fit: fill does.</summary>
+        static SpriteRenderer Stretch(SpriteRenderer sr, float cx, float cy, float w, float h)
+        {
+            if (sr.sprite == null) return sr;
+            var b = sr.sprite.bounds;
+            float kx = w * U / b.size.x, ky = h * U / b.size.y;
+            sr.transform.localScale = new Vector3(kx, ky, 1f);
+            sr.transform.localPosition = D(cx, cy) - new Vector3(b.center.x * kx, b.center.y * ky, 0f);
+            return sr;
+        }
+
         static float WidthOf(SpriteRenderer sr) => sr.sprite == null ? 0f : sr.sprite.bounds.size.x / U * sr.transform.localScale.x;
 
         /// <summary>The scale that draws a sprite at a given height in design units.</summary>
@@ -385,6 +396,9 @@ namespace Maeda
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
         const float PlateTop = 200f, PlateBottom = 269f, PlateH = 63f;
+        // the web's plate box: .plate fills a .spot that is 30% of the plate row, and its image is
+        // object-fit: fill, so the picture is stretched to the box rather than keeping its own aspect
+        const float PlateBoxW = 140.7f, PlateBoxH = 69.8f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         const float CounterTop = 221f, CounterBottom = 361f;
@@ -479,7 +493,7 @@ namespace Maeda
             for (int i = 0; i < PlateX.Length; i++)
             {
                 var p = new PrepPlate { x = PlateX[i] };
-                p.plate = Place(_kit, "Web/plate", p.x, PlateBottom, PlateH, OPlate);
+                p.plate = Stretch(Spr(_kit, "Web/plate", OPlate), p.x, PlateBottom - PlateBoxH / 2f, PlateBoxW, PlateBoxH);
                 p.food = new GameObject("food").AddComponent<SpriteRenderer>();
                 p.food.transform.SetParent(_kit, false);
                 p.food.sortingOrder = OFood;
@@ -503,31 +517,36 @@ namespace Maeda
         static Sprite _ringSprite;
 
         /// <summary>
-        /// The web's selected-plate ring, from .plate.selected:after in src/style.css:
-        /// box-shadow: 0 0 0 0.75em #00e8ff, 0 0 0 1.17em #055092, 0 0 2em 1.2em #fff98a.
-        /// Measured off the web's play screen, the cyan band's outer edge is 138.5 by 71 design units with the band
-        /// about four units thick, which puts the plate itself at 130.5 by 63. The ring is drawn behind the plate, so
-        /// its middle is covered and only the bands show.
+        /// The web's selected-plate ring, taken exactly from .plate.selected:after in src/style.css:
+        /// box-shadow: 0 0 0 0.75em #00e8ff, 0 0 0 1.17em #055092, 0 0 2em 1.2em #fff98a, on an element that is
+        /// inset: 0 of the plate's own box with border-radius 50%. 1em is 3.9 design units (#stage font-size: 1vh),
+        /// so the cyan band runs from the plate's edge out to 2.925, the dark blue from there to 4.563, and the
+        /// pale yellow glow spreads to about 12.5. A box-shadow is clipped inside the border box, so every band
+        /// sits OUTSIDE the plate: drawing it inside is what made the ring read as small and off centre.
         /// </summary>
+        const float RingAx = PlateBoxW / 2f, RingAy = PlateBoxH / 2f;
+        const float RingCyan = 2.925f, RingBlue = 4.563f, RingGlow = 12.5f;
+
         static Sprite RingSprite()
         {
             if (_ringSprite != null) return _ringSprite;
-            const float ax = 69.25f, ay = 35.5f, band = 4f, blue = 2.2f, glow = 6f;
-            int w = Mathf.RoundToInt((ax + blue + glow) * 4f), h = Mathf.RoundToInt((ay + blue + glow) * 4f);
+            float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, glow = RingGlow;
+            int w = Mathf.RoundToInt((ax + glow) * 4f), h = Mathf.RoundToInt((ay + glow) * 4f);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + blue + glow);
-                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + blue + glow);
+                    float u = ((x + 0.5f) / w * 2f - 1f) * (ax + glow);
+                    float v = ((y + 0.5f) / h * 2f - 1f) * (ay + glow);
+                    // measured so that d == ax is the plate's own edge, all the way round the ellipse
                     float d = Mathf.Sqrt((u / ax) * (u / ax) + (v / ay) * (v / ay)) * ax;
                     Color32 c = new Color32(0, 0, 0, 0);
-                    if (d <= ax && d > ax - band) c = new Color32(0x00, 0xe8, 0xff, 255);
-                    else if (d > ax && d <= ax + blue) c = new Color32(0x05, 0x50, 0x92, 255);
-                    else if (d > ax + blue && d <= ax + blue + glow)
-                        c = new Color32(0xff, 0xf9, 0x8a, (byte)Mathf.Clamp(160f * (1f - (d - ax - blue) / glow), 0f, 255f));
+                    if (d > ax && d <= ax + cyan) c = new Color32(0x00, 0xe8, 0xff, 255);
+                    else if (d > ax + cyan && d <= ax + blue) c = new Color32(0x05, 0x50, 0x92, 255);
+                    else if (d > ax + blue && d <= ax + glow)
+                        c = new Color32(0xff, 0xf9, 0x8a, (byte)Mathf.Clamp(150f * (1f - (d - ax - blue) / (glow - blue)), 0f, 255f));
                     px[y * w + x] = c;
                 }
             }
@@ -750,7 +769,7 @@ namespace Maeda
                 _ring.gameObject.SetActive(showRing);
                 if (showRing)
                 {
-                    Center(_ring, ringOn.x, PlateBottom - PlateH / 2f, (PlateH + 14f) * 1.12f);
+                    Center(_ring, ringOn.x, PlateBottom - PlateBoxH / 2f, 2f * (RingAy + RingGlow));
                     if (Time.time < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
@@ -1065,7 +1084,7 @@ namespace Maeda
             public float gaitClock, gaitStep, gaitNextPaint;
             public SpriteRenderer body, bubble;
             public Transform ticket;
-            public float ticketTop = 44f;
+            public float ticketTop = 66.3f;
             public WaitBar patienceBar;
             public List<Item> items;
             public bool[] served;
@@ -1237,7 +1256,7 @@ namespace Maeda
             float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 80f, c.ticketTop + 16f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] + 80f, c.ticketTop - 12f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -1289,40 +1308,60 @@ namespace Maeda
             RefreshKitchen();
         }
 
-        // the order bubble: how far apart the cards sit, and how tall each card is drawn
-        const float Pitch = 46f, CardH = 42f;
+        // The order bubble, measured off the web's own stylesheet rather than by eye.
+        // .bubble is 47% of a guest wide and 62% of it tall, its top 5% below the guest's top, its right
+        // edge 1% past the guest's; .ticket insets that box 4% top, 5% sides, 22% bottom and lays one
+        // flex card per item side by side, never stacked; .wait sits inside the bubble at bottom 10%,
+        // 80% wide and 3.1em tall, where 1em is 3.9 design units (#stage sets font-size to 1vh).
+        // On the 844 x 390 design that is a 112.9 x 96.7 bubble whose bottom edge is at y 163, a card
+        // row 101.6 wide and 71.5 tall, and a 90.3 x 12.1 patience bar at y 141.2.
+        const float BubbleW = 112.9f, BubbleH = 96.7f, BubbleBottom = 163f;
+        const float CardBoxW = 101.6f, CardBoxTop = 70.2f, CardBoxH = 71.5f;
+        const float WaitW = 90.3f, WaitH = 12.1f, WaitTop = 141.2f;
 
         void BuildTicket(Customer c)
         {
             Clear(c.ticket);
             float x = TicketX[c.slot];
-            // a speech bubble whose tail points at the customer, as tall as the items still wanted (1 to 3):
-            // its tail stays put at the bottom and its top comes down
             int want = 0;
             for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
             want = Mathf.Clamp(want, 1, 3);
-            float drop = (3 - want) * Pitch;
-            c.ticketTop = 44f + drop;
-            Center(Spr(c.ticket, want == 3 ? "UI/bubble" : "UI/bubble_" + want, OTicket), x + 42f, 44f + 92f + drop / 2f);
-            float cx = x + 40f;
+            float bx = x + 42f;
+            c.ticketTop = BubbleBottom - BubbleH;
+            // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
+            var bubble = Center(Spr(c.ticket, "UI/bubble", OTicket), bx, BubbleBottom - BubbleH / 2f, BubbleH);
+            float boxW = Mathf.Min(CardBoxW, WidthOf(bubble) * 0.90f);
+            float colW = boxW / want, colLeft = bx - boxW / 2f;
+            float boxMidY = CardBoxTop + CardBoxH / 2f;
             int shown = 0;
             for (int i = 0; i < c.items.Count; i++)
             {
                 if (c.served[i]) continue;
                 var it = c.items[i];
-                float cy = 86f + drop + shown * Pitch;
-                shown++;
-                Center(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, cy, CardH);
+                float cx = colLeft + colW * (shown + 0.5f);
+                Fit(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, boxMidY, colW * 0.94f, CardBoxH);
                 // the egg card already shows how many; the rest carry a count badge when more than one is wanted
                 int many = it.kind == Kind.Cheese ? it.cheese : it.kind == Kind.Tea ? it.tea : it.kind == Kind.Bread ? it.bread : 0;
-                if (many > 1) Badge(c.ticket, many, cx + 27f, cy - 15f);
+                if (many > 1) Badge(c.ticket, many, cx + colW * 0.33f, boxMidY - CardBoxH * 0.33f);
+                shown++;
             }
             if (c.patienceMax > 0f)
             {
-                c.patienceBar = MakeWaitBar(c.ticket, x + 12f, 204f, 60f, 9f, OTicketItem);
+                c.patienceBar = MakeWaitBar(c.ticket, bx - WaitW / 2f, WaitTop, WaitW, WaitH, OTicketItem);
                 c.patienceBar.Set(c.patience / c.patienceMax);
             }
             else c.patienceBar = null;
+        }
+
+        /// <summary>Scales a sprite to sit inside a design box without distorting it, centred on (cx, cy).</summary>
+        static SpriteRenderer Fit(SpriteRenderer sr, float cx, float cy, float maxW, float maxH)
+        {
+            if (sr.sprite == null) return sr;
+            var size = sr.sprite.bounds.size;
+            float k = Mathf.Min(maxW * U / size.x, maxH * U / size.y);
+            sr.transform.localScale = new Vector3(k, k, 1f);
+            sr.transform.localPosition = D(cx, cy) - sr.sprite.bounds.center * k;
+            return sr;
         }
 
         void Badge(Transform parent, int n, float cx, float cy)
