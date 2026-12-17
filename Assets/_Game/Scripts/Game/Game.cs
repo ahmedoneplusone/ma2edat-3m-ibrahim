@@ -492,6 +492,11 @@ namespace Maeda
 
             // the cookers: the foul pot at the left end, the taameya pan and the fries pan along the counter
             _boil = MakeCooker("boil", "Web/pot", 34f, ScaleFor("Web/pot", 104f), "Stations/hold_plate_egg_0", 140f, Fill.Egg, 5f, 0f);
+            // The pot is placed here, not in RefreshCooker: that returns early while this cooker is locked, and it
+            // is unlocked by eggs, which day 1's menu has none of, so the move never ran and the pot stayed on the
+            // old box at x 34 while its ring and the host's ladle were somewhere else. Same box the cooker refresh
+            // uses, so the state art lands in the same place when it does run.
+            Stretch(_boil.pot, FoulCx, FoulCy, FoulW, FoulH);
             _taameya = MakeCooker("taameya", "Web/pan", 452f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_taameya_0", 560f, Fill.Taameya, 4f, 6f);
             _fries = MakeCooker("fries", "Web/pan", 600f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_fries_0", 690f, Fill.Fries, 5f, 7f);
 
@@ -519,7 +524,7 @@ namespace Maeda
             _kettle = Place(_kit, "Web/kettle", 760f, StationBottom, 92f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             // the web's station tags: the brown pill with the name of the thing, under each station
-            _tagFoul = Place(_kit, "Text/tag_foul", 34f, 346f, 17f, OStationTop);
+            _tagFoul = Place(_kit, "Text/tag_foul", FoulCx, 346f, 17f, OStationTop);   // under the pot, not the old box
             _tagBread = Place(_kit, "Text/tag_bread", 168f, 346f, 17f, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 600f, 346f, 17f, OStationTop);
             _tagTea = Place(_kit, "Text/tag_tea", 760f, 346f, 17f, OStationTop);
@@ -637,6 +642,48 @@ namespace Maeda
             float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
             float dx = x - cx, dy = y - cy;
             return Mathf.Sqrt(dx * dx + dy * dy) - r;
+        }
+
+        static Sprite _roundBtnSprite;
+
+        /// <summary>
+        /// The web's round button, from `.round` in its stylesheet: a 46.8 circle with a 2.65 #ffda60 border, the
+        /// cyan gradient #48eeff to #07bce4 to #0774bf, and a 2.03 #562015 shade ring outside the border. The port
+        /// was drawing a beige disc with a white pause glyph on it, which is why the button read as an empty circle.
+        /// </summary>
+        static Sprite RoundButtonSprite()
+        {
+            if (_roundBtnSprite != null) return _roundBtnSprite;
+            const float s = 4f, rad = RoundBtnSize / 2f, bor = RoundBtnBorder, shade = RoundBtnShade;
+            int px = Mathf.RoundToInt(RoundBtnOut * s);
+            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * px];
+            float c = px / 2f;
+            for (int j = 0; j < px; j++)
+            {
+                float y = (j + 0.5f - c) / s;                 // design units from the centre, up positive
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f - c) / s;
+                    float d = Mathf.Sqrt(x * x + y * y);
+                    Color32 col = new Color32(0, 0, 0, 0);
+                    if (d <= rad)
+                    {
+                        // the gradient runs top to bottom across the 46.8: #48eeff, #07bce4 at half, #0774bf just past it
+                        float t = Mathf.InverseLerp(rad, -rad, y);
+                        Color32 top = Hex(0x48eeff), mid = Hex(0x07bce4), bot = Hex(0x0774bf);
+                        col = t <= 0.5f ? Color32.Lerp(top, mid, t / 0.5f) : Color32.Lerp(bot, mid, (t - 0.5f) / 0.5f);
+                    }
+                    else if (d <= rad + bor) col = Hex(0xffda60);
+                    else if (d <= rad + bor + shade) col = Hex(0x562015);
+                    buf[j * px + i] = col;
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _roundBtnSprite = Sprite.Create(tex, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), 100f);
+            return _roundBtnSprite;
         }
 
         static Sprite _counterSprite;
@@ -2127,14 +2174,20 @@ namespace Maeda
         // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
         // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
         // clock read as a second day pill.
-        const float PauseX = 78f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 24f;
+        const float PauseX = 78f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 32f;
+        // .round in the web's stylesheet: 12em = 46.8 across, a 0.68em #ffda60 border, the cyan gradient
+        // (#48eeff, #07bce4 at half, #0774bf just past it) and a 0.52em #562015 shade outside the border
+        const float RoundBtnSize = 46.8f, RoundBtnBorder = 2.65f, RoundBtnShade = 2.03f;
+        const float RoundBtnOut = RoundBtnSize + 2f * (RoundBtnBorder + RoundBtnShade);
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
         void BuildHud()
         {
             // left edge: the round pause button, then the coin pill
-            Center(Spr(_hudRoot, "Text/round_btn", OHud), PauseX, HudY + 1f, 40f);
-            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, 18f);
+            var pauseBtn = Spr(_hudRoot, null, OHud);
+            pauseBtn.sprite = RoundButtonSprite();
+            Center(pauseBtn, PauseX, HudY, RoundBtnOut);
+            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, RoundBtnSize * 0.6f);
             AddHit(Layer.Play, PauseX - 32f, HudY - 22f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
             _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
             Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, HudY, 26f);
