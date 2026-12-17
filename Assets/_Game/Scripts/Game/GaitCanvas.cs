@@ -336,12 +336,25 @@ namespace Maeda
                     var l = inv.Map(x + 0.5f, y + 0.5f);
                     float u = (l.x - dx) / dw, v = (l.y - dy) / dh;
                     if (u < 0f || u >= 1f || v < 0f || v >= 1f) continue;
-                    int sx = crop.x + Mathf.Clamp((int)(u * crop.width), 0, crop.width - 1);
-                    int sy = crop.y + Mathf.Clamp((int)(v * crop.height), 0, crop.height - 1);
-                    if (sx < 0 || sy < 0 || sx >= srcW || sy >= srcH) continue;
-                    var col = src[sy * srcW + sx];
-                    if (col.a == 0) continue;
-                    Blend(x, y, col);
+                    // bilinear, as drawImage resamples: nearest neighbour picked transparent pixels along the chin and
+                    // let the dark collar outline show through the edge as a jagged line
+                    float fx = crop.x + u * crop.width - 0.5f, fy = crop.y + v * crop.height - 0.5f;
+                    int x0s = Mathf.FloorToInt(fx), y0s = Mathf.FloorToInt(fy);
+                    float tx = fx - x0s, ty = fy - y0s;
+                    float r = 0f, g = 0f, b = 0f, a = 0f;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int sx = Mathf.Clamp(x0s + (k & 1), 0, srcW - 1);
+                        int sy = Mathf.Clamp(y0s + (k >> 1), 0, srcH - 1);
+                        var c4 = src[sy * srcW + sx];
+                        float wgt = ((k & 1) == 0 ? 1f - tx : tx) * ((k >> 1) == 0 ? 1f - ty : ty);
+                        float ca = c4.a / 255f;
+                        // premultiplied, or the fully transparent pixels of the crop drag black into the edge
+                        r += c4.r * ca * wgt; g += c4.g * ca * wgt; b += c4.b * ca * wgt; a += ca * wgt;
+                    }
+                    if (a <= 0.002f) continue;
+                    Blend(x, y, new Color32((byte)Mathf.Clamp(r / a, 0f, 255f), (byte)Mathf.Clamp(g / a, 0f, 255f),
+                        (byte)Mathf.Clamp(b / a, 0f, 255f), (byte)Mathf.Clamp(a * 255f, 0f, 255f)));
                 }
             }
         }

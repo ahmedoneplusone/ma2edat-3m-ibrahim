@@ -412,9 +412,11 @@ namespace Maeda
             Quad(sleeve, x + 6f, y + 4f, elbow + 6f, 56f, cuff + 5f, h);
             Quad(sleeve, cuff + 5f, h, cuff, h + 2f, cuff - 5f, h - 1f);
             Quad(sleeve, cuff - 5f, h - 1f, elbow - 4f, 52f, x - 4f, y + 3f);
-            Quad(sleeve, x - 4f, y + 3f, x - 6f, y - 1f, x - 6f, y - 6f);
             cv.FillPolygon(sleeve, cloth);
-            cv.StrokePolyline(sleeve, 0.68f, Ink, true);
+            // The web strokes only the outer and inner curve, never the closing edge: the outline doubles back over
+            // itself, and stroking it closed drew a dark hook straight across the chest.
+            cv.StrokePolyline(sleeve, 0.68f, Ink, false);
+            Quad(sleeve, x - 4f, y + 3f, x - 6f, y - 1f, x - 6f, y - 6f);
 
             // the hand below the cuff
             cv.FillEllipse(cuff, h + 1.2f, 3.4f, 3.6f, skinBase);
