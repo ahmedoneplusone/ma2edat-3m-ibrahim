@@ -420,10 +420,11 @@ namespace Maeda
         // measured off the web's own frame: the pot is 95 wide, its rim at design y 237, standing on the counter's
         // bottom edge at 361, so 124 tall
         // measured in the same crop: the pot's mouth is 56.6 wide against our 45.6, and its rim is at 233.9
-        // Measured off the web frame against the sprite itself: the pot's mouth is 208 of the sprite's 405 px wide
-        // and the web draws that mouth 52 design units across, so the whole pot is 101 wide by 102.5 tall. At 118 by
-        // 127 it was 17% too big, which is why its lip read thicker than the web's at the same rim height.
-        const float FoulW = 101f, FoulH = 102.5f, FoulCx = 116.5f, FoulCy = 294.7f;
+        // 118 by 127 is the size whose rim lands on the web's: measured across the pot's bright rim top, the web's
+        // contour sits at 227.5 from x 104 to 140 and this box's sits at 227 from 96 to 128. A pass at 101 by 102.5,
+        // taken from a mouth-width estimate, put the rim 14 units low and the body 25% narrow against the same
+        // frame, so it is back to this.
+        const float FoulW = 118f, FoulH = 127f, FoulCx = 114f, FoulCy = 286.45f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
