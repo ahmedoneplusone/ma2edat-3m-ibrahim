@@ -886,9 +886,13 @@ namespace Maeda
                 var p = _plates[i];
                 if (p.matched && !p.wasMatched) { Fx.Pop(p.plate.transform, 0.1f, 0.3f); Sound.Play("tap", 0.4f); }
                 p.wasMatched = p.matched;
-                string spr = !p.open ? "Stations/prep_plate_locked" : p.matched ? "Stations/prep_plate_matched"
-                    : i == _selected ? "Stations/prep_plate_selected" : "Stations/prep_plate_empty";
-                p.plate.sprite = Art(spr);
+                // The web has one plate picture. Selection is the cyan ring drawn behind it (.plate.selected:after)
+                // and a match is a glow on the same picture (.plate.matched > img), never a different plate. The
+                // port swapped in four prep_plate_* pictures here, which also threw away the web's plate that
+                // BuildKitchen had just sized and placed: every frame it was replaced by a picture with its own
+                // bounds, which is why the plate sat 58 design units right of its ring however the placement was
+                // fixed. The plate picture now stays put, and the locked and matched looks are reported as a gap.
+                p.plate.sprite = Art("Web/plate");
                 var it = p.content;
                 p.food.gameObject.SetActive(it != null);
                 if (it == null) continue;
