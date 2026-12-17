@@ -472,7 +472,10 @@ namespace Maeda
             // Measured in the tight crop against the web's own: the ladle's bowl is 38.9 design units wide here
             // against the web's 36.7, so his scale is right, but the bowl sits at y 180 where the web's is at 224.
             // Same box, moved down 44.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 84.4f, 213.65f, 168.8f, 206.7f);
+            // He stands in front of the counter surface, not behind it: in the web .cookHost is drawn after .table,
+            // so his apron and his ladle sit over the counter and only his head is above the band. At OCustomer he
+            // was painted under the surface, which is why his ladle and the bowl of foul never appeared at all.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 84.4f, 213.65f, 168.8f, 206.7f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
