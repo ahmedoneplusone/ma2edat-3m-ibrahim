@@ -464,10 +464,9 @@ namespace Maeda
             // put his feet on it, and his sprite was coming back null anyway, so he was never on screen at all.
             // .playing .cookHost: left 0, width 20%, height 53%, bottom 30%, and its img is object-fit fill,
             // so he is stretched into x 0..168.8 and y 66.3..273 rather than drawn at his picture's own aspect
-            // Measured against the web's own frame in a tight crop: his head is 1.21 times ours and his ladle bowl
-            // sits about twenty design units lower, which is what puts the bowl at the pot's rim. The box is the
-            // web's .playing .cookHost box scaled about its own centre by that factor.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 96f, 190f, 204f, 250f);
+            // .playing .cookHost: left 0, width 20%, height 53%, bottom 30%, and its img is object-fit fill,
+            // so he is stretched into x 0..168.8 and y 66.3..273
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 84.4f, 169.65f, 168.8f, 206.7f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -770,15 +769,18 @@ namespace Maeda
         /// <summary>How far the ellipse with semi-axes ax, ay must grow to pass through (u, v). 0 on the edge.</summary>
         static float EllipseGrow(float u, float v, float ax, float ay)
         {
-            float lo = -Mathf.Min(ax, ay) + 0.02f, hi = 80f;
-            for (int i = 0; i < 26; i++)
+            // the SMALLEST growth that reaches the pixel: inside(m) is true for every m above it, so the search
+            // closes downward onto the boundary. Searching the other way returns the largest ellipse that contains
+            // the point, which is unbounded, and the whole ring came out past the glow and vanished.
+            float lo = -Mathf.Min(ax, ay) + 0.02f, hi = 120f;
+            for (int i = 0; i < 30; i++)
             {
                 float m = (lo + hi) * 0.5f;
                 float a = ax + m, b = ay + m;
                 if (a <= 0.02f || b <= 0.02f) { lo = m; continue; }
-                if (u * u / (a * a) + v * v / (b * b) <= 1f) lo = m; else hi = m;
+                if (u * u / (a * a) + v * v / (b * b) <= 1f) hi = m; else lo = m;
             }
-            return lo;
+            return hi;
         }
 
 
