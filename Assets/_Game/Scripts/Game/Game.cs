@@ -748,7 +748,13 @@ namespace Maeda
                 var ringOn = Selected;
                 bool showRing = ringOn != null && ringOn.open;
                 _ring.gameObject.SetActive(showRing);
-                if (showRing) Center(_ring, ringOn.x, PlateBottom - PlateH / 2f, (PlateH + 14f) * 1.12f);
+                if (showRing)
+                {
+                    Center(_ring, ringOn.x, PlateBottom - PlateH / 2f, (PlateH + 14f) * 1.12f);
+                    if (Time.time < 1.5f)
+                        Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
+                            + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
+                }
             }
         }
 
