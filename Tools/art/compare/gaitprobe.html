@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><title>gait probe</title>
+<body style="margin:0;background:#fff">
+<canvas id="c" width="330" height="336"></canvas>
+<script type="module">
+  import { draw } from '/src/gait.ts'
+  const q = new URLSearchParams(location.search)
+  const id = Number(q.get('id') || 0)
+  const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+  const pose = {
+    yaw: num('yaw', 0), distance: num('distance', 0), step: num('step', 0), effort: num('effort', 0),
+    clock: num('clock', 1.2), speech: num('speech', -1), eat: num('eat', 0), reaction: num('reaction', 0),
+    angry: q.get('angry') === '1', gaze: num('gaze', 0),
+  }
+  const c = document.getElementById('c').getContext('2d')
+  const go = () => {
+    draw(c, id, pose)
+    window.__done = c.canvas.toDataURL('image/png')
+  }
+  setTimeout(go, 1200)
+</script>

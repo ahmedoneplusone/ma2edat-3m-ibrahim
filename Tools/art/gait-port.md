@@ -117,3 +117,18 @@ the browser's rasteriser and should not be claimed as identical.
 - **The figure is painted once, when the customer appears.** The web redraws a 330 x 336 canvas every frame, driven by
   four clocks. Redrawing that in C# per customer per frame is a frame-budget question that has not been answered yet,
   so a customer currently stands still. The clocks are the next piece of work.
+
+## Comparing the port against the web, character for character
+
+Two pictures of "a customer" are only comparable if they are the same character in the same pose on the same canvas.
+`Tools/art/compare/` holds the way to get the web's side of that exactly:
+
+- `gaitprobe.html` is served by `vite` (the dev server, not the preview build, so it can import `/src/gait.ts`). It
+  draws one character at a fixed pose into a 330 x 336 canvas and hands back the PNG: `?id=2&yaw=0&gaze=0&step=0&effort=0&eat=0&reaction=0`.
+- `gaitprobe.mjs` drives it: `node gaitprobe.mjs '[{"id":2},{"id":10}]'` writes `/downloads/probe-<id>.png`.
+- The Unity side writes `maeda-gait-all-<id>.png` for all fourteen under `MAEDA_AUTOPLAY`, so there is always a
+  matching character to compare.
+
+Scale the Unity render (264 x 269 at Px 2.4) up to 330 x 336 and put the two side by side before claiming anything
+about proportion. Measured that way the head-to-body ratio matches the web to within one percent; the differences that
+are left are shape and edge faults, not layout.
