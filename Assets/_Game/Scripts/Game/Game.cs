@@ -619,6 +619,35 @@ namespace Maeda
                 if (sb.Length < 1200) sb.Append(name).Append(" x").Append(f.ToString("0.000")).Append("; ");
             }
             Debug.Log("[Maeda] aspect: " + n + " stretched sprites: " + sb);
+            Probe("pill", 5f, 130f, 60f, 285f);
+            Probe("street", 0f, 0f, 844f, 320f);
+        }
+
+        /// <summary>
+        /// Names every sprite whose box overlaps a design-space region, with its order and colour, so a shape on
+        /// screen that should not be there is identified from the log instead of by bisecting builds.
+        /// </summary>
+        void Probe(string label, float x0, float y0, float x1, float y1)
+        {
+            var all = _playRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            var sb = new System.Text.StringBuilder();
+            int n = 0;
+            foreach (var sr in all)
+            {
+                if (sr == null) continue;
+                var b = sr.bounds;
+                float bx0 = b.min.x / U, bx1 = b.max.x / U;
+                float by0 = H - b.max.y / U, by1 = H - b.min.y / U;
+                if (bx1 < x0 || bx0 > x1 || by1 < y0 || by0 > y1) continue;
+                n++;
+                sb.Append(sr.sprite == null ? "<no sprite>" : sr.sprite.name)
+                  .Append(" order ").Append(sr.sortingOrder)
+                  .Append(" box ").Append(bx0.ToString("0.#")).Append(',').Append(by0.ToString("0.#"))
+                  .Append("..").Append(bx1.ToString("0.#")).Append(',').Append(by1.ToString("0.#"))
+                  .Append(" colour ").Append(sr.color)
+                  .Append(" on ").Append(sr.gameObject.activeInHierarchy).Append("; ");
+            }
+            Debug.Log("[Maeda] probe " + label + " " + x0 + "," + y0 + ".." + x1 + "," + y1 + " -> " + n + ": " + sb);
         }
 
         SpriteRenderer _ring;
