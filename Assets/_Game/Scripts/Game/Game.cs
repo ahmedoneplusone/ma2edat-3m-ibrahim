@@ -1058,6 +1058,7 @@ namespace Maeda
             c.body = Spr(_playRoot, null, OCustomer + slot);
             c.gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
             PaintCustomer(c);
+            PaintEveryGait();
             c.nextBlink = Time.time + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * 0.78f;
             c.targetX = SlotX[slot];
@@ -1077,6 +1078,26 @@ namespace Maeda
         /// The web redraws a 330 x 336 canvas every frame; here the figure is drawn once when the customer appears, and
         /// the clocks that would move it are the next piece of work.
         /// </summary>
+        static bool _allGaitPainted;
+
+        /// <summary>
+        /// Screenshot harness only: compose all fourteen customers once and write each one out, so the port can be laid
+        /// against the web's own canvas for the same character instead of whichever three happened to walk in.
+        /// </summary>
+        void PaintEveryGait()
+        {
+            if (!AutoPlay || _allGaitPainted) return;
+            _allGaitPainted = true;
+            for (int i = 0; i < GaitData.Rects.Length; i++)
+            {
+                var tex = GaitFigure.Render(i, 1.2f);
+                if (tex == null) continue;
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
+                    "maeda-gait-all-" + i + ".png"), tex.EncodeToPNG());
+                Destroy(tex);
+            }
+        }
+
         void PaintCustomer(Customer c)
         {
             try
