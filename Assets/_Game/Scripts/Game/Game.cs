@@ -827,23 +827,51 @@ namespace Maeda
         static Sprite CounterSprite()
         {
             if (_counterSprite != null) return _counterSprite;
+            // `.playing .table` in the web's stylesheet paints, in order:
+            //   repeating-linear-gradient(0deg, #ffeac507 0 1px, #36190c08 1px 2px, transparent 2px 5px)
+            //   linear-gradient(98deg, #52493f 0%, #ab9679 18%, #736e63 27%, #aaa292 45%, #77746d 62%,
+            //                   #afa794 80%, #514e48 100%)
+            // then box-shadow: inset 0 2em 2em #39160666, inset 0 0 0 .9em #135338. 98deg is measured from "to top",
+            // so the colour bands lean 8 degrees off vertical; a flat horizontal ramp misses that lean, the 1px
+            // hairlines every 5, the dark wash under the top edge and the 0.9em inner border.
             var stops = new[] { Hex(0x52493f), Hex(0xab9679), Hex(0x736e63), Hex(0xaaa292), Hex(0x77746d), Hex(0xafa794), Hex(0x514e48) };
             var at = new[] { 0f, 0.18f, 0.27f, 0.45f, 0.62f, 0.80f, 1f };
-            const int w = 256;
-            var tex = new Texture2D(w, 1, TextureFormat.RGBA32, false);
-            var px = new Color32[w];
-            for (int i = 0; i < w; i++)
+            const float W = 844f, H = 193f;
+            const int w = 422, h = 97;                     // 0.5 px per design unit, bilinear on the way up
+            float ang = 98f * Mathf.Deg2Rad;
+            float dx = Mathf.Sin(ang), dy = -Mathf.Cos(ang);      // y runs down the table
+            float len = Mathf.Abs(W * dx) + Mathf.Abs(H * dy);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
             {
-                float t = (i + 0.5f) / w;
-                int k = 0;
-                while (k < at.Length - 2 && t > at[k + 1]) k++;
-                px[i] = Color32.Lerp(stops[k], stops[k + 1], Mathf.InverseLerp(at[k], at[k + 1], t));
+                float y = (j + 0.5f) / h * H;
+                for (int i = 0; i < w; i++)
+                {
+                    float x = (i + 0.5f) / w * W;
+                    float t = 0.5f + ((x - W * 0.5f) * dx + (y - H * 0.5f) * dy) / len;
+                    t = Mathf.Clamp01(t);
+                    int k = 0;
+                    while (k < at.Length - 2 && t > at[k + 1]) k++;
+                    Color c = Color.Lerp(stops[k], stops[k + 1], Mathf.InverseLerp(at[k], at[k + 1], t));
+                    // the 1px hairlines every 5, measured in design units
+                    float m = y % 5f;
+                    if (m < 1f) c = Color.Lerp(c, new Color(1f, 0.918f, 0.773f), 7f / 255f);
+                    else if (m < 2f) c = Color.Lerp(c, new Color(0.212f, 0.098f, 0.047f), 8f / 255f);
+                    // inset 0 2em 2em #39160666: darkest at the top edge, gone by about 2em
+                    float top = Mathf.Clamp01(1f - y / 15.6f);
+                    if (top > 0f) c = Color.Lerp(c, new Color(0.224f, 0.086f, 0.024f), 0.4f * top * top);
+                    // inset 0 0 0 .9em #135338
+                    float edge = Mathf.Min(Mathf.Min(x, W - x), Mathf.Min(y, H - y));
+                    if (edge < 3.51f) c = Hex(0x135338);
+                    px[j * w + i] = c;
+                }
             }
             tex.SetPixels32(px);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.Apply(false, false);
-            _counterSprite = Sprite.Create(tex, new Rect(0f, 0f, w, 1f), new Vector2(0.5f, 0.5f), 100f);
+            _counterSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
             return _counterSprite;
         }
 
