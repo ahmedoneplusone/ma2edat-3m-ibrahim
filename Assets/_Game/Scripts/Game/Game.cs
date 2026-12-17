@@ -420,6 +420,10 @@ namespace Maeda
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
         // (50.5% of the 390 design height), with its dark lip 197 to 201.5 and the front lip at 361
         const float CounterTop = 197f, CounterBottom = 361f;
+        // the rest of the stack, in design units on the 390 height, straight off the stylesheet:
+        // .playing .table height 49.5% = 197..390, border-top 1.4em = 5.46, :after cart band 24% of the table
+        // = 46.3 tall, .playing .table b motto height 20% of the table with font-size 6.05em = 23.6
+        const float TableTop = 197f, TableH = 193f, TableBorder = 5.46f, CartBandH = 46.3f;
         // The customers' feet stand on the counter line. This used to read 302, a number from the layout before the
         // kitchen was moved into the web's own coordinates: at 302 every customer stood behind the counter band and
         // the whole figure was hidden, which is why the counter looked empty even when the compositor worked.
@@ -472,11 +476,16 @@ namespace Maeda
                 + " colour " + _cook.color);
 
             // the counter the whole play area stands on
-            // The counter surface is the web's own wood, not a colour of ours: `.playing .table` is the bottom
-            // 49.5% of the stage with wood.webp stretched across it, which puts its top edge at design y 197, and
-            // `.table`'s box-shadow 0 -0.26em #611e12 is the thin dark lip along that edge.
-            Stretch(Spr(_playRoot, "Web/wood", OCook), W / 2f, (CounterTop + CounterBottom) / 2f, W, CounterBottom - CounterTop);
-            Block(_playRoot, 0f, CounterTop - 1f, W, 1f, Hex(0x611e12), OCook + 1);
+            // The counter surface, from `.playing .table` in the web's stylesheet: the bottom 49.5% of the stage,
+            // so its top edge is at design y 197, with a 1.4em #115235 border along that edge, the #f5ad3d and
+            // #962f12 lips its box-shadow puts above it, and the marbled 98deg gradient it paints instead of the
+            // wood the non-playing screen uses. Its :after is the cart band, the bottom 24% of the table.
+            var surface = Spr(_playRoot, null, OCook);
+            surface.sprite = CounterSprite();
+            Stretch(surface, W / 2f, TableTop + TableH / 2f, W, TableH);
+            Block(_playRoot, 0f, TableTop, W, TableBorder, Hex(0x115235), OCook + 1);
+            Block(_playRoot, 0f, TableTop - 2.34f, W, 2.34f, Hex(0xf5ad3d), OCook + 1);
+            Block(_playRoot, 0f, TableTop - 3.9f, W, 1.56f, Hex(0x962f12), OCook + 1);
 
             _kit = new GameObject("kitchen").transform;
             _kit.SetParent(_playRoot, false);
@@ -536,9 +545,9 @@ namespace Maeda
             _ring.gameObject.SetActive(false);
 
             // the cart-front band along the bottom of the screen
-            Place(_playRoot, "Web/cart-front", W / 2f, H, 30f, OFront + 1);
+            Place(_playRoot, "Web/cart-front", W / 2f, H, CartBandH, OFront + 1);
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
-            Place(_playRoot, "Text/band_motto", W / 2f, H - 4f, 21f, OFront + 2);
+            Place(_playRoot, "Text/band_motto", W / 2f, H - 8f, 23.6f, OFront + 2);
             Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
         }
 
@@ -628,6 +637,37 @@ namespace Maeda
             float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
             float dx = x - cx, dy = y - cy;
             return Mathf.Sqrt(dx * dx + dy * dy) - r;
+        }
+
+        static Sprite _counterSprite;
+
+        /// <summary>
+        /// The counter surface's marbled gradient, exactly the stops `.playing .table` paints:
+        /// linear-gradient(98deg, #52493f 0%, #ab9679 18%, #736e63 27%, #aaa292 45%, #77746d 62%,
+        /// #afa794 80%, #514e48 100%). 98deg is close enough to horizontal that a one-row texture stretched
+        /// across the band carries the same colours in the same places.
+        /// </summary>
+        static Sprite CounterSprite()
+        {
+            if (_counterSprite != null) return _counterSprite;
+            var stops = new[] { Hex(0x52493f), Hex(0xab9679), Hex(0x736e63), Hex(0xaaa292), Hex(0x77746d), Hex(0xafa794), Hex(0x514e48) };
+            var at = new[] { 0f, 0.18f, 0.27f, 0.45f, 0.62f, 0.80f, 1f };
+            const int w = 256;
+            var tex = new Texture2D(w, 1, TextureFormat.RGBA32, false);
+            var px = new Color32[w];
+            for (int i = 0; i < w; i++)
+            {
+                float t = (i + 0.5f) / w;
+                int k = 0;
+                while (k < at.Length - 2 && t > at[k + 1]) k++;
+                px[i] = Color32.Lerp(stops[k], stops[k + 1], Mathf.InverseLerp(at[k], at[k + 1], t));
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.Apply(false, false);
+            _counterSprite = Sprite.Create(tex, new Rect(0f, 0f, w, 1f), new Vector2(0.5f, 0.5f), 100f);
+            return _counterSprite;
         }
 
         static Sprite RingSprite()
@@ -3251,15 +3291,14 @@ namespace Maeda
             if (_cam == null) return;
             if (Screen.width == _sw && Screen.height == _sh && Screen.safeArea == _safe) return;
             _sw = Screen.width; _sh = Screen.height; _safe = Screen.safeArea;
-            var sa = _safe.width > 0 && _safe.height > 0 ? _safe : new Rect(0, 0, _sw, _sh);
+            // The web draws to the whole viewport and lets the phone's camera island and rounded corners sit over
+            // the art. Fitting the design into Screen.safeArea instead shrank it and left the black bars down the
+            // sides and the black island pill: fit the full screen, centre the design on it, and let the island
+            // overlap the picture the way a real game does.
             float aspect = (float)_sw / _sh;
-            float byHeight = H * U / 2f * _sh / sa.height;
-            float byWidth = W * U / 2f * _sw / sa.width / aspect;
-            float size = Mathf.Max(byHeight, byWidth);
+            float size = Mathf.Max(H * U / 2f, W * U / 2f / aspect);
             _cam.orthographicSize = size;
-            float unitsPerPx = 2f * size / _sh;
-            _cam.transform.position = new Vector3(W * U / 2f - (sa.center.x - _sw / 2f) * unitsPerPx,
-                                                  H * U / 2f - (sa.center.y - _sh / 2f) * unitsPerPx, -10f);
+            _cam.transform.position = new Vector3(W * U / 2f, H * U / 2f, -10f);
             LayoutBleed();
         }
 
