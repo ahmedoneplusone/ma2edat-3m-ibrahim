@@ -479,7 +479,11 @@ namespace Maeda
             // He stands in front of the counter surface, not behind it: in the web .cookHost is drawn after .table,
             // so his apron and his ladle sit over the counter and only his head is above the band. At OCustomer he
             // was painted under the surface, which is why his ladle and the bowl of foul never appeared at all.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 84.4f, 202.65f, 168.8f, 206.7f);
+            // The box is the web's own: .playing .cookHost is left 0, width 20% and height 53% of the 844 by 390
+            // stage, so 168.8 by 206.7. But the web's global img rule is object-fit: contain, so the 497 by 700 art
+            // keeps its aspect inside that box and is drawn 146.8 by 206.7, bottom centred. Filling the box instead
+            // stretched him 1.36 in x against 1.18 in y, 15% too wide against the web.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 84.4f, 202.65f, 146.8f, 206.7f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -585,6 +589,33 @@ namespace Maeda
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Place(_playRoot, "Text/band_motto", W / 2f, H - 8f, 23.6f, OFront + 2);
             Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
+            AspectAudit();
+        }
+
+        /// <summary>
+        /// The web lays every picture out with object-fit: contain, so its art keeps its own aspect inside the CSS
+        /// box. Stretch fills the box instead, which quietly widens or narrows any sprite whose art and box
+        /// disagree. This names them with the factor, so the next one is found in the log rather than by eye.
+        /// Flat white bands and the generated ring and bubble are meant to be stretched, so they are skipped.
+        /// </summary>
+        void AspectAudit()
+        {
+            var all = _playRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            var sb = new System.Text.StringBuilder();
+            int n = 0;
+            foreach (var sr in all)
+            {
+                if (sr == null || sr.sprite == null) continue;
+                string name = sr.sprite.name;
+                if (string.IsNullOrEmpty(name) || name == "white" || name == "ring" || name == "bubble") continue;
+                var sc = sr.transform.localScale;
+                if (Mathf.Abs(sc.y) < 0.0001f) continue;
+                float f = Mathf.Abs(sc.x / sc.y);
+                if (Mathf.Abs(f - 1f) <= 0.02f) continue;
+                n++;
+                if (sb.Length < 1200) sb.Append(name).Append(" x").Append(f.ToString("0.000")).Append("; ");
+            }
+            Debug.Log("[Maeda] aspect: " + n + " stretched sprites: " + sb);
         }
 
         SpriteRenderer _ring;
