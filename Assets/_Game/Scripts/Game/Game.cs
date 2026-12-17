@@ -417,7 +417,10 @@ namespace Maeda
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
-            _cook = Place(_playRoot, "Web/host", 0.115f * W, CounterTop + 12f, 158f, OCustomer);
+            // The host stands behind the counter with his feet below the counter line, as the web's .cookHost does:
+            // left 1.5%, width 20%, bottom 27%, height 43% of the 844 x 390 play area. Placing him at the counter top
+            // put his feet on it, and his sprite was coming back null anyway, so he was never on screen at all.
+            _cook = Place(_playRoot, "Web/host", 0.015f * W + 0.10f * W, 0.73f * H, 0.43f * H, OCustomer);
 
             // the counter the whole play area stands on
             Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
@@ -508,7 +511,10 @@ namespace Maeda
             if (true) return;
             if (_pose == pose) return;
             _pose = pose;
-            _cook.sprite = Art(Extras.CookSprite(pose)) ?? Art("Characters/AmIbrahim/am_ibrahim_" + pose);
+            // The old pose art was never in the repository (Git LFS pointers only), so every CookSprite load came back
+            // null and the host was invisible. The web's own host picture is the fallback, which is also the right
+            // picture: the web draws him from host.webp.
+            _cook.sprite = Art(Extras.CookSprite(pose)) ?? Art("Characters/AmIbrahim/am_ibrahim_" + pose) ?? Art("Web/host");
             if (_cook.sprite == null) return;
             // the pointing pose stands on the player's side of the worktop at the cart's right edge, nearest the player:
             // nothing covers him, and the bottom of the screen cuts the picture at the hips
