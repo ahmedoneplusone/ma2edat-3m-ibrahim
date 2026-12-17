@@ -1002,7 +1002,7 @@ namespace Maeda
             public bool leaving, happy;
             public float arrivedAt;
             public string voice;
-            public float pitch, phase, scale = 0.78f;
+            public float pitch, phase, scale = CustomerScale;
             public bool spoke;
             public SpriteRenderer blink, talk;
             public float nextBlink, blinkUntil, talkUntil;
@@ -1015,6 +1015,10 @@ namespace Maeda
         // how often a standing customer is recomposed. The web redraws every frame; at the measured paint cost
         // Unity cannot, so this is the rate that keeps the sway and the blink alive inside the frame budget.
         const float PaintInterval = 0.15f;
+        // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
+        // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
+        // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
+        const float CustomerScale = 1.13f;
         static readonly float[] SlotX = { 180.5f, 360.5f, 540.5f };
         static readonly float[] TicketX = { 253f, 481f, 658f };   // over the three customers, as placed in BuildKitchen
         static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
@@ -1065,7 +1069,7 @@ namespace Maeda
             PaintCustomer(c);
             PaintEveryGait();
             c.nextBlink = Time.time + Random.Range(0.8f, 3f);
-            c.body.transform.localScale = Vector3.one * 0.78f;
+            c.body.transform.localScale = Vector3.one * CustomerScale;
             c.targetX = SlotX[slot];
             c.x = -120f;
             c.body.transform.localPosition = D(c.x, CustomerFeet);
