@@ -472,8 +472,11 @@ namespace Maeda
                 + " colour " + _cook.color);
 
             // the counter the whole play area stands on
-            Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
-            Block(_playRoot, 0f, CounterTop, W, 3f, Hex(0x6f7a67), OCook + 1);
+            // The counter surface is the web's own wood, not a colour of ours: `.playing .table` is the bottom
+            // 49.5% of the stage with wood.webp stretched across it, which puts its top edge at design y 197, and
+            // `.table`'s box-shadow 0 -0.26em #611e12 is the thin dark lip along that edge.
+            Stretch(Spr(_playRoot, "Web/wood", OCook), W / 2f, (CounterTop + CounterBottom) / 2f, W, CounterBottom - CounterTop);
+            Block(_playRoot, 0f, CounterTop - 1f, W, 1f, Hex(0x611e12), OCook + 1);
 
             _kit = new GameObject("kitchen").transform;
             _kit.SetParent(_playRoot, false);
