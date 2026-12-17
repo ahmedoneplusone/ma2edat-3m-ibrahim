@@ -456,14 +456,17 @@ namespace Maeda
             // The web play screen, back to front: the street, the traffic, the customers, the counter band, the
             // stations standing on it, and the cart-front band along the bottom. Every number here comes from the
             // web's own CSS and DOM, recorded in Tools/art/web-play-layout.md.
-            var street = Spr(_playRoot, "Web/street", OWall);
-            if (street.sprite != null)
-            {
-                float sh = W * street.sprite.bounds.size.y / street.sprite.bounds.size.x;
-                Center(street, W / 2f, H / 2f, sh);
-            }
-            Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 1);
-            Place(_playRoot, "Web/rider", 0.66f * W, 223f, 72f, OWall + 1);
+            // The visible street is NOT street.webp, which is only #street's CSS fallback. It is the SVG from
+            // src/cairo.ts, which loads /art/lane${zone}.webp into a 1500 by 450 viewBox that .playing #street fills
+            // at 63% of the stage height, so the lane art lands 844 wide by 211.9 tall at the top, with a #724748
+            // ground strip below it and an 8% #ffb126 wash over the whole thing. zone is the neighbourhood, as in
+            // the web, where district = neighborhoods[(day-1)/8] and day 1 is zone 0.
+            _street = Spr(_playRoot, "Web/lane0", OWall);
+            Block(_playRoot, 0f, 211.3f, W, 34.4f, Hex(0x724748), OWall + 1);
+            Block(_playRoot, 0f, 0f, W, 212.9f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
+            PlaceStreet();
+            Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 3);
+            Place(_playRoot, "Web/rider", 0.66f * W, 223f, 72f, OWall + 3);
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
@@ -648,6 +651,22 @@ namespace Maeda
                   .Append(" on ").Append(sr.gameObject.activeInHierarchy).Append("; ");
             }
             Debug.Log("[Maeda] probe " + label + " " + x0 + "," + y0 + ".." + x1 + "," + y1 + " -> " + n + ": " + sb);
+        }
+
+        SpriteRenderer _street;
+
+        /// <summary>
+        /// Draws the neighbourhood's lane art at the web's size: the SVG's viewBox is 1500 by 450 and the lane image
+        /// fills its top 388, inside a container that is 63% of the 390 tall stage, so the lane is 844 by 211.9.
+        /// </summary>
+        void PlaceStreet()
+        {
+            if (_street == null) return;
+            int zone = Mathf.Clamp(_def == null ? 0 : _def.hood, 0, 6);
+            var art = Art("Web/lane" + zone) ?? Art("Web/lane0");
+            if (art != null) _street.sprite = art;
+            if (_street.sprite == null) return;
+            Stretch(_street, W / 2f, 211.9f / 2f, W, 211.9f);
         }
 
         SpriteRenderer _ring;
@@ -2148,6 +2167,7 @@ namespace Maeda
             // The street is the play screen's backdrop now, as on the web; the old per-hood wall art is kept for the
             // map screens only, so this is guarded rather than drawn.
             if (_wall != null) _wall.sprite = Art(WallOf(_def.hood));
+            PlaceStreet();
             Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(true);      // the web draws the kettle on every day
