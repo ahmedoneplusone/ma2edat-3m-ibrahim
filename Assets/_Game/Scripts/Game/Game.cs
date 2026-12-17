@@ -528,6 +528,10 @@ namespace Maeda
             _tagBread = Place(_kit, "Text/tag_bread", 168f, 346f, 17f, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 600f, 346f, 17f, OStationTop);
             _tagTea = Place(_kit, "Text/tag_tea", 760f, 346f, 17f, OStationTop);
+            // The pot that is actually on screen, with the tag and the tap on it, is this station rather than the
+            // boil cooker: both were built from "Web/pot" at x 34, and only the station answers the tap. Put the
+            // station's pot where the host's ladle bowl at design (79, 178) reaches it.
+            Stretch(_stations[_foulStation].sr, FoulCx, FoulCy, FoulW, FoulH);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
@@ -1014,7 +1018,16 @@ namespace Maeda
 
         void RefreshCooker(Cooker c)
         {
-            if (!c.unlocked) { c.bar.Show(false); return; }
+            if (!c.unlocked)
+            {
+                // the web draws only the stations the day can ask for, so a locked cooker draws nothing
+                c.bar.Show(false);
+                if (c.pot != null) c.pot.gameObject.SetActive(false);
+                if (c.hold != null) c.hold.gameObject.SetActive(false);
+                return;
+            }
+            if (c.pot != null) c.pot.gameObject.SetActive(true);
+            if (c.hold != null) c.hold.gameObject.SetActive(true);
             string state = c.name == "boil"
                 ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
                 : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
