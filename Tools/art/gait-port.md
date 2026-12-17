@@ -90,3 +90,16 @@ To take more: `gaitref.mjs` and `gaitwalk.mjs` in the web checkout drive `vite p
 - `BuildKitchen` used to place three painted customers (`Web/c1`, `Web/c6`, `Web/c9`) at the counter. They are not in
   the web: every customer there is a live 330 x 336 canvas that walks in. Those three sat exactly where the live
   customers belong, so the frame kept showing them no matter what the compositor produced. Removed.
+
+## The canvas surface
+
+`GaitCanvas` now carries what `src/gait.ts` actually uses, so the figure can be ported call for call rather than
+re-derived: a save/restore transform stack with translate, scale, rotate and the raw `transform(a,b,c,d,e,f)` the web
+uses to shear the torso, linear gradients sampled per pixel in local coordinates, polygon clipping (the torso creases
+and the eye lids), round-capped polyline strokes for the ink outlines, and `drawImage` with a source crop. The
+supersample is folded into the base matrix, so every coordinate in `GaitFigure` is a design unit exactly as written in
+the web's source.
+
+Flattening differs from a browser in one way worth knowing: quadratic and cubic curves are flattened into straight
+segments (8 and 10 steps) and joins are round rather than mitred. At 330 x 336 that is below a pixel, but it is not
+the browser's rasteriser and should not be claimed as identical.

@@ -7,9 +7,9 @@ namespace Maeda
     /// <summary>
     /// The handful of things the web game's customer renderer asks of a canvas, on a plain colour buffer.
     ///
-    /// src/gait.ts draws a customer with fillEllipse, filled and stroked bezier paths, round-capped lines and
-    /// drawImage with a source crop, all under a translate/scale/rotate transform. Unity has no such canvas, so this
-    /// is that surface: the same calls, in the same order, into a buffer that becomes a Texture2D.
+    /// src/gait.ts draws a customer with fillEllipse, filled and stroked bezier paths, round-capped lines, linear
+    /// gradients, clip paths and drawImage with a source crop, all under a saved and restored transform. Unity has no
+    /// such canvas, so this is that surface: the same calls, in the same order, into a buffer that becomes a Texture2D.
     ///
     /// Everything is rasterised at <see cref="Supersample"/> times the requested size and box-filtered down, because a
     /// hard-edged scanline fill next to the web's antialiased canvas is obvious at once.
@@ -22,7 +22,39 @@ namespace Maeda
         readonly Color32[] _px;
 
         // the current transform, as the canvas has it: x' = a*x + c*y + e, y' = b*x + d*y + f
-        float _a = 1f, _b, _c, _d = 1f, _e, _f;
+        struct Affine
+        {
+            public float a, b, c, d, e, f;
+            public static Affine Id { get { return new Affine { a = 1f, d = 1f }; } }
+            public Vector2 Map(float x, float y) { return new Vector2(a * x + c * y + e, b * x + d * y + f); }
+            /// <summary>this x m, the canvas's order: m is applied to the point first, then this.</summary>
+            public Affine Mul(Affine m)
+            {
+                return new Affine
+                {
+                    a = a * m.a + c * m.b,
+                    b = b * m.a + d * m.b,
+                    c = a * m.c + c * m.d,
+                    d = b * m.c + d * m.d,
+                    e = a * m.e + c * m.f + e,
+                    f = b * m.e + d * m.f + f,
+                };
+            }
+            public bool Inverse(out Affine inv)
+            {
+                float det = a * d - b * c;
+                if (Mathf.Abs(det) < 1e-9f) { inv = Id; return false; }
+                inv = new Affine { a = d / det, b = -b / det, c = -c / det, d = a / det };
+                inv.e = -(inv.a * e + inv.c * f);
+                inv.f = -(inv.b * e + inv.d * f);
+                return true;
+            }
+        }
+
+        Affine _m = Affine.Id;
+        readonly Stack<Affine> _saved = new Stack<Affine>();
+        readonly Stack<int> _marks = new Stack<int>();
+        readonly List<Vector2[]> _clips = new List<Vector2[]>();   // device-space clip polygons
 
         public GaitCanvas(int width, int height)
         {
@@ -31,50 +63,128 @@ namespace Maeda
             _px = new Color32[width * height];
         }
 
+        /// <summary>A linear gradient in local coordinates, as createLinearGradient plus colour stops.</summary>
+        public sealed class Gradient
+        {
+            readonly float _x0, _y0, _dx, _dy, _len;
+            readonly Color32[] _stops;
+            public Gradient(float x0, float y0, float x1, float y1, params Color32[] stops)
+            {
+                _x0 = x0; _y0 = y0; _dx = x1 - x0; _dy = y1 - y0;
+                _len = _dx * _dx + _dy * _dy;
+                _stops = stops;
+            }
+            public Color32 At(float x, float y)
+            {
+                float t = _len <= 1e-6f ? 0f : ((x - _x0) * _dx + (y - _y0) * _dy) / _len;
+                t = Mathf.Clamp01(t);
+                if (_stops.Length == 1) return _stops[0];
+                float f = t * (_stops.Length - 1);
+                int i = Mathf.Min((int)f, _stops.Length - 2);
+                float u = f - i;
+                var p = _stops[i];
+                var q = _stops[i + 1];
+                return new Color32(
+                    (byte)Mathf.Clamp(p.r + (q.r - p.r) * u, 0f, 255f),
+                    (byte)Mathf.Clamp(p.g + (q.g - p.g) * u, 0f, 255f),
+                    (byte)Mathf.Clamp(p.b + (q.b - p.b) * u, 0f, 255f),
+                    (byte)Mathf.Clamp(p.a + (q.a - p.a) * u, 0f, 255f));
+            }
+        }
+
+        public void SetMatrix(float a, float b, float c, float d, float e, float f)
+        {
+            _m = new Affine { a = a, b = b, c = c, d = d, e = e, f = f };
+        }
+
         /// <summary>Sets the transform to translate(x, y), scale(sx, sy), then rotate by radians - the order the web's
         /// canvas calls them in, applied as one matrix.</summary>
         public void SetTransform(float x, float y, float sx, float sy, float radians = 0f)
         {
             float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
-            _a = cos * sx; _b = sin * sx;
-            _c = -sin * sy; _d = cos * sy;
-            _e = x; _f = y;
+            _m = new Affine { a = cos * sx, b = sin * sx, c = -sin * sy, d = cos * sy, e = x, f = y };
         }
 
-        public void ResetTransform() { _a = 1f; _b = 0f; _c = 0f; _d = 1f; _e = 0f; _f = 0f; }
+        public void ResetTransform() { _m = Affine.Id; }
+
+        public void Translate(float x, float y) { _m = _m.Mul(new Affine { a = 1f, d = 1f, e = x, f = y }); }
+        public void Scale(float sx, float sy) { _m = _m.Mul(new Affine { a = sx, d = sy }); }
+        public void Rotate(float radians)
+        {
+            float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
+            _m = _m.Mul(new Affine { a = cos, b = sin, c = -sin, d = cos });
+        }
+        public void Transform(float a, float b, float c, float d, float e, float f)
+        {
+            _m = _m.Mul(new Affine { a = a, b = b, c = c, d = d, e = e, f = f });
+        }
+
+        public void Save()
+        {
+            _saved.Push(_m);
+            _marks.Push(_clips.Count);
+        }
+
+        public void Restore()
+        {
+            if (_saved.Count > 0) _m = _saved.Pop();
+            if (_marks.Count > 0)
+            {
+                int n = _marks.Pop();
+                if (_clips.Count > n) _clips.RemoveRange(n, _clips.Count - n);
+            }
+        }
+
+        /// <summary>Clips everything after this to a closed polygon given in local coordinates.</summary>
+        public void ClipPolygon(IList<Vector2> local)
+        {
+            if (local == null || local.Count < 3) return;
+            var pts = new Vector2[local.Count];
+            for (int i = 0; i < local.Count; i++) pts[i] = _m.Map(local[i].x, local[i].y);
+            _clips.Add(pts);
+        }
 
         public void Clear()
         {
             for (int i = 0; i < _px.Length; i++) _px[i] = new Color32(0, 0, 0, 0);
         }
 
-        Vector2 Map(float x, float y)
+        bool InClip(int x, int y)
         {
-            return new Vector2(_a * x + _c * y + _e, _b * x + _d * y + _f);
+            for (int c = 0; c < _clips.Count; c++)
+            {
+                var poly = _clips[c];
+                bool inside = false;
+                float px = x + 0.5f, py = y + 0.5f;
+                for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+                {
+                    if ((poly[i].y > py) != (poly[j].y > py) &&
+                        px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+                        inside = !inside;
+                }
+                if (!inside) return false;
+            }
+            return true;
         }
 
         /// <summary>Fills an ellipse, as canvas's ellipse() plus fill().</summary>
         public void FillEllipse(float cx, float cy, float rx, float ry, Color32 col)
         {
             if (rx <= 0f || ry <= 0f || col.a == 0) return;
-            // bounding box in device pixels
-            var p0 = Map(cx - rx, cy - ry);
-            var p1 = Map(cx + rx, cy + ry);
+            var p0 = _m.Map(cx - rx, cy - ry);
+            var p1 = _m.Map(cx + rx, cy + ry);
             int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.x, p1.x)) - 1);
             int x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(p0.x, p1.x)) + 1);
             int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.y, p1.y)) - 1);
             int y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(Mathf.Max(p0.y, p1.y)) + 1);
-            // the inverse transform, so a device pixel can be asked whether it is inside the ellipse
-            float det = _a * _d - _b * _c;
-            if (Mathf.Abs(det) < 1e-6f) return;
-            float ia = _d / det, ib = -_b / det, ic = -_c / det, id = _a / det;
+            Affine inv;
+            if (!_m.Inverse(out inv)) return;
             for (int y = y0; y <= y1; y++)
             {
                 for (int x = x0; x <= x1; x++)
                 {
-                    float dx = x + 0.5f - _e, dy = y + 0.5f - _f;
-                    float lx = ia * dx + ic * dy, ly = ib * dx + id * dy;
-                    float u = (lx - cx) / rx, v = (ly - cy) / ry;
+                    var l = inv.Map(x + 0.5f, y + 0.5f);
+                    float u = (l.x - cx) / rx, v = (l.y - cy) / ry;
                     if (u * u + v * v <= 1f) Blend(x, y, col);
                 }
             }
@@ -83,17 +193,31 @@ namespace Maeda
         /// <summary>Fills a closed polygon given in local coordinates, as a flattened path plus fill().</summary>
         public void FillPolygon(IList<Vector2> local, Color32 col)
         {
-            if (local == null || local.Count < 3 || col.a == 0) return;
+            FillPolygon(local, col, null);
+        }
+
+        /// <summary>Fills a closed polygon with a linear gradient, as a flattened path plus a gradient fillStyle.</summary>
+        public void FillPolygon(IList<Vector2> local, Gradient paint)
+        {
+            if (paint == null) return;
+            FillPolygon(local, new Color32(0, 0, 0, 0), paint);
+        }
+
+        void FillPolygon(IList<Vector2> local, Color32 col, Gradient paint)
+        {
+            if (local == null || local.Count < 3) return;
             var pts = new Vector2[local.Count];
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             for (int i = 0; i < local.Count; i++)
             {
-                pts[i] = Map(local[i].x, local[i].y);
+                pts[i] = _m.Map(local[i].x, local[i].y);
                 minX = Mathf.Min(minX, pts[i].x); maxX = Mathf.Max(maxX, pts[i].x);
                 minY = Mathf.Min(minY, pts[i].y); maxY = Mathf.Max(maxY, pts[i].y);
             }
             int x0 = Mathf.Max(0, Mathf.FloorToInt(minX)), x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(maxX));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(minY)), y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(maxY));
+            Affine inv;
+            bool invertible = _m.Inverse(out inv);
             var xs = new List<float>(8);
             for (int y = y0; y <= y1; y++)
             {
@@ -112,21 +236,34 @@ namespace Maeda
                 {
                     int sx0 = Mathf.Max(x0, Mathf.CeilToInt(xs[k] - 0.5f));
                     int sx1 = Mathf.Min(x1, Mathf.FloorToInt(xs[k + 1] - 0.5f));
-                    for (int x = sx0; x <= sx1; x++) Blend(x, y, col);
+                    for (int x = sx0; x <= sx1; x++)
+                    {
+                        if (paint == null) { Blend(x, y, col); continue; }
+                        if (!invertible) continue;
+                        var l = inv.Map(x + 0.5f, y + 0.5f);
+                        Blend(x, y, paint.At(l.x, l.y));
+                    }
                 }
             }
+        }
+
+        /// <summary>Strokes a polyline given in local coordinates with round joins, as a flattened path plus stroke().</summary>
+        public void StrokePolyline(IList<Vector2> local, float width, Color32 col, bool closed = false)
+        {
+            if (local == null || local.Count < 2 || col.a == 0) return;
+            for (int i = 0; i + 1 < local.Count; i++) Line(local[i], local[i + 1], width, col);
+            if (closed) Line(local[local.Count - 1], local[0], width, col);
         }
 
         /// <summary>A round-capped line, as canvas's lineTo with lineCap round.</summary>
         public void Line(Vector2 aLocal, Vector2 bLocal, float width, Color32 col)
         {
-            var a = Map(aLocal.x, aLocal.y);
-            var b = Map(bLocal.x, bLocal.y);
-            float r = Mathf.Max(0.5f, width * 0.5f * Mathf.Abs(_a));
+            var a = _m.Map(aLocal.x, aLocal.y);
+            var b = _m.Map(bLocal.x, bLocal.y);
+            float r = Mathf.Max(0.5f, width * 0.5f * Mathf.Abs(_m.a));
             float dx = b.x - a.x, dy = b.y - a.y;
             float len = Mathf.Sqrt(dx * dx + dy * dy);
             if (len < 0.0001f) { FillEllipse(aLocal.x, aLocal.y, width * 0.5f, width * 0.5f, col); return; }
-            // the capsule: two half circles plus the quad between them
             int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, b.x) - r - 1));
             int x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(a.x, b.x) + r + 1));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, b.y) - r - 1));
@@ -137,8 +274,7 @@ namespace Maeda
                 for (int x = x0; x <= x1; x++)
                 {
                     float px = x + 0.5f - a.x, py = y + 0.5f - a.y;
-                    float along = px * ux + py * uy;
-                    along = Mathf.Clamp(along, 0f, len);
+                    float along = Mathf.Clamp(px * ux + py * uy, 0f, len);
                     float ox = px - ux * along, oy = py - uy * along;
                     if (ox * ox + oy * oy <= r * r) Blend(x, y, col);
                 }
@@ -146,29 +282,29 @@ namespace Maeda
         }
 
         /// <summary>Copies a crop of a texture into the canvas under the current transform, as drawImage does.
-        /// The source is read from a readable copy of the atlas, prepared once by <see cref="Readable"/>.</summary>
+        /// The source is read from a readable copy of the atlas, prepared once by <see cref="Readable"/>, whose row 0
+        /// is the atlas's top row.</summary>
         public void DrawImage(Color32[] src, int srcW, int srcH, RectInt crop, float dx, float dy, float dw, float dh)
         {
             if (src == null || crop.width <= 0 || crop.height <= 0) return;
-            var p0 = Map(dx, dy);
-            var p1 = Map(dx + dw, dy + dh);
+            var p0 = _m.Map(dx, dy);
+            var p1 = _m.Map(dx + dw, dy + dh);
             int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.x, p1.x)));
             int x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(p0.x, p1.x)));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.y, p1.y)));
             int y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(Mathf.Max(p0.y, p1.y)));
-            float det = _a * _d - _b * _c;
-            if (Mathf.Abs(det) < 1e-6f) return;
-            float ia = _d / det, ib = -_b / det, ic = -_c / det, id = _a / det;
+            Affine inv;
+            if (!_m.Inverse(out inv)) return;
             for (int y = y0; y <= y1; y++)
             {
                 for (int x = x0; x <= x1; x++)
                 {
-                    float px = x + 0.5f - _e, py = y + 0.5f - _f;
-                    float lx = ia * px + ic * py, ly = ib * px + id * py;
-                    float u = (lx - dx) / dw, v = (ly - dy) / dh;
+                    var l = inv.Map(x + 0.5f, y + 0.5f);
+                    float u = (l.x - dx) / dw, v = (l.y - dy) / dh;
                     if (u < 0f || u >= 1f || v < 0f || v >= 1f) continue;
                     int sx = crop.x + Mathf.Clamp((int)(u * crop.width), 0, crop.width - 1);
                     int sy = crop.y + Mathf.Clamp((int)(v * crop.height), 0, crop.height - 1);
+                    if (sx < 0 || sy < 0 || sx >= srcW || sy >= srcH) continue;
                     var col = src[sy * srcW + sx];
                     if (col.a == 0) continue;
                     Blend(x, y, col);
@@ -179,6 +315,7 @@ namespace Maeda
         void Blend(int x, int y, Color32 col)
         {
             if (x < 0 || y < 0 || x >= Width || y >= Height) return;
+            if (_clips.Count > 0 && !InClip(x, y)) return;
             int i = y * Width + x;
             var dst = _px[i];
             if (col.a == 255) { _px[i] = col; return; }
@@ -250,7 +387,7 @@ namespace Maeda
             UnityEngine.Object.Destroy(copy);
             // GetPixels32 hands back the bottom row first; turn it round so callers can index from the top.
             var top = new Color32[px.Length];
-            for (int y = 0; y < h; y++) System.Array.Copy(px, (h - 1 - y) * w, top, y * w, w);
+            for (int y = 0; y < h; y++) Array.Copy(px, (h - 1 - y) * w, top, y * w, w);
             return top;
         }
     }
