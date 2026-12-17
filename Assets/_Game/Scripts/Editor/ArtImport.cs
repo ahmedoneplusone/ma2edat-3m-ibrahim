@@ -71,12 +71,18 @@ namespace Maeda.EditorTools
 
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.mipmapEnabled = false;
+            // Quality, not layout: the art is authored at 3 to 4 source pixels per design unit and a modern phone
+            // draws the 844 x 390 design at about 3.1, so most sprites are downscaled a little on screen. Without
+            // mipmaps that aliases (the plate's engraving and the background art shimmer worst), and CompressedHQ
+            // puts ASTC block artefacts on top of the flat metal. Mips plus trilinear for the downscale,
+            // uncompressed so nothing is added on top of the art.
+            ti.mipmapEnabled = true;
+            ti.filterMode = FilterMode.Trilinear;
             ti.alphaIsTransparency = true;
             ti.wrapMode = TextureWrapMode.Clamp;
-            ti.filterMode = FilterMode.Bilinear;
             ti.maxTextureSize = 4096;
-            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.crunchedCompression = false;
             ti.spritePixelsPerUnit = pxPerUnit / WorldPerDesignUnit;
 
             var s = new TextureImporterSettings();
