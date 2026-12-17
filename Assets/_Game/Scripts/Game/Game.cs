@@ -409,7 +409,12 @@ namespace Maeda
         // a prep station's picture box, from .prep .station in the web's stylesheet
         const float StationArtW = 111.4f, StationArtH = 91.3f;
         // the foul pot's own station box in .kitchen, and its centre
-        const float FoulW = 142.1f, FoulH = 140.4f, FoulCx = 119.15f, FoulCy = 290.6f;
+        // The pot, put where the host's ladle actually reaches rather than where the flex arithmetic says.
+        // The ladle's bowl in host.webp sits at 47% across and 57% down the picture, which on his box is
+        // design (79, 178); the pot's rim was at 223 and the bowl dipped into nothing. The pot now stands on
+        // the counter's bottom edge (361) and its rim reaches 183, just under the bowl, with the bowl over
+        // its left side as the web draws it.
+        const float FoulW = 142.1f, FoulH = 178f, FoulCx = 105f, FoulCy = 272f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
