@@ -121,7 +121,13 @@ namespace Maeda
             return sr;
         }
 
-        /// <summary>Draws a sprite into an exact design box the way the web's object-fit: fill does.</summary>
+        /// <summary>
+        /// Draws a sprite into an exact design box the way the web's object-fit: fill does, then puts the drawn
+        /// picture on the point asked for by measuring where it actually landed. The imported art carries its own
+        /// pivots (the plate's sits near its top right corner), and the pivot is not a reliable way to place a
+        /// picture whose bounds and mesh do not agree: the measured plate landed 58 design units right and 27 up
+        /// from where it was asked for, which is why the selection ring looked off centre when the ring was right.
+        /// </summary>
         static SpriteRenderer Stretch(SpriteRenderer sr, float cx, float cy, float w, float h)
         {
             if (sr.sprite == null) return sr;
@@ -129,6 +135,8 @@ namespace Maeda
             float kx = w * U / b.size.x, ky = h * U / b.size.y;
             sr.transform.localScale = new Vector3(kx, ky, 1f);
             sr.transform.localPosition = D(cx, cy) - new Vector3(b.center.x * kx, b.center.y * ky, 0f);
+            var want = sr.transform.parent == null ? D(cx, cy) : sr.transform.parent.TransformPoint(D(cx, cy));
+            sr.transform.position += want - sr.bounds.center;
             return sr;
         }
 
