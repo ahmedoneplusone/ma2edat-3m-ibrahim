@@ -990,6 +990,8 @@ namespace Maeda
         class Customer
         {
             public int slot, gaitId;
+            public Texture2D gaitTex;
+            public float gaitClock, gaitStep, gaitNextPaint;
             public SpriteRenderer body, bubble;
             public Transform ticket;
             public float ticketTop = 44f;
@@ -1010,6 +1012,9 @@ namespace Maeda
             public bool Done { get { foreach (bool s in served) if (!s) return false; return true; } }
         }
 
+        // how often a standing customer is recomposed. The web redraws every frame; at the measured paint cost
+        // Unity cannot, so this is the rate that keeps the sway and the blink alive inside the frame budget.
+        const float PaintInterval = 0.15f;
         static readonly float[] SlotX = { 180.5f, 360.5f, 540.5f };
         static readonly float[] TicketX = { 253f, 481f, 658f };   // over the three customers, as placed in BuildKitchen
         static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
@@ -1098,29 +1103,38 @@ namespace Maeda
             }
         }
 
-        void PaintCustomer(Customer c)
+        void PaintCustomer(Customer c, float effort = 0f, float eat = 0f, float reaction = 0f, bool angry = false)
         {
             try
             {
-                // The web redraws this canvas every frame. Before deciding how often Unity can afford to, the cost has
-                // to be a measured number rather than a guess, so every paint is timed.
+                // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
+                // 0.93. Unity repaints at PaintInterval instead, so the cost stays a measured number rather than a
+                // guess, and each customer owns its texture so a repaint allocates nothing.
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                var tex = GaitFigure.Render(c.gaitId, Time.time);
+                var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, 0f, 0f, c.gaitStep, effort, -1f, eat, reaction,
+                    angry, c.gaitTex);
                 watch.Stop();
-                Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
                 if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
-                var old = c.body.sprite;
-                c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
-                    new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
-                // the blank renderer starts on the shared white sprite, whose texture must not be destroyed
-                if (old != null && old != White() && old.texture != null && old.texture != tex) Destroy(old.texture);
+                c.gaitTex = tex;
+                if (c.body.sprite == null || c.body.sprite.texture != tex)
+                {
+                    var old = c.body.sprite;
+                    c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                        new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
+                    // the blank renderer starts on the shared white sprite, whose texture must not be destroyed
+                    if (old != null && old != White() && old.texture != null && old.texture != tex) Destroy(old.texture);
+                }
                 if (!AutoPlay) return;
-                // the harness writes the composed figure out so it can be looked at instead of guessed at
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
-                    "maeda-gait-" + c.gaitId + ".png"), tex.EncodeToPNG());
+                Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
+                // the harness writes each character out once so it can be laid against the web's own canvas
+                if (_gaitPngs.Add(c.gaitId))
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
+                        "maeda-gait-" + c.gaitId + ".png"), tex.EncodeToPNG());
             }
             catch (Exception e) { Debug.LogException(e); }
         }
+
+        static readonly HashSet<int> _gaitPngs = new HashSet<int>();
 
         /// <summary>A mark over the head: dots while ordering, a heart after a dish, a drop when patience halves, anger near the end.</summary>
         void UpdateEmote(Customer c)
@@ -1502,14 +1516,20 @@ namespace Maeda
                 {
                     c.x = Mathf.Min(c.targetX, c.x + 520f * dt);
                     c.phase += dt * 14f;
-                    float hop = Mathf.Abs(Mathf.Sin(c.phase)) * 6f;
+                    // the web's walk: the stride clock and the effort of it, which the compositor turns into the bob
+                    c.gaitClock += dt;
+                    c.gaitStep = c.gaitClock / 0.475f;
+                    if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + PaintInterval; PaintCustomer(c, 1f); }
                     FaceTick(c);
-                    c.body.transform.localPosition = D(c.x, CustomerFeet - hop);
+                    c.body.transform.localPosition = D(c.x, CustomerFeet);
                     if (c.x >= c.targetX) Arrived(c);
                     continue;
                 }
                 // breathing, and a nervous shake when patience runs low
                 c.phase += dt * 2.2f;
+                c.gaitClock += dt;
+                c.gaitStep = 0f;
+                if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + PaintInterval; PaintCustomer(c); }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;

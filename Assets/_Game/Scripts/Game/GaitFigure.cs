@@ -85,7 +85,8 @@ namespace Maeda
         /// <paramref name="clock"/> drives the idle sway and the blink; the rest are the web's pose inputs.
         /// </summary>
         public static Texture2D Render(int id, float clock, float gaze = 0f, float yaw = 0f, float distance = 0f,
-            float step = 0f, float effort = 0f, float speech = -1f, float eat = 0f, float reactionIn = 0f, bool angry = false)
+            float step = 0f, float effort = 0f, float speech = -1f, float eat = 0f, float reactionIn = 0f, bool angry = false,
+            Texture2D into = null)
         {
             Load();
             if (_front == null) return null;
@@ -155,7 +156,7 @@ namespace Maeda
                 cv.Restore();
             }
 
-            return cv.ToTexture(OutW, OutH);
+            return cv.ToTexture(OutW, OutH, into);
         }
 
         /// <summary>The web's torso(): the contour, the cloth gradient, the ink outline, and the neckline details.</summary>
