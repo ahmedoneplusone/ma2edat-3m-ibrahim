@@ -535,6 +535,80 @@ namespace Maeda
         const float RingAx = PlateBoxW / 2f, RingAy = PlateBoxH / 2f;
         const float RingCyan = 2.925f, RingBlue = 4.563f, RingGlow = 12.5f;
 
+        static Sprite _bubbleSprite;
+
+        /// <summary>
+        /// The web's order bubble, generated from .bubble in src/style.css rather than from a picture:
+        /// a 112.9 x 96.7 box, border-radius 5em, a 0.5em #823a14 edge, a #fff to #fff8e1 gradient, an inset
+        /// warm shadow along the bottom (#f3cd93), a soft #733823 drop shadow, and a 4em square rotated 45
+        /// degrees as the tail, set 2.4em out to the left at 40% of the height so it points at the guest.
+        /// 1em is 3.9 design units. The port's own UI/bubble is a tall portrait box, the wrong shape entirely.
+        /// </summary>
+        static Sprite BubbleSprite()
+        {
+            if (_bubbleSprite != null) return _bubbleSprite;
+            const float em = 3.9f, bw = BubbleW, bh = BubbleH, rad = 5f * em, bor = 0.5f * em;
+            const float tsq = 4f * em, tleft = -2.4f * em, drop = 1.1f * em, spread = 0.4f * em;
+            float tcx = tleft + tsq * 0.5f, tcy = 0.40f * bh + tsq * 0.5f, thalf = tsq * 0.5f * 1.41421356f;
+            const float x0 = -14f, y0 = -3f, x1 = BubbleW + 4f, y1 = BubbleH + 7f;
+            const float s = 4f;
+            int w = Mathf.RoundToInt((x1 - x0) * s), h = Mathf.RoundToInt((y1 - y0) * s);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+            {
+                // texture rows run bottom-up, the design's y runs down
+                float y = y1 - (j + 0.5f) / s;
+                for (int i = 0; i < w; i++)
+                {
+                    float x = x0 + (i + 0.5f) / s;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    float d = BodyDist(x, y, bw, bh, rad);
+                    bool inBody = d <= 0f;
+                    if (inBody)
+                    {
+                        if (-d <= bor) c = new Color32(0x82, 0x3a, 0x14, 255);
+                        else
+                        {
+                            float t = Mathf.Clamp01(y / bh);
+                            float rr = 255f, gg = Mathf.Lerp(255f, 248f, t), bb = Mathf.Lerp(255f, 225f, t);
+                            if (y > bh - em)
+                            {
+                                float k = Mathf.Clamp01((y - (bh - em)) / em) * 0.85f;
+                                rr = Mathf.Lerp(rr, 243f, k); gg = Mathf.Lerp(gg, 205f, k); bb = Mathf.Lerp(bb, 147f, k);
+                            }
+                            c = new Color32((byte)rr, (byte)gg, (byte)bb, 255);
+                        }
+                    }
+                    else
+                    {
+                        float tail = Mathf.Abs(x - tcx) + Mathf.Abs(y - tcy);
+                        if (tail <= thalf)
+                        {
+                            float e = (thalf - tail) * 0.70710678f;
+                            c = e <= bor ? new Color32(0x82, 0x3a, 0x14, 255) : new Color32(0xff, 0xfd, 0xf0, 255);
+                        }
+                        else if (BodyDist(x, y - drop, bw, bh, rad) <= spread)
+                            c = new Color32(0x73, 0x38, 0x23, 0x87);
+                    }
+                    px[j * w + i] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _bubbleSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return _bubbleSprite;
+        }
+
+        /// <summary>Signed distance to a rounded rectangle, negative inside.</summary>
+        static float BodyDist(float x, float y, float w, float h, float r)
+        {
+            float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
+            float dx = x - cx, dy = y - cy;
+            return Mathf.Sqrt(dx * dx + dy * dy) - r;
+        }
+
         static Sprite RingSprite()
         {
             if (_ringSprite != null) return _ringSprite;
@@ -1342,6 +1416,8 @@ namespace Maeda
         const float BubbleW = 112.9f, BubbleH = 96.7f, BubbleBottom = 163f;
         const float CardBoxW = 101.6f, CardBoxTop = 70.2f, CardBoxH = 71.5f;
         const float WaitW = 90.3f, WaitH = 12.1f, WaitTop = 141.2f;
+        // the generated bubble picture runs a little past its box on every side, for the tail and the shadows
+        const float BubbleTexH = 106.7f, BubbleOffX = -5.0f, BubbleOffY = 2.0f;
 
         void BuildTicket(Customer c)
         {
@@ -1353,7 +1429,9 @@ namespace Maeda
             float bx = x + 42f;
             c.ticketTop = BubbleBottom - BubbleH;
             // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
-            var bubble = Center(Spr(c.ticket, "UI/bubble", OTicket), bx, BubbleBottom - BubbleH / 2f, BubbleH);
+            var bubble = Spr(c.ticket, null, OTicket);
+            bubble.sprite = BubbleSprite();
+            Center(bubble, bx + BubbleOffX, BubbleBottom - BubbleH / 2f + BubbleOffY, BubbleTexH);
             float boxW = Mathf.Min(CardBoxW, WidthOf(bubble) * 0.90f);
             float colW = boxW / want, colLeft = bx - boxW / 2f;
             float boxMidY = CardBoxTop + CardBoxH / 2f;
