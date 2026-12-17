@@ -54,7 +54,14 @@ namespace Maeda
         Affine _m = Affine.Id;
         readonly Stack<Affine> _saved = new Stack<Affine>();
         readonly Stack<int> _marks = new Stack<int>();
-        readonly List<Vector2[]> _clips = new List<Vector2[]>();   // device-space clip polygons
+        /// <summary>A clip path kept as the span of each row it covers, so a pixel test is two array reads rather
+        /// than a walk round a sixty-point polygon. The shapes the web clips to are convex enough for that to be exact
+        /// where it matters: the torso contour and the two eyelids.</summary>
+        sealed class Clip
+        {
+            public int[] Min, Max;
+        }
+        readonly List<Clip> _clips = new List<Clip>();
 
         public GaitCanvas(int width, int height)
         {
@@ -141,7 +148,26 @@ namespace Maeda
             if (local == null || local.Count < 3) return;
             var pts = new Vector2[local.Count];
             for (int i = 0; i < local.Count; i++) pts[i] = _m.Map(local[i].x, local[i].y);
-            _clips.Add(pts);
+            var clip = new Clip { Min = new int[Height], Max = new int[Height] };
+            var xs = new List<float>(8);
+            for (int y = 0; y < Height; y++)
+            {
+                float sy = y + 0.5f;
+                xs.Clear();
+                for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+                {
+                    float ay = pts[j].y, by = pts[i].y;
+                    if ((ay > sy) == (by > sy)) continue;
+                    float t = (sy - ay) / (by - ay);
+                    xs.Add(pts[j].x + (pts[i].x - pts[j].x) * t);
+                }
+                if (xs.Count < 2) { clip.Min[y] = 1; clip.Max[y] = 0; continue; }
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int k = 0; k < xs.Count; k++) { lo = Mathf.Min(lo, xs[k]); hi = Mathf.Max(hi, xs[k]); }
+                clip.Min[y] = Mathf.CeilToInt(lo - 0.5f);
+                clip.Max[y] = Mathf.FloorToInt(hi - 0.5f);
+            }
+            _clips.Add(clip);
         }
 
         public void Clear()
@@ -153,16 +179,8 @@ namespace Maeda
         {
             for (int c = 0; c < _clips.Count; c++)
             {
-                var poly = _clips[c];
-                bool inside = false;
-                float px = x + 0.5f, py = y + 0.5f;
-                for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
-                {
-                    if ((poly[i].y > py) != (poly[j].y > py) &&
-                        px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
-                        inside = !inside;
-                }
-                if (!inside) return false;
+                var clip = _clips[c];
+                if (x < clip.Min[y] || x > clip.Max[y]) return false;
             }
             return true;
         }
@@ -219,21 +237,37 @@ namespace Maeda
             Affine inv;
             bool invertible = _m.Inverse(out inv);
             var xs = new List<float>(8);
+            var dirs = new List<int>(8);
             for (int y = y0; y <= y1; y++)
             {
                 float sy = y + 0.5f;
                 xs.Clear();
+                dirs.Clear();
                 for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
                 {
                     float ay = pts[j].y, by = pts[i].y;
                     if ((ay > sy) == (by > sy)) continue;
                     float t = (sy - ay) / (by - ay);
                     xs.Add(pts[j].x + (pts[i].x - pts[j].x) * t);
+                    dirs.Add(by > ay ? 1 : -1);
                 }
                 if (xs.Count < 2) continue;
-                xs.Sort();
-                for (int k = 0; k + 1 < xs.Count; k += 2)
+                // canvas fills with the nonzero rule, so a shape that doubles back over itself stays filled; sorting
+                // crossings and pairing them off (the even-odd rule) turned the torso crease inside out
+                for (int a = 1; a < xs.Count; a++)
                 {
+                    float xv = xs[a];
+                    int dv = dirs[a];
+                    int b = a - 1;
+                    while (b >= 0 && xs[b] > xv) { xs[b + 1] = xs[b]; dirs[b + 1] = dirs[b]; b--; }
+                    xs[b + 1] = xv;
+                    dirs[b + 1] = dv;
+                }
+                int winding = 0;
+                for (int k = 0; k + 1 < xs.Count; k++)
+                {
+                    winding += dirs[k];
+                    if (winding == 0) continue;
                     int sx0 = Mathf.Max(x0, Mathf.CeilToInt(xs[k] - 0.5f));
                     int sx1 = Mathf.Min(x1, Mathf.FloorToInt(xs[k + 1] - 0.5f));
                     for (int x = sx0; x <= sx1; x++)

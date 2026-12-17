@@ -21,6 +21,13 @@ namespace Maeda
     {
         public const int W = 110, H = 112;      // the web's drawing space
         const int S = GaitCanvas.Supersample;
+        // Device pixels per design unit before the supersample. The web's canvas is 330 wide because it is drawn at
+        // 3x, but a customer is only about 260 device pixels wide on the phone, so 2.4 keeps the sharpness where it
+        // is seen and throws away a third of the pixels that would never be displayed.
+        public const float Px = 2.4f;
+        public static int OutW { get { return Mathf.RoundToInt(W * Px); } }
+        public static int OutH { get { return Mathf.RoundToInt(H * Px); } }
+        static GaitCanvas _canvas;
         const float Chin = 42f, HeadH = 41f;
         const float Pi = Mathf.PI;
 
@@ -86,9 +93,11 @@ namespace Maeda
 
             // The web's canvas is 110 x 112 design units at 3x, so 330 x 336 device pixels, and the supersample
             // multiplies that again. Every coordinate below is then in the web's own design units.
-            var cv = new GaitCanvas(W * 3 * S, H * 3 * S);
+            int cw = Mathf.RoundToInt(W * Px * S), chh = Mathf.RoundToInt(H * Px * S);
+            if (_canvas == null || _canvas.Width != cw || _canvas.Height != chh) _canvas = new GaitCanvas(cw, chh);
+            var cv = _canvas;
             cv.Clear();
-            cv.SetMatrix(3f * S, 0f, 0f, 3f * S, 0f, 0f);
+            cv.SetMatrix(Px * S, 0f, 0f, Px * S, 0f, 0f);
             cv.Translate(55f, 6f - distance * 3f);
 
             float side = Mathf.Abs(yaw), face = 1f - side, dir = Mathf.Sign(yaw) == 0f ? 1f : Mathf.Sign(yaw);
@@ -146,7 +155,7 @@ namespace Maeda
                 cv.Restore();
             }
 
-            return cv.ToTexture(W * 3, H * 3);
+            return cv.ToTexture(OutW, OutH);
         }
 
         /// <summary>The web's torso(): the contour, the cloth gradient, the ink outline, and the neckline details.</summary>
