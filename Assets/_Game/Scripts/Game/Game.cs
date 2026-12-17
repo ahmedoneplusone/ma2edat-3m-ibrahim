@@ -403,9 +403,11 @@ namespace Maeda
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
         const float PlateTop = 200f, PlateBottom = 269f, PlateH = 63f;
+        // the web plate's own centre, measured on its play screen, and the row it sits in
+        const float PlateCy = 233.3f;
         // the web's plate box: .plate fills a .spot that is 30% of the plate row, and its image is
         // object-fit: fill, so the picture is stretched to the box rather than keeping its own aspect
-        const float PlateBoxW = 140.7f, PlateBoxH = 69.8f;
+        const float PlateBoxW = 142.3f, PlateBoxH = 55.1f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
         const float StationArtW = 111.4f, StationArtH = 91.3f;
         // the foul pot's own station box in .kitchen, and its centre
@@ -544,7 +546,7 @@ namespace Maeda
             for (int i = 0; i < PlateX.Length; i++)
             {
                 var p = new PrepPlate { x = PlateX[i] };
-                p.plate = Stretch(Spr(_kit, "Web/plate", OPlate), p.x, PlateBottom - PlateBoxH / 2f, PlateBoxW, PlateBoxH);
+                p.plate = Stretch(Spr(_kit, "Web/plate", OPlate), p.x, PlateCy, PlateBoxW, PlateBoxH);
                 p.food = new GameObject("food").AddComponent<SpriteRenderer>();
                 p.food.transform.SetParent(_kit, false);
                 p.food.sortingOrder = OFood;
@@ -575,7 +577,7 @@ namespace Maeda
         /// pale yellow glow spreads to about 12.5. A box-shadow is clipped inside the border box, so every band
         /// sits OUTSIDE the plate: drawing it inside is what made the ring read as small and off centre.
         /// </summary>
-        const float RingAx = PlateBoxW / 2f, RingAy = PlateBoxH / 2f;
+        const float RingAx = 72.85f, RingAy = 27f;
         const float RingCyan = 2.925f, RingBlue = 4.563f, RingGlow = 12.5f;
 
         static Sprite _bubbleSprite;
@@ -1001,7 +1003,7 @@ namespace Maeda
                 _ring.gameObject.SetActive(showRing);
                 if (showRing)
                 {
-                    Center(_ring, ringOn.x, PlateBottom - PlateBoxH / 2f, 2f * (RingAy + RingGlow));
+                    Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlow));
                     if (Time.time < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
