@@ -217,8 +217,13 @@ namespace Maeda
                             r += c.r * ca; g += c.g * ca; b += c.b * ca; a += ca; n++;
                         }
                     }
-                    if (n == 0 || a <= 0.0001f) { dst[y * outW + x] = new Color32(0, 0, 0, 0); continue; }
-                    dst[y * outW + x] = new Color32((byte)(r / a), (byte)(g / a), (byte)(b / a), (byte)(a / n * 255f));
+                    // The buffer is a canvas: row 0 is the top. A Texture2D's row 0 is the bottom, so the rows are
+                    // written back the other way round. Without this the whole figure lands upside down - the body
+                    // over the head - while an atlas crop looks upright, because it is flipped once on the way in
+                    // and once on the way out.
+                    int row = (outH - 1 - y) * outW + x;
+                    if (n == 0 || a <= 0.0001f) { dst[row] = new Color32(0, 0, 0, 0); continue; }
+                    dst[row] = new Color32((byte)(r / a), (byte)(g / a), (byte)(b / a), (byte)(a / n * 255f));
                 }
             }
             tex.SetPixels32(dst);
@@ -227,7 +232,8 @@ namespace Maeda
             return tex;
         }
 
-        /// <summary>A readable copy of an atlas's pixels, made once and cached by the caller.</summary>
+        /// <summary>A readable copy of an atlas's pixels, made once and cached by the caller, in the atlas's own
+        /// order: row 0 is the top row, so a crop rectangle taken from the web's drawImage call indexes it directly.</summary>
         public static Color32[] Readable(Texture2D tex, out int w, out int h)
         {
             w = tex.width; h = tex.height;
@@ -242,7 +248,10 @@ namespace Maeda
             RenderTexture.ReleaseTemporary(rt);
             var px = copy.GetPixels32();
             UnityEngine.Object.Destroy(copy);
-            return px;
+            // GetPixels32 hands back the bottom row first; turn it round so callers can index from the top.
+            var top = new Color32[px.Length];
+            for (int y = 0; y < h; y++) System.Array.Copy(px, (h - 1 - y) * w, top, y * w, w);
+            return top;
         }
     }
 }

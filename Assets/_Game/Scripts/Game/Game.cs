@@ -412,11 +412,9 @@ namespace Maeda
             Place(_playRoot, "Web/microbus", 0.90f * W, CounterTop + 4f, 62f, OWall + 1);
             Place(_playRoot, "Web/rider", 0.66f * W, CounterTop + 2f, 72f, OWall + 1);
 
-            // the host and three customers, feet just above the band, as the web's customer row has them
+            // the host, feet just above the band. There is no standing customer row: in the web every customer is a
+            // live canvas that walks in, so a painted row here would stand in front of the real ones.
             _cook = Place(_playRoot, "Web/host", 0.115f * W, CounterTop + 12f, 158f, OCustomer);
-            Place(_playRoot, "Web/c1", 0.30f * W, CounterTop + 8f, 126f, OCustomer);
-            Place(_playRoot, "Web/c6", 0.57f * W, CounterTop + 8f, 130f, OCustomer);
-            Place(_playRoot, "Web/c9", 0.78f * W, CounterTop + 8f, 124f, OCustomer);
 
             // the counter the whole play area stands on
             Block(_playRoot, 0f, CounterTop, W, CounterBottom - CounterTop, Hex(0x8d9683), OCook);
@@ -462,7 +460,8 @@ namespace Maeda
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
-            _board = Place(_kit, "Stations/cutting_board_empty", 200f, StationBottom, 62f, OStation);
+            // the web has no empty board: the board is drawn only while there is bread on it
+            _board = Place(_kit, "Stations/cutting_board_loaf", 200f, StationBottom, 62f, OStation);
             KitHit(176f, StationBottom - 60f, 52f, 60f, () => TapBoard(false), null, 1);
             KitHit(216f, StationBottom - 60f, 44f, 60f, () => TapBoard(true), null, 1);
 
@@ -661,7 +660,8 @@ namespace Maeda
 
         void RefreshKitchen()
         {
-            _board.sprite = Art(_boardState == 1 ? "Stations/cutting_board_loaf" : _boardState == 2 ? "Stations/cutting_board_half" : "Stations/cutting_board_empty");
+            _board.gameObject.SetActive(_boardState != 0);
+            if (_boardState != 0) _board.sprite = Art(_boardState == 1 ? "Stations/cutting_board_loaf" : "Stations/cutting_board_half");
             foreach (var c in new[] { _boil, _taameya, _fries }) RefreshCooker(c);
             UpdateMatches();
             UpdateGlows();

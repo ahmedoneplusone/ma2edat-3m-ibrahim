@@ -79,3 +79,14 @@ To take more: `gaitref.mjs` and `gaitwalk.mjs` in the web checkout drive `vite p
   `[Maeda] gait: no atlas at ...` when that fails, so a silent miss cannot happen twice.
 - The gait path runs only under `MAEDA_AUTOPLAY` for now. The shipped build still draws the old customer sprites, so
   a normal build says nothing about whether the compositor works.
+
+## Two more that cost a frame each
+
+- The canvas buffer is y-down from the top, a Texture2D's rows are y-up from the bottom. `ToTexture` has to write the
+  rows back the other way round and `Readable` has to hand the atlas over top row first. With only one of the two
+  flips in place the body landed above the head while the face still looked upright, because an atlas crop was being
+  flipped once on the way in and once on the way out. `maeda-gait-<id>.png` in the simulator artifact is the composed
+  figure itself; it is what settled this, not the frame.
+- `BuildKitchen` used to place three painted customers (`Web/c1`, `Web/c6`, `Web/c9`) at the counter. They are not in
+  the web: every customer there is a live 330 x 336 canvas that walks in. Those three sat exactly where the live
+  customers belong, so the frame kept showing them no matter what the compositor produced. Removed.
