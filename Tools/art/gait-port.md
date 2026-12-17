@@ -103,3 +103,17 @@ the web's source.
 Flattening differs from a browser in one way worth knowing: quadratic and cubic curves are flattened into straight
 segments (8 and 10 steps) and joins are round rather than mitred. At 330 x 336 that is below a pixel, but it is not
 the browser's rasteriser and should not be claimed as identical.
+
+## What the port now does that the web does not, and what it still cannot do
+
+- **Customers stand on the counter line.** They used to be placed at design y 302, a number from the layout before the
+  kitchen was moved into the web's coordinates (844 x 390, counter top 221). At 302 every customer stood behind the
+  counter band and the whole figure was hidden; the counter looked empty even when the compositor worked. They now
+  stand at the counter top, as the web's guest row does.
+- **The cutting board has no picture.** The web has no cutting board: the loaf goes from the basket straight onto a
+  plate. None of the board art this port asked for (empty, loaf, half) was ever in the repository either. The board
+  stays as the tap target and the loaf's home and draws nothing. This is a difference from the web in the mechanic,
+  not only in the art, and needs a decision rather than a drawing.
+- **The figure is painted once, when the customer appears.** The web redraws a 330 x 336 canvas every frame, driven by
+  four clocks. Redrawing that in C# per customer per frame is a frame-budget question that has not been answered yet,
+  so a customer currently stands still. The clocks are the next piece of work.

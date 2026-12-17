@@ -386,6 +386,10 @@ namespace Maeda
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         const float CounterTop = 221f, CounterBottom = 361f;
+        // The customers' feet stand on the counter line. This used to read 302, a number from the layout before the
+        // kitchen was moved into the web's own coordinates: at 302 every customer stood behind the counter band and
+        // the whole figure was hidden, which is why the counter looked empty even when the compositor worked.
+        const float CustomerFeet = CounterTop + 6f;
         // Stations stand on the counter with their feet on this line, as the web's flex row does.
         const float StationBottom = 330f;
 
@@ -460,8 +464,13 @@ namespace Maeda
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
-            // the web has no empty board: the board is drawn only while there is bread on it
-            _board = Place(_kit, "Stations/cutting_board_loaf", 200f, StationBottom, 62f, OStation);
+            // The web has no cutting board at all - the loaf goes from the basket straight onto a plate - and none of
+            // the board art this port used to ask for (empty, loaf, half) was ever in the repository. So there is no
+            // picture to ask for: the board is the tap target and the loaf's home, and it draws nothing. This is a
+            // real difference from the web and is written up in Tools/art/gait-port.md.
+            _board = Spr(_kit, null, OStation);
+            _board.transform.localPosition = D(200f, StationBottom);
+            _board.transform.localScale = Vector3.one * 62f;
             KitHit(176f, StationBottom - 60f, 52f, 60f, () => TapBoard(false), null, 1);
             KitHit(216f, StationBottom - 60f, 44f, 60f, () => TapBoard(true), null, 1);
 
@@ -660,8 +669,7 @@ namespace Maeda
 
         void RefreshKitchen()
         {
-            _board.gameObject.SetActive(_boardState != 0);
-            if (_boardState != 0) _board.sprite = Art(_boardState == 1 ? "Stations/cutting_board_loaf" : "Stations/cutting_board_half");
+            // nothing to draw: see the note in BuildKitchen
             foreach (var c in new[] { _boil, _taameya, _fries }) RefreshCooker(c);
             UpdateMatches();
             UpdateGlows();
@@ -1006,7 +1014,7 @@ namespace Maeda
 
         class Customer
         {
-            public int slot;
+            public int slot, gaitId;
             public SpriteRenderer body, bubble;
             public Transform ticket;
             public float ticketTop = 44f;
@@ -1069,53 +1077,17 @@ namespace Maeda
             c.served = new bool[c.items.Count];
             c.patienceMax = _def.patience > 0f ? _def.patience + 10f * (c.items.Count - 1) : 0f;
             c.patience = c.patienceMax;
-            c.body = Spr(_playRoot, "Characters/Customers/customer_" + who, OCustomer + slot);
-            // Screenshot harness only: while the gait is being ported, the frames render the customer through the web's
-            // own compositor instead of the old sprite, so it can be laid against Tools/art/ref/gait. The shipped build
-            // keeps the sprite until the gait is finished and wired in for real.
-            if (AutoPlay)
-            {
-                try
-                {
-                    int gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
-                    var tex = GaitFigure.Render(gaitId, Time.time);
-                    if (tex != null)
-                    {
-                        int opaque = 0;
-                        var px = tex.GetPixels32();
-                        for (int q = 0; q < px.Length; q++) if (px[q].a > 8) opaque++;
-                        Debug.Log("[Maeda] gait: id " + gaitId + " texture " + tex.width + "x" + tex.height
-                            + " opaque " + opaque + " of " + px.Length);
-                        c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
-                            new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
-                        Debug.Log("[Maeda] gait: body sprite " + (c.body.sprite == null ? "null" : c.body.sprite.name)
-                            + " bounds " + c.body.bounds.size);
-                        try
-                        {
-                            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
-                                "maeda-gait-" + gaitId + ".png"), tex.EncodeToPNG());
-                        }
-                        catch (Exception e) { Debug.LogException(e); }
-                    }
-                    else Debug.Log("[Maeda] gait: id " + gaitId + " texture null");
-                }
-                catch (Exception e) { Debug.LogException(e); }
-            }
-            if (Faces.Offsets.TryGetValue(who, out var fo))
-            {
-                c.blink = Spr(c.body.transform, $"Characters/Customers/face_{who}_blink", OCustomer + slot);
-                c.blink.transform.localPosition = new Vector3(fo[0] * U, fo[1] * U, -0.01f);   // a hair closer to the camera than the body, same sorting order
-                c.blink.sortingOrder = c.body.sortingOrder;
-                c.blink.gameObject.SetActive(false);
-                c.talk = Spr(c.body.transform, $"Characters/Customers/face_{who}_talk", OCustomer + slot);
-                c.talk.transform.localPosition = new Vector3(fo[2] * U, fo[3] * U, -0.01f);
-                c.talk.gameObject.SetActive(false);
-            }
+            // The web has no customer pictures: a customer is composed from the web's own atlases by GaitFigure. The
+            // old customer sprite and the painted face overlays it used are gone, and so are the asks for them: none
+            // of that art was ever in this repository, so every one of those loads came back null.
+            c.body = Spr(_playRoot, null, OCustomer + slot);
+            c.gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
+            PaintCustomer(c);
             c.nextBlink = Time.time + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * 0.78f;
             c.targetX = SlotX[slot];
             c.x = -120f;
-            c.body.transform.localPosition = D(c.x, 302f);
+            c.body.transform.localPosition = D(c.x, CustomerFeet);
             c.ticket = new GameObject("ticket").transform;
             c.ticket.SetParent(_playRoot, false);
             BuildTicket(c);
@@ -1123,6 +1095,30 @@ namespace Maeda
             _slots[slot] = c;
             Sound.Play("steps", 0.6f);
             RefreshKitchen();
+        }
+
+        /// <summary>
+        /// Composes the customer's figure from the web's atlases and puts it on their body, the way the web draws it.
+        /// The web redraws a 330 x 336 canvas every frame; here the figure is drawn once when the customer appears, and
+        /// the clocks that would move it are the next piece of work.
+        /// </summary>
+        void PaintCustomer(Customer c)
+        {
+            try
+            {
+                var tex = GaitFigure.Render(c.gaitId, Time.time);
+                if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
+                var old = c.body.sprite;
+                c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                    new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
+                // the blank renderer starts on the shared white sprite, whose texture must not be destroyed
+                if (old != null && old != White() && old.texture != null && old.texture != tex) Destroy(old.texture);
+                if (!AutoPlay) return;
+                // the harness writes the composed figure out so it can be looked at instead of guessed at
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
+                    "maeda-gait-" + c.gaitId + ".png"), tex.EncodeToPNG());
+            }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         /// <summary>A mark over the head: dots while ordering, a heart after a dish, a drop when patience halves, anger near the end.</summary>
@@ -1182,7 +1178,7 @@ namespace Maeda
 
         void Arrived(Customer c)
         {
-            c.body.transform.localPosition = D(c.x, 302f);
+            c.body.transform.localPosition = D(c.x, CustomerFeet);
             c.ticket.gameObject.SetActive(true);
             // the paper drops from the rail
             var tr = c.ticket;
@@ -1513,7 +1509,7 @@ namespace Maeda
                     c.phase += dt * 14f;
                     float hop = Mathf.Abs(Mathf.Sin(c.phase)) * 6f;
                     FaceTick(c);
-                    c.body.transform.localPosition = D(c.x, 302f - hop);
+                    c.body.transform.localPosition = D(c.x, CustomerFeet - hop);
                     if (c.x >= c.targetX) Arrived(c);
                     continue;
                 }
@@ -1523,7 +1519,7 @@ namespace Maeda
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;
                 if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Time.time * 40f) * 1.2f;
-                c.body.transform.localPosition = D(c.x + shake, 302f);
+                c.body.transform.localPosition = D(c.x + shake, CustomerFeet);
                 UpdateEmote(c);
                 FaceTick(c);
                 if (c.patienceMax > 0f)
@@ -1543,13 +1539,13 @@ namespace Maeda
                 if (c.leaveT <= 0.7f && c.happy)
                 {
                     float j = Mathf.Sin(Mathf.Clamp01(c.leaveT / 0.35f) * Mathf.PI) * 14f;   // a happy little jump
-                    c.body.transform.localPosition = D(c.x, 302f - j);
+                    c.body.transform.localPosition = D(c.x, CustomerFeet - j);
                 }
                 if (c.leaveT > 0.7f)
                 {
                     c.x -= 600f * dt;
                     c.phase += dt * 14f;
-                    c.body.transform.localPosition = D(c.x, 302f - Mathf.Abs(Mathf.Sin(c.phase)) * 6f);
+                    c.body.transform.localPosition = D(c.x, CustomerFeet - Mathf.Abs(Mathf.Sin(c.phase)) * 6f);
                     if (c.bubble != null) Kill(c.bubble.gameObject);
                 }
                 if (c.x < -140f)
@@ -3161,7 +3157,7 @@ namespace Maeda
                 Spawn(1);
                 var c1 = _slots[1];
                 c1.x = c1.targetX;
-                c1.body.transform.localPosition = D(c1.x, 302f);
+                c1.body.transform.localPosition = D(c1.x, CustomerFeet);
                 c1.ticket.gameObject.SetActive(true);
                 _hintIdle = 5f;
                 TickHint(0.02f);
@@ -3182,7 +3178,7 @@ namespace Maeda
                     BuildTicket(c);
                 }
                 c.x = c.targetX;
-                c.body.transform.localPosition = D(c.x, 302f);
+                c.body.transform.localPosition = D(c.x, CustomerFeet);
                 c.ticket.gameObject.SetActive(true);
                 if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t); }
                 c.emoteBorn = -9f;
