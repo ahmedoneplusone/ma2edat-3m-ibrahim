@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
@@ -484,6 +485,16 @@ namespace Maeda
             // zero and shrank him to nothing on the first frame after he was placed.
             _cookHome = _cook.transform.localPosition;
             _cookScale = _cook.transform.localScale;
+            // Every quality setting is reported from the pipeline that consumes it, not from the field that was
+            // set: 4x MSAA sat in QualitySettings.antiAliasing for a day while URP rendered with none of it,
+            // because URP reads the sample count off its own asset and ignores QualitySettings.antiAliasing.
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            Debug.Log("[Maeda] render: urp msaa " + (urp == null ? "no urp asset" : urp.msaaSampleCount.ToString())
+                + " qualitySettings.antiAliasing " + QualitySettings.antiAliasing
+                + " renderScale " + (urp == null ? "-" : urp.renderScale.ToString("0.###"))
+                + " screen " + Screen.width + "x" + Screen.height
+                + " px per design unit " + (Screen.width / 844f).ToString("0.000")
+                + " postProcessing " + (_cam != null && _cam.TryGetComponent<UniversalAdditionalCameraData>(out var cd) ? cd.renderPostProcessing.ToString() : "no camera data"));
             // he was invisible for a long time without a word in the log, so he says where he is now
             Debug.Log("[Maeda] host: sprite " + (_cook.sprite == null ? "NULL" : _cook.sprite.name + " rect " + _cook.sprite.rect)
                 + " pos " + _cook.transform.localPosition + " scale " + _cook.transform.localScale
@@ -749,9 +760,13 @@ namespace Maeda
         {
             if (_ringSprite != null) return _ringSprite;
             float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, glow = RingGlow;
-            int w = Mathf.RoundToInt((ax + glow) * 4f), h = Mathf.RoundToInt((ay + glow) * 4f);
+            // 4 px per design unit, and every band edge covered rather than switched on. It used to be
+            // generated at 2 px per unit with a hard on/off alpha and then drawn at 3.11 px per unit on the
+            // phone, so its edge was a 1.55x upscale of a staircase. Band widths and colours are unchanged.
+            int w = Mathf.RoundToInt((ax + glow) * 8f), h = Mathf.RoundToInt((ay + glow) * 8f);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var px = new Color32[w * h];
+            float du = 2f * (ax + glow) / w;          // design units per texel
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -763,11 +778,18 @@ namespace Maeda
                     // radius instead (dividing by ax) thins them to half at the ends, which is what made our cyan
                     // band read as thinner than the web's and the dark blue band disappear.
                     float d = EllipseGrow(u, v, ax, ay);
-                    Color32 c = new Color32(0, 0, 0, 0);
-                    if (d > 0f && d <= cyan) c = new Color32(0x00, 0xe8, 0xff, 255);
-                    else if (d > cyan && d <= blue) c = new Color32(0x05, 0x50, 0x92, 255);
-                    else if (d > blue && d <= glow)
-                        c = new Color32(0xff, 0xf9, 0x8a, (byte)Mathf.Clamp(150f * (1f - (d - blue) / (glow - blue)), 0f, 255f));
+                    // coverage of each edge: 1 well inside it, 0 well outside, 0.5 exactly on it
+                    float inner = Mathf.Clamp01(0.5f + d / du);
+                    float cCyan = Mathf.Clamp01(0.5f + (cyan - d) / du);
+                    float cBlue = Mathf.Clamp01(0.5f + (blue - d) / du);
+                    float cGlow = Mathf.Clamp01(0.5f + (glow - d) / du);
+                    Color c = new Color(0f, 0f, 0f, 0f);
+                    // outermost first, the way the web's box-shadow layers them: the glow, the dark blue over it,
+                    // then the cyan band on top. Only the edges are softened; the colours are the web's.
+                    float glowAlpha = Mathf.Clamp01(1f - (d - blue) / Mathf.Max(0.01f, glow - blue));
+                    Over(ref c, new Color32(0xff, 0xf9, 0x8a, 255), 0.588f * glowAlpha * cGlow);
+                    Over(ref c, new Color32(0x05, 0x50, 0x92, 255), Mathf.Min(cBlue, 1f - cCyan));
+                    Over(ref c, new Color32(0x00, 0xe8, 0xff, 255), Mathf.Min(cCyan, inner));
                     px[y * w + x] = c;
                 }
             }
@@ -776,6 +798,20 @@ namespace Maeda
             tex.Apply(false, false);
             _ringSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
             return _ringSprite;
+        }
+
+        /// <summary>Source-over one colour onto another in floats, so a partly covered edge keeps its colour.</summary>
+        static void Over(ref Color dst, Color src, float a)
+        {
+            if (a <= 0f) return;
+            float da = dst.a;
+            float outA = a + da * (1f - a);
+            if (outA <= 0.0001f) { dst = new Color(0f, 0f, 0f, 0f); return; }
+            dst = new Color(
+                (src.r * a + dst.r * da * (1f - a)) / outA,
+                (src.g * a + dst.g * da * (1f - a)) / outA,
+                (src.b * a + dst.b * da * (1f - a)) / outA,
+                outA);
         }
 
         /// <summary>How far the ellipse with semi-axes ax, ay must grow to pass through (u, v). 0 on the edge.</summary>
