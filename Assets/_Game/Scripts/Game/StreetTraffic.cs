@@ -84,14 +84,14 @@ namespace Maeda
             _root.SetParent(transform, false);
 
             // the web's order inside the group: shadow, wheels, legs, frame, seat, rider, tray, front leg
-            Center(New(_root, Shadow(), order - 3), 70f, 48f, 246f, 20f);
+            Center(New(_root, Shadow(), order - 3), 70f, 48f, 252f, 26f);
 
             _spokeL = Spoke(_root, order - 1, 0f);
             _spokeR = Spoke(_root, order - 1, 147f);
 
-            _back = MakeLeg(_root, order - 2);
-            Center(New(_root, Body(), order), 71.5f, -23f, 249f, 162f);
-            _front = MakeLeg(_root, order + 3);
+            _back = MakeLeg(_root, order - 2, Hex(0x252340));
+            Center(New(_root, Body(), order), 71.5f, -23f, 255f, 168f);
+            _front = MakeLeg(_root, order + 3, Hex(0x264980));
 
             var rider = New(_root, Rider(), order + 1);
             Part(rider, 75.5f, -146.5f, 103f, 133f);
@@ -143,25 +143,31 @@ namespace Maeda
             return go.transform;
         }
 
-        Leg MakeLeg(Transform parent, int order)
+        Leg MakeLeg(Transform parent, int order, Color ink)
         {
             var leg = new Leg();
-            leg.Thigh = Bar(parent, order);
-            leg.Calf = Bar(parent, order);
-            leg.Hip = Dot(parent, order);
-            leg.Knee = Dot(parent, order);
-            leg.Ankle = Dot(parent, order);
+            leg.Thigh = Bar(parent, order, ink);
+            leg.Calf = Bar(parent, order, ink);
+            leg.Hip = Dot(parent, order, ink);
+            leg.Knee = Dot(parent, order, ink);
+            leg.Ankle = Dot(parent, order, ink);
             leg.Shoe = New(parent, Shoe(), order + 1);
             return leg;
         }
 
-        SpriteRenderer Bar(Transform parent, int order)
+        SpriteRenderer Bar(Transform parent, int order, Color ink)
         {
             var sr = New(parent, BarSprite(), order);
+            sr.color = ink;
             return sr;
         }
 
-        SpriteRenderer Dot(Transform parent, int order) => New(parent, Disc(), order);
+        SpriteRenderer Dot(Transform parent, int order, Color ink)
+        {
+            var sr = New(parent, Disc(), order);
+            sr.color = ink;
+            return sr;
+        }
 
         // ------------------------------------------------------------------ animation
 
@@ -291,31 +297,41 @@ namespace Maeda
             {
                 float dx = x - n * 0.5f, dy = y - n * 0.5f;
                 return Mathf.Sqrt(dx * dx + dy * dy) <= n * 0.5f - 0.5f ? Color.white : new Color(1f, 1f, 1f, 0f);
-            });
+            }, LegW * KX);
             return _disc;
         }
 
+        /// <summary>
+        /// One bone of a leg: a capsule, which is what a round-capped stroke is, softened the way the street's
+        /// blur softens everything drawn in it. Drawn from its left end, so a bone is placed by its start point and
+        /// turned towards its end.
+        /// </summary>
         static Sprite BarSprite()
         {
             if (_bar != null) return _bar;
-            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            t.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
-            t.Apply();
-            _bar = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0f, 0.5f), 100f);
+            const int w = 160, h = 40;
+            var made = Bake(w, h, (x, y) =>
+            {
+                float cy = h * 0.5f, r = h * 0.5f - 0.5f;
+                float cx = Mathf.Clamp(x, r, w - r);
+                float dx = x - cx, dy = y - cy;
+                return Mathf.Sqrt(dx * dx + dy * dy) <= r ? Color.white : new Color(1f, 1f, 1f, 0f);
+            }, LegW * KX * (w / (float)h));
+            _bar = Sprite.Create(made.texture, new Rect(0f, 0f, w, h), new Vector2(0f, 0.5f), 100f);
             return _bar;
         }
 
         static Sprite Shadow()
         {
             if (_shadow != null) return _shadow;
-            const float u0 = -53f, u1 = 193f, v0 = 38f, v1 = 58f;
+            const float u0 = -56f, u1 = 196f, v0 = 35f, v1 = 61f;
             int w = Mathf.RoundToInt((u1 - u0) * KX * 4f), h = Mathf.RoundToInt((v1 - v0) * KY * 4f);
             _shadow = Bake(w, h, (px, py) =>
             {
                 float u = u0 + px / w * (u1 - u0), v = v0 + py / h * (v1 - v0);
                 float e = (u - 70f) / 122f, f = (v - 48f) / 9f;
                 return e * e + f * f <= 1f ? new Color(0.275f, 0.102f, 0.259f, 0.26f) : new Color(0f, 0f, 0f, 0f);
-            });
+            }, (u1 - u0) * KX);
             return _shadow;
         }
 
@@ -323,7 +339,7 @@ namespace Maeda
         static Sprite Body()
         {
             if (_body != null) return _body;
-            const float u0 = -53f, u1 = 196f, v0 = -104f, v1 = 58f;
+            const float u0 = -56f, u1 = 199f, v0 = -107f, v1 = 61f;
             int w = Mathf.RoundToInt((u1 - u0) * KX * 4f), h = Mathf.RoundToInt((v1 - v0) * KY * 4f);
             _body = Bake(w, h, (px, py) =>
             {
@@ -342,7 +358,7 @@ namespace Maeda
                 if (Stroke(u, v, FrameCyan, 5f)) c = Hex(0x26e2ea);
                 if (Stroke(u, v, Seat, 11f)) c = Hex(0x38223d);
                 return c;
-            });
+            }, (u1 - u0) * KX);
             return _body;
         }
 
@@ -363,7 +379,7 @@ namespace Maeda
                 }
                 if (u >= -4f && u <= 5f && v >= -38f && v <= -32f) c = Hex(0xffb21f);
                 return c;
-            });
+            }, 2f * r * KX);
             return _spokes;
         }
 
@@ -392,7 +408,7 @@ namespace Maeda
                 if (InPoly(u, v, poly)) c = Hex(0x372336);
                 if (Stroke(u, v, poly, 3f)) c = Hex(0xfff4c9);
                 return c;
-            });
+            }, (u1 - u0) * KX);
             return _shoe;
         }
 
@@ -448,7 +464,12 @@ namespace Maeda
         /// y down, so a shape written in the web's own y-down numbers needs no flipping. Each pixel is sampled 3 by
         /// 3 and averaged, which is how the edges come out covered rather than switched on.
         /// </summary>
-        static Sprite Bake(int w, int h, Func<float, float, Color> shade)
+        // ".playing #street { filter: saturate(0.86) blur(0.21em) }" covers the bike as much as the lane art, and
+        // the lane's import already bakes it. 0.21em is 0.82 design units, so every texture generated here is
+        // softened by that much at its own resolution and pulled 14% of the way to its luminance, the same way.
+        const float BlurDesign = 0.82f, Sat = 0.86f;
+
+        static Sprite Bake(int w, int h, Func<float, float, Color> shade, float unitsAcross)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var px = new Color32[w * h];
@@ -470,11 +491,64 @@ namespace Maeda
                     px[row + i] = new Color(r / a, g / a, b / a, a / 9f);
                 }
             }
+            Soften(px, w, h, BlurDesign * w / Mathf.Max(0.001f, unitsAcross));
             tex.SetPixels32(px);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.Apply(false, false);
             return Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        /// <summary>
+        /// The web's blur and saturate, on a texture that is already drawn: a separable Gaussian of sigmaPx, done on
+        /// premultiplied colour so the soft edge does not fringe, then 14% of the way to the luminance.
+        /// </summary>
+        static void Soften(Color32[] px, int w, int h, float sigmaPx)
+        {
+            int r = Mathf.Max(1, Mathf.CeilToInt(sigmaPx * 3f));
+            var k = new float[r * 2 + 1];
+            float sum = 0f;
+            for (int i = -r; i <= r; i++) { k[i + r] = Mathf.Exp(-(i * i) / (2f * sigmaPx * sigmaPx)); sum += k[i + r]; }
+            for (int i = 0; i < k.Length; i++) k[i] /= sum;
+            var a = new float[w * h * 4];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float al = px[i].a / 255f;
+                a[i * 4] = px[i].r * al; a[i * 4 + 1] = px[i].g * al; a[i * 4 + 2] = px[i].b * al; a[i * 4 + 3] = al;
+            }
+            var t = new float[a.Length];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float rr = 0, gg = 0, bb = 0, aa = 0;
+                    for (int i = -r; i <= r; i++)
+                    {
+                        int sx = Mathf.Clamp(x + i, 0, w - 1);
+                        int o = (y * w + sx) * 4;
+                        rr += a[o] * k[i + r]; gg += a[o + 1] * k[i + r]; bb += a[o + 2] * k[i + r]; aa += a[o + 3] * k[i + r];
+                    }
+                    int p = (y * w + x) * 4;
+                    t[p] = rr; t[p + 1] = gg; t[p + 2] = bb; t[p + 3] = aa;
+                }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float rr = 0, gg = 0, bb = 0, aa = 0;
+                    for (int i = -r; i <= r; i++)
+                    {
+                        int sy = Mathf.Clamp(y + i, 0, h - 1);
+                        int o = (sy * w + x) * 4;
+                        rr += t[o] * k[i + r]; gg += t[o + 1] * k[i + r]; bb += t[o + 2] * k[i + r]; aa += t[o + 3] * k[i + r];
+                    }
+                    int p = (y * w + x) * 4;
+                    if (aa <= 0.0005f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
+                    float lum = 0.2126f * rr + 0.7152f * gg + 0.0722f * bb;
+                    px[y * w + x] = new Color32(
+                        (byte)Mathf.Clamp((lum + Sat * (rr - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + Sat * (gg - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + Sat * (bb - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp(aa * 255f, 0f, 255f));
+                }
         }
 
         static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);

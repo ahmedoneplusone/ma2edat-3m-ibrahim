@@ -51,6 +51,14 @@ namespace Maeda.EditorTools
         void OnPostprocessTexture(Texture2D texture)
         {
             if (!assetPath.StartsWith(Root) || !assetPath.EndsWith(".png")) return;
+            // The bread bike's rider and tray are drawn inside the same #street element as the lane, so the same
+            // filter lands on them. They are drawn at about 7.9 source pixels per design unit, so 0.82 design units
+            // of blur is 6.4 source pixels there.
+            if (assetPath.Contains("/Web/rider") || assetPath.Contains("/Web/tray"))
+            {
+                Blur(texture, 6.4f);
+                return;
+            }
             if (!assetPath.Contains("/Web/lane")) return;
             var px = texture.GetPixels32();
             int w = texture.width, h = texture.height;
@@ -87,6 +95,62 @@ namespace Maeda.EditorTools
                         (byte)Mathf.Clamp(lum + 0.86f * (g - lum), 0f, 255f),
                         (byte)Mathf.Clamp(lum + 0.86f * (b - lum), 0f, 255f),
                         (byte)Mathf.Clamp(a, 0f, 255f));
+                }
+            texture.SetPixels32(px);
+            texture.Apply(false, false);
+        }
+
+        /// <summary>
+        /// A separable Gaussian of any sigma, for the pictures that carry the street's own blur, then the same
+        /// saturate(0.86) the lane art gets.
+        /// </summary>
+        void Blur(Texture2D texture, float sigma)
+        {
+            var px = texture.GetPixels32();
+            int w = texture.width, h = texture.height;
+            int r = Mathf.Max(1, Mathf.CeilToInt(sigma * 3f));
+            var k = new float[r * 2 + 1];
+            float sum = 0f;
+            for (int i = -r; i <= r; i++) { k[i + r] = Mathf.Exp(-(i * i) / (2f * sigma * sigma)); sum += k[i + r]; }
+            for (int i = 0; i < k.Length; i++) k[i] /= sum;
+            var a = new float[w * h * 4];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float al = px[i].a / 255f;
+                a[i * 4] = px[i].r * al; a[i * 4 + 1] = px[i].g * al; a[i * 4 + 2] = px[i].b * al; a[i * 4 + 3] = al;
+            }
+            var t = new float[a.Length];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float rr = 0, gg = 0, bb = 0, aa = 0;
+                    for (int i = -r; i <= r; i++)
+                    {
+                        int sx = Mathf.Clamp(x + i, 0, w - 1);
+                        int o = (y * w + sx) * 4;
+                        rr += a[o] * k[i + r]; gg += a[o + 1] * k[i + r]; bb += a[o + 2] * k[i + r]; aa += a[o + 3] * k[i + r];
+                    }
+                    int q = (y * w + x) * 4;
+                    t[q] = rr; t[q + 1] = gg; t[q + 2] = bb; t[q + 3] = aa;
+                }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float rr = 0, gg = 0, bb = 0, aa = 0;
+                    for (int i = -r; i <= r; i++)
+                    {
+                        int sy = Mathf.Clamp(y + i, 0, h - 1);
+                        int o = (sy * w + x) * 4;
+                        rr += t[o] * k[i + r]; gg += t[o + 1] * k[i + r]; bb += t[o + 2] * k[i + r]; aa += t[o + 3] * k[i + r];
+                    }
+                    int q = (y * w + x) * 4;
+                    if (aa <= 0.0005f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
+                    float lum = 0.2126f * rr + 0.7152f * gg + 0.0722f * bb;
+                    px[y * w + x] = new Color32(
+                        (byte)Mathf.Clamp((lum + 0.86f * (rr - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + 0.86f * (gg - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + 0.86f * (bb - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp(aa * 255f, 0f, 255f));
                 }
             texture.SetPixels32(px);
             texture.Apply(false, false);
