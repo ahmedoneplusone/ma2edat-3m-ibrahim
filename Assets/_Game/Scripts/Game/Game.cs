@@ -1373,6 +1373,25 @@ namespace Maeda
             return true;
         }
 
+        static void Later(float seconds, Action a)
+        {
+            float t = 0f;
+            Fx.Run(dt => { t += dt; if (t < seconds) return true; a(); return false; });
+        }
+
+        /// <summary>"+n" with a coin rising from the counter; the HUD coin counter bumps when it lands.</summary>
+        void FloatCoins(int n, float cx, float cy, bool tip = false)
+        {
+            if (n <= 0) return;
+            var g = new GameObject("coins").transform;
+            g.SetParent(_playRoot, false);
+            Center(Spr(g, "UI/icon_coin", OBubble + 2), cx + 16f, cy, tip ? 15f : 18f);
+            Number(g, "+" + n, cx - 10f, cy, OBubble + 2, tip ? 26f : 30f, true);
+            Fx.SpringIn(g, 0.25f, 0.4f);
+            Fx.FloatAway(g, 0.45f, 0.9f);
+            Sound.Play("coin", 0.5f);
+        }
+
         void AfterServe(Customer c)
         {
             if (c.Done)
