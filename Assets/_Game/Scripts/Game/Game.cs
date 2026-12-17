@@ -418,7 +418,8 @@ namespace Maeda
         // its left side as the web draws it.
         // measured off the web's own frame: the pot is 95 wide, its rim at design y 237, standing on the counter's
         // bottom edge at 361, so 124 tall
-        const float FoulW = 95f, FoulH = 124f, FoulCx = 116f, FoulCy = 299f;
+        // measured in the same crop: the pot's mouth is 56.6 wide against our 45.6, and its rim is at 233.9
+        const float FoulW = 118f, FoulH = 127f, FoulCx = 114f, FoulCy = 297.45f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
@@ -468,7 +469,10 @@ namespace Maeda
             // so he is stretched into x 0..168.8 and y 66.3..273 rather than drawn at his picture's own aspect
             // .playing .cookHost: left 0, width 20%, height 53%, bottom 30%, and its img is object-fit fill,
             // so he is stretched into x 0..168.8 and y 66.3..273
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 84.4f, 169.65f, 168.8f, 206.7f);
+            // Measured in the tight crop against the web's own: the ladle's bowl is 38.9 design units wide here
+            // against the web's 36.7, so his scale is right, but the bowl sits at y 180 where the web's is at 224.
+            // Same box, moved down 44.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 84.4f, 213.65f, 168.8f, 206.7f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
