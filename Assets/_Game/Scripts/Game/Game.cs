@@ -410,13 +410,18 @@ namespace Maeda
         const float PlateBoxW = 140.7f, PlateBoxH = 69.8f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
         const float StationArtW = 111.4f, StationArtH = 91.3f;
+        // the foul pot's own station box in .kitchen, and its centre
+        const float FoulW = 142.1f, FoulH = 140.4f, FoulCx = 119.15f, FoulCy = 290.6f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
-        const float CounterTop = 221f, CounterBottom = 361f;
+        // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
+        // (50.5% of the 390 design height), with its dark lip 197 to 201.5 and the front lip at 361
+        const float CounterTop = 197f, CounterBottom = 361f;
         // The customers' feet stand on the counter line. This used to read 302, a number from the layout before the
         // kitchen was moved into the web's own coordinates: at 302 every customer stood behind the counter band and
         // the whole figure was hidden, which is why the counter looked empty even when the compositor worked.
-        const float CustomerFeet = CounterTop + 6f;
+        // .guests is top 15% and 40% tall, so a guest's feet are at 214.5 and not on the counter's top edge
+        const float CustomerFeet = 214.5f;
         // Stations stand on the counter with their feet on this line, as the web's flex row does.
         const float StationBottom = 330f;
 
@@ -440,15 +445,17 @@ namespace Maeda
                 float sh = W * street.sprite.bounds.size.y / street.sprite.bounds.size.x;
                 Center(street, W / 2f, H / 2f, sh);
             }
-            Place(_playRoot, "Web/microbus", 0.90f * W, CounterTop + 4f, 62f, OWall + 1);
-            Place(_playRoot, "Web/rider", 0.66f * W, CounterTop + 2f, 72f, OWall + 1);
+            Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 1);
+            Place(_playRoot, "Web/rider", 0.66f * W, 223f, 72f, OWall + 1);
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
             // The host stands behind the counter with his feet below the counter line, as the web's .cookHost does:
             // left 1.5%, width 20%, bottom 27%, height 43% of the 844 x 390 play area. Placing him at the counter top
             // put his feet on it, and his sprite was coming back null anyway, so he was never on screen at all.
-            _cook = Place(_playRoot, "Web/host", 0.015f * W + 0.10f * W, 0.73f * H, 0.43f * H, OCustomer);
+            // .playing .cookHost: left 0, width 20%, height 53%, bottom 30%, and its img is object-fit fill,
+            // so he is stretched into x 0..168.8 and y 66.3..273 rather than drawn at his picture's own aspect
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCustomer), 84.4f, 169.65f, 168.8f, 206.7f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -915,7 +922,11 @@ namespace Maeda
                 ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
                 : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
             string three = c.name == "boil" && c.batch >= 3 && state != "idle" ? "3" : "";
-            if (c.name == "boil") c.pot.sprite = Art("Stations/boil_pot_" + state + three);
+            if (c.name == "boil")
+            {
+                c.pot.sprite = Art("Stations/boil_pot_" + state + three);
+                Stretch(c.pot, FoulCx, FoulCy, FoulW, FoulH);
+            }
             else
             {
                 // the web's own pan pictures, one per state, from src/main.ts: a ready pan shows the food
