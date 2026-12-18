@@ -511,9 +511,11 @@ namespace Maeda
         const float PlateBoxW = 134.2f, PlateBoxH = 58.11f;
         // div.food, the dish on a plate: 104.67 by 54.61 at 220.03, 191.14, centred on the plate and on 218.45
         const float FoodBoxW = 104.67f, FoodBoxH = 54.61f, FoodCy = 218.45f;
-        // i.pin, the cyan marker on the selected plate: a 26.83 by 16.27 box clipped to a downward triangle,
-        // solid #02dfff, its centre 191.4
-        const float PinW = 26.83f, PinH = 16.27f, PinCy = 191.4f;
+        // i.pin, the marker on the selected plate: a 26.83 by 16.27 box clipped to a downward triangle. The web
+        // draws it cyan, #02dfff, pinned to the plate's top edge at centre 191.4 and still; see the departures
+        // block above RingColour for what Ahmed changed about it.
+        const float PinW = 26.83f, PinH = 16.27f;
+        const float PinCy = PlateCy - RingAy - PinGap - PinH / 2f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
         // The web's own pan box, measured in headless Chrome on its markup with road.css loaded: the fries
         // station is 103.16 wide and 71.59 tall and its picture, friesidle.webp, is square, so object-fit: contain
@@ -816,6 +818,9 @@ namespace Maeda
         }
 
         SpriteRenderer _ring, _pin;
+        // MAEDA_PIN_TOP holds the arrow at the top of its travel, the way MAEDA_BIKE_GX holds the bike, so a frame
+        // capture always catches it in the same place
+        static readonly bool _pinTop = Environment.GetEnvironmentVariable("MAEDA_PIN_TOP") == "1";
         static Sprite _ringSprite;
 
         /// <summary>
@@ -831,7 +836,20 @@ namespace Maeda
         const float RingCyan = 2.925f, RingBlue = 4.563f;
         // The halo is the third shadow, "0 0 2em 1.2em #fff98a": its own edge sits at 1.2em from the plate, and a
         // 2em blur is a Gaussian whose standard deviation is half the blur, so one em. 1em is 3.9 design units.
-        const float RingGlowSpread = 4.68f, RingGlowSigma = 3.9f;
+        const float RingGlowSpread = 2.2f, RingGlowSigma = 2.2f, RingGlowStrength = 0.7f;
+        // ---------------------------------------------------------------------------------------------------
+        // AHMED'S DELIBERATE DEPARTURES ON THE SELECTED PLATE. All four are his, asked for in his own words, and
+        // none of them is a bug to be "fixed" back to the web. Each is one named value, so each is one line to
+        // change or to revert:
+        //   1. the ring is yellow here; the web draws it cyan, #00e8ff
+        //   2. the arrow is yellow here; the web draws it cyan, #02dfff
+        //   3. the arrow sits PinGap units above the ring's top edge; the web pins it to the plate's top edge
+        //   4. the arrow bobs PinBob units on a PinLoop second ease-in-out loop, starting at the top of its travel;
+        //      the web's arrow is still
+        // ---------------------------------------------------------------------------------------------------
+        static readonly Color32 RingColour = new Color32(0xff, 0xdb, 0x00, 255);
+        static readonly Color32 PinColour = new Color32(0xff, 0xdb, 0x00, 255);
+        const float PinGap = 4f, PinBob = 3f, PinLoop = 2f;
         // how far the generated texture reaches: the shadow's edge plus three sigma, where it has faded to nothing
         const float RingGlowEdge = 16.4f;
 
@@ -1177,7 +1195,7 @@ namespace Maeda
             int px = Mathf.RoundToInt((PinW + 2f * m) * s), py = Mathf.RoundToInt((PinH + 2f * m) * s);
             var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
             var buf = new Color32[px * py];
-            Color32 cyan = Hex(0x02dfff);
+            Color32 cyan = PinColour;
             for (int j = 0; j < py; j++)
             {
                 float y = (py - j - 0.5f) / s - m;          // 0 at the triangle's top edge, PinH at its point
@@ -1226,15 +1244,19 @@ namespace Maeda
                     // The halo is a blurred shadow, not a linear fade. A linear ramp from the blue's edge was about
                     // twice as strong as the web's at five units out and still visible at ten, where the web's has
                     // already gone; the Gaussian is what the web actually draws.
-                    float glowA = 0.5f * (1f + Erf((RingGlowSpread - d) / (RingGlowSigma * 1.41421356f)));
+                    // Sampled outward from the ring's outer edge on the web's own frame, at the selected plate's
+                    // left edge: the halo adds +40 red, +30 green and takes 13 blue two units out, +18/+12/-8 at
+                    // four, and is gone by eight. That is a tighter, warmer and dimmer glow than the #fff98a at
+                    // a 3.9 sigma we carried, which peaked at +57/+60/+20 and was still visible at eleven.
+                    float glowA = RingGlowStrength * 0.5f * (1f + Erf((RingGlowSpread - d) / (RingGlowSigma * 1.41421356f)));
                     Color c = new Color(0f, 0f, 0f, 0f);
                     // outermost first, the way the web's box-shadow layers them: the glow, the dark blue over it,
                     // then the cyan band on top. Only the edges are softened; the colours are the web's.
                     // times the plate's own edge coverage: the shadow is painted behind the element, so it must
                     // not flood the plate's inside, which is transparent in this sprite
-                    Over(ref c, new Color32(0xff, 0xf9, 0x8a, 255), glowA * inner);
+                    Over(ref c, new Color32(0xff, 0xe1, 0x46, 255), glowA * inner);
                     Over(ref c, new Color32(0x05, 0x50, 0x92, 255), Mathf.Min(cBlue, 1f - cCyan));
-                    Over(ref c, new Color32(0x00, 0xe8, 0xff, 255), Mathf.Min(cCyan, inner));
+                    Over(ref c, RingColour, Mathf.Min(cCyan, inner));
                     px[y * w + x] = c;
                 }
             }
@@ -1505,7 +1527,10 @@ namespace Maeda
                 {
                     Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
                     _pin.gameObject.SetActive(true);
-                    Center(_pin, ringOn.x, PinCy, PinH + 4f);
+                    // the arrow's own bob, on its own transform: the plate, the ring and the food never move
+                    float bob = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * Time.time / PinLoop));
+                    if (_pinTop) bob = PinBob;
+                    Center(_pin, ringOn.x, PinCy - bob, PinH + 4f);
                     if (Time.time < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);

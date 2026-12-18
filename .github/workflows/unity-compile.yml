@@ -202,7 +202,9 @@ jobs:
           # the home screen, with the failure thrown away by a trailing || true
           # MAEDA_AUTOPLAY makes the game open day 1 by itself: the simulator cannot be tapped from here, and the
           # boot screen is the map, so without it the frame is never the play screen.
-          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 \
+          # MAEDA_PIN_TOP holds the selected plate's arrow at the top of its bob, so every frame shows it in the
+          # same place and the crop rig can put it beside the web's still arrow.
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_PIN_TOP=1 \
           xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
             > Logs/Sim/launch.log 2>&1 || true
           cat Logs/Sim/launch.log
