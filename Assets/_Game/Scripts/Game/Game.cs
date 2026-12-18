@@ -734,6 +734,17 @@ namespace Maeda
             _pin = Spr(_kit, null, OPlate - 1);
             _pin.sprite = PinSprite();
             _pin.gameObject.SetActive(false);
+            // the clearance, computed over a whole loop rather than taken on trust: if the gap or the bob changes,
+            // this line says so on the next launch
+            float minGap = float.MaxValue;
+            for (int i = 0; i < 240; i++)
+            {
+                float t = PinLoop * i / 240f;
+                float b = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * t / PinLoop));
+                minGap = Mathf.Min(minGap, PinGap - b);
+            }
+            Debug.Log("[Maeda] pin: rest " + PinGap + " above the ring's top edge, bob " + PinBob + " over "
+                + PinLoop + "s, lowest point " + minGap + " clear");
 
             // the cart-front band along the bottom of the screen
             Place(_playRoot, "Web/cart-front", W / 2f, H, CartBandH, OFront + 1);
@@ -849,7 +860,9 @@ namespace Maeda
         // ---------------------------------------------------------------------------------------------------
         static readonly Color32 RingColour = new Color32(0xff, 0xdb, 0x00, 255);
         static readonly Color32 PinColour = new Color32(0xff, 0xdb, 0x00, 255);
-        const float PinGap = 4f, PinBob = 3f, PinLoop = 2f;
+        // rest 8 above the ring's top edge, so with the 3 unit bob its lowest point is 5 clear of the ring at all
+        // times; the clearance is printed at start-up rather than assumed
+        const float PinGap = 8f, PinBob = 3f, PinLoop = 2f;
         // how far the generated texture reaches: the shadow's edge plus three sigma, where it has faded to nothing
         const float RingGlowEdge = 16.4f;
 
