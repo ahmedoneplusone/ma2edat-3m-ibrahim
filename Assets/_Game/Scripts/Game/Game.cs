@@ -399,7 +399,10 @@ namespace Maeda
         SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
 
-        static readonly float[] PlateX = { 268f, 402f, 536f };   // left to right, as on the web screen
+        // #plates is left 22% to right 22% of the 844 stage with space-evenly and 30%-wide plates, so the three boxes are
+        // 197.5..339.3, 351.1..492.9 and 504.7..646.5 and their centres 268.4, 422 and 575.6. Ours sat at 268, 402 and
+        // 536, which put the second plate 20 units and the third 39 units left of the web's.
+        static readonly float[] PlateX = { 268.4f, 422f, 575.6f };   // left to right, as on the web screen
         // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
@@ -1092,12 +1095,15 @@ namespace Maeda
             var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
             c.pot = Box(_kit, potSprite, potX, StationBottom, potScale, OStation);
             c.potX = potX;
+            // The web has no dish beside a station: the cooked batch is drawn inside the pan and a tap on the pan
+            // takes a helping out. The hold plate was ours alone, so it is created but never drawn, and it stays as
+            // the buffer and the anchor the badges hang off.
             c.hold = Box(_kit, holdSprite, holdX, StationBottom, 0.9f, OStation);
+            c.hold.enabled = false;
             float potW = name == "boil" ? 76f * potScale : 100f * potScale;
             float potH = name == "boil" ? 70f * potScale : 84f * potScale;
             c.bar = MakeBar(_kit, potX + potW / 2f - 25f, StationBottom - potH - 4f, 50f, 7f, OStationTop);
             AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
-            AddHit(Layer.Play, c.hold, () => TapHold(c), () => c.unlocked, 0, -6f);
             return c;
         }
 
@@ -1298,7 +1304,7 @@ namespace Maeda
                 {
                     c.holdBadge = new GameObject("badge").transform;
                     c.holdBadge.SetParent(_playRoot, false);
-                    var hb = c.hold.bounds;
+                    var hb = c.pot.bounds;   // the count rides on the pan now, since the dish beside it is gone
                     Badge(c.holdBadge, c.onHold, hb.max.x / U - 10f, H - hb.max.y / U + 12f);
                 }
             }
@@ -1428,6 +1434,9 @@ namespace Maeda
 
         void TapCooker(Cooker c)
         {
+            // a pan still holding helpings hands one to the selected plate before it does anything else, which is
+            // where the separate dish used to be tapped
+            if (c.onHold > 0 && TakeFromHold(c)) return;
             switch (c.state)
             {
                 case CookState.Idle:
@@ -1437,10 +1446,10 @@ namespace Maeda
                     break;
                 case CookState.Ready:
                     int move = Mathf.Min(c.inPot, c.holdCap - c.onHold);
-                    if (move <= 0) { Kick(c.hold); return; }
+                    if (move <= 0) { Kick(c.pot); return; }
                     c.onHold += move; c.inPot -= move;
                     Sound.Play("place", 0.8f);
-                    Fx.Pop(c.hold.transform, 0.1f);
+                    Fx.Pop(c.pot.transform, 0.1f);
                     if (c.inPot <= 0) { c.state = CookState.Idle; c.t = 0f; }
                     break;
                 case CookState.Burnt:
@@ -1455,20 +1464,26 @@ namespace Maeda
             RefreshCooker(c);
         }
 
-        void TapHold(Cooker c)
+        /// <summary>
+        /// Takes one helping out of a station and puts it on the plate the player has selected. Returns false when
+        /// there is nothing to take it, so the caller can leave the tap to whatever else the station does.
+        /// </summary>
+        bool TakeFromHold(Cooker c)
         {
             var p = Selected;
-            if (c.onHold <= 0 || p == null) { Kick(c.hold); return; }
+            if (c.onHold <= 0 || p == null) return false;
             var it = p.content;
             bool ok = false;
             if (it != null && it.kind == Kind.Half && (it.fills & c.fill) == 0) { it.fills |= c.fill; ok = true; }
             else if (it == null && c.name == "boil" && _def.eggDish) { p.content = Item.MakeDish(DishKind.Eggs, 1); ok = true; }
             else if (it == null && c.name == "taameya" && _def.dishes) { p.content = Item.MakeDish(DishKind.Taameya); ok = true; }
             else if (it != null && c.name == "boil" && it.kind == Kind.Dish && it.dish == DishKind.Eggs && it.eggs < 4) { it.eggs++; ok = true; }
-            if (!ok) { Kick(c.hold); Kick(p.plate); return; }
+            if (!ok) return false;
             c.onHold--;
             Sound.Play("place");
             Changed(p);
+            RefreshCooker(c);
+            return true;
         }
 
         void TapBasket()
