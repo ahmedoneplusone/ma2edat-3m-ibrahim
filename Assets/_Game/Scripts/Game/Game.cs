@@ -61,6 +61,17 @@ namespace Maeda
 
         static readonly Color InkC = Hex(0x2b1a10), Cream = Hex(0xfff4dc), Green = Hex(0x2e9e5b), Orange = Hex(0xf08a2e),
             Red = Hex(0xd23a26), Teal = Hex(0x0f8f8a), Track = new Color(0.17f, 0.10f, 0.06f, 0.55f);
+        /// <summary>Blends b over a by t, keeping a's alpha.</summary>
+        static Color32 Mix(Color32 a, Color32 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            return new Color32(
+                (byte)Mathf.RoundToInt(a.r + (b.r - a.r) * t),
+                (byte)Mathf.RoundToInt(a.g + (b.g - a.g) * t),
+                (byte)Mathf.RoundToInt(a.b + (b.b - a.b) * t),
+                a.a);
+        }
+
         static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
 
         // sorting orders
@@ -824,6 +835,14 @@ namespace Maeda
                         float t = Mathf.InverseLerp(rad, -rad, y);
                         Color32 top = Hex(0x48eeff), mid = Hex(0x07bce4), bot = Hex(0x0774bf);
                         col = t <= 0.5f ? Color32.Lerp(top, mid, t / 0.5f) : Color32.Lerp(bot, mid, Mathf.Clamp01((t - 0.51f) / 0.84f));
+                        // the two inset shadows the web stacks on the disc: "inset 0 0.52em 0.3em #fff8" lays a soft
+                        // white glow along the top inside edge and "inset 0 -1em 0.35em var(--lip)" a #124497 lip
+                        // along the bottom one. Without them the disc is a flat gradient and reads lighter than the
+                        // web's at the same colours, which is what made ours look wrong beside it.
+                        float hi = Mathf.Clamp01((rad - y) / (1.7f * HudEm));
+                        float lo = Mathf.Clamp01((rad + y) / (1.1f * HudEm));
+                        if (hi > 0f) col = Mix(col, new Color32(255, 255, 255, 255), 0.53f * hi * hi);
+                        if (lo > 0f) col = Mix(col, Hex(0x124497), 0.62f * lo * lo);
                     }
                     else if (d <= rad + bor) col = Hex(0xffda60);
                     else if (d <= rad + bor + shade) col = Hex(0x562015);
