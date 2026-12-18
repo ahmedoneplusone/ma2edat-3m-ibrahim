@@ -410,7 +410,10 @@ namespace Maeda
         // object-fit: fill, so the picture is stretched to the box rather than keeping its own aspect
         const float PlateBoxW = 142.3f, PlateBoxH = 55.1f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
-        const float StationArtW = 111.4f, StationArtH = 91.3f;
+        // The web's own pan box, measured in headless Chrome on its markup with road.css loaded: the fries
+        // station is 103.16 wide and 71.59 tall and its picture, friesidle.webp, is square, so object-fit: contain
+        // draws it 71.59 by 71.59. The old 111.4 by 91.3 came from a prep row the stylesheet no longer has.
+        const float StationArtW = 71.59f, StationArtH = 71.59f;
         // the foul pot's own station box in .kitchen, and its centre
         // The pot, put where the host's ladle actually reaches rather than where the flex arithmetic says.
         // The ladle's bowl in host.webp sits at 47% across and 57% down the picture, which on his box is
@@ -539,7 +542,7 @@ namespace Maeda
             // uses, so the state art lands in the same place when it does run.
             Stretch(_boil.pot, FoulCx, FoulCy, FoulW, FoulH);
             _taameya = MakeCooker("taameya", "Web/pan", 452f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_taameya_0", 560f, Fill.Taameya, 4f, 6f);
-            _fries = MakeCooker("fries", "Web/pan", 600f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_fries_0", 690f, Fill.Fries, 5f, 7f);
+            _fries = MakeCooker("fries", "Web/pan", 494.65f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_fries_0", 584.65f, Fill.Fries, 5f, 7f);
 
             // one-tap stations, on the counter's back edge behind the cook row
             Func<DishKind, Func<Item, Item>> dish = k => cur => cur == null && _def.dishes ? Item.MakeDish(k) : null;
@@ -558,11 +561,16 @@ namespace Maeda
             // the bread basket, the three prep plates and the tea kettle, at the web's own positions
             // The web screen has one bread basket and no bin, so the bin is not drawn. Its action stays in the code
             // (TapBin) and is reported as a gap rather than being hidden inside another station's tap area.
-            _bin = Place(_kit, "Web/basket", 168f, StationBottom, 78f, OStation);
+            // .playing .kitchen > .bread is 15% of the row at 53% of its height, and road.css widens its picture to
+            // 91% with object-fit: fill, so the basket is drawn 102.41 by 70.27 at 180.83, 266.7 in a headless
+            // browser on the web's own markup. It was at 126..210 by 252..330.
+            _bin = Stretch(Spr(_kit, "Web/basket", OStation), 232.03f, 301.83f, 102.41f, 70.27f);
             _bin.gameObject.SetActive(false);
-            _basket = Place(_kit, "Web/basket", 168f, StationBottom, 78f, OStation);
+            _basket = Stretch(Spr(_kit, "Web/basket", OStation), 232.03f, 301.83f, 102.41f, 70.27f);
             AddHit(Layer.Play, _basket, TapBasket);
-            _kettle = Place(_kit, "Web/kettle", 760f, StationBottom, 92f, OStation);
+            // the tea station is 105.03 by 111.38 with its bottom on 336.97, and kettle.webp is square, so the
+            // picture is drawn 105.03 by 105.03 at 701, 228.76
+            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 281.28f, 105.03f, 105.03f);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
             // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
@@ -572,10 +580,10 @@ namespace Maeda
             // Each sprite carries two design units of margin around the pill so its shadow is inside the texture,
             // which is why the box placed here is 21.89 tall and its bottom is 349.67.
             const float TagH = 21.89f, TagBottom = 349.67f;
-            _tagFoul = Place(_kit, "Text/tag_foul", FoulCx, TagBottom, TagH, OStationTop);   // under the pot, not the old box
-            _tagBread = Place(_kit, "Text/tag_bread", 168f, TagBottom, TagH, OStationTop);
-            _tagFries = Place(_kit, "Text/tag_fries", 600f, TagBottom, TagH, OStationTop);
-            _tagTea = Place(_kit, "Text/tag_tea", 760f, TagBottom, TagH, OStationTop);
+            _tagFoul = Place(_kit, "Text/tag_foul", 115.72f, TagBottom, TagH, OStationTop);
+            _tagBread = Place(_kit, "Text/tag_bread", 232.02f, TagBottom, TagH, OStationTop);
+            _tagFries = Place(_kit, "Text/tag_fries", 494.63f, TagBottom, TagH, OStationTop);
+            _tagTea = Place(_kit, "Text/tag_tea", 753.5f, TagBottom, TagH, OStationTop);
             // The pot that is actually on screen, with the tag and the tap on it, is this station rather than the
             // boil cooker: both were built from "Web/pot" at x 34, and only the station answers the tap. Put the
             // station's pot where the host's ladle bowl at design (79, 178) reaches it.
