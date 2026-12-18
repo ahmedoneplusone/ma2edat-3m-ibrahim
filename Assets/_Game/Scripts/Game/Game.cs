@@ -841,8 +841,8 @@ namespace Maeda
                         // web's at the same colours, which is what made ours look wrong beside it.
                         // both have a 0.3em and a 0.35em blur, so they sit on the edge and fade within about a unit
                         // and a half; spreading them further washed the whole upper half of the disc pale.
-                        float hi = Mathf.Clamp01((rad - y) / (0.45f * HudEm));
-                        float lo = Mathf.Clamp01((rad + y) / (0.40f * HudEm));
+                        float hi = 1f - Mathf.Clamp01((rad - y) / (0.45f * HudEm));   // 1 at the top edge, 0 inside
+                        float lo = 1f - Mathf.Clamp01((rad + y) / (0.40f * HudEm));   // 1 at the bottom edge
                         if (hi > 0f) col = Mix(col, new Color32(255, 255, 255, 255), 0.5f * hi * hi * hi);
                         if (lo > 0f) col = Mix(col, Hex(0x124497), 0.6f * lo * lo * lo);
                     }
