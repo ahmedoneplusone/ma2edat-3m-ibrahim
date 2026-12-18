@@ -2893,7 +2893,7 @@ namespace Maeda
             // and in the web's own frame: the name-and-يوم run inks 382..471, 90 wide and 18 tall with its centre at
             // y 32.5, and the digit inks 371..375, 5 wide and 11 tall with its centre at 30. The port drew three
             // separate sprites with a 9-unit gap between each, which lost the comma entirely and spread the words out.
-            // Text/day_prefix_N is that run baked from the browser in the game's own font at 1 px per design unit and
+            // Text/day_prefix_N is that run baked from the browser in the game's own font at 4 px per design unit and
             // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة, so it is drawn
             // at its own pixel size, 22 design units tall, not scaled to a guess.
             const float DayInkRight = 474.5f, DayNumRight = 376.5f;
@@ -2901,8 +2901,9 @@ namespace Maeda
             var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
             if (prefix.sprite != null)
             {
-                // 1 px of the bake is 1 design unit of the web's own text, whatever the hood's ink box came out as
-                float ph = prefix.sprite.rect.height, pw = prefix.sprite.rect.width;
+                // the bake is the web's text at four times the design scale, so it stays crisp on the 3.1x screen;
+                // one quarter of a pixel of it is one design unit
+                float ph = prefix.sprite.rect.height / 4f, pw = prefix.sprite.rect.width / 4f;
                 Center(prefix, DayInkRight - pw / 2f, 35f, ph);
             }
             var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
