@@ -2896,16 +2896,16 @@ namespace Maeda
             // Text/day_prefix_N is that run baked from the browser in the game's own font at 1 px per design unit and
             // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة, so it is drawn
             // at its own pixel size, 22 design units tall, not scaled to a guess.
-            const float DayInkRight = 471.5f, DayNumRight = 375.5f;
+            const float DayInkRight = 474.5f, DayNumRight = 376.5f;
             int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
             var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
             if (prefix.sprite != null)
             {
                 // 1 px of the bake is 1 design unit of the web's own text, whatever the hood's ink box came out as
                 float ph = prefix.sprite.rect.height, pw = prefix.sprite.rect.width;
-                Center(prefix, DayInkRight - pw / 2f, 32.5f, ph);
+                Center(prefix, DayInkRight - pw / 2f, 35f, ph);
             }
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 30f, OHud + 1, 17f, false, true);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
             float nw = GroupWidth(num);
             num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
 
