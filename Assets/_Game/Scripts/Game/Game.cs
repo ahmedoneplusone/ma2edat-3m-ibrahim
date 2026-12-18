@@ -1068,7 +1068,12 @@ namespace Maeda
                     // the drop, painted first and behind everything
                     float dcx = Mathf.Clamp(x, r, w - r), dcy = Mathf.Clamp(y - dropOff, r, h - r);
                     float dd = Mathf.Sqrt((x - dcx) * (x - dcx) + (y - dropOff - dcy) * (y - dropOff - dcy)) - r;
-                    float cover = Mathf.Clamp01((dropSpread - dd) / Mathf.Max(0.2f, dropBlur));
+                    // A box-shadow's blur softens the shadow OUTWARD from its shape. This read clamp01(-dd/blur), which
+                    // is 1 inside the shape and 0 outside: a hard-edged shadow with a soft inner edge, so every pill
+                    // carried a solid 40% dark band around its ring instead of a shadow. That is the heavy ring he
+                    // called a black border on the day pill.
+                    float spread = Mathf.Max(0f, dropSpread);
+                    float cover = dd <= spread ? 1f : Mathf.Clamp01(1f - (dd - spread) / Mathf.Max(0.2f, dropBlur));
                     if (cover > 0f) c = drop;
                     if (d <= ring) c = Hex(0x6e2a14);
                     if (d <= 0f)
