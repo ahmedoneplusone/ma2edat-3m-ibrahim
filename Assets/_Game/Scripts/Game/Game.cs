@@ -601,7 +601,13 @@ namespace Maeda
             // web's frame with the art as the ruler, he is drawn 165.5 by 233 at x 6.4..171.9, y 86.8..319.8, so his
             // picture is bigger than the box and hangs below it. Filling 168.8 by 206.7 stretched him 1.36 by 1.18;
             // 146.8 by 206.7 kept the aspect but made him 13% small. 165.5 by 233 is uniform and the right size.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 89.2f, 203.3f, 165.5f, 233f);
+            // div.cookHost in the browser: 191.49 by 269.80 at 0, 67.61, so its centre is 95.745, 202.51. Ours was
+            // 165.5 by 233, about an eighth small, which he has called out twice.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 95.745f, 202.51f, 191.49f, 269.8f);
+            // .cookHost.ladleFront is the same picture again, clipped to polygon(21% 42%, ... 30.5% 49%) so only the
+            // ladle and the hand holding it draw in front of the pot. Web/host_ladle is that art with the clip baked
+            // in, drawn at the same box and above the station layer.
+            Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 95.745f, 202.51f, 191.49f, 269.8f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
