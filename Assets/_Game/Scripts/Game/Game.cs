@@ -587,7 +587,10 @@ namespace Maeda
             // because the render is what the port has to match: the kettle's handle starts on 226 and its stove ring
             // ends on 326.5, so the 410-unit picture is drawn 96.4 by 101.5 with its centre on 275.75. It was
             // 105.03 square, a fifth too big and 9 units high, with the ring hidden behind the tag.
-            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 275.75f, 96.4f, 101.5f);
+            // 96.4 wide drew the handle 88.5 across against the web's 78, so the box is 85 by 89.5 (the same 0.95
+            // aspect) with its top on 225.1, which puts the handle top on the web's 226 and lifts the stove ring
+            // clear of the tag pill instead of behind it.
+            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 269.85f, 85f, 89.5f);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
             // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
