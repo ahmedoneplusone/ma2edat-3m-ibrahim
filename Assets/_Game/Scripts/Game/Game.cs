@@ -406,7 +406,7 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _cheese;
+        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese;
         SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
 
@@ -587,11 +587,14 @@ namespace Maeda
             // because the render is what the port has to match: the kettle's handle starts on 226 and its stove ring
             // ends on 326.5, so the 410-unit picture is drawn 96.4 by 101.5 with its centre on 275.75. It was
             // 105.03 square, a fifth too big and 9 units high, with the ring hidden behind the tag.
-            // Two measurements fix the box, and they disagree with the stylesheet's 0.95 aspect, so the render wins:
-            // the handle is 78 across on the web and 0.918 of the picture's width, which makes it 85 wide, and the
-            // picture runs from the handle's top on 226 to the stove ring's bottom on 326.5, which makes it 101.4
-            // tall with its top on 225.1. Drawn square at 85 it ends on 313.7 and the ring never shows.
-            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 275.8f, 85f, 101.4f);
+            // The black disc under the kettle is not part of the picture at all: style.css draws it as its own
+            // .burner element, 61% of the station wide and 15% tall at bottom 9%, left 19.5%. So the kettle is just
+            // the body: its handle is 78 across on the web, 0.918 of the picture's width, which makes the box 85,
+            // and with the handle top on 226 the picture sits 85 tall from 225.1.
+            _burner = Spr(_kit, null, OStation - 1);
+            _burner.sprite = BurnerSprite();
+            Stretch(_burner, 753.5f, 316.9f, 64.07f, 20.05f);
+            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 267.6f, 85f, 85f);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
             // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
@@ -877,6 +880,66 @@ namespace Maeda
         /// #afa794 80%, #514e48 100%). 98deg is close enough to horizontal that a one-row texture stretched
         /// across the band carries the same colours in the same places.
         /// </summary>
+        static Sprite _burnerSprite;
+
+        /// <summary>
+        /// The tea station's burner, from `.burner` in the web's stylesheet: a 61% by 15% ellipse of the station at
+        /// bottom 9% and left 19.5%, filled with linear-gradient(90deg, #202231, #626573 18%, #313447 32%, #242235
+        /// 78%, #141525), edged in 0.5em #22192a, with a :before ellipse inset -20% 0 39% painting the dark hole and
+        /// its grey rim (radial-gradient(ellipse, #16121c 44%, #7d828e 49%, #333445 63%, #1c1521 68%)). The port had
+        /// no burner at all, which is why our kettle sat on bare counter where the web shows a stove ring.
+        /// </summary>
+        static Sprite BurnerSprite()
+        {
+            if (_burnerSprite != null) return _burnerSprite;
+            const float w = 64.07f, h = 16.7f, above = 3.34f, bor = 2.4f, s = 4f;
+            int px = Mathf.RoundToInt(w * s), py = Mathf.RoundToInt((h + above) * s);
+            var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * py];
+            var stops = new[] { Hex(0x202231), Hex(0x626573), Hex(0x313447), Hex(0x242235), Hex(0x141525) };
+            var at = new[] { 0f, 0.18f, 0.32f, 0.78f, 1f };
+            float rx = w / 2f, ry = h / 2f, cx = rx, cy = ry;   // y up from the burner box's bottom edge
+            for (int j = 0; j < py; j++)
+            {
+                float y = (py - j - 0.5f) / s;                          // texture rows run bottom-up
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f) / s;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    float e = Mathf.Sqrt(Mathf.Pow((x - cx) / rx, 2f) + Mathf.Pow((y - cy) / ry, 2f));
+                    if (e <= 1f)
+                    {
+                        float t = Mathf.Clamp01(x / w);
+                        int k = 0;
+                        while (k < at.Length - 2 && t > at[k + 1]) k++;
+                        c = Color.Lerp(stops[k], stops[k + 1], Mathf.InverseLerp(at[k], at[k + 1], t));
+                        // the 0.5em edge, measured in from the ellipse's own edge
+                        float inside = (1f - e) * Mathf.Min(rx, ry);
+                        if (inside <= bor) c = Hex(0x22192a);
+                    }
+                    // :before, inset -20% 0 39%: an ellipse from 39% of the height above the box's bottom up to 20%
+                    // of the height above its top
+                    float by0 = 0.39f * h, by1 = 1.2f * h;
+                    float bcy = (by0 + by1) / 2f, bry = (by1 - by0) / 2f, brx = rx;
+                    float be = Mathf.Sqrt(Mathf.Pow((x - cx) / brx, 2f) + Mathf.Pow((y - bcy) / bry, 2f));
+                    if (be <= 1f)
+                    {
+                        if (be <= 0.44f) c = Hex(0x16121c);
+                        else if (be <= 0.49f) c = Hex(0x7d828e);
+                        else if (be <= 0.63f) c = Hex(0x333445);
+                        else if (be <= 0.68f) c = Hex(0x1c1521);
+                        else c = Hex(0x16121c);
+                    }
+                    buf[j * px + i] = c;
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _burnerSprite = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0.5f, 0.5f), 100f);
+            return _burnerSprite;
+        }
+
         static Sprite CounterSprite()
         {
             if (_counterSprite != null) return _counterSprite;
