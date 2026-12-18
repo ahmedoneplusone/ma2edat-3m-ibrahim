@@ -1014,12 +1014,15 @@ namespace Maeda
                             {
                                 // inset 0 2.886 3.9 rgba(32,0,19,.51) from the top edge, and the warm one from the
                                 // bottom edge, both fading inward the way their blur says
-                                // inset shadows run from the edge the offset points away from: the dark one from
-                                // the top edge, the warm one from the bottom
-                                float hi = 1f - Mathf.Clamp01(y / 5.2f);
-                                if (hi > 0f) c = Mix(c, new Color32(32, 0, 19, 255), 0.51f * hi * hi);
-                                float lo = 1f - Mathf.Clamp01((h - y) / 3.2f);
-                                if (lo > 0f) c = Mix(c, new Color32(248, 130, 39, 255), 0.29f * lo * lo);
+                                // The insets are offset shadows, so their darkest band sits a few units inside the
+                                // edge they are cast from, not on it: the dark one peaks 2.9 below the top edge and the
+                                // warm one 2.5 above the bottom. Measured against the web's pill at x 782, where the
+                                // top reads 57,22,25 and the bottom 153,72,23.
+                                float dTop = Mathf.Max(0f, y - bor), dBot = Mathf.Max(0f, h - bor - y);
+                                float hi = Mathf.Clamp01(1f - Mathf.Abs(dTop - 2.9f) / 4.5f);
+                                if (hi > 0f) c = Mix(c, new Color32(32, 0, 19, 255), 0.51f * hi);
+                                float lo = Mathf.Clamp01(1f - Mathf.Abs(dBot - 2.5f) / 4f);
+                                if (lo > 0f) c = Mix(c, new Color32(248, 130, 39, 255), 0.29f * lo);
                             }
                         }
                     }
