@@ -564,11 +564,18 @@ namespace Maeda
             AddHit(Layer.Play, _basket, TapBasket);
             _kettle = Place(_kit, "Web/kettle", 760f, StationBottom, 92f, OStation);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
-            // the web's station tags: the brown pill with the name of the thing, under each station
-            _tagFoul = Place(_kit, "Text/tag_foul", FoulCx, 346f, 17f, OStationTop);   // under the pot, not the old box
-            _tagBread = Place(_kit, "Text/tag_bread", 168f, 346f, 17f, OStationTop);
-            _tagFries = Place(_kit, "Text/tag_fries", 600f, 346f, 17f, OStationTop);
-            _tagTea = Place(_kit, "Text/tag_tea", 760f, 346f, 17f, OStationTop);
+            // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
+            // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
+            // font-size 3.35em in Baloo Bhaijaan 2 and a 0.12em drop shadow, over a 1.37em box. Measured in a
+            // headless browser on the web's markup with road.css loaded: the pills are 17.89 tall, sit with their
+            // bottom at 347.67 and are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّة.
+            // Each sprite carries two design units of margin around the pill so its shadow is inside the texture,
+            // which is why the box placed here is 21.89 tall and its bottom is 349.67.
+            const float TagH = 21.89f, TagBottom = 349.67f;
+            _tagFoul = Place(_kit, "Text/tag_foul", FoulCx, TagBottom, TagH, OStationTop);   // under the pot, not the old box
+            _tagBread = Place(_kit, "Text/tag_bread", 168f, TagBottom, TagH, OStationTop);
+            _tagFries = Place(_kit, "Text/tag_fries", 600f, TagBottom, TagH, OStationTop);
+            _tagTea = Place(_kit, "Text/tag_tea", 760f, TagBottom, TagH, OStationTop);
             // The pot that is actually on screen, with the tag and the tap on it, is this station rather than the
             // boil cooker: both were built from "Web/pot" at x 34, and only the station answers the tap. Put the
             // station's pot where the host's ladle bowl at design (79, 178) reaches it.
