@@ -603,13 +603,22 @@ namespace Maeda
             // web's frame with the art as the ruler, he is drawn 165.5 by 233 at x 6.4..171.9, y 86.8..319.8, so his
             // picture is bigger than the box and hangs below it. Filling 168.8 by 206.7 stretched him 1.36 by 1.18;
             // 146.8 by 206.7 kept the aspect but made him 13% small. 165.5 by 233 is uniform and the right size.
-            // div.cookHost in the browser: 191.49 by 269.80 at 0, 67.61, so its centre is 95.745, 202.51. Ours was
-            // 165.5 by 233, about an eighth small, which he has called out twice.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 95.745f, 202.51f, 191.49f, 269.8f);
+            // div.cookHost's getBoundingClientRect in the browser read 191.49 by 269.80 at 0, 67.61, and ours was
+            // 165.5 by 233, about an eighth small, which he has called out twice. That rect is NOT the box the art
+            // is drawn in; the correction below says what is.
+            // THE PICTURE'S OWN BOX, measured in the browser with the host's transform frozen. 191.49 by 269.80 is
+            // the DIV's getBoundingClientRect, and that rect is inflated by the breathing transform the page runs on
+            // it (matrix 0.999976, 0.006816, -0.006911, 0.986297): a rotated box's bounding rect is bigger than the
+            // box. With `.cookHost, .cookHost * { transform: none }` injected, the same page reports the div at
+            // 189.047 by 273.0 and the img inside it at 189.047 by 266.25 at y 70.328, bottom-anchored in the div
+            // (object-fit contain letterboxes the 497 by 700 art), so the picture's centre is 94.516, 203.453.
+            // Stretching to 191.49 by 269.80 made him 1.3% too big and 2.7 units high, which is why his cap read
+            // about seven units above the web's frame: the rest of that gap is the breathing phase of both.
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 94.516f, 203.453f, 189.047f, 266.25f);
             // .cookHost.ladleFront is the same picture again, clipped to polygon(21% 42%, ... 30.5% 49%) so only the
             // ladle and the hand holding it draw in front of the pot. Web/host_ladle is that art with the clip baked
             // in, drawn at the same box and above the station layer.
-            Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 95.745f, 202.51f, 191.49f, 269.8f);
+            Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 94.516f, 203.453f, 189.047f, 266.25f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -847,7 +856,12 @@ namespace Maeda
         const float RingCyan = 2.925f, RingBlue = 4.563f;
         // The halo is the third shadow, "0 0 2em 1.2em #fff98a": its own edge sits at 1.2em from the plate, and a
         // 2em blur is a Gaussian whose standard deviation is half the blur, so one em. 1em is 3.9 design units.
-        const float RingGlowSpread = 2.6f, RingGlowSigma = 3f, RingGlowStrength = 1.5f;
+        // Fitted to the web's own profile, sampled leftward from the ring's outer edge at y 226: the web adds +51 red
+        // two units out, +39 at three, +29 at four, +22 at five, +16 at six and +11 at eight, where it stops being a
+        // halo and becomes the plate's own drop shadow. A Gaussian edge of standard deviation 4.6 whose own edge sits
+        // 3.8 out and whose strength is 1.6 lands on that curve; the earlier 2.6 / 3 / 1.5 peaked at +40 one unit out
+        // and was gone by four and a half.
+        const float RingGlowSpread = 3.8f, RingGlowSigma = 4.6f, RingGlowStrength = 1.6f;
         // ---------------------------------------------------------------------------------------------------
         // AHMED'S DELIBERATE DEPARTURES ON THE SELECTED PLATE. All four are his, asked for in his own words, and
         // none of them is a bug to be "fixed" back to the web. Each is one named value, so each is one line to
@@ -864,7 +878,7 @@ namespace Maeda
         // times; the clearance is printed at start-up rather than assumed
         const float PinGap = 8f, PinBob = 3f, PinLoop = 2f;
         // how far the generated texture reaches: the shadow's edge plus three sigma, where it has faded to nothing
-        const float RingGlowEdge = 16.4f;
+        const float RingGlowEdge = 18.2f;
 
         static Sprite _bubbleSprite;
 
