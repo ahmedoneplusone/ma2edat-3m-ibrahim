@@ -1075,7 +1075,19 @@ namespace Maeda
                     float spread = Mathf.Max(0f, dropSpread);
                     float cover = dd <= spread ? 1f : Mathf.Clamp01(1f - (dd - spread) / Mathf.Max(0.2f, dropBlur));
                     if (cover > 0f) c = drop;
-                    if (d <= ring) c = Hex(0x6e2a14);
+                    // the ring's outer edge is a shadow's edge, so it fades over its last 0.6 units the way the web's
+                    // 1.6px spread does at 1x; drawn solid it read as a band 0.4 units wider than the web's and made
+                    // the whole pill measure 144.5 across against the web's 143.0
+                    if (d <= ring)
+                    {
+                        var rc = Hex(0x6e2a14);
+                        float ra = Mathf.Clamp01((ring - d) / 0.6f);
+                        c = new Color32(
+                            (byte)Mathf.RoundToInt(c.r + (rc.r - c.r) * ra),
+                            (byte)Mathf.RoundToInt(c.g + (rc.g - c.g) * ra),
+                            (byte)Mathf.RoundToInt(c.b + (rc.b - c.b) * ra),
+                            (byte)Mathf.RoundToInt(c.a + (255 - c.a) * ra));
+                    }
                     if (d <= 0f)
                     {
                         if (-d <= bor) c = Hex(0xffda60);
@@ -2854,8 +2866,11 @@ namespace Maeda
             var orderWord = Spr(_hudRoot, "Text/word_order", OHud + 1);
             if (orderWord.sprite != null)
             {
-                float wh = orderWord.sprite.rect.height / 4f, ww = orderWord.sprite.rect.width / 4f;
-                Center(orderWord, 681f - ww / 2f, 32f, wh);
+                // the web's word is not the day line's size: .counter's range rect puts it in a 24.63 by 11.31 box at
+                // 641.22, 26.31, so the bake is scaled by width to that box rather than drawn at its own pixel size
+                const float bw = 24.63f, bh = 11.31f;
+                float k = bw / (orderWord.sprite.rect.width / 4f);
+                Center(orderWord, 641.22f + bw / 2f, 26.31f + bh / 2f, orderWord.sprite.rect.height / 4f * k);
             }
             _clockChip = Spr(_hudRoot, null, OHud);
             _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
