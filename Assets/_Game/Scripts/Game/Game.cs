@@ -847,7 +847,7 @@ namespace Maeda
         const float RingCyan = 2.925f, RingBlue = 4.563f;
         // The halo is the third shadow, "0 0 2em 1.2em #fff98a": its own edge sits at 1.2em from the plate, and a
         // 2em blur is a Gaussian whose standard deviation is half the blur, so one em. 1em is 3.9 design units.
-        const float RingGlowSpread = 2.2f, RingGlowSigma = 2.2f, RingGlowStrength = 0.7f;
+        const float RingGlowSpread = 2.6f, RingGlowSigma = 3f, RingGlowStrength = 1.5f;
         // ---------------------------------------------------------------------------------------------------
         // AHMED'S DELIBERATE DEPARTURES ON THE SELECTED PLATE. All four are his, asked for in his own words, and
         // none of them is a bug to be "fixed" back to the web. Each is one named value, so each is one line to
