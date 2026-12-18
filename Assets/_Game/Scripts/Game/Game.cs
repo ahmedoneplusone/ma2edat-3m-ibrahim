@@ -1048,7 +1048,7 @@ namespace Maeda
         {
             string key = $"pill|{w:0.###}|{h:0.###}|{top}|{bottom}|{day}";
             if (_pills.TryGetValue(key, out var have)) return have;
-            const float s = 4f, m = 6f;                     // room round the element for the ring and the drop
+            const float s = 8f, m = 6f;                     // room round the element for the ring and the drop
             float ring = day ? 1.61f : 1.638f, bor = 2f, r = h / 2f;
             float dropOff = day ? 3.23f : 3.04f, dropBlur = day ? 1.26f : 1.56f, dropSpread = day ? 0f : 0.975f;
             Color drop = day ? new Color(68 / 255f, 17 / 255f, 17 / 255f, 0.40f) : new Color(82 / 255f, 25 / 255f, 0f, 0.44f);
@@ -2848,7 +2848,15 @@ namespace Maeda
             var ordersPill = Spr(_hudRoot, null, OHud);
             ordersPill.sprite = HudPillSprite(OrdersPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(ordersPill, OrdersX, HudY, PillH + 12f);
-            Center(Spr(_hudRoot, "Text/word_order", OHud + 1), 653.5f, HudY - 1f, 20f);
+            // طلب, baked from the browser at four times the design scale like the day line: white at the web's 0.85
+            // over the pill's own shadow. The sprite it replaces was a solid rgb(43,26,16) word, which is why it drew
+            // dark on the brown pill where the web's is white. Its ink box on the web is 645..681 by 26..38.
+            var orderWord = Spr(_hudRoot, "Text/word_order", OHud + 1);
+            if (orderWord.sprite != null)
+            {
+                float wh = orderWord.sprite.rect.height / 4f, ww = orderWord.sprite.rect.width / 4f;
+                Center(orderWord, 681f - ww / 2f, 32f, wh);
+            }
             _clockChip = Spr(_hudRoot, null, OHud);
             _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(_clockChip, ClockX, HudY, PillH + 12f);
