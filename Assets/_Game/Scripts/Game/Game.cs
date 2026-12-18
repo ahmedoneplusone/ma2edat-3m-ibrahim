@@ -2889,21 +2889,23 @@ namespace Maeda
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
             // The day line, «الحسين، يوم 1», is ONE run of the web's own text, not words placed with gaps. Measured in
-            // the browser (button.day, Baloo Bhaijaan 2 17.94px weight 800, white over rgba(58,34,36,.69) 1.61 down):
-            // the line's ink runs 370.42 to 473.57, the digit's box is 370.42..377.48 and the rest, name comma space
-            // يوم and its trailing space, advances 96.09 from 377.48. The port drew three separate sprites with a
-            // 9-unit gap between each, which lost the comma entirely and spread the words out.
-            // Text/day_prefix_N is that run baked from the browser in the game's own font at 1 px per design unit,
-            // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة.
-            const float DayInkRight = 473.57f, DayNumRight = 377.48f;
+            // the browser (button.day, Baloo Bhaijaan 2 17.94px weight 800, white over rgba(58,34,36,.69) 1.61 down)
+            // and in the web's own frame: the name-and-يوم run inks 382..471, 90 wide and 18 tall with its centre at
+            // y 32.5, and the digit inks 371..375, 5 wide and 11 tall with its centre at 30. The port drew three
+            // separate sprites with a 9-unit gap between each, which lost the comma entirely and spread the words out.
+            // Text/day_prefix_N is that run baked from the browser in the game's own font at 1 px per design unit and
+            // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة, so it is drawn
+            // at its own pixel size, 22 design units tall, not scaled to a guess.
+            const float DayInkRight = 471.5f, DayNumRight = 375.5f;
             int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
             var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
             if (prefix.sprite != null)
             {
-                float pw = prefix.sprite.bounds.size.x / U;
-                Center(prefix, DayInkRight - pw / 2f, HudY + 1f, 0f);
+                // 1 px of the bake is 1 design unit of the web's own text, whatever the hood's ink box came out as
+                float ph = prefix.sprite.rect.height, pw = prefix.sprite.rect.width;
+                Center(prefix, DayInkRight - pw / 2f, 32.5f, ph);
             }
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 24.4f, false, true);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 30f, OHud + 1, 17f, false, true);
             float nw = GroupWidth(num);
             num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
 
