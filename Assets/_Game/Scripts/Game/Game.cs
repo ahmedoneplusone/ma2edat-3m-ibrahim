@@ -2447,7 +2447,7 @@ namespace Maeda
 // Measured on the web's own play screen at 2 px per design unit: the blue disc is 42 across, its gold border 3.3,
         // the #562015 shade ring 2.5, and the HUD's em is 4.8 (the 10.4em .round in .pauseRow is 50 across with the
         // border on). Ours was a 46.8 disc at 78, which drew the button a tenth too big and 7.75 right of the web's.
-        const float RoundBtnSize = 42f, RoundBtnBorder = 3.3f, RoundBtnShade = 2.5f, HudEm = 4.8f;
+        const float RoundBtnSize = 42f, RoundBtnBorder = 2.2f, RoundBtnShade = 2.2f, HudEm = 4.8f;
         const float RoundBtnOut = RoundBtnSize + 2f * (RoundBtnBorder + RoundBtnShade);
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
@@ -2457,7 +2457,8 @@ namespace Maeda
             var pauseBtn = Spr(_hudRoot, null, OHud);
             pauseBtn.sprite = RoundButtonSprite();
             Center(pauseBtn, PauseX, HudY, RoundBtnOut + 16f);
-            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, RoundBtnSize * 0.6f);
+            // .round svg is 60% of the element, border included, not of the blue disc inside it
+            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, (RoundBtnSize + 2f * RoundBtnBorder) * 0.6f);
             AddHit(Layer.Play, PauseX - 26f, HudY - 25f, 52f, 50f, Pause, () => _mode == Mode.Playing, 5);
             _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
             Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, HudY, 26f);
