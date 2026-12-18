@@ -828,8 +828,8 @@ namespace Maeda
                     {
                         // box-shadow 0 1.05em 0 0.44em #712414: the same disc pushed down, which only shows as a
                         // crescent under the button and is where the web's depth comes from
-                        float dy = y + 1.05f * 3.9f;
-                        if (Mathf.Sqrt(x * x + dy * dy) <= rad + bor + 0.44f * 3.9f) col = Hex(0x712414);
+                        float dy = y + 1.05f * HudEm;
+                        if (Mathf.Sqrt(x * x + dy * dy) <= rad + bor + 0.44f * HudEm) col = Hex(0x712414);
                     }
                     buf[j * px + i] = col;
                 }
@@ -2441,10 +2441,13 @@ namespace Maeda
         // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
         // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
         // clock read as a second day pill.
-        const float PauseX = 78f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 32f;
+        const float PauseX = 70.25f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 32f;
         // .round in the web's stylesheet: 12em = 46.8 across, a 0.68em #ffda60 border, the cyan gradient
         // (#48eeff, #07bce4 at half, #0774bf just past it) and a 0.52em #562015 shade outside the border
-        const float RoundBtnSize = 46.8f, RoundBtnBorder = 2.65f, RoundBtnShade = 2.03f;
+// Measured on the web's own play screen at 2 px per design unit: the blue disc is 42 across, its gold border 3.3,
+        // the #562015 shade ring 2.5, and the HUD's em is 4.8 (the 10.4em .round in .pauseRow is 50 across with the
+        // border on). Ours was a 46.8 disc at 78, which drew the button a tenth too big and 7.75 right of the web's.
+        const float RoundBtnSize = 42f, RoundBtnBorder = 3.3f, RoundBtnShade = 2.5f, HudEm = 4.8f;
         const float RoundBtnOut = RoundBtnSize + 2f * (RoundBtnBorder + RoundBtnShade);
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
@@ -2455,7 +2458,7 @@ namespace Maeda
             pauseBtn.sprite = RoundButtonSprite();
             Center(pauseBtn, PauseX, HudY, RoundBtnOut + 16f);
             Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, RoundBtnSize * 0.6f);
-            AddHit(Layer.Play, PauseX - 32f, HudY - 22f, 64f, 44f, Pause, () => _mode == Mode.Playing, 5);
+            AddHit(Layer.Play, PauseX - 26f, HudY - 25f, 52f, 50f, Pause, () => _mode == Mode.Playing, 5);
             _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
             Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, HudY, 26f);
             // middle: the day pill, «الحسين، يوم ١» - the neighbourhood and the day, as the web writes it
