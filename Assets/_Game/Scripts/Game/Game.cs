@@ -2780,14 +2780,14 @@ namespace Maeda
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
             var hood = Spr(_levelNum, "Text/hoodname_" + Mathf.Clamp(_def.hood + 1, 1, 7), OHud + 1);
-            Center(hood, 0f, HudY + 1f, 19f);
+            Center(hood, 0f, HudY + 1f, 23.2f);
             float hw = WidthOf(hood);
             var word = Spr(_levelNum, "Text/word_day", OHud + 1);
-            Center(word, 0f, HudY + 1f, 22f);
+            Center(word, 0f, HudY + 1f, 26.8f);
             float ww = WidthOf(word);
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 20f, false, true);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 24.4f, false, true);
             float nw = GroupWidth(num);
-            float gap = 5f;
+            float gap = 9f;   // the web sets the day line at 17.94px: ink 18 tall and 100 across, 371..471
             float total = hw + gap + ww + gap + nw;
             float x = DayX + total / 2f;
             hood.transform.localPosition += new Vector3((x - hw / 2f) * U, 0f, 0f);
@@ -2818,7 +2818,7 @@ namespace Maeda
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
             // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
-            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 20f, false, true);
+            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 761.6f, HudY, OHud + 1, 20f, false, true);
             bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
