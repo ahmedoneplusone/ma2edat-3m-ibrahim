@@ -362,7 +362,9 @@ namespace Maeda
             tex.SetPixels32(buf);
             tex.filterMode = FilterMode.Bilinear;
             tex.Apply(false, false);
-            var sp = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0f, 0.5f), 100f);
+            // 4 px per design unit as the texture is built, so one sprite unit is one design unit and the caller
+            // only has to scale by U
+            var sp = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0f, 0.5f), s);
             _rounds[key] = sp;
             return sp;
         }
@@ -390,7 +392,7 @@ namespace Maeda
                 if (sr == null) return;
                 // the pills are drawn at their real size with a left pivot, so a shrink is a scaleX, exactly what
                 // the stylesheet's transform-origin: left does
-                sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, f), 1f, 1f);
+                sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, f) * U, U, 1f);
             }
         }
 
@@ -407,6 +409,7 @@ namespace Maeda
             b.track = Spr(parent, null, order);
             b.track.sprite = RoundedSprite(w, h, rad, Hex(0x623017), Hex(0x623017), null, 0f, Hex(0x60280e), bor);
             b.track.transform.localPosition = D(left, top + h / 2f);
+            b.track.transform.localScale = new Vector3(U, U, 1f);
             float inner = w - 2f * bor, ih = h - 2f * bor;
             float unit = (inner - 2f * gap) / 4f;
             float pr = Mathf.Min(4f * em, ih / 2f);
@@ -414,12 +417,15 @@ namespace Maeda
             b.red = Spr(parent, null, order + 1);
             b.red.sprite = RoundedSprite(unit, ih, pr, Hex(0xff9a7a), Hex(0xff5037), null, 0f, Hex(0), 0f);
             b.red.transform.localPosition = D(x0, top + h / 2f);
+            b.red.transform.localScale = new Vector3(U, U, 1f);
             b.amber = Spr(parent, null, order + 1);
             b.amber.sprite = RoundedSprite(unit, ih, pr, Hex(0xffd35e), Hex(0xffb513), null, 0f, Hex(0), 0f);
             b.amber.transform.localPosition = D(x0 + unit + gap, top + h / 2f);
+            b.amber.transform.localScale = new Vector3(U, U, 1f);
             b.green = Spr(parent, null, order + 1);
             b.green.sprite = RoundedSprite(unit * 2f, ih, pr, Hex(0xc4ff61), Hex(0x32b405), Hex(0x6fe619), 0.48f, Hex(0), 0f);
             b.green.transform.localPosition = D(x0 + 2f * (unit + gap), top + h / 2f);
+            b.green.transform.localScale = new Vector3(U, U, 1f);
             return b;
         }
 
