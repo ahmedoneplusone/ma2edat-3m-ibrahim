@@ -208,14 +208,17 @@ namespace Maeda
             }
             float k = 1f;
             if (height > 0f && parts.Count > 0 && parts[0].sprite != null) k = height * U / parts[0].sprite.bounds.size.y;
+            // the Latin glyphs carry their own advance width, cropped to it, so they sit flush; the Arabic-Indic
+            // sprites were drawn with side margins and need the 1.5 tuck
+            float gap = latin ? 0f : 1.5f;
             float total = 0f;
-            foreach (var p in parts) total += p.sprite.bounds.size.x / U * k - 1.5f;
+            foreach (var p in parts) total += p.sprite.bounds.size.x / U * k - gap;
             float x = cx - total / 2f;
             foreach (var p in parts)
             {
                 float w = p.sprite.bounds.size.x / U * k;
                 Center(p, x + w / 2f, cy, p.sprite.bounds.size.y / U * k);
-                x += w - 1.5f;
+                x += w - gap;
             }
             return group;
         }
@@ -2782,7 +2785,7 @@ namespace Maeda
             var word = Spr(_levelNum, "Text/word_day", OHud + 1);
             Center(word, 0f, HudY + 1f, 22f);
             float ww = WidthOf(word);
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 17.1f, false, true);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 20f, false, true);
             float nw = GroupWidth(num);
             float gap = 5f;
             float total = hw + gap + ww + gap + nw;
@@ -2795,10 +2798,10 @@ namespace Maeda
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
             // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
-            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 17.1f, false, true);
+            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 20f, false, true);
             if (_coinNum != null) Kill(_coinNum.gameObject);
             // b#gold sits at 165.19..178.89 on the web's bar, centre 172.04
-            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 17.1f, false, true);
+            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 20f, false, true);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
             if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
             _shownCoins = _coins; _shownFed = _fed;
@@ -2815,7 +2818,7 @@ namespace Maeda
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
             // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
-            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 17.1f, false, true);
+            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 20f, false, true);
             bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
