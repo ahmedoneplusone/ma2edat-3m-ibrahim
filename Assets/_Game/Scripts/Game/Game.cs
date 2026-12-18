@@ -188,14 +188,20 @@ namespace Maeda
         }
 
         /// <summary>A number in Arabic-Indic digits centred on (cx, cy). Digits run left to right.</summary>
-        static Transform Number(Transform parent, string text, float cx, float cy, int order, float height = 0f, bool white = false)
+        // The web's HUD prints Latin digits («0», «0/4», «1:30», «يوم 1») in Baloo Bhaijaan 2 at 22.62px, weight 900,
+        // white over a hard rgb(75,18,10) shadow 1.58 down. Every digit sprite the port had was Arabic-Indic, so the bar
+        // read «٠/٤» and the coin read a bare dot. latin = true draws the web's own glyphs, rendered from the game's font.
+        static Transform Number(Transform parent, string text, float cx, float cy, int order, float height = 0f, bool white = false, bool latin = false)
         {
             var group = new GameObject("number").transform;
             group.SetParent(parent, false);
             var parts = new List<SpriteRenderer>();
             foreach (char ch in text)
             {
-                string path = ch == '/' ? "Text/sign_slash" : ch == ':' ? "Text/sign_colon" : ch == 'x' ? "Text/sign_times"
+                string path = latin
+                    ? (ch == '/' ? "Text/latin_slash" : ch == ':' ? "Text/latin_colon"
+                        : (ch >= '0' && ch <= '9') ? "Text/latin_" + ch : null)
+                    : ch == '/' ? "Text/sign_slash" : ch == ':' ? "Text/sign_colon" : ch == 'x' ? "Text/sign_times"
                     : ch == '+' ? "Text/signw_plus" : (ch >= '0' && ch <= '9') ? (white ? "Text/digitw_" : "Text/digit_") + ch : null;
                 if (path == null) continue;
                 parts.Add(Spr(group, path, order));
@@ -2776,7 +2782,7 @@ namespace Maeda
             var word = Spr(_levelNum, "Text/word_day", OHud + 1);
             Center(word, 0f, HudY + 1f, 22f);
             float ww = WidthOf(word);
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 30f);
+            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 17.1f, false, true);
             float nw = GroupWidth(num);
             float gap = 5f;
             float total = hw + gap + ww + gap + nw;
@@ -2789,10 +2795,10 @@ namespace Maeda
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
             // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
-            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 30f);
+            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 17.1f, false, true);
             if (_coinNum != null) Kill(_coinNum.gameObject);
             // b#gold sits at 165.19..178.89 on the web's bar, centre 172.04
-            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 30f);
+            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 17.1f, false, true);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
             if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
             _shownCoins = _coins; _shownFed = _fed;
@@ -2809,7 +2815,7 @@ namespace Maeda
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
             // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
-            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 30f);
+            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 17.1f, false, true);
             bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
