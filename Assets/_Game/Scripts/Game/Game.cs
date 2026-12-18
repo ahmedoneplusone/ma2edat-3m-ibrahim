@@ -496,16 +496,24 @@ namespace Maeda
         // #plates is left 22% to right 22% of the 844 stage with space-evenly and 30%-wide plates, so the three boxes are
         // 197.5..339.3, 351.1..492.9 and 504.7..646.5 and their centres 268.4, 422 and 575.6. Ours sat at 268, 402 and
         // 536, which put the second plate 20 units and the third 39 units left of the web's.
-        static readonly float[] PlateX = { 268.4f, 422f, 575.6f };   // left to right, as on the web screen
+        // button.plate in the browser: 134.2 by 58.11 at 205.28, 350.67 and 496.06 with the top on 196.94, so the
+        // centres are 272.38, 417.77 and 563.16 and the row's middle line is 226. The port had 142.3 by 55.1 on
+        // 268.4, 422 and 575.6, eight too wide, three short and up to 12 out along the row.
+        static readonly float[] PlateX = { 272.38f, 417.77f, 563.16f };
         // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
         const float PlateTop = 200f, PlateBottom = 269f, PlateH = 63f;
         // the web plate's own centre, measured on its play screen, and the row it sits in
-        const float PlateCy = 233.3f;
+        const float PlateCy = 226f;
         // the web's plate box: .plate fills a .spot that is 30% of the plate row, and its image is
         // object-fit: fill, so the picture is stretched to the box rather than keeping its own aspect
-        const float PlateBoxW = 142.3f, PlateBoxH = 55.1f;
+        const float PlateBoxW = 134.2f, PlateBoxH = 58.11f;
+        // div.food, the dish on a plate: 104.67 by 54.61 at 220.03, 191.14, centred on the plate and on 218.45
+        const float FoodBoxW = 104.67f, FoodBoxH = 54.61f, FoodCy = 218.45f;
+        // i.pin, the cyan marker on the selected plate: a 26.83 by 16.27 box clipped to a downward triangle,
+        // solid #02dfff, its centre 191.4
+        const float PinW = 26.83f, PinH = 16.27f, PinCy = 191.4f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
         // The web's own pan box, measured in headless Chrome on its markup with road.css loaded: the fries
         // station is 103.16 wide and 71.59 tall and its picture, friesidle.webp, is square, so object-fit: contain
@@ -709,12 +717,15 @@ namespace Maeda
                 p.food.sortingOrder = OFood;
                 p.food.gameObject.SetActive(false);
                 int index = i;
-                KitHit(p.x - 66f, PlateTop - 8f, 132f, 74f, () => TapPlate(index), () => _plates[index].open, 2);
+                KitHit(p.x - PlateBoxW / 2f, 196.94f - 8f, PlateBoxW, 74f, () => TapPlate(index), () => _plates[index].open, 2);
                 _plates.Add(p);
             }
             _ring = Spr(_kit, null, OPlate - 1);
             _ring.sprite = RingSprite();
             _ring.gameObject.SetActive(false);
+            _pin = Spr(_kit, null, OPlate - 1);
+            _pin.sprite = PinSprite();
+            _pin.gameObject.SetActive(false);
 
             // the cart-front band along the bottom of the screen
             Place(_playRoot, "Web/cart-front", W / 2f, H, CartBandH, OFront + 1);
@@ -798,7 +809,7 @@ namespace Maeda
             Stretch(_street, StreetX + StreetW / 2f, StreetY + StreetH / 2f, StreetW, StreetH);
         }
 
-        SpriteRenderer _ring;
+        SpriteRenderer _ring, _pin;
         static Sprite _ringSprite;
 
         /// <summary>
@@ -1149,6 +1160,37 @@ namespace Maeda
             return _counterSprite;
         }
 
+        /// <summary>
+        /// i.pin: the cyan marker the web puts on the selected plate, a 26.83 by 16.27 box clipped to
+        /// polygon(0 0, 100% 0, 50% 100%), solid #02dfff, so a plain downward triangle.
+        /// </summary>
+        static Sprite PinSprite()
+        {
+            if (_pinSprite != null) return _pinSprite;
+            const float s = 4f, m = 2f;
+            int px = Mathf.RoundToInt((PinW + 2f * m) * s), py = Mathf.RoundToInt((PinH + 2f * m) * s);
+            var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * py];
+            Color32 cyan = Hex(0x02dfff);
+            for (int j = 0; j < py; j++)
+            {
+                float y = (py - j - 0.5f) / s - m;          // 0 at the triangle's top edge, PinH at its point
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f) / s - m;
+                    float half = PinW * 0.5f * (1f - Mathf.Clamp01(y / PinH));
+                    buf[j * px + i] = (y >= 0f && y <= PinH && Mathf.Abs(x - PinW * 0.5f) <= half) ? cyan : new Color32(0, 0, 0, 0);
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            _pinSprite = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0.5f, 0.5f), s);
+            return _pinSprite;
+        }
+
+        static Sprite _pinSprite;
+
         static Sprite RingSprite()
         {
             if (_ringSprite != null) return _ringSprite;
@@ -1439,18 +1481,12 @@ namespace Maeda
                 var it = p.content;
                 p.food.gameObject.SetActive(it != null);
                 if (it == null) continue;
-                if (it.kind == Kind.Half)
-                {
-                    p.food.sprite = Art(it.HalfSprite());
-                    p.food.transform.localPosition = D(p.x + 16f, PlateTop + 54f);
-                    p.food.transform.localScale = Vector3.one;
-                }
-                else
-                {
-                    p.food.sprite = Art(it.DishSprite("food"));
-                    p.food.transform.localPosition = D(p.x + 8f, PlateTop + 72.4f);
-                    p.food.transform.localScale = Vector3.one * 1.25f;
-                }
+                p.food.sprite = it.kind == Kind.Half ? Art(it.HalfSprite()) : Art(it.DishSprite("food"));
+                // the web's div.food is a fixed box over the plate and its picture is fitted inside it
+                var fb = p.food.sprite.bounds.size;
+                float fk = Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
+                p.food.transform.localScale = Vector3.one * fk;
+                p.food.transform.localPosition = D(p.x, FoodCy);
             }
             // the web's cyan ring sits on the selected plate only
             if (_ring != null)
@@ -1458,9 +1494,12 @@ namespace Maeda
                 var ringOn = Selected;
                 bool showRing = ringOn != null && ringOn.open;
                 _ring.gameObject.SetActive(showRing);
+                if (_pin != null) _pin.gameObject.SetActive(showRing);
                 if (showRing)
                 {
                     Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
+                    _pin.gameObject.SetActive(true);
+                    Center(_pin, ringOn.x, PinCy, PinH + 4f);
                     if (Time.time < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
