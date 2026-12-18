@@ -568,9 +568,10 @@ namespace Maeda
             _bin.gameObject.SetActive(false);
             _basket = Stretch(Spr(_kit, "Web/basket", OStation), 232.03f, 301.83f, 102.41f, 70.27f);
             AddHit(Layer.Play, _basket, TapBasket);
-            // the tea station is 105.03 by 111.38 with its bottom on 336.97, and kettle.webp is square, so the
-            // picture is drawn 105.03 by 105.03 at 701, 228.76
-            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 281.28f, 105.03f, 105.03f);
+            // The kettle is not a plain station picture: style.css draws .kettleBody absolutely at bottom 23% and
+            // height 80% of the 111.38-tall tea station, aspect-ratio 0.95, centred on the station's 753.5. That is
+            // 84.6 by 89.1 with its bottom on 311.35, and it sat 105.03 square 14 units lower, a fifth too big.
+            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 266.8f, 84.6f, 89.1f);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
             // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
             // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
