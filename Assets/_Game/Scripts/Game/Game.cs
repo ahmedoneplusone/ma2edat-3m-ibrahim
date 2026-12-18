@@ -1885,9 +1885,13 @@ namespace Maeda
         // 80% wide and 3.1em tall, where 1em is 3.9 design units (#stage sets font-size to 1vh).
         // On the 844 x 390 design that is a 112.9 x 96.7 bubble whose bottom edge is at y 163, a card
         // row 101.6 wide and 71.5 tall, and a 90.3 x 12.1 patience bar at y 141.2.
-        const float BubbleW = 112.9f, BubbleH = 96.7f, BubbleBottom = 163f;
-        const float CardBoxW = 101.6f, CardBoxTop = 70.2f, CardBoxH = 71.5f;
-        const float WaitW = 90.3f, WaitH = 12.1f, WaitTop = 141.2f;
+        // The bubble was 112.9 wide because it was taken from .guests' first rule, left 5.7% right 4.5% of the
+        // stage. road.css overrides that to left 21% right 4%, which is 633 wide on 844, so a .guest is 31.7% of
+        // 633 = 200.66 and the 47% bubble inside it is 94.31. The cards and the patience bar are percentages of the
+        // bubble, so they follow: 90% of it is 84.9 and 80% of it is 75.4.
+        const float BubbleW = 94.3f, BubbleH = 96.7f, BubbleBottom = 163f;
+        const float CardBoxW = 84.9f, CardBoxTop = 70.2f, CardBoxH = 71.5f;
+        const float WaitW = 75.4f, WaitH = 12.1f, WaitTop = 141.2f;
         // the generated bubble picture runs a little past its box on every side, for the tail and the shadows
         const float BubbleTexH = 106.7f, BubbleOffX = -5.0f, BubbleOffY = 2.0f;
 
@@ -1898,7 +1902,9 @@ namespace Maeda
             int want = 0;
             for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
             want = Mathf.Clamp(want, 1, 3);
-            float bx = x + 42f;
+            // .bubble is anchored to the guest's right edge (right: -1%), so narrowing it takes the width off the
+            // left side and leaves the right edge where it was
+            float bx = x + 51.3f;
             c.ticketTop = BubbleBottom - BubbleH;
             // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
             var bubble = Spr(c.ticket, null, OTicket);
