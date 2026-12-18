@@ -2888,22 +2888,24 @@ namespace Maeda
             if (_levelNum != null) Kill(_levelNum.gameObject);
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
-            var hood = Spr(_levelNum, "Text/hoodname_" + Mathf.Clamp(_def.hood + 1, 1, 7), OHud + 1);
-            Center(hood, 0f, HudY + 1f, 23.2f);
-            float hw = WidthOf(hood);
-            var word = Spr(_levelNum, "Text/word_day", OHud + 1);
-            Center(word, 0f, HudY + 1f, 26.8f);
-            float ww = WidthOf(word);
+            // The day line, «الحسين، يوم 1», is ONE run of the web's own text, not words placed with gaps. Measured in
+            // the browser (button.day, Baloo Bhaijaan 2 17.94px weight 800, white over rgba(58,34,36,.69) 1.61 down):
+            // the line's ink runs 370.42 to 473.57, the digit's box is 370.42..377.48 and the rest, name comma space
+            // يوم and its trailing space, advances 96.09 from 377.48. The port drew three separate sprites with a
+            // 9-unit gap between each, which lost the comma entirely and spread the words out.
+            // Text/day_prefix_N is that run baked from the browser in the game's own font at 1 px per design unit,
+            // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة.
+            const float DayInkRight = 473.57f, DayNumRight = 377.48f;
+            int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
+            var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
+            if (prefix.sprite != null)
+            {
+                float pw = prefix.sprite.bounds.size.x / U;
+                Center(prefix, DayInkRight - pw / 2f, HudY + 1f, 0f);
+            }
             var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, HudY, OHud + 1, 24.4f, false, true);
             float nw = GroupWidth(num);
-            float gap = 9f;   // the web sets the day line at 17.94px: ink 18 tall and 100 across, 371..471
-            float total = hw + gap + ww + gap + nw;
-            float x = DayX + total / 2f;
-            hood.transform.localPosition += new Vector3((x - hw / 2f) * U, 0f, 0f);
-            x -= hw + gap;
-            word.transform.localPosition += new Vector3((x - ww / 2f) * U, 0f, 0f);
-            x -= ww + gap;
-            num.localPosition += new Vector3((x - nw / 2f) * U, 0f, 0f);
+            num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
             // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
