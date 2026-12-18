@@ -843,7 +843,7 @@ namespace Maeda
         /// deviation. A box-shadow is clipped inside the border box, so every band sits OUTSIDE the plate:
         /// drawing it inside is what made the ring read as small and off centre.
         /// </summary>
-        const float RingAx = 72.85f, RingAy = 27f;
+        const float RingAx = PlateBoxW / 2f, RingAy = PlateBoxH / 2f;
         const float RingCyan = 2.925f, RingBlue = 4.563f;
         // The halo is the third shadow, "0 0 2em 1.2em #fff98a": its own edge sits at 1.2em from the plate, and a
         // 2em blur is a Gaussian whose standard deviation is half the blur, so one em. 1em is 3.9 design units.
