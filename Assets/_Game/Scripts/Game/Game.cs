@@ -817,10 +817,13 @@ namespace Maeda
                     Color32 col = new Color32(0, 0, 0, 0);
                     if (d <= rad)
                     {
-                        // the gradient runs top to bottom across the 46.8: #48eeff, #07bce4 at half, #0774bf just past it
+                        // linear-gradient(#48eeff, #07bce4 50%, #0774bf 51%, #07bce4 135%): the bottom of the disc is
+                        // not #07bce4, it is the 51%-to-135% leg between #0774bf and #07bce4, so at the very bottom the
+                        // colour is only 60% of the way back up. Lerping the lower half straight to the mid colour
+                        // made the disc flat and light, which is why the web's reads deeper under the horizon.
                         float t = Mathf.InverseLerp(rad, -rad, y);
                         Color32 top = Hex(0x48eeff), mid = Hex(0x07bce4), bot = Hex(0x0774bf);
-                        col = t <= 0.5f ? Color32.Lerp(top, mid, t / 0.5f) : Color32.Lerp(bot, mid, (t - 0.5f) / 0.5f);
+                        col = t <= 0.5f ? Color32.Lerp(top, mid, t / 0.5f) : Color32.Lerp(bot, mid, Mathf.Clamp01((t - 0.51f) / 0.84f));
                     }
                     else if (d <= rad + bor) col = Hex(0xffda60);
                     else if (d <= rad + bor + shade) col = Hex(0x562015);
@@ -2447,7 +2450,7 @@ namespace Maeda
 // Measured on the web's own play screen at 2 px per design unit: the blue disc is 42 across, its gold border 3.3,
         // the #562015 shade ring 2.5, and the HUD's em is 4.8 (the 10.4em .round in .pauseRow is 50 across with the
         // border on). Ours was a 46.8 disc at 78, which drew the button a tenth too big and 7.75 right of the web's.
-        const float RoundBtnSize = 42f, RoundBtnBorder = 2.2f, RoundBtnShade = 2.2f, HudEm = 4.8f;
+        const float RoundBtnSize = 43f, RoundBtnBorder = 2.2f, RoundBtnShade = 2.2f, HudEm = 4.8f;
         const float RoundBtnOut = RoundBtnSize + 2f * (RoundBtnBorder + RoundBtnShade);
         const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
 
