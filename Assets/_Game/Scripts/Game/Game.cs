@@ -317,6 +317,56 @@ namespace Maeda
             public void Show(bool on) { track.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _rounds =
+            new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// A rounded bar with a vertical gradient and an optional border, for the parts the web draws with
+        /// border-radius: the patience track and its three pills. Generated at 4 px per design unit with the pivot on
+        /// the left edge, so shrinking a pill the way the stylesheet's transform-origin: left does keeps it anchored.
+        /// </summary>
+        static Sprite RoundedSprite(float w, float h, float r, Color top, Color bottom, Color? mid, float midAt,
+                                    Color border, float borderW)
+        {
+            string key = $"{w:0.###}|{h:0.###}|{r:0.###}|{top}|{bottom}|{mid}|{midAt:0.###}|{border}|{borderW:0.###}";
+            if (_rounds.TryGetValue(key, out var have)) return have;
+            const float s = 4f;
+            int px = Mathf.Max(2, Mathf.RoundToInt(w * s)), py = Mathf.Max(2, Mathf.RoundToInt(h * s));
+            var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * py];
+            for (int j = 0; j < py; j++)
+            {
+                float y = (py - j - 0.5f) / s;                       // rows run bottom-up, the design's y runs down
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f) / s;
+                    // distance to the rounded rect's edge, negative inside
+                    float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
+                    float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    if (d <= 0f)
+                    {
+                        if (borderW > 0f && -d <= borderW) c = border;
+                        else
+                        {
+                            float t = Mathf.InverseLerp(h, 0f, y);       // 0 at the top, 1 at the bottom
+                            c = mid.HasValue
+                                ? (t <= midAt ? Color.Lerp(top, mid.Value, midAt <= 0f ? 0f : t / midAt)
+                                              : Color.Lerp(mid.Value, bottom, (t - midAt) / Mathf.Max(0.0001f, 1f - midAt)))
+                                : Color.Lerp(top, bottom, t);
+                        }
+                    }
+                    buf[j * px + i] = c;
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            var sp = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0f, 0.5f), 100f);
+            _rounds[key] = sp;
+            return sp;
+        }
+
         /// <summary>
         /// The patience bar as the web game draws it: three cells side by side, red then amber then green, the green one
         /// twice as wide, each shrinking as the guest's patience runs out. It replaces the single colour-shifting fill,
@@ -338,20 +388,38 @@ namespace Maeda
             void Scale(SpriteRenderer sr, float f)
             {
                 if (sr == null) return;
-                float cell = w / 3f;                       // three equal segments, as the web's patience bar has
-                float full = cell;
-                sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, full * f) * U, h * U, 1f);
+                // the pills are drawn at their real size with a left pivot, so a shrink is a scaleX, exactly what
+                // the stylesheet's transform-origin: left does
+                sr.transform.localScale = new Vector3(Mathf.Max(0.0001f, f), 1f, 1f);
             }
         }
 
+        /// <summary>
+        /// The patience bar from `.wait` in the web's stylesheet: a dark #623017 track with a 0.42em #60280e border
+        /// and 4em rounded ends, holding three rounded pills separated by 0.3em gaps, red, amber, and a green one
+        /// twice as wide, each a top-to-bottom gradient. The port drew a flat rectangle split into four square cells.
+        /// </summary>
         WaitBar MakeWaitBar(Transform parent, float left, float top, float w, float h, int order)
         {
+            const float em = 3.9f;
             var b = new WaitBar { w = w, h = h };
-            b.track = Block(parent, left - 1f, top - 1f, w + 2f, h + 2f, Track, order);
-            float cell = w / 3f;
-            b.red = Block(parent, left, top, cell, h, Red, order + 1);
-            b.amber = Block(parent, left + cell, top, cell, h, Orange, order + 1);
-            b.green = Block(parent, left + cell * 2f, top, cell, h, Green, order + 1);
+            float bor = 0.42f * em, gap = 0.3f * em, rad = Mathf.Min(4f * em, h / 2f);
+            b.track = Spr(parent, null, order);
+            b.track.sprite = RoundedSprite(w, h, rad, Hex(0x623017), Hex(0x623017), null, 0f, Hex(0x60280e), bor);
+            b.track.transform.localPosition = D(left, top + h / 2f);
+            float inner = w - 2f * bor, ih = h - 2f * bor;
+            float unit = (inner - 2f * gap) / 4f;
+            float pr = Mathf.Min(4f * em, ih / 2f);
+            float x0 = left + bor;
+            b.red = Spr(parent, null, order + 1);
+            b.red.sprite = RoundedSprite(unit, ih, pr, Hex(0xff9a7a), Hex(0xff5037), null, 0f, Hex(0), 0f);
+            b.red.transform.localPosition = D(x0, top + h / 2f);
+            b.amber = Spr(parent, null, order + 1);
+            b.amber.sprite = RoundedSprite(unit, ih, pr, Hex(0xffd35e), Hex(0xffb513), null, 0f, Hex(0), 0f);
+            b.amber.transform.localPosition = D(x0 + unit + gap, top + h / 2f);
+            b.green = Spr(parent, null, order + 1);
+            b.green.sprite = RoundedSprite(unit * 2f, ih, pr, Hex(0xc4ff61), Hex(0x32b405), Hex(0x6fe619), 0.48f, Hex(0), 0f);
+            b.green.transform.localPosition = D(x0 + 2f * (unit + gap), top + h / 2f);
             return b;
         }
 
