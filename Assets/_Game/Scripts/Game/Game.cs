@@ -839,10 +839,12 @@ namespace Maeda
                         // white glow along the top inside edge and "inset 0 -1em 0.35em var(--lip)" a #124497 lip
                         // along the bottom one. Without them the disc is a flat gradient and reads lighter than the
                         // web's at the same colours, which is what made ours look wrong beside it.
-                        float hi = Mathf.Clamp01((rad - y) / (1.7f * HudEm));
-                        float lo = Mathf.Clamp01((rad + y) / (1.1f * HudEm));
-                        if (hi > 0f) col = Mix(col, new Color32(255, 255, 255, 255), 0.53f * hi * hi);
-                        if (lo > 0f) col = Mix(col, Hex(0x124497), 0.62f * lo * lo);
+                        // both have a 0.3em and a 0.35em blur, so they sit on the edge and fade within about a unit
+                        // and a half; spreading them further washed the whole upper half of the disc pale.
+                        float hi = Mathf.Clamp01((rad - y) / (0.45f * HudEm));
+                        float lo = Mathf.Clamp01((rad + y) / (0.40f * HudEm));
+                        if (hi > 0f) col = Mix(col, new Color32(255, 255, 255, 255), 0.5f * hi * hi * hi);
+                        if (lo > 0f) col = Mix(col, Hex(0x124497), 0.6f * lo * lo * lo);
                     }
                     else if (d <= rad + bor) col = Hex(0xffda60);
                     else if (d <= rad + bor + shade) col = Hex(0x562015);
