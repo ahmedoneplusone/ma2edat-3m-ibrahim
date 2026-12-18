@@ -223,11 +223,13 @@ jobs:
           done
           # The bike crosses the street in the first 6.3 seconds of each 18 second cycle, and the six frames above
           # land about thirty seconds in, so the street is empty in every one of them. A second launch with the bike
-          # pinned at the web's own phase gives the crop rig a frame of it that can be put beside the web's.
+          # pinned at the web's own phase gives the crop rig a frame of it that can be put beside the web's. The
+          # wait is long because this runner needs about half a minute to draw the play screen after a launch: the
+          # first attempt took its frame twelve seconds in and got a black screen.
           SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_BIKE_GX=970 \
           xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
             > Logs/Sim/launch-bike.log 2>&1 || true
-          sleep 12
+          sleep 40
           xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-bike.png" || true
           if [ -f "Logs/Sim/shot-bike.png" ]; then
             W=$(sips -g pixelWidth "Logs/Sim/shot-bike.png" | awk '/pixelWidth/{print $2}')
