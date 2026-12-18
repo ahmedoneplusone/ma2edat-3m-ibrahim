@@ -1837,8 +1837,11 @@ namespace Maeda
         // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
         // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
         const float CustomerScale = 1.13f;
-        static readonly float[] SlotX = { 180.5f, 360.5f, 540.5f };
-        static readonly float[] TicketX = { 253f, 481f, 658f };   // over the three customers, as placed in BuildKitchen
+        // The browser puts the three customers' canvases at 162.98, 373.98 and 584.99, each 153.2 wide, so their
+        // centres are 239.58, 450.58 and 661.59: 211 apart, not the 180 the port carried. The order bubble hangs off
+        // the customer's right edge, its centre 98.34 right of theirs, so the papers sit on 337.92, 548.92 and 759.93.
+        static readonly float[] SlotX = { 239.58f, 450.58f, 661.59f };
+        static readonly float[] TicketX = { 337.92f, 548.92f, 759.93f };
         static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
             "mowazafa", "omm", "osta", "saby", "sitt", "soghayar", "taleb", "taleba", "telmeez", "telmeeza", "teta" };
         /// <summary>Regulars of the later neighbourhoods, who join the crowd there (and only there).</summary>
@@ -1984,7 +1987,7 @@ namespace Maeda
             float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 80f, c.ticketTop - 12f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] + 97.32f, c.ticketTop - 12f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -2064,9 +2067,9 @@ namespace Maeda
             int want = 0;
             for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
             want = Mathf.Clamp(want, 1, 3);
-            // .bubble is anchored to its guest: right -1% of the 200.66 guest, so its centre sits 55.18 right of the
-            // guest's centre, and the guest stands where SlotX puts it
-            float bx = SlotX[c.slot] + 55.18f;
+            // .bubble is anchored to its guest and its centre sits 98.34 right of the customer's own centre, which
+            // is where the browser puts the three papers
+            float bx = TicketX[c.slot];
             c.ticketTop = BubbleBottom - BubbleH;
             // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
             var bubble = Spr(c.ticket, null, OTicket);
@@ -2726,7 +2729,7 @@ namespace Maeda
             Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, (RoundBtnSize + 2f * RoundBtnBorder) * 0.6f);
             AddHit(Layer.Play, PauseX - 26f, HudY - 25f, 52f, 50f, Pause, () => _mode == Mode.Playing, 5);
             _coinChip = Spr(_hudRoot, null, OHud);
-            _coinChip.sprite = HudPillSprite(CoinPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            _coinChip.sprite = HudPillSprite(CoinPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(_coinChip, CoinX, HudY, PillH + 12f);
             Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - CoinPillW / 2f + 17.77f, 31.25f, HudIcon);
             // middle: the day pill, «الحسين، يوم ١» - the neighbourhood and the day, as the web writes it
@@ -2735,11 +2738,11 @@ namespace Maeda
             Center(dayPill, DayX, 31.955f, 36.95f + 12f);
             // then orders served against the goal, with the clock at the right end of the bar
             var ordersPill = Spr(_hudRoot, null, OHud);
-            ordersPill.sprite = HudPillSprite(OrdersPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            ordersPill.sprite = HudPillSprite(OrdersPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(ordersPill, OrdersX, HudY, PillH + 12f);
             Center(Spr(_hudRoot, "Text/word_order", OHud + 1), 653.5f, HudY - 1f, 20f);
             _clockChip = Spr(_hudRoot, null, OHud);
-            _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(_clockChip, ClockX, HudY, PillH + 12f);
             Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ClockPillW / 2f + 22.23f, 31.25f, HudIcon);
         }
