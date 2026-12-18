@@ -956,6 +956,76 @@ namespace Maeda
         /// #afa794 80%, #514e48 100%). 98deg is close enough to horizontal that a one-row texture stretched
         /// across the band carries the same colours in the same places.
         /// </summary>
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _pills =
+            new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// The HUD pills, drawn from the web's own computed styles rather than from a picture. The coin, orders and
+        /// clock pills are linear-gradient(#43211c, #825713) with a 2px #ffda60 border, a 1.638 #6e2a14 ring outside
+        /// it, a rgba(82,25,0,.44) drop 3.04 down, an inset rgba(32,0,19,.51) along the top and an inset
+        /// rgba(248,130,39,.29) along the bottom; the day pill is the same shape in linear-gradient(#1ca5ae, #01576b)
+        /// with a rgba(68,17,17,.4) drop. The port drew all four from cream chip sprites, which is why the bar read
+        /// pale next to the web's.
+        /// </summary>
+        static Sprite HudPillSprite(float w, float h, Color top, Color bottom, bool day)
+        {
+            string key = $"pill|{w:0.###}|{h:0.###}|{top}|{bottom}|{day}";
+            if (_pills.TryGetValue(key, out var have)) return have;
+            const float s = 4f, m = 6f;                     // room round the element for the ring and the drop
+            float ring = day ? 1.61f : 1.638f, bor = 2f, r = h / 2f;
+            float dropOff = day ? 3.23f : 3.04f, dropBlur = day ? 1.26f : 1.56f, dropSpread = day ? 0f : 0.975f;
+            Color drop = day ? new Color(68 / 255f, 17 / 255f, 17 / 255f, 0.40f) : new Color(82 / 255f, 25 / 255f, 0f, 0.44f);
+            int px = Mathf.RoundToInt((w + 2f * m) * s), py = Mathf.RoundToInt((h + 2f * m) * s);
+            var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
+            var buf = new Color32[px * py];
+            for (int j = 0; j < py; j++)
+            {
+                float y = (py - j - 0.5f) / s - m;           // y down, 0 at the element's top edge
+                for (int i = 0; i < px; i++)
+                {
+                    float x = (i + 0.5f) / s - m;
+                    // rounded rect, negative inside
+                    float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
+                    float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
+                    Color32 c = new Color32(0, 0, 0, 0);
+                    // the drop, painted first and behind everything
+                    float dcx = Mathf.Clamp(x, r, w - r), dcy = Mathf.Clamp(y - dropOff, r, h - r);
+                    float dd = Mathf.Sqrt((x - dcx) * (x - dcx) + (y - dropOff - dcy) * (y - dropOff - dcy)) - r;
+                    float cover = Mathf.Clamp01((dropSpread - dd) / Mathf.Max(0.2f, dropBlur));
+                    if (cover > 0f) c = drop;
+                    if (d <= ring) c = Hex(0x6e2a14);
+                    if (d <= 0f)
+                    {
+                        if (-d <= bor) c = Hex(0xffda60);
+                        else
+                        {
+                            float t = Mathf.Clamp01(y / h);
+                            c = Color.Lerp(top, bottom, t);
+                            if (!day)
+                            {
+                                // inset 0 2.886 3.9 rgba(32,0,19,.51) from the top edge, and the warm one from the
+                                // bottom edge, both fading inward the way their blur says
+                                // inset shadows run from the edge the offset points away from: the dark one from
+                                // the top edge, the warm one from the bottom
+                                float hi = 1f - Mathf.Clamp01(y / 5.2f);
+                                if (hi > 0f) c = Mix(c, new Color32(32, 0, 19, 255), 0.51f * hi * hi);
+                                float lo = 1f - Mathf.Clamp01((h - y) / 3.2f);
+                                if (lo > 0f) c = Mix(c, new Color32(248, 130, 39, 255), 0.29f * lo * lo);
+                            }
+                        }
+                    }
+                    if (cover > 0f && d > ring) c = new Color32(c.r, c.g, c.b, (byte)Mathf.RoundToInt(255 * cover * drop.a));
+                    buf[j * px + i] = c;
+                }
+            }
+            tex.SetPixels32(buf);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            var sp = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0.5f, 0.5f), s);
+            _pills[key] = sp;
+            return sp;
+        }
+
         static Sprite _burnerSprite;
 
         /// <summary>
@@ -2618,7 +2688,13 @@ namespace Maeda
         // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
         // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
         // clock read as a second day pill.
-        const float PauseX = 70.25f, CoinX = 167f, DayX = 422f, OrdersX = 622f, ClockX = 738f, HudY = 32f;
+        // Measured in headless Chrome on the web's own markup with a shift running: the coin pill is 97.5 by 36.66
+        // at 109.64, 13.64, the day pill 142.31 by 36.95 at 350.84, 13.48, the orders pill 114.48 by 36.66 at
+        // 565.05 and the clock 101.63 by 36.66 at 695.13, so their centres are 158.39, 422, 622.29 and 745.95. The
+        // coin and clock icons are 44.45 across and overhang the pill's left edge.
+        const float PauseX = 70.25f, CoinX = 158.39f, DayX = 422f, OrdersX = 622.29f, ClockX = 745.95f, HudY = 31.97f;
+        const float PillH = 36.66f, CoinPillW = 97.5f, DayPillW = 142.31f, OrdersPillW = 114.48f, ClockPillW = 101.63f;
+        const float HudIcon = 44.45f;
         // .round in the web's stylesheet: 12em = 46.8 across, a 0.68em #ffda60 border, the cyan gradient
         // (#48eeff, #07bce4 at half, #0774bf just past it) and a 0.52em #562015 shade outside the border
 // Measured on the web's own play screen at 2 px per design unit: the blue disc is 42 across, its gold border 3.3,
@@ -2637,15 +2713,23 @@ namespace Maeda
             // .round svg is 60% of the element, border included, not of the blue disc inside it
             Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, (RoundBtnSize + 2f * RoundBtnBorder) * 0.6f);
             AddHit(Layer.Play, PauseX - 26f, HudY - 25f, 52f, 50f, Pause, () => _mode == Mode.Playing, 5);
-            _coinChip = Center(Spr(_hudRoot, "Text/chip", OHud), CoinX, HudY + 1f, 42f);
-            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - ChipBody / 2f + 4f, HudY, 26f);
+            _coinChip = Spr(_hudRoot, null, OHud);
+            _coinChip.sprite = HudPillSprite(CoinPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            Center(_coinChip, CoinX, HudY, PillH + 12f);
+            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - CoinPillW / 2f + 17.77f, 31.25f, HudIcon);
             // middle: the day pill, «الحسين، يوم ١» - the neighbourhood and the day, as the web writes it
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), DayX, HudY + 1f, 42f);
+            var dayPill = Spr(_hudRoot, null, OHud);
+            dayPill.sprite = HudPillSprite(DayPillW, 36.95f, Hex(0x1ca5ae), Hex(0x01576b), true);
+            Center(dayPill, DayX, 31.955f, 36.95f + 12f);
             // then orders served against the goal, with the clock at the right end of the bar
-            Center(Spr(_hudRoot, "Text/chip_wide", OHud), OrdersX, HudY + 1f, 42f);
-            Center(Spr(_hudRoot, "Text/word_order", OHud + 1), OrdersX + WideBody / 2f - 22f, HudY - 1f, 20f);
-            _clockChip = Center(Spr(_hudRoot, "Text/chip", OHud), ClockX, HudY + 1f, 42f);
-            Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ChipBody / 2f + 4f, HudY, 26f);
+            var ordersPill = Spr(_hudRoot, null, OHud);
+            ordersPill.sprite = HudPillSprite(OrdersPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            Center(ordersPill, OrdersX, HudY, PillH + 12f);
+            Center(Spr(_hudRoot, "Text/word_order", OHud + 1), 653.5f, HudY - 1f, 20f);
+            _clockChip = Spr(_hudRoot, null, OHud);
+            _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x825713), false);
+            Center(_clockChip, ClockX, HudY, PillH + 12f);
+            Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ClockPillW / 2f + 22.23f, 31.25f, HudIcon);
         }
 
         /// <summary>Width in design units of everything drawn under a group.</summary>
@@ -2704,9 +2788,11 @@ namespace Maeda
             num.localPosition += new Vector3((x - nw / 2f) * U, 0f, 0f);
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
-            _fedNum = PillNumberLeft($"{Math.Min(_fed, _def.goal)}/{_def.goal}", OrdersX, WideBody, 40f);
+            // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
+            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 30f);
             if (_coinNum != null) Kill(_coinNum.gameObject);
-            _coinNum = PillNumber(_coins.ToString(), CoinX, ChipBody, 20f);
+            // b#gold sits at 165.19..178.89 on the web's bar, centre 172.04
+            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 30f);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
             if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
             _shownCoins = _coins; _shownFed = _fed;
@@ -2722,7 +2808,8 @@ namespace Maeda
             if (s == _shownSeconds) return;
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
-            _clockNum = PillNumber($"{s / 60}:{s % 60:00}", ClockX, ChipBody, 20f);
+            // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
+            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 759.6f, HudY, OHud + 1, 30f);
             bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
