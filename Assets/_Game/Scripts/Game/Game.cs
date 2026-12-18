@@ -824,7 +824,9 @@ namespace Maeda
             const float em = 3.9f, bw = BubbleW, bh = BubbleH, rad = 5f * em, bor = 0.5f * em;
             const float tsq = 4f * em, tleft = -2.4f * em, drop = 1.1f * em, spread = 0.4f * em;
             float tcx = tleft + tsq * 0.5f, tcy = 0.40f * bh + tsq * 0.5f, thalf = tsq * 0.5f * 1.41421356f;
-            const float x0 = -14f, y0 = -3f, x1 = BubbleW + 4f, y1 = BubbleH + 7f;
+            // the tail is a 4em square turned 45 degrees, so it reaches 11.03 left of its -9.36 anchor: the texture
+            // has to start at -21 or the point is cut off, which is what made our tail read smaller than the web's
+            const float x0 = -21f, y0 = -3f, x1 = BubbleW + 4f, y1 = BubbleH + 7f;
             const float s = 4f;
             int w = Mathf.RoundToInt((x1 - x0) * s), h = Mathf.RoundToInt((y1 - y0) * s);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
@@ -1971,7 +1973,7 @@ namespace Maeda
         const float CardBoxW = 81.3f, CardBoxTop = 68.09f, CardBoxH = 68.63f;
         const float WaitW = 72.23f, WaitH = 12.08f, WaitTop = 135.77f;
         // the generated bubble picture runs a little past its box on every side, for the tail and the shadows
-        const float BubbleTexH = 106.7f, BubbleOffX = -5.0f, BubbleOffY = 2.0f;
+        const float BubbleTexH = 106.7f, BubbleOffX = -8.5f, BubbleOffY = 2.0f;
 
         void BuildTicket(Customer c)
         {
