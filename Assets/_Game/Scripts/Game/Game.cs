@@ -1889,9 +1889,13 @@ namespace Maeda
         // stage. road.css overrides that to left 21% right 4%, which is 633 wide on 844, so a .guest is 31.7% of
         // 633 = 200.66 and the 47% bubble inside it is 94.31. The cards and the patience bar are percentages of the
         // bubble, so they follow: 90% of it is 84.9 and 80% of it is 75.4.
-        const float BubbleW = 94.3f, BubbleH = 96.7f, BubbleBottom = 163f;
-        const float CardBoxW = 84.9f, CardBoxTop = 70.2f, CardBoxH = 71.5f;
-        const float WaitW = 75.4f, WaitH = 12.1f, WaitTop = 141.2f;
+        // Measured in headless Chrome on the web's own markup with both stylesheets loaded: .guests is 177.23 by
+        // 54.59 at 633.02 by 156, a .guest is 200.66 wide, and inside it .bubble is 94.3 by 96.72 at 290.77, 62.39,
+        // so its bottom edge is on 159.11, not the 163 the port carried. .ticket lands on 297.27, 68.09 at 81.3 by
+        // 68.63 and .wait on 301.78, 135.77 at 72.23 by 12.08.
+        const float BubbleW = 94.3f, BubbleH = 96.72f, BubbleBottom = 159.11f;
+        const float CardBoxW = 81.3f, CardBoxTop = 68.09f, CardBoxH = 68.63f;
+        const float WaitW = 72.23f, WaitH = 12.08f, WaitTop = 135.77f;
         // the generated bubble picture runs a little past its box on every side, for the tail and the shadows
         const float BubbleTexH = 106.7f, BubbleOffX = -5.0f, BubbleOffY = 2.0f;
 
@@ -1902,9 +1906,9 @@ namespace Maeda
             int want = 0;
             for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
             want = Mathf.Clamp(want, 1, 3);
-            // .bubble is anchored to the guest's right edge (right: -1%), so narrowing it takes the width off the
-            // left side and leaves the right edge where it was
-            float bx = x + 51.3f;
+            // .bubble is anchored to its guest: right -1% of the 200.66 guest, so its centre sits 55.18 right of the
+            // guest's centre, and the guest stands where SlotX puts it
+            float bx = SlotX[c.slot] + 55.18f;
             c.ticketTop = BubbleBottom - BubbleH;
             // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
             var bubble = Spr(c.ticket, null, OTicket);
