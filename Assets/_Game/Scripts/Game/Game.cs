@@ -575,6 +575,12 @@ namespace Maeda
             Block(_playRoot, StreetX, 213.0f, StreetW, 35.1f, Hex(0x724748), OWall + 1);
             Block(_playRoot, StreetX, -2.5f, StreetW, 217.2f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
             PlaceStreet();
+            // The bunting over the street. #street's SVG draws a wire across the top with 17 flags on it (the groups
+            // in src/cairo.ts, three stripes each: #dc3829, #fff, #24212c), and the port had none of them: the lane
+            // art is only the SVG's <image>, and the flags are vector groups drawn over it. Baked from the web's own
+            // SVG at 1 px per design unit (Web/street_bunting.png, 861 by 231) and drawn at that SVG's own box,
+            // 860.88 by 230.71 at -8.44, -2.26, so the wire lands on the same pixels.
+            Stretch(Spr(_playRoot, "Web/street_bunting", OWall + 3), 422.0f, 113.1f, 860.88f, 230.71f);
             Place(_playRoot, "Web/microbus", 0.90f * W, 225f, 62f, OWall + 3);
             // The rider is not a still: in the web the bread bike is the group traffic() draws inside the SVG,
             // 116.9 by 150.7 design units with its wheels on the road edge at 215 and its tray top at 64, moving
