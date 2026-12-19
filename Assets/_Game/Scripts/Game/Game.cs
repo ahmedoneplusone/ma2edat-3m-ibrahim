@@ -187,18 +187,18 @@ namespace Maeda
             for (int i = t.childCount - 1; i >= 0; i--) Kill(t.GetChild(i).gameObject);
         }
 
-        /// <summary>A number in Arabic-Indic digits centred on (cx, cy). Digits run left to right.</summary>
+        /// <summary>A number in Latin digits by default centred on (cx, cy). Digits run left to right.</summary>
         // The web's HUD prints Latin digits («0», «0/4», «1:30», «يوم 1») in Baloo Bhaijaan 2 at 22.62px, weight 900,
         // white over a hard rgb(75,18,10) shadow 1.58 down. Every digit sprite the port had was Arabic-Indic, so the bar
         // read «٠/٤» and the coin read a bare dot. latin = true draws the web's own glyphs, rendered from the game's font.
-        static Transform Number(Transform parent, string text, float cx, float cy, int order, float height = 0f, bool white = false, bool latin = false)
+        static Transform Number(Transform parent, string text, float cx, float cy, int order, float height = 0f, bool white = false, bool latin = true)
         {
             var group = new GameObject("number").transform;
             group.SetParent(parent, false);
             var parts = new List<SpriteRenderer>();
             foreach (char ch in text)
             {
-                string path = latin
+                string path = latin && ch != '+' && ch != 'x'
                     ? (ch == '/' ? "Text/latin_slash" : ch == ':' ? "Text/latin_colon"
                         : (ch >= '0' && ch <= '9') ? "Text/latin_" + ch : null)
                     : ch == '/' ? "Text/sign_slash" : ch == ':' ? "Text/sign_colon" : ch == 'x' ? "Text/sign_times"
@@ -448,21 +448,21 @@ namespace Maeda
 
         enum CookState { Idle, Cooking, Ready, Burnt }
 
-        /// <summary>The boil pot or a frying pan, with the plate that holds what it cooked.</summary>
+        /// <summary>The boil pot or a frying pan, with portions held in the pan.</summary>
         class Cooker
         {
             public string name;              // "boil", "taameya", "fries"
             public float potX;
-            public SpriteRenderer pot, hold;
+            public SpriteRenderer pot;
+            public SpriteRenderer[] slots;
             public Bar bar;
             public CookState state;
             public float t, cookTime, burnTime;    // burnTime 0: never burns
-            public int inPot, onHold, batch = 2, holdCap = 2;
+            public int inPot, batch = 2;
             public int fill;                 // the filling it gives a sandwich
             public bool unlocked;
             public float fxT, pulse;
-            public int shownHold = -1;
-            public Transform holdBadge;
+
         }
 
         class PrepPlate
@@ -686,15 +686,9 @@ namespace Maeda
             _kit = new GameObject("kitchen").transform;
             _kit.SetParent(_playRoot, false);
 
-            // the cookers: the foul pot at the left end, the taameya pan and the fries pan along the counter
-            _boil = MakeCooker("boil", "Web/pot", 34f, ScaleFor("Web/pot", 104f), "Stations/hold_plate_egg_0", 140f, Fill.Egg, 5f, 0f);
-            // The pot is placed here, not in RefreshCooker: that returns early while this cooker is locked, and it
-            // is unlocked by eggs, which day 1's menu has none of, so the move never ran and the pot stayed on the
-            // old box at x 34 while its ring and the host's ladle were somewhere else. Same box the cooker refresh
-            // uses, so the state art lands in the same place when it does run.
-            Stretch(_boil.pot, FoulCx, FoulCy, FoulW, FoulH);
-            _taameya = MakeCooker("taameya", "Web/pan", 452f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_taameya_0", 560f, Fill.Taameya, 4f, 6f);
-            _fries = MakeCooker("fries", "Web/pan", 494.65f, ScaleFor("Web/pan", 66f), "Stations/hold_plate_fries_0", 584.65f, Fill.Fries, 5f, 7f);
+            _boil = MakeCooker("boil", "Web/eggidle", Fill.Egg);
+            _fries = MakeCooker("fries", "Web/friesidle", Fill.Fries);
+            _taameya = MakeCooker("taameya", "Web/falafelidle", Fill.Taameya);
 
             // one-tap stations, on the counter's back edge behind the cook row
             Func<DishKind, Func<Item, Item>> dish = k => cur => cur == null && _def.dishes ? Item.MakeDish(k) : null;
@@ -747,9 +741,17 @@ namespace Maeda
             _tagBread = Place(_kit, "Text/tag_bread", 232.02f, TagBottom, TagH, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 494.63f, TagBottom, TagH, OStationTop);
             _tagTea = Place(_kit, "Text/tag_tea", 753.5f, TagBottom, TagH, OStationTop);
-            // The pot that is actually on screen, with the tag and the tap on it, is this station rather than the
-            // boil cooker: both were built from "Web/pot" at x 34, and only the station answers the tap. Put the
-            // station's pot where the host's ladle bowl at design (79, 178) reaches it.
+            _steam = new SpriteRenderer[6];
+            for (int i = 0; i < _steam.Length; i++)
+            {
+                _steam[i] = Spr(_kit, null, OStationTop - 1);
+                _steam[i].sprite = SteamSprite();
+                _steam[i].enabled = false;
+            }
+            _foulSlots = Slots(5);
+            _teaSlots = Slots(2);
+            _foulBar = MakeBar(_kit, FoulCx - 25f, 296f, 50f, 5f, OStationTop);
+            _teaBar = MakeBar(_kit, 728.5f, 305f, 50f, 5f, OStationTop);
             Stretch(_stations[_foulStation].sr, FoulCx, FoulCy, FoulW, FoulH);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
@@ -1538,20 +1540,81 @@ namespace Maeda
             Fx.Pop(_cook.transform, 0.05f, 0.3f);
         }
 
-        Cooker MakeCooker(string name, string potSprite, float potX, float potScale, string holdSprite, float holdX, int fill, float cook, float burn)
+        SpriteRenderer[] _steam, _foulSlots, _teaSlots;
+        float _steamTime;
+        static Sprite _wisp;
+
+        static Sprite SteamSprite()
         {
-            var c = new Cooker { name = name, fill = fill, cookTime = cook, burnTime = burn };
-            c.pot = Box(_kit, potSprite, potX, StationBottom, potScale, OStation);
-            c.potX = potX;
-            // The web has no dish beside a station: the cooked batch is drawn inside the pan and a tap on the pan
-            // takes a helping out. The hold plate was ours alone, so it is created but never drawn, and it stays as
-            // the buffer and the anchor the badges hang off.
-            c.hold = Box(_kit, holdSprite, holdX, StationBottom, 0.9f, OStation);
-            c.hold.enabled = false;
-            float potW = name == "boil" ? 76f * potScale : 100f * potScale;
-            float potH = name == "boil" ? 70f * potScale : 84f * potScale;
-            c.bar = MakeBar(_kit, potX + potW / 2f - 25f, StationBottom - potH - 4f, 50f, 7f, OStationTop);
-            AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked, 0, -7f * potScale);
+            if (_wisp != null) return _wisp;
+            const int w = 48, h = 128;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < h; y++)
+            {
+                float t = y / (h - 1f);
+                float centre = 24 + 9 * Mathf.Sin(t * 7);
+                for (int x = 0; x < w; x++)
+                {
+                    float d = (x - centre) / (4 + 6 * t);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Exp(-d * d) * Mathf.Sin(t * Mathf.PI)));
+                }
+            }
+            tex.Apply(false, true);
+            return _wisp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, 0), 4);
+        }
+
+        void Steam(float dt)
+        {
+            _steamTime = Mathf.Repeat(_steamTime + dt, 1.8f);
+            for (int i = 0; i < _steam.Length; i++)
+            {
+                bool tea = i >= 3;
+                var sr = _steam[i];
+                sr.enabled = tea ? _cups > 0 : _beans > 0;
+                if (!sr.enabled) continue;
+                int k = i % 3;
+                float t = Mathf.Repeat(_steamTime / 1.8f + k / 3f, 1);
+                float x = tea ? (k == 0 ? 718 : 747 + (k - 1) * 16) : FoulCx + (k - 1) * 13;
+                float y = tea ? (k == 0 ? 266 : 251) : 239;
+                sr.transform.localPosition = D(x + Mathf.Sin(t * 6.283f) * 2, y - t * 12);
+                sr.transform.localScale = new Vector3(k == 1 ? -U : U, U * (.65f + t * .55f), 1);
+                sr.color = new Color(1, .98f, .94f, .85f * Mathf.Sin(t * Mathf.PI));
+            }
+        }
+
+        Bar _foulBar, _teaBar;
+        int _beans, _cups;
+        float _refill, _heat;
+
+        SpriteRenderer[] Slots(int capacity)
+        {
+            var slots = new SpriteRenderer[capacity];
+            for (int i = 0; i < capacity; i++)
+                slots[i] = Spr(_kit, null, OStationTop - 1);
+            return slots;
+        }
+
+        static void ShowSlots(SpriteRenderer[] slots, float x, float y, int capacity, int left)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var sr = slots[i];
+                sr.enabled = i < capacity;
+                if (!sr.enabled) continue;
+                sr.sprite = RoundedSprite(8, 8, 4, Hex(i < left ? 0xfffbb0 : 0x361806),
+                    Hex(i < left ? 0xffae05 : 0x885b3b), null, 0, Hex(0x552410), 1);
+                sr.transform.localPosition = D(x + (i - (capacity - 1) * .5f) * 10f - 4f, y);
+                sr.transform.localScale = new Vector3(U, U, 1);
+            }
+        }
+
+        Cooker MakeCooker(string name, string art, int fill)
+        {
+            var c = new Cooker { name = name, fill = fill, slots = Slots(4) };
+            c.pot = Spr(_kit, art, OStation);
+            c.bar = MakeBar(_kit, 0, 269f, 50f, 5f, OStationTop);
+            AddHit(Layer.Play, c.pot, () => TapCooker(c), () => c.unlocked);
             return c;
         }
 
@@ -1572,17 +1635,17 @@ namespace Maeda
         {
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
-                c.state = CookState.Idle; c.t = 0f; c.inPot = 0; c.onHold = 0;
+                c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
             }
-            _boil.batch = Upgrades.BoilBatch; _boil.holdCap = Upgrades.EggHold;
-            _taameya.cookTime = Upgrades.TaameyaTime(4.2f); _taameya.holdCap = Upgrades.TaameyaHold;
-            _fries.batch = Upgrades.FriesBatch; _fries.holdCap = Upgrades.FriesBatch;
+            _boil.batch = Upgrades.BoilBatch + Upgrades.EggHold - 2;
+            _taameya.cookTime = Upgrades.TaameyaTime(4.2f); _taameya.batch = Upgrades.TaameyaHold;
+            _fries.batch = Upgrades.FriesBatch;
             // The web's own cook and burn numbers (src/equipment.ts and src/game.ts): fries 3.5 s, egg and falafel
             // 4.2 s at rank 0, and cooked food waits 15 s before it burns, or 21 s from day 4 on.
             _fries.cookTime = 3.5f;
             _boil.cookTime = 4.2f;
             float burn = _def.n >= 4 ? 21f : 15f;
-            _boil.burnTime = burn; _taameya.burnTime = burn; _fries.burnTime = burn;
+            _boil.burnTime = 0f; _taameya.burnTime = burn; _fries.burnTime = burn;
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
@@ -1598,10 +1661,18 @@ namespace Maeda
             if (_tagFries != null) _tagFries.gameObject.SetActive(_def.fries);
             if (_tagTea != null) _tagTea.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
-            foreach (var c in new[] { _boil, _taameya, _fries })
+            _beans = 5; _cups = 0; _heat = _refill = 0;
+            Steam(0);
+            RefreshSupplies();
+            int count = (_def.fries ? 1 : 0) + (_def.eggs ? 1 : 0) + (_def.taameya ? 1 : 0);
+            int index = 0;
+            foreach (var c in new[] { _fries, _boil, _taameya })
             {
-                c.pot.gameObject.SetActive(c.unlocked);
-                c.hold.gameObject.SetActive(c.unlocked);
+                if (!c.unlocked) continue;
+                c.potX = 494.63f + (index++ - (count - 1) * .5f) * 96f;
+                c.bar.track.transform.localPosition = D(c.potX - 26f, 271.5f);
+                c.bar.fill.transform.localPosition = D(c.potX - 25f, 271.5f);
+                if (c == _fries) _tagFries.transform.localPosition += Vector3.right * (c.potX * U - _tagFries.transform.localPosition.x);
             }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(_def.bin);
@@ -1685,18 +1756,22 @@ namespace Maeda
             return false;
         }
 
-        Item NextFromHold(Cooker c, Item cur)
+        // Validate the target before consuming stock. Null leaves both the pan and the plate intact.
+        internal static Item TakePortion(int fill, Item cur, bool eggDish, bool dishes, ref int left)
         {
-            if (!c.unlocked || c.onHold <= 0) return null;
+            if (left <= 0) return null;
+            Item next = null;
             if (cur == null)
             {
-                if (c.name == "boil" && _def.eggDish) return Item.MakeDish(DishKind.Eggs, 1);
-                if (c.name == "taameya" && _def.dishes) return Item.MakeDish(DishKind.Taameya);
-                return null;
+                if (fill == Fill.Egg && eggDish) next = Item.MakeDish(DishKind.Eggs, 1);
+                if (fill == Fill.Taameya && dishes) next = Item.MakeDish(DishKind.Taameya);
             }
-            if (cur.kind == Kind.Half && (cur.fills & c.fill) == 0) return Item.Half(cur.fills | c.fill);
-            if (c.name == "boil" && cur.kind == Kind.Dish && cur.dish == DishKind.Eggs && cur.eggs < 4) return Item.MakeDish(DishKind.Eggs, cur.eggs + 1);
-            return null;
+            else if (cur.kind == Kind.Half && (cur.fills & fill) == 0)
+                next = Item.Half(cur.fills | fill);
+            else if (fill == Fill.Egg && cur.kind == Kind.Dish && cur.dish == DishKind.Eggs && cur.eggs < 4)
+                next = Item.MakeDish(DishKind.Eggs, cur.eggs + 1);
+            if (next != null) left--;
+            return next;
         }
 
         void UpdateGlows()
@@ -1707,55 +1782,16 @@ namespace Maeda
 
         void RefreshCooker(Cooker c)
         {
-            if (!c.unlocked)
-            {
-                // the web draws only the stations the day can ask for, so a locked cooker draws nothing
-                c.bar.Show(false);
-                if (c.pot != null) c.pot.gameObject.SetActive(false);
-                if (c.hold != null) c.hold.gameObject.SetActive(false);
-                return;
-            }
-            if (c.pot != null) c.pot.gameObject.SetActive(true);
-            if (c.hold != null) c.hold.gameObject.SetActive(true);
-            string state = c.name == "boil"
-                ? (c.state == CookState.Cooking ? "boiling" : c.state == CookState.Ready ? "ready" : "idle")
-                : (c.state == CookState.Cooking || c.state == CookState.Ready ? "cooking" : c.state == CookState.Burnt ? "burnt" : "idle");
-            string three = c.name == "boil" && c.batch >= 3 && state != "idle" ? "3" : "";
-            if (c.name == "boil")
-            {
-                c.pot.sprite = Art("Stations/boil_pot_" + state + three);
-                Stretch(c.pot, FoulCx, FoulCy, FoulW, FoulH);
-            }
-            else
-            {
-                // the web's own pan pictures, one per state, from src/main.ts: a ready pan shows the food
-                // (friestwo once there are two helpings), a burnt one shows a single helping, and the idle
-                // and cooking states have their own drawings of the pan full of oil
-                string key = c.name == "taameya" ? "falafel" : "fries";
-                string art;
-                if (c.state == CookState.Ready) art = key == "fries" && c.inPot >= 2 ? "Web/friestwo" : "Web/" + key + "one";
-                else if (c.state == CookState.Burnt) art = "Web/" + key + "one";
-                else art = "Web/" + key + (c.state == CookState.Cooking ? "cooking" : "idle");
-                c.pot.sprite = Art(art);
-                // .prep .station is 24% of a 62%-wide prep row by 65% of a 36%-tall kitchen row, and the web
-                // stretches the picture to that box, so the pan is drawn 111.4 by 91.3 design units
-                Stretch(c.pot, c.potX, StationBottom - StationArtH / 2f, StationArtW, StationArtH);
-            }
-            string holdName = c.name == "boil" ? "egg" : c.name;
-            c.hold.sprite = Art($"Stations/hold_plate_{holdName}_{Mathf.Clamp(c.onHold, 0, 3)}");
-            if (c.onHold != c.shownHold)
-            {
-                c.shownHold = c.onHold;
-                if (c.holdBadge != null) Kill(c.holdBadge.gameObject);
-                c.holdBadge = null;
-                if (c.onHold > 3)
-                {
-                    c.holdBadge = new GameObject("badge").transform;
-                    c.holdBadge.SetParent(_playRoot, false);
-                    var hb = c.pot.bounds;   // the count rides on the pan now, since the dish beside it is gone
-                    Badge(c.holdBadge, c.onHold, hb.max.x / U - 10f, H - hb.max.y / U + 12f);
-                }
-            }
+            c.pot.gameObject.SetActive(c.unlocked);
+            bool stocked = c.unlocked && (c.state == CookState.Ready || c.state == CookState.Cooking);
+            ShowSlots(c.slots, c.potX, 321f, stocked ? c.batch : 0, c.inPot);
+            if (!c.unlocked) { c.bar.Show(false); return; }
+            string key = c == _boil ? "egg" : c == _fries ? "fries" : "falafel";
+            string suffix = c.state == CookState.Idle ? "idle" : c.state == CookState.Cooking ? "cooking"
+                : c == _boil ? "ready" : c == _fries && c.inPot >= 2 ? "two" : "one";
+            c.pot.sprite = Art("Web/" + key + suffix);
+            c.pot.color = c.state == CookState.Burnt ? Hex(0x684537) : Color.white;
+            Stretch(c.pot, c.potX, StationBottom - StationArtH / 2f, StationArtW, StationArtH);
             bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
             c.bar.Show(bar);
             if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, c.name == "boil" ? Teal : Orange);
@@ -1783,8 +1819,30 @@ namespace Maeda
             }
         }
 
+        void RefreshSupplies()
+        {
+            ShowSlots(_foulSlots, FoulCx, 318f, 5, _beans);
+            ShowSlots(_teaSlots, 753.5f, 318f, _cups > 0 ? 2 : 0, _cups);
+            _teaBar.Show(_heat > 0);
+            _foulBar.Show(_refill > 0);
+            _burner.color = _heat > 0 ? Hex(0xff9944) : Color.white;
+        }
+
         void TickKitchen(float dt)
         {
+            Steam(dt);
+            if (_heat > 0)
+            {
+                _heat = Mathf.Max(0, _heat - dt);
+                _teaBar.Set(1 - _heat / 3f, Teal);
+                if (_heat == 0) { _cups = 2; RefreshSupplies(); Sound.Play("tap"); }
+            }
+            if (_refill > 0)
+            {
+                _refill = Mathf.Max(0, _refill - dt);
+                _foulBar.Set(1 - _refill / 2.5f, Orange);
+                if (_refill == 0) { _beans = 5; RefreshSupplies(); Sound.Play("place"); }
+            }
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
                 if (!c.unlocked) continue;
@@ -1847,14 +1905,21 @@ namespace Maeda
 
         void TapFoul()
         {
+            if (_refill > 0) return;
+            if (_beans == 0)
+            {
+                _refill = 2.5f; _foulBar.Set(0, Orange); RefreshSupplies();
+                Sound.Play("scoop");
+                return;
+            }
             var p = Selected;
             if (p != null && p.content != null && p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) == 0)
             {
-                p.content.fills |= Fill.Foul; Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             if (p != null && p.content == null && _def.dishes)
             {
-                p.content = Item.MakeDish(DishKind.Foul); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                p.content = Item.MakeDish(DishKind.Foul); _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             Kick(_stations[_foulStation].sr);
             Kick(p?.plate);
@@ -1882,9 +1947,6 @@ namespace Maeda
 
         void TapCooker(Cooker c)
         {
-            // a pan still holding helpings hands one to the selected plate before it does anything else, which is
-            // where the separate dish used to be tapped
-            if (c.onHold > 0 && TakeFromHold(c)) return;
             switch (c.state)
             {
                 case CookState.Idle:
@@ -1893,13 +1955,15 @@ namespace Maeda
                     Fx.Pop(c.pot.transform, 0.08f);
                     break;
                 case CookState.Ready:
-                    int move = Mathf.Min(c.inPot, c.holdCap - c.onHold);
-                    if (move <= 0) { Kick(c.pot); return; }
-                    c.onHold += move; c.inPot -= move;
+                    var plate = Selected;
+                    var next = plate == null ? null : TakePortion(c.fill, plate.content, _def.eggDish, _def.dishes, ref c.inPot);
+                    if (next == null) { Kick(c.pot); return; }
+                    plate.content = next;
+                    if (c.inPot == 0) { c.state = CookState.Idle; c.t = 0f; }
                     Sound.Play("place", 0.8f);
-                    Fx.Pop(c.pot.transform, 0.1f);
-                    if (c.inPot <= 0) { c.state = CookState.Idle; c.t = 0f; }
-                    break;
+                    Changed(plate);
+                    Fx.Pop(c.pot.transform, 0.08f);
+                    return;
                 case CookState.Burnt:
                     c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
                     Sound.Play("trash");
@@ -1910,28 +1974,6 @@ namespace Maeda
                     return;
             }
             RefreshCooker(c);
-        }
-
-        /// <summary>
-        /// Takes one helping out of a station and puts it on the plate the player has selected. Returns false when
-        /// there is nothing to take it, so the caller can leave the tap to whatever else the station does.
-        /// </summary>
-        bool TakeFromHold(Cooker c)
-        {
-            var p = Selected;
-            if (c.onHold <= 0 || p == null) return false;
-            var it = p.content;
-            bool ok = false;
-            if (it != null && it.kind == Kind.Half && (it.fills & c.fill) == 0) { it.fills |= c.fill; ok = true; }
-            else if (it == null && c.name == "boil" && _def.eggDish) { p.content = Item.MakeDish(DishKind.Eggs, 1); ok = true; }
-            else if (it == null && c.name == "taameya" && _def.dishes) { p.content = Item.MakeDish(DishKind.Taameya); ok = true; }
-            else if (it != null && c.name == "boil" && it.kind == Kind.Dish && it.dish == DishKind.Eggs && it.eggs < 4) { it.eggs++; ok = true; }
-            if (!ok) return false;
-            c.onHold--;
-            Sound.Play("place");
-            Changed(p);
-            RefreshCooker(c);
-            return true;
         }
 
         void TapBasket()
@@ -2439,7 +2481,14 @@ namespace Maeda
         void TapKettle()
         {
             if (!_def.tea) return;
-            if (ServeTea()) { Fx.Pop(_kettle.transform, 0.08f); return; }
+            if (_heat > 0) return;
+            if (_cups == 0)
+            {
+                _heat = 3f; _teaBar.Set(0, Teal); RefreshSupplies();
+                Sound.Play("boil", .7f);
+                return;
+            }
+            if (ServeTea()) { _cups--; RefreshSupplies(); Fx.Pop(_kettle.transform, 0.08f); return; }
             Kick(_kettle);
         }
 
@@ -2451,7 +2500,7 @@ namespace Maeda
             c.items[i].tea--;
             _coins += 2;
             var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
-            var tp0 = K(140f, 330f);
+            var tp0 = K(753.5f, 267.6f);
             Center(fly, tp0.x, tp0.y, 30f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
             Sound.Play("scoop", 0.6f);
@@ -4041,7 +4090,7 @@ namespace Maeda
         Vector2? CookerHint(Cooker ck)
         {
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
-            if (ck.onHold > 0) { _hintKey = "take"; return Top(ck.hold); }
+            if (ck.state == CookState.Ready) { _hintKey = "take"; return Top(ck.pot); }
             if (ck.state == CookState.Cooking) { _hintKey = "wait"; return null; }   // wait for it
             _hintKey = ck == _boil ? "egg" : ck == _taameya ? "taameya" : "fries";
             return Top(ck.pot);
@@ -4303,8 +4352,8 @@ namespace Maeda
             _plates[0].content = Item.Half(Fill.Foul | (_def.eggs ? Fill.Egg : 0));
             if (_def.dishes) _plates[1].content = Item.MakeDish(DishKind.Foul, 0, _def.tahini ? Topping.Tahini : Topping.None);
             else _plates[1].content = Item.Half(0);
-            if (_def.eggs) { _boil.state = CookState.Ready; _boil.inPot = 2; _boil.onHold = 1; }
-            if (_def.taameya) { _taameya.state = CookState.Cooking; _taameya.t = 2f; }
+            if (_def.eggs) { _boil.state = CookState.Ready; _boil.inPot = 2; }
+            if (_def.taameya) { _taameya.state = CookState.Cooking; _taameya.t = 2f; _taameya.inPot = _taameya.batch; }
             if (_def.fries) { _fries.state = CookState.Ready; _fries.t = 3f; _fries.inPot = 2; }
             _fed = 2; _coins = 23; _timeLeft = 74f;
             RefreshKitchen();

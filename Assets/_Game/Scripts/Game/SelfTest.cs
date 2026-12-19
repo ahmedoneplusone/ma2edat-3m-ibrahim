@@ -39,6 +39,18 @@ namespace Maeda
             foreach (var k in keys) saved[k] = (PlayerPrefs.HasKey(k), PlayerPrefs.GetInt(k, 0), PlayerPrefs.GetString(k, ""));
             try
             {
+                int left = 2;
+                var first = Game.TakePortion(Fill.Fries, Item.Half(0), false, false, ref left);
+                Check("one tap transfers one serving", first?.fills == Fill.Fries && left == 1);
+                Check("duplicate filling keeps serving", Game.TakePortion(Fill.Fries, first, false, false, ref left) == null && left == 1);
+                Check("fries need bread", Game.TakePortion(Fill.Fries, null, false, false, ref left) == null && left == 1);
+                Check("last serving", Game.TakePortion(Fill.Fries, Item.Half(0), false, false, ref left) != null && left == 0);
+                Check("empty pan", Game.TakePortion(Fill.Fries, Item.Half(0), false, false, ref left) == null && left == 0);
+                left = 4;
+                var eggs = Game.TakePortion(Fill.Egg, null, true, false, ref left);
+                Check("standalone egg", eggs?.eggs == 1 && left == 3);
+                var sandwich = Game.TakePortion(Fill.Egg, Item.Half(Fill.Foul), true, false, ref left);
+                Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
                 Wipe(keys); DailyTasks();
