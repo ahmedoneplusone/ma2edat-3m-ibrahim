@@ -758,7 +758,7 @@ namespace Maeda
                 _steam[i].enabled = false;
             }
             _foulSlots = Slots(5);
-            _teaSlots = Slots(2);
+            _teaSlots = Slots(4);
             _foulBar = MakeBar(_kit, FoulCx - 25f, 296f, 50f, 5f, OStationTop);
             _teaBar = MakeBar(_kit, 728.5f, 305f, 50f, 5f, OStationTop);
             Stretch(_stations[_foulStation].sr, FoulCx, FoulCy, FoulW, FoulH);
@@ -1794,7 +1794,7 @@ namespace Maeda
             }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(false);
-            int plates = Mathf.Min(_plates.Count, _def.plates + Upgrades.ExtraPlates);
+            int plates = Mathf.Min(_plates.Count, _def.plates);
             for (int i = 0; i < _plates.Count; i++)
             {
                 var plate = _plates[i];
@@ -1992,7 +1992,7 @@ namespace Maeda
             _teaBar.fill.transform.localPosition = D(TeaX - 25, 307.5f);
             AnimateKettle();
             ShowSlots(_foulSlots, FoulCx, 315.47f, 5, _beans);
-            ShowSlots(_teaSlots, TeaX, 318f, _cups > 0 ? 2 : 0, _cups);
+            ShowSlots(_teaSlots, TeaX, 318f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
             _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
             _burner.color = _heat > 0 ? Hex(0xff9944) : Color.white;
@@ -2007,7 +2007,7 @@ namespace Maeda
             {
                 _heat = Mathf.Max(0, _heat - dt);
                 _teaBar.Set(1 - _heat / 3f, Teal);
-                if (_heat == 0) { _cups = 2; RefreshSupplies(); Sound.Play("tap"); }
+                if (_heat == 0) { _cups = Upgrades.TeaBatch; RefreshSupplies(); Sound.Play("tap"); }
             }
             if (_refill > 0)
             {

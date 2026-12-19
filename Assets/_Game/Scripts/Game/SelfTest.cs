@@ -53,6 +53,7 @@ namespace Maeda
                 Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
                 CheckAds();
                 CheckOrders();
+                Wipe(keys); CheckUpgrades();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
                 Wipe(keys); DailyTasks();
@@ -86,6 +87,28 @@ namespace Maeda
                 Check("missing ad cannot grant a reward", !rewarded && skipped);
             }
             finally { Ads.Provider = provider; }
+        }
+
+        static void CheckUpgrades()
+        {
+            var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
+            Save.Coins = 1000;
+            Check("kettle begins with two cups", Upgrades.TeaBatch == 2);
+            Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 900);
+            Check("second kettle upgrade buys four cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4 && Save.Coins == 600);
+            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 600);
+            PlayerPrefs.SetInt("maeda.up_plates", 99);
+            Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
+            Check("kettle upgrade unlocks with tea", kettle.openAt == 2 && LevelDef.Get(kettle.openAt).tea);
+            foreach (var def in Upgrades.All)
+            {
+                var level = LevelDef.Get(def.openAt);
+                bool stationOpen = def.key == "up_plates" ? level.tea
+                    : def.key == "up_boil" || def.key == "up_eggplate" ? level.eggs
+                    : def.key == "up_tpan" || def.key == "up_tplate" ? level.taameya
+                    : def.key == "up_fpan" && level.fries;
+                Check("upgrade unlocks with station " + def.key, stationOpen);
+            }
         }
 
         static void CheckOrders()
