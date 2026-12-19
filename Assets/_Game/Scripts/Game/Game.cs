@@ -732,12 +732,15 @@ namespace Maeda
             // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
             // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
             // font-size 3.35em in Baloo Bhaijaan 2 and a 0.12em drop shadow, over a 1.37em box. Measured in a
-            // headless browser on the web's markup with road.css loaded: the pills are 17.89 tall, sit with their
-            // bottom at 347.67 and are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّة.
-            // Each sprite carries two design units of margin around the pill so its shadow is inside the texture,
-            // which is why the box placed here is 21.89 tall and its bottom is 349.67.
-            // the live page's .tag pills: y 329.78, 17.89 tall, so their bottom edge is on 347.67
-            const float TagH = 17.89f, TagBottom = 347.67f;
+            // The four tags are now baked from the live page's own .tag elements rather than drawn from a formula:
+            // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
+            // all 17.89 tall, top 329.78, bottom 347.67. The old arithmetic (size * letters * 0.62) came out 1.6 to
+            // 4.2 units narrow on each side, and brown where the web's pill is a dark green (the reference frame
+            // samples #0f593d inside every one of them).
+            // Each texture carries TagMargin design units of margin around the pill so its rim and drop shadow are
+            // inside it, so the sprite is TagH tall and its bottom sits TagMargin below the pill's. The log prints
+            // the pill's rect, not the texture's, so a box can be put straight beside the browser's.
+            const float TagH = 26.0f, TagMargin = 4f, TagBottom = 347.67f + TagMargin;
             _tagFoul = Place(_kit, "Text/tag_foul", 115.72f, TagBottom, TagH, OStationTop);
             _tagBread = Place(_kit, "Text/tag_bread", 232.02f, TagBottom, TagH, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 494.63f, TagBottom, TagH, OStationTop);
@@ -891,7 +894,16 @@ namespace Maeda
             Say("ring", _ring);
             Say("pin", _pin);
             for (int i = 0; i < _stations.Count; i++) Say("station" + i, _stations[i].sr);
-            Say("tagFoul", _tagFoul); Say("tagBread", _tagBread); Say("tagFries", _tagFries); Say("tagTea", _tagTea);
+            void SayInset(string name, SpriteRenderer sr, float m)
+            {
+                if (sr == null || sr.sprite == null) { Debug.Log("[Maeda] box " + name + " none"); return; }
+                var b = sr.bounds;
+                Debug.Log("[Maeda] box " + name + " "
+                    + ((b.min.x + m * U) / U).ToString("0.00") + "," + (H - (b.max.y - m * U) / U).ToString("0.00") + ".."
+                    + ((b.max.x - m * U) / U).ToString("0.00") + "," + (H - (b.min.y + m * U) / U).ToString("0.00"));
+            }
+            SayInset("tagFoul", _tagFoul, TagMargin); SayInset("tagBread", _tagBread, TagMargin);
+            SayInset("tagFries", _tagFries, TagMargin); SayInset("tagTea", _tagTea, TagMargin);
             Say("coinPill", _coinChip); Say("clockPill", _clockChip);
         }
 
