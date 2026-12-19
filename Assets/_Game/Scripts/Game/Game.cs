@@ -868,6 +868,33 @@ namespace Maeda
         }
 
         SpriteRenderer _ring, _pin;
+
+        /// <summary>
+        /// Prints the box every fixed element actually occupies, in design units, so each one can be drawn beside the
+        /// browser's own getBoundingClientRect instead of judged by eye. One line per element, once.
+        /// </summary>
+        bool _layoutLogged;
+        void LogLayout()
+        {
+            if (_layoutLogged) return;
+            _layoutLogged = true;
+            void Say(string name, SpriteRenderer sr)
+            {
+                if (sr == null || sr.sprite == null) { Debug.Log("[Maeda] box " + name + " none"); return; }
+                var b = sr.bounds;
+                Debug.Log("[Maeda] box " + name + " "
+                    + (b.min.x / U).ToString("0.00") + "," + (H - b.max.y / U).ToString("0.00") + ".."
+                    + (b.max.x / U).ToString("0.00") + "," + (H - b.min.y / U).ToString("0.00"));
+            }
+            Say("host", _cook);
+            for (int i = 0; i < _plates.Count; i++) Say("plate" + i, _plates[i].plate);
+            Say("ring", _ring);
+            Say("pin", _pin);
+            for (int i = 0; i < _stations.Count; i++) Say("station" + i, _stations[i].sr);
+            Say("tagFoul", _tagFoul); Say("tagBread", _tagBread); Say("tagFries", _tagFries); Say("tagTea", _tagTea);
+            Say("coinPill", _coinChip); Say("clockPill", _clockChip);
+        }
+
         // MAEDA_PIN_TOP holds the arrow at the top of its travel, the way MAEDA_BIKE_GX holds the bike, so a frame
         // capture always catches it in the same place
         static readonly bool _pinTop = Environment.GetEnvironmentVariable("MAEDA_PIN_TOP") == "1";
@@ -2737,6 +2764,8 @@ namespace Maeda
         void Update()
         {
             FitCamera();
+            // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
+            if (!_layoutLogged && Time.time > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
             HandleTaps();
             CookingSounds();
             WatchMode();
