@@ -3148,7 +3148,7 @@ namespace Maeda
                     if (guest.slot == s && guest.x < guest.targetX + 100f) { occupied = true; break; }
                 if (occupied) continue;
                 Spawn(s);
-                _nextSpawn = _clock + .85f;
+                _nextSpawn = _clock + (_variant == PlayVariant.Rush ? Mathf.Min(.85f, GameModes.RushGap(60f - _timeLeft)) : .85f);
                 break;
             }
         }
