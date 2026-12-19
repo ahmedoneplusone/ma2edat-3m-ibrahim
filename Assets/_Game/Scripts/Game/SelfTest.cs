@@ -133,13 +133,32 @@ namespace Maeda
                 && Resources.Load<Sprite>("Art/Web/batch_falafelr4") != null);
             Check("egg and falafel upgrade descriptions exist", Resources.Load<Sprite>("Art/Text/up_boil_desc_1") != null
                 && Resources.Load<Sprite>("Art/Text/up_tplate_desc_1") != null);
+            var foul = Array.Find(Upgrades.All, d => d.key == "up_foul");
+            Save.Coins = 1000;
+            Check("foul starts at five portions", Upgrades.FoulCapacity == 5 && Mathf.Approximately(Upgrades.FoulRefillTime, 2.5f));
+            Check("foul pot holds six", Upgrades.Buy(foul) && Upgrades.FoulCapacity == 6);
+            Check("foul pot holds seven", Upgrades.Buy(foul) && Upgrades.FoulCapacity == 7);
+            Check("foul pot refills faster", Upgrades.Buy(foul) && Mathf.Approximately(Upgrades.FoulRefillTime, 1.4f));
+            var greens = Array.Find(Upgrades.All, d => d.key == "up_greens");
+            Save.Coins = 1000;
+            Check("vegetables start at three portions", Upgrades.GreensCapacity == 3 && Mathf.Approximately(Upgrades.GreensRefillTime, 2f));
+            Check("vegetable trays hold four", Upgrades.Buy(greens) && Upgrades.GreensCapacity == 4);
+            Check("vegetable trays hold five", Upgrades.Buy(greens) && Upgrades.GreensCapacity == 5);
+            Check("vegetable trays refill faster", Upgrades.Buy(greens) && Mathf.Approximately(Upgrades.GreensRefillTime, 1f));
+            foreach (var key in new[] { "up_foul", "up_greens" })
+            {
+                Check("stock upgrade title " + key, Resources.Load<Sprite>("Art/Text/" + key + "_title") != null);
+                for (int rank = 0; rank < 3; rank++)
+                    Check("stock upgrade description " + key + " " + rank, Resources.Load<Sprite>("Art/Text/" + key + "_desc_" + rank) != null);
+            }
             foreach (var def in Upgrades.All)
             {
                 var level = LevelDef.Get(def.openAt);
                 bool stationOpen = def.key == "up_plates" ? level.tea
                     : def.key == "up_boil" || def.key == "up_eggplate" ? level.eggs
                     : def.key == "up_tpan" || def.key == "up_tplate" ? level.taameya
-                    : def.key == "up_fpan" && level.fries;
+                    : def.key == "up_fpan" ? level.fries
+                    : def.key == "up_foul" || (def.key == "up_greens" && level.n >= 3);
                 Check("upgrade unlocks with station " + def.key, stationOpen);
             }
         }

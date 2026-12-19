@@ -812,7 +812,7 @@ namespace Maeda
                 _steam[i].sprite = SteamSprite();
                 _steam[i].enabled = false;
             }
-            _foulSlots = Slots(5);
+            _foulSlots = Slots(7);
             _teaSlots = Slots(4);
             _foulBar = MakeBar(_kit, FoulCx - 25f, 296f, 50f, 5f, OStationTop);
             _teaBar = MakeBar(_kit, 728.5f, 305f, 50f, 5f, OStationTop);
@@ -1749,7 +1749,7 @@ namespace Maeda
 
         Tray BuildTray(Topping topping, string art, string label)
         {
-            var tray = new Tray { topping = topping, label = "Web/" + label, slots = Slots(3),
+            var tray = new Tray { topping = topping, label = "Web/" + label, slots = Slots(5),
                 art = Spr(_kit, "Web/" + art, OStation), tag = Spr(_kit, "Web/" + label, OStationTop),
                 bar = MakeBar(_kit, 0, 277, 46, 5, OStationTop) };
             AddHit(Layer.Play, tray.art, () => TapTray(tray), () => tray.open, 0, 2);
@@ -1761,7 +1761,7 @@ namespace Maeda
             tray.open = open;
             tray.x = x;
             tray.timer = 0;
-            tray.left = 3;
+            tray.left = Upgrades.GreensCapacity;
             tray.art.gameObject.SetActive(open);
             tray.tag.gameObject.SetActive(open);
             Fit(tray.art, x, 301.17f, 77.32f, 71.59f);
@@ -1773,7 +1773,7 @@ namespace Maeda
         void RefreshTray(Tray tray)
         {
             tray.bar.Show(tray.open && tray.timer > 0);
-            ShowSlots(tray.slots, tray.x, 320, tray.open ? 3 : 0, tray.left);
+            ShowSlots(tray.slots, tray.x, 320, tray.open ? Upgrades.GreensCapacity : 0, tray.left);
             if (!tray.open) return;
             tray.art.color = tray.left == 0 ? new Color(.56f, .56f, .56f, .65f) : Color.white;
             tray.tag.sprite = Art(tray.timer > 0 ? "Text/tag_loading" : tray.left == 0 ? "Text/tag_refill" : tray.label);
@@ -1785,7 +1785,7 @@ namespace Maeda
             if (!tray.open || tray.timer > 0) return;
             if (tray.left == 0)
             {
-                tray.timer = 2;
+                tray.timer = Upgrades.GreensRefillTime;
                 tray.bar.Set(0, Teal);
                 RefreshTray(tray);
                 Sound.Play("scoop");
@@ -1803,8 +1803,8 @@ namespace Maeda
         {
             if (tray.timer <= 0) return;
             tray.timer = Mathf.Max(0, tray.timer - dt);
-            tray.bar.Set(1 - tray.timer / 2, Teal);
-            if (tray.timer == 0) { tray.left = 3; RefreshTray(tray); Sound.Play("place"); }
+            tray.bar.Set(1 - tray.timer / Upgrades.GreensRefillTime, Teal);
+            if (tray.timer == 0) { tray.left = Upgrades.GreensCapacity; RefreshTray(tray); Sound.Play("place"); }
         }
 
         void ResetKitchen()
@@ -1837,7 +1837,7 @@ namespace Maeda
             if (_tagFries != null) _tagFries.gameObject.SetActive(_def.fries);
             if (_tagTea != null) _tagTea.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
-            _beans = 5; _cups = 0; _heat = _refill = 0;
+            _beans = Upgrades.FoulCapacity; _cups = 0; _heat = _refill = 0;
             bool hasFeature = _def.featured != null;
             _feature.gameObject.SetActive(hasFeature);
             _featureArt.gameObject.SetActive(hasFeature);
@@ -2078,7 +2078,7 @@ namespace Maeda
             _teaBar.track.transform.localPosition = D(TeaX - 26, 307.5f);
             _teaBar.fill.transform.localPosition = D(TeaX - 25, 307.5f);
             AnimateKettle();
-            ShowSlots(_foulSlots, FoulCx, 315.47f, 5, _beans);
+            ShowSlots(_foulSlots, FoulCx, 315.47f, Upgrades.FoulCapacity, _beans);
             ShowSlots(_teaSlots, TeaX, 318f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
             _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
@@ -2099,8 +2099,8 @@ namespace Maeda
             if (_refill > 0)
             {
                 _refill = Mathf.Max(0, _refill - dt);
-                _foulBar.Set(1 - _refill / 2.5f, Orange);
-                if (_refill == 0) { _beans = 5; RefreshSupplies(); Sound.Play("place"); }
+                _foulBar.Set(1 - _refill / Upgrades.FoulRefillTime, Orange);
+                if (_refill == 0) { _beans = Upgrades.FoulCapacity; RefreshSupplies(); Sound.Play("place"); }
             }
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
@@ -2175,7 +2175,7 @@ namespace Maeda
             if (_refill > 0) return;
             if (_beans == 0)
             {
-                _refill = 2.5f; _foulBar.Set(0, Orange); RefreshSupplies();
+                _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Orange); RefreshSupplies();
                 Sound.Play("scoop");
                 return;
             }
@@ -3980,6 +3980,8 @@ namespace Maeda
             }
         }
 
+        int _shopPage;
+
         void ShowShop()
         {
             ClosePanel();
@@ -3998,11 +4000,26 @@ namespace Maeda
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             MarketHeader(false);
 
+            const int cardsPerPage = 6;
+            int pageCount = (Upgrades.All.Length + cardsPerPage - 1) / cardsPerPage;
+            _shopPage = Mathf.Clamp(_shopPage, 0, pageCount - 1);
+            if (_shopPage + 1 < pageCount)
+            {
+                var next = Center(Spr(_mapRoot, "Text/hood_prev", OStation + 5), 54f, 220f, 42f);
+                AddHit(Layer.Map, next, () => { _shopPage++; Sound.Play("button", .8f); ShowShop(); }, null, 1, 5f);
+            }
+            if (_shopPage > 0)
+            {
+                var previous = Center(Spr(_mapRoot, "Text/hood_next", OStation + 5), 790f, 220f, 42f);
+                AddHit(Layer.Map, previous, () => { _shopPage--; Sound.Play("button", .8f); ShowShop(); }, null, 1, 5f);
+            }
             int reached = Save.Unlocked;
-            for (int i = 0; i < Upgrades.All.Length; i++)
+            int first = _shopPage * cardsPerPage;
+            for (int i = first; i < Mathf.Min(first + cardsPerPage, Upgrades.All.Length); i++)
             {
                 var d = Upgrades.All[i];
-                float cx = 640f - (i % 3) * 218f, cy = 146f + (i / 3) * 150f;
+                int cell = i - first;
+                float cx = 640f - (cell % 3) * 218f, cy = 146f + (cell / 3) * 150f;
                 var card = Center(Spr(_mapRoot, "Text/card", OStation + 3), cx, cy);
                 int lv = Upgrades.Level(d.key);
                 bool open = reached >= d.openAt;

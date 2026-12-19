@@ -27,6 +27,8 @@ namespace Maeda
             new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 9, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
             new Def { key = "up_tplate", prices = new[] { 80, 160 }, openAt = 9, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
             new Def { key = "up_fpan", prices = new[] { 150, 160, 320 }, openAt = 1, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
+            new Def { key = "up_foul", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/pot", iconScale = 0.8f },
+            new Def { key = "up_greens", prices = new[] { 65, 160, 320 }, openAt = 3, icon = "Web/tomatoes", iconScale = 0.8f },
         };
 
         public static int Level(string key) => PlayerPrefs.GetInt("maeda." + key, 0);
@@ -51,5 +53,9 @@ namespace Maeda
         public static int TaameyaHold => 2 + Mathf.Clamp(Level("up_tplate"), 0, 2);
         public static int FriesBatch => 2 + Mathf.Min(2, Mathf.Max(0, Level("up_fpan")));
         public static float FriesTime => new[] { 3.5f, 3.2f, 3f, 1.85f }[Mathf.Clamp(Level("up_fpan"), 0, 3)];
+        public static int FoulCapacity => 5 + Mathf.Min(2, Mathf.Max(0, Level("up_foul")));
+        public static float FoulRefillTime => Level("up_foul") >= 3 ? 1.4f : 2.5f;
+        public static int GreensCapacity => 3 + Mathf.Min(2, Mathf.Max(0, Level("up_greens")));
+        public static float GreensRefillTime => Level("up_greens") >= 3 ? 1f : 2f;
     }
 }
