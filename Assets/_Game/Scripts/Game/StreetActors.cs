@@ -171,6 +171,7 @@ namespace Maeda
         void Update() => Tick(Time.time - _t0);
 
         static float _frozenT = float.NaN;
+        float _loggedAt = -1f;
 
         void Tick(float elapsed)
         {
@@ -179,6 +180,13 @@ namespace Maeda
             PoseWalker(_shopper, t);
             PoseWalker(_neighbour, t);
             PoseCat(t);
+            if (elapsed < 30f && elapsed - _loggedAt > 1f)
+            {
+                _loggedAt = elapsed;
+                // the boxes the carriers occupy in design units, read off the sprites that were actually placed,
+                // so the build itself says where and how big they are and the browser's own box can be put beside it
+                Debug.Log("[Maeda] carriers: t " + t.ToString("0.00") + " shopper " + Box(_shopper) + " neighbour " + Box(_neighbour));
+            }
         }
 
         void PoseWalker(Walker w, float t)
@@ -265,6 +273,18 @@ namespace Maeda
                 _tailPivots[i].localPosition = L(a.x, a.y);
                 Bone(_tailBones[i], 0f, 0f, b.x - a.x, b.y - a.y, 10f);
             }
+        }
+
+        /// <summary>The union of a carrier's rendered sprites, in design units, x0,y0..x1,y1.</summary>
+        string Box(Walker w)
+        {
+            if (w == null || w.Root == null) return "none";
+            var rs = w.Root.GetComponentsInChildren<SpriteRenderer>();
+            if (rs.Length == 0) return "none";
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            float x0 = b.min.x / U, x1 = b.max.x / U, y0 = H - b.max.y / U, y1 = H - b.min.y / U;
+            return x0.ToString("0.0") + "," + y0.ToString("0.0") + ".." + x1.ToString("0.0") + "," + y1.ToString("0.0");
         }
 
         static Vector2 Quad(Vector2 a, Vector2 c, Vector2 b, float t)

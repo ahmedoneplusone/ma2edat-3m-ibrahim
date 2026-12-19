@@ -468,10 +468,12 @@ namespace Maeda
         /// y down, so a shape written in the web's own y-down numbers needs no flipping. Each pixel is sampled 3 by
         /// 3 and averaged, which is how the edges come out covered rather than switched on.
         /// </summary>
-        // ".playing #street { filter: saturate(0.86) blur(0.21em) }" covers the bike as much as the lane art, and
-        // the lane's import already bakes it. 0.21em is 0.82 design units, so every texture generated here is
-        // softened by that much at its own resolution and pulled 14% of the way to its luminance, the same way.
-        const float BlurDesign = 0.82f, Sat = 0.86f;
+        // The street carries a filter, and the live page's computed style is "saturate(0.93) blur(0.585px)" at a
+        // font size of 3.9px, which is 0.15em. style.css declares the same selector twice, saturate(0.86)
+        // blur(0.21em) at line 490 and saturate(0.93) blur(0.15em) at line 1817, and the later one wins; this file
+        // had baked the earlier one, so every texture generated here was softened 0.82 design units instead of
+        // 0.585 and pulled 14% of the way to its luminance instead of 7%. Both numbers below are the browser's.
+        const float BlurDesign = 0.585f, Sat = 0.93f;
 
         internal static Sprite Bake(int w, int h, Func<float, float, Color> shade, float unitsAcross)
         {
