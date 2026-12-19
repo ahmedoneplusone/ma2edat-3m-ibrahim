@@ -22,10 +22,10 @@ namespace Maeda
         {
             // Keep the old save key: previous buyers of the ineffective extra-plate upgrade get this benefit.
             new Def { key = "up_plates", prices = new[] { 100, 300 }, openAt = 2, icon = "Web/kettle", iconScale = 0.8f },
-            new Def { key = "up_boil", prices = new[] { 120 }, openAt = 4, icon = "Stations/boil_pot_ready3", iconScale = 0.9f },
+            new Def { key = "up_boil", prices = new[] { 120, 200 }, openAt = 4, icon = "Stations/boil_pot_ready3", iconScale = 0.9f },
             new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 4, icon = "Stations/hold_plate_egg_3", iconScale = 1f },
             new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 9, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
-            new Def { key = "up_tplate", prices = new[] { 80 }, openAt = 9, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
+            new Def { key = "up_tplate", prices = new[] { 80, 160 }, openAt = 9, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
             new Def { key = "up_fpan", prices = new[] { 150, 160, 320 }, openAt = 1, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
         };
 
@@ -45,9 +45,10 @@ namespace Maeda
         // what the kitchen reads
         public static int TeaBatch => 2 + Mathf.Clamp(Level("up_plates"), 0, 2);
         public static int BoilBatch => Level("up_boil") > 0 ? 3 : 2;
+        public static float BoilTime => Level("up_boil") >= 2 ? 2.5f : 4.2f;
         public static int EggHold => Level("up_eggplate") > 0 ? 3 : 2;
         public static float TaameyaTime(float baseTime) => baseTime * (Level("up_tpan") == 0 ? 1f : Level("up_tpan") == 1 ? 0.75f : 0.5f);
-        public static int TaameyaHold => Level("up_tplate") > 0 ? 3 : 2;
+        public static int TaameyaHold => 2 + Mathf.Clamp(Level("up_tplate"), 0, 2);
         public static int FriesBatch => 2 + Mathf.Min(2, Mathf.Max(0, Level("up_fpan")));
         public static float FriesTime => new[] { 3.5f, 3.2f, 3f, 1.85f }[Mathf.Clamp(Level("up_fpan"), 0, 3)];
     }

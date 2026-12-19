@@ -148,10 +148,10 @@ def main():
     save("pip_off", rounded(12, 12, 6, CREAM, INK, 1.6))
     shop = {
         "up_plates": ("برّاد الشاي", ["٣ كوبايات بدل ٢", "٤ كوبايات بدل ٣"]),
-        "up_boil": ("حلّة السلق", ["تسلق بيضة زيادة"]),
+        "up_boil": ("حلّة السلق", ["تسلق بيضة زيادة", "السلق أسرع"]),
         "up_eggplate": ("طبق البيض", ["بيضة زيادة في كل سَلقة"]),
         "up_tpan": ("طاسة الطعمية", ["بتقلي أسرع", "بتقلي في نص الوقت"]),
-        "up_tplate": ("طبق الطعمية", ["يشيل ٣ قطع بدل ٢"]),
+        "up_tplate": ("طبق الطعمية", ["٣ حصص بدل ٢", "٤ حصص بدل ٣"]),
         "up_fpan": ("طاسة البطاطس", ["٣ حصص بدل ٢", "٤ حصص بدل ٣", "القلي أسرع"]),
     }
     for key, (title, descs) in shop.items():
@@ -164,6 +164,14 @@ def main():
         "stuffed": "طعمية محشية", "moussaka": "مسقعة", "alex": "فول إسكندراني", "sahlab": "سحلب",
     }.items():
         save("special_" + key, text_img(label, DISPLAY, 16, CREAM))
+    for key, label in {
+        "aubergine": "عيش وبعده باذنجان", "cheese": "عيش وبعده جبنة",
+        "pickles": "اختار طبق فاضي ودوس مخلّل", "mint": "اغلي البرّاد ودوس نعناع",
+        "oilbeans": "طبق فول وبعده زيت حار", "shakshuka": "بيضة في طبق وبعدها شكشوكة",
+        "stuffed": "سندوتش طعمية وبعده الحشوة", "moussaka": "اختار طبق فاضي ودوس مسقعة",
+        "alex": "طبق فول وبعده خلطة إسكندرية", "sahlab": "اغلي البرّاد ودوس سحلب",
+    }.items():
+        save("intro_special_" + key, text_img(label, BODY, 14, INK))
     save("guide_feature", text_img("دوس على أكلة النهارده", BODY, 14, INK))
     for key, label in {
         "morningrush": "زحمة الصبح: الزباين جايين أسرع",

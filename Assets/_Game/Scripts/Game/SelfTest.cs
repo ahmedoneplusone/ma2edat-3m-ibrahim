@@ -118,6 +118,21 @@ namespace Maeda
             Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
             for (int rank = 0; rank < fries.prices.Length; rank++)
                 Check("fries upgrade description " + rank, Resources.Load<Sprite>("Art/Text/up_fpan_desc_" + rank) != null);
+            var boil = Array.Find(Upgrades.All, d => d.key == "up_boil");
+            var eggPlate = Array.Find(Upgrades.All, d => d.key == "up_eggplate");
+            Save.Coins = 1000;
+            Check("eggs begin at two", Upgrades.BoilBatch + Upgrades.EggHold - 2 == 2 && Mathf.Approximately(Upgrades.BoilTime, 4.2f));
+            Check("egg pot upgrade adds an egg", Upgrades.Buy(boil) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 3);
+            Check("egg pot upgrade speeds boiling", Upgrades.Buy(boil) && Mathf.Approximately(Upgrades.BoilTime, 2.5f));
+            Check("egg capacity upgrades combine", Upgrades.Buy(eggPlate) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 4);
+            var falafel = Array.Find(Upgrades.All, d => d.key == "up_tplate");
+            Check("falafel begins at two portions", Upgrades.TaameyaHold == 2);
+            Check("falafel can cook three portions", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 3);
+            Check("falafel can cook four portions", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 4);
+            Check("four falafel portions have cooking and ready artwork", Resources.Load<Sprite>("Art/Web/batch_falafelc4") != null
+                && Resources.Load<Sprite>("Art/Web/batch_falafelr4") != null);
+            Check("egg and falafel upgrade descriptions exist", Resources.Load<Sprite>("Art/Text/up_boil_desc_1") != null
+                && Resources.Load<Sprite>("Art/Text/up_tplate_desc_1") != null);
             foreach (var def in Upgrades.All)
             {
                 var level = LevelDef.Get(def.openAt);
@@ -140,6 +155,7 @@ namespace Maeda
                 Check("featured schedule " + key, Specials.AtDay(firstDays[i]) == key);
                 Check("featured food art " + key, Resources.Load<Sprite>("Art/" + dish.OrderSprite()) != null);
                 Check("featured label art " + key, Resources.Load<Sprite>("Art/Text/special_" + key) != null);
+                Check("featured recipe tip " + key, Resources.Load<Sprite>("Art/Text/intro_special_" + key) != null);
                 Check("featured copies match " + key, dish.Same(dish.Clone()));
                 Check("featured first order " + key, LevelDef.Get(firstDays[i]).RandomOrder()[0].Same(dish));
             }

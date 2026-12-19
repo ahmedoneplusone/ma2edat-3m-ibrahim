@@ -1762,7 +1762,7 @@ namespace Maeda
             // The web's own cook and burn numbers (src/equipment.ts and src/game.ts): fries 3.5 s, egg and falafel
             // 4.2 s at rank 0, and cooked food waits 15 s before it burns, or 21 s from day 4 on.
             _fries.cookTime = Upgrades.FriesTime;
-            _boil.cookTime = 4.2f;
+            _boil.cookTime = Upgrades.BoilTime;
             float burn = _def.n >= 4 ? 21f : 15f;
             _boil.burnTime = 0f; _taameya.burnTime = burn; _fries.burnTime = burn;
             _boil.unlocked = _def.eggs;
@@ -3495,7 +3495,8 @@ namespace Maeda
                 Center(title, W / 2f, PanelTitleY + 3f, 40f);
                 if (WidthOf(title) > 330f) Center(title, W / 2f, PanelTitleY + 3f, 40f * 330f / WidthOf(title));
             }
-            var hint = Spr(p, "Text/hint_" + _level, OPanelItem);
+            bool newSpecial = _def.featured != null && Specials.AtDay(_level - 1) != _def.featured;
+            var hint = Spr(p, newSpecial ? "Text/intro_special_" + _def.featured : "Text/hint_" + _level, OPanelItem);
             if (hint.sprite != null)
             {
                 float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
