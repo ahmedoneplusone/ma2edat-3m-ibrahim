@@ -100,6 +100,9 @@ namespace Maeda
         {
             var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
             Save.Coins = 1000;
+            PlayerPrefs.SetInt("maeda.unlocked", 1);
+            Check("locked upgrade cannot be purchased", !Upgrades.Buy(kettle) && Save.Coins == 1000 && Upgrades.TeaBatch == 2);
+            PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
             Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
             Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 900);
             Check("second kettle upgrade buys four cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4 && Save.Coins == 600);

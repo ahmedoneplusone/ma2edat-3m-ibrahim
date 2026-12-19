@@ -35,8 +35,9 @@ namespace Maeda
 
         public static bool Buy(Def d)
         {
+            if (d == null || Save.Unlocked < d.openAt) return false;
             int lv = Level(d.key);
-            if (lv >= d.prices.Length || Save.Coins < d.prices[lv]) return false;
+            if (lv < 0 || lv >= d.prices.Length || Save.Coins < d.prices[lv]) return false;
             Save.Coins -= d.prices[lv];
             PlayerPrefs.SetInt("maeda." + d.key, lv + 1);
             CloudSave.Touch();
