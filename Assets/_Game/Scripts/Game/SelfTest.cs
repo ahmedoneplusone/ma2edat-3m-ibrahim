@@ -59,6 +59,7 @@ namespace Maeda
                 CheckAds();
                 CheckOrders();
                 CheckSpecials();
+                CheckOccasions();
                 Wipe(keys); CheckUpgrades();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
@@ -142,6 +143,26 @@ namespace Maeda
             Check("stuffed falafel needs a plain falafel sandwich", Specials.Accepts("stuffed", Item.Half(Fill.Taameya))
                 && !Specials.Accepts("stuffed", Item.Half(Fill.Foul)));
             Check("featured drinks use the kettle", Specials.Base("mint") == "tea" && Specials.Base("sahlab") == "tea");
+        }
+
+        static void CheckOccasions()
+        {
+            Check("first charity visitor", LevelDef.Get(8).VisitorAt(1) == Visitor.Gift);
+            Check("first driver visitor", LevelDef.Get(10).VisitorAt(1) == Visitor.Driver);
+            foreach (int day in new[] { 32, 48 })
+            {
+                var level = LevelDef.Get(day);
+                Check("charity day visitors " + day, level.VisitorAt(1) == Visitor.Gift
+                    && level.VisitorAt(3) == Visitor.Gift && level.VisitorAt(8) == Visitor.Gift
+                    && level.VisitorAt(2) == Visitor.None);
+            }
+            Check("morning rush shortens return gap", Mathf.Approximately(LevelDef.Get(26).ReturnGap(0), .6f));
+            Check("bus crowd eases after eight meals", Mathf.Approximately(LevelDef.Get(30).ReturnGap(7), .25f)
+                && Mathf.Approximately(LevelDef.Get(30).ReturnGap(8), 2.3f));
+            Check("ramadan and workshop days", LevelDef.Get(40).occasion == Occasion.Ramadan
+                && LevelDef.Get(44).occasion == Occasion.Workshop && LevelDef.Get(56).occasion == Occasion.Ramadan);
+            foreach (var name in new[] { "morningrush", "bus", "charity", "ramadan", "workshop" })
+                Check("occasion introduction " + name, Resources.Load<Sprite>("Art/Text/occasion_" + name) != null);
         }
 
         static void CheckOrders()

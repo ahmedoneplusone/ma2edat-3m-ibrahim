@@ -5,6 +5,8 @@ namespace Maeda
 {
     public enum Kind { None, Half, Dish, Bread, Tea, Cheese, Special }
     public enum DishKind { None, Foul, Taameya, Eggplant, Pickle, Salad, Eggs }
+    public enum Occasion { None, MorningRush, Bus, Charity, Ramadan, Workshop }
+    public enum Visitor { None, Gift, Driver }
     [System.Flags]
     public enum Topping { None = 0, Tahini = 1, Shatta = 2, Zeit = 4, Lettuce = 8, Tomato = 16 }
 
@@ -194,6 +196,8 @@ namespace Maeda
         public bool zeit;             // السيدة زينب from its 5th level: hot chili oil on foul
         public bool cheese;           // العتبة: plates of cheese with tomato
         public string featured;
+        public Occasion occasion;
+        public Visitor visitor;
         public int hood;              // 0 = حي الحسين, 1 = السيدة زينب
 
         /// <summary>Days in one neighbourhood, as the web game has them (district = neighborhoods[(day-1)/8]).</summary>
@@ -206,11 +210,53 @@ namespace Maeda
         /// <summary>The level's number inside its neighbourhood (1-24), as the player sees it.</summary>
         public static int Local(int n) => (Mathf.Clamp(n, 1, Total) - 1) % Count + 1;
 
+        public static Occasion OccasionFor(int n)
+        {
+            switch (n)
+            {
+                case 26: case 36: return Occasion.MorningRush;
+                case 30: case 52: return Occasion.Bus;
+                case 32: case 48: return Occasion.Charity;
+                case 40: case 56: return Occasion.Ramadan;
+                case 44: return Occasion.Workshop;
+                default: return Occasion.None;
+            }
+        }
+
+        static bool TeachesNewThing(int n)
+        {
+            switch (n)
+            {
+                case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 9: case 11:
+                case 13: case 14: case 16: case 17: case 19: case 20: case 21: case 22: case 23: case 24:
+                    return true;
+                default: return false;
+            }
+        }
+
+        public Visitor VisitorAt(int arrival)
+        {
+            if (occasion == Occasion.Charity && (arrival == 1 || arrival % 5 == 3)) return Visitor.Gift;
+            return arrival == 1 ? visitor : Visitor.None;
+        }
+
+        public float ReturnGap(int fed)
+        {
+            if (occasion == Occasion.MorningRush) return .6f;
+            if (occasion == Occasion.Bus && fed < 8) return .25f;
+            return spawnGap;
+        }
+
         public static LevelDef Get(int n)
         {
             n = Mathf.Clamp(n, 1, Total);
             var d = new LevelDef { n = n, hood = HoodOf(n) };
             d.featured = Specials.AtDay(n);
+            d.occasion = OccasionFor(n);
+            d.visitor = d.occasion == Occasion.Charity ? Visitor.Gift
+                : d.occasion != Occasion.None ? Visitor.None
+                : n == 8 ? Visitor.Gift : n == 10 ? Visitor.Driver
+                : n > 10 && !TeachesNewThing(n) ? (Visitor)Random.Range(0, 3) : Visitor.None;
             d.total = 5 + Mathf.Min(28, n) / 2;
             d.goal = d.total - (n < 4 ? 1 : 2);
             d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);

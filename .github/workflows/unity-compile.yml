@@ -265,17 +265,19 @@ jobs:
               fi
             fi
           done
-          # Check a real later-level frame as well as day 1, including its featured dish and customer ticket.
-          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL=25 \
-          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
-            > Logs/Sim/launch-feature.log 2>&1
-          sleep 40
-          xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-feature.png"
-          W=$(sips -g pixelWidth "Logs/Sim/shot-feature.png" | awk '/pixelWidth/{print $2}')
-          H=$(sips -g pixelHeight "Logs/Sim/shot-feature.png" | awk '/pixelHeight/{print $2}')
-          if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
-            sips -r 270 "Logs/Sim/shot-feature.png" >/dev/null
-          fi
+          # Later-level frames include a featured dish and a charity-day customer.
+          for LEVEL in 25 32; do
+            SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL="$LEVEL" \
+            xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+              > "Logs/Sim/launch-day-$LEVEL.log" 2>&1
+            sleep 40
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-day-$LEVEL.png"
+            W=$(sips -g pixelWidth "Logs/Sim/shot-day-$LEVEL.png" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "Logs/Sim/shot-day-$LEVEL.png" | awk '/pixelHeight/{print $2}')
+            if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+              sips -r 270 "Logs/Sim/shot-day-$LEVEL.png" >/dev/null
+            fi
+          done
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"

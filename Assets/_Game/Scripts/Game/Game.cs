@@ -2304,10 +2304,21 @@ namespace Maeda
         {
             var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
             int id = _arrived++;
-            c.gift = (_def.n == 8 && id == 1) || (_def.n == 32 && (id == 1 || id % 5 == 3));
-            c.driver = _def.n == 10 && id == 1;
+            var visitor = _def.VisitorAt(id);
+            c.gift = visitor == Visitor.Gift;
+            c.driver = visitor == Visitor.Driver;
             if (c.gift || c.driver) c.items = new List<Item> { Item.Half(c.gift ? Fill.Foul : Fill.Fries) };
             c.gaitId = c.gift ? 13 : c.driver ? 12 : Faces[(id + _def.n - 1) % Faces.Length];
+            // Regulars and special occasions bring familiar orders without replacing a featured-dish ticket.
+            if (_def.n >= 25 && id % 5 != 0 && visitor == Visitor.None)
+            {
+                if (c.gaitId == 6 || c.gaitId == 0) c.items = new List<Item> { Item.Half(Fill.Foul) };
+                if (c.gaitId == 8) c.items = new List<Item> { Item.Half(Fill.Fries) };
+                if (c.gaitId == 11 || (_def.occasion == Occasion.Workshop && id % 3 == 1))
+                    c.items = new List<Item> { Item.Half(Fill.Foul), Item.Half(Fill.Fries) };
+                if (_def.occasion == Occasion.Ramadan && id % 3 == 1)
+                    c.items = new List<Item> { Item.Half(Fill.Foul | Fill.Egg), Item.Teas(1) };
+            }
             c.voice = "v" + c.gaitId;
             c.phase = Random.Range(0f, 6f);
             c.served = new bool[c.items.Count];
@@ -2877,7 +2888,7 @@ namespace Maeda
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
             }
             _leaving.Add(c);
-            _freeAt[c.slot] = _clock + _def.spawnGap;
+            _freeAt[c.slot] = _clock + _def.ReturnGap(_fed);
             RefreshKitchen();
         }
 
@@ -3490,6 +3501,8 @@ namespace Maeda
                 float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
                 Center(hint, W / 2f, 172f, hw > 340f ? hh * 340f / hw : 0f);
             }
+            if (_def.occasion != Occasion.None)
+                FitCenter(Spr(p, "Text/occasion_" + _def.occasion.ToString().ToLowerInvariant(), OPanelItem), W / 2f, 217f, 330f);
             if (_level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
             PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));

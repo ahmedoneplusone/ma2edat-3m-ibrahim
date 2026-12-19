@@ -165,6 +165,14 @@ def main():
     }.items():
         save("special_" + key, text_img(label, DISPLAY, 16, CREAM))
     save("guide_feature", text_img("دوس على أكلة النهارده", BODY, 14, INK))
+    for key, label in {
+        "morningrush": "زحمة الصبح: الزباين جايين أسرع",
+        "bus": "أتوبيس وقف: استعد للزحمة",
+        "charity": "يوم الخير: الفطار على حساب العربية",
+        "ramadan": "سحور رمضان: فول بالبيض وشاي",
+        "workshop": "طلبية الورشة: فول وبطاطس",
+    }.items():
+        save("occasion_" + key, text_img(label, BODY, 14, INK))
     save("tog_vib_on", paste_center(rounded(210, 46, 10, GREEN, INK, 2.5, inner=YEL, iw=2.2), text_img("الاهتزاز شغال", DISPLAY, 22, CREAM), 1.0))
     save("tog_vib_off", paste_center(rounded(210, 46, 10, GREY, INK, 2.5, inner=CREAM, iw=2.2), text_img("الاهتزاز مقفول", DISPLAY, 22, INK), 1.0))
     save("new_plate_note", text_img("العربية كبرت، طبق تحضير تالت هدية", BODY, 14, INK))
