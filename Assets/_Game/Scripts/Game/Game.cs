@@ -1885,6 +1885,18 @@ namespace Maeda
         }
 
         // Validate the target before consuming stock. Null leaves both the pan and the plate intact.
+        internal static bool CanAddFilling(Item cur, int fill)
+        {
+            if (cur == null || cur.kind != Kind.Half) return false;
+            // Match the web's recipes: plain sandwiches, foul with fries, and foul with egg.
+            // Egg goes on an empty plate or onto foul; it is not a standalone bread filling.
+            if (cur.fills == 0) return fill == Fill.Foul || fill == Fill.Fries || fill == Fill.Taameya;
+            if (cur.fills == Fill.Foul && fill == Fill.Fries) return true;
+            if (cur.fills == Fill.Fries && fill == Fill.Foul) return true;
+            return cur.fills == Fill.Foul && fill == Fill.Egg
+                && (cur.top & (Topping.Lettuce | Topping.Tomato)) == 0;
+        }
+
         internal static Item TakePortion(int fill, Item cur, bool eggDish, bool dishes, ref int left)
         {
             if (left <= 0) return null;
@@ -1894,9 +1906,8 @@ namespace Maeda
                 if (fill == Fill.Egg && eggDish) next = Item.MakeDish(DishKind.Eggs, 1);
                 if (fill == Fill.Taameya && dishes) next = Item.MakeDish(DishKind.Taameya);
             }
-            else if (cur.kind == Kind.Half && (cur.fills & fill) == 0)
+            else if (CanAddFilling(cur, fill))
             {
-                if (fill == Fill.Egg && (cur.top & (Topping.Lettuce | Topping.Tomato)) != 0) return null;
                 next = cur.Clone();
                 next.fills |= fill;
             }
@@ -2086,7 +2097,7 @@ namespace Maeda
                 return;
             }
             var p = Selected;
-            if (p != null && p.content != null && p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) == 0)
+            if (p != null && CanAddFilling(p.content, Fill.Foul))
             {
                 p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
