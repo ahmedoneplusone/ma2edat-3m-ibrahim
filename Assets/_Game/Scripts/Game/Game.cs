@@ -2439,6 +2439,9 @@ namespace Maeda
             float patience = _def.patience * (c.driver ? .78f : 1f) + 4 * (c.items.Count - 1)
                 + extras * 1.5f + (_def.n == 1 ? 18 : 0);
             c.patienceMax = c.gift ? 0 : patience * (c.gaitId == 10 ? .92f : c.gaitId == 2 ? 1.16f : 1);
+            if (!c.gift && _variant == PlayVariant.Endless) c.patienceMax = Mathf.Max(10f, c.patienceMax - id / 5);
+            if (!c.gift && _variant == PlayVariant.Rush)
+                c.patienceMax = Mathf.Max(10f, c.patienceMax - (GameModes.Wave(60f - _timeLeft) - 1) * 3f);
             c.patience = c.patienceMax;
             // The web has no customer pictures: a customer is composed from the web's own atlases by GaitFigure. The
             // old customer sprite and the painted face overlays it used are gone, and so are the asks for them: none
@@ -3000,7 +3003,8 @@ namespace Maeda
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
             }
             _leaving.Add(c);
-            _freeAt[c.slot] = _clock + _def.ReturnGap(_fed);
+            _freeAt[c.slot] = _clock + (_variant == PlayVariant.Rush ? GameModes.RushGap(60f - _timeLeft)
+                : _variant == PlayVariant.Endless ? 2.3f : _def.ReturnGap(_fed));
             RefreshKitchen();
         }
 
@@ -3079,7 +3083,7 @@ namespace Maeda
                     _leaving.RemoveAt(i);
                 }
             }
-            if (_arrived >= _def.total || _endAt >= 0) return;
+            if ((_variant == PlayVariant.Story && _arrived >= _def.total) || _endAt >= 0) return;
             if (_clock < _nextSpawn) return;
             for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
             {
@@ -3128,6 +3132,7 @@ namespace Maeda
 
         enum Mode { Map, Intro, Playing, Paused, Won, Lost }
         Mode _mode = Mode.Map;
+        PlayVariant _variant = PlayVariant.Story;
         int _hood;                  // the neighbourhood the map shows (and the one being played)
         Mode _seenMode = (Mode)(-1);
 
@@ -3148,17 +3153,19 @@ namespace Maeda
         bool _extraUsed;
         float _endAt = -1f;
 
-        void StartLevel(int n)
+        void StartLevel(int n, PlayVariant variant = PlayVariant.Story)
         {
+            _variant = variant;
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
             _hood = LevelDef.HoodOf(_level);
             _def = LevelDef.Get(_level);
+            if (_variant != PlayVariant.Story) { _def.occasion = Occasion.None; _def.visitor = Visitor.None; }
             _expanded = Save.Expanded;
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
             _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
-            _timeLeft = _def.time;
+            _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
             _clock = 0f;
             _nextSpawn = .3f;
@@ -3285,7 +3292,7 @@ namespace Maeda
             {
                 if (_shiftStarted)
                 {
-                    _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    if (_variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
                     TickKitchen(dt);
                 }
             }
@@ -3296,7 +3303,9 @@ namespace Maeda
             UpdateGlows();
             bool giftWaiting = false;
             foreach (var guest in _slots) if (guest != null && guest.gift) giftWaiting = true;
-            if (_endAt < 0 && (_fed + _angry >= _def.total || _timeLeft <= 0 || _angry > _def.total - _def.goal))
+            if (_variant != PlayVariant.Story && _shiftStarted && GameModes.Finished(_variant, _angry, _timeLeft))
+            { FinishVariant(); return; }
+            if (_variant == PlayVariant.Story && _endAt < 0 && (_fed + _angry >= _def.total || _timeLeft <= 0 || _angry > _def.total - _def.goal))
             {
                 if (giftWaiting || _fed < _def.goal) { Lose(); return; }
                 _endAt = _clock + (_timeLeft <= 0 ? .1f : 2.85f);
@@ -3375,6 +3384,36 @@ namespace Maeda
             ShowWin(stars);
         }
 
+        void FinishVariant()
+        {
+            int stars = GameModes.Stars(_variant, _fed);
+            Save.Coins += _coins;
+            Save.RecordBest(_variant, _fed);
+            Extras.Report("coins", _coins);
+            Extras.CheckAchievements();
+            _mode = stars > 0 ? Mode.Won : Mode.Lost;
+            Sound.Street(false);
+            var p = OpenPanel();
+            FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
+            for (int i = 0; i < 3; i++)
+            {
+                Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem + 1),
+                    W / 2f + (1 - i) * 47f, 140f, i == 1 ? 42f : 35f);
+            }
+            FitCenter(Spr(p, "Text/mode_served", OPanelItem), W / 2f + 64f, 190f, 90f);
+            Number(p, _fed.ToString(), W / 2f - 16f, 190f, OPanelItem + 1, 25f);
+            FitCenter(Spr(p, "Text/mode_best", OPanelItem), W / 2f + 64f, 222f, 90f);
+            Number(p, Save.Best(_variant).ToString(), W / 2f - 16f, 222f, OPanelItem + 1, 25f);
+            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f - 98f, 222f, 21f);
+            Number(p, "+" + _coins, W / 2f - 135f, 222f, OPanelItem + 1, 23f);
+            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f,
+                () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
+            Sound.Play(stars > 0 ? "win" : "lose", .9f, 0f);
+            if (stars > 0) Later(1.1f, () => { if (_panel == p) Sound.Uncle("madad_win", "madad_long"); });
+            Pop(p);
+        }
+
         void Lose()
         {
             _mode = Mode.Lost;
@@ -3385,7 +3424,7 @@ namespace Maeda
         // ---------------------------------------------------------------- HUD
 
         Transform _clockNum, _fedNum, _coinNum;
-        SpriteRenderer _clockChip, _coinChip;
+        SpriteRenderer _clockChip, _coinChip, _clockIcon;
         int _shownCoins = -1, _shownFed = -1;
 
         // HUD pills: centre x of each pill; the icon sits at its left end, the value in the rest.
@@ -3448,7 +3487,7 @@ namespace Maeda
             _clockChip = Spr(_hudRoot, null, OHud);
             _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
             Center(_clockChip, ClockX, HudY, PillH + 12f);
-            Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ClockPillW / 2f + 22.23f, 31.25f, HudIcon);
+            _clockIcon = Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ClockPillW / 2f + 22.23f, 31.25f, HudIcon);
         }
 
         /// <summary>Width in design units of everything drawn under a group.</summary>
@@ -3480,7 +3519,18 @@ namespace Maeda
             return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);
         }
 
-        Transform _levelNum;
+        Transform _levelNum, _waveNum;
+        int _shownWave = -1;
+
+        void RefreshRushWave()
+        {
+            if (_variant != PlayVariant.Rush || _levelNum == null) return;
+            int wave = GameModes.Wave(60f - _timeLeft);
+            if (wave == _shownWave) return;
+            _shownWave = wave;
+            if (_waveNum != null) Kill(_waveNum.gameObject);
+            _waveNum = Number(_levelNum, $"{wave}/3", 401f, 32f, OHud + 1, 18f, false, true);
+        }
 
         void RefreshHud()
         {
@@ -3489,6 +3539,7 @@ namespace Maeda
             if (_levelNum != null) Kill(_levelNum.gameObject);
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
+            _shownWave = -1;
             // The day line, «الحسين، يوم 1», is ONE run of the web's own text, not words placed with gaps. Measured in
             // the browser (button.day, Baloo Bhaijaan 2 17.94px weight 800, white over rgba(58,34,36,.69) 1.61 down)
             // and in the web's own frame: the name-and-يوم run inks 382..471, 90 wide and 18 tall with its centre at
@@ -3497,29 +3548,39 @@ namespace Maeda
             // Text/day_prefix_N is that run baked from the browser in the game's own font at 4 px per design unit and
             // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة, so it is drawn
             // at its own pixel size, 22 design units tall, not scaled to a guess.
-            const float DayInkRight = 474.5f, DayNumRight = 376.5f;
-            int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
-            var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
-            if (prefix.sprite != null)
+            if (_variant != PlayVariant.Story)
             {
-                // the bake is the web's text at four times the design scale, so it stays crisp on the 3.1x screen;
-                // one quarter of a pixel of it is one design unit
-                float ph = prefix.sprite.rect.height / 4f, pw = prefix.sprite.rect.width / 4f;
-                Center(prefix, DayInkRight - pw / 2f, 35f, ph);
+                FitCenter(Spr(_levelNum, _variant == PlayVariant.Rush ? "Text/hud_rush" : "Text/hud_endless", OHud + 1),
+                    _variant == PlayVariant.Rush ? 447f : DayX, 32f, _variant == PlayVariant.Rush ? 54f : 116f);
+                RefreshRushWave();
             }
-            var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
-            float nw = GroupWidth(num);
-            num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
+            else
+            {
+                const float DayInkRight = 474.5f, DayNumRight = 376.5f;
+                int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
+                var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
+                if (prefix.sprite != null)
+                {
+                    float ph = prefix.sprite.rect.height / 4f, pw = prefix.sprite.rect.width / 4f;
+                    Center(prefix, DayInkRight - pw / 2f, 35f, ph);
+                }
+                var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
+                float nw = GroupWidth(num);
+                num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
+            }
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
             // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
-            _fedNum = Number(_hudRoot, $"{Math.Min(_fed, _def.goal)}/{_def.goal}", 623.64f, HudY, OHud + 1, 20f, false, true);
+            string fedText = _variant == PlayVariant.Story ? $"{Math.Min(_fed, _def.goal)}/{_def.goal}"
+                : _variant == PlayVariant.Rush ? $"{_fed}/12" : _fed.ToString();
+            _fedNum = Number(_hudRoot, fedText, 623.64f, HudY, OHud + 1, 20f, false, true);
             if (_coinNum != null) Kill(_coinNum.gameObject);
             // b#gold sits at 165.19..178.89 on the web's bar, centre 172.04
             _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 20f, false, true);
             if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
             if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
             _shownCoins = _coins; _shownFed = _fed;
+            _clockIcon.sprite = Art(_variant == PlayVariant.Endless ? "UI/icon_heart" : "UI/icon_clock");
             _shownSeconds = -1;
             RefreshClock();
         }
@@ -3528,13 +3589,14 @@ namespace Maeda
 
         void RefreshClock()
         {
-            int s = Mathf.CeilToInt(Mathf.Max(0f, _timeLeft));
+            RefreshRushWave();
+            int s = _variant == PlayVariant.Endless ? Mathf.Max(0, 3 - _angry) : Mathf.CeilToInt(Mathf.Max(0f, _timeLeft));
             if (s == _shownSeconds) return;
             _shownSeconds = s;
             if (_clockNum != null) Kill(_clockNum.gameObject);
             // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
-            _clockNum = Number(_hudRoot, $"{s / 60}:{s % 60:00}", 761.6f, HudY, OHud + 1, 20f, false, true);
-            bool low = _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
+            _clockNum = Number(_hudRoot, _variant == PlayVariant.Endless ? s.ToString() : $"{s / 60}:{s % 60:00}", 761.6f, HudY, OHud + 1, 20f, false, true);
+            bool low = _variant != PlayVariant.Endless && _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
             _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
             if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
         }
@@ -3604,14 +3666,17 @@ namespace Maeda
             _mode = Mode.Intro;
             var p = OpenPanel();
             // «المرحلة الأولى» ... «المرحلة الرابعة والعشرون» on the green header, the level in words
-            var title = Spr(p, "Text/level_title_" + LevelDef.Local(_level), OPanelItem);
+            var title = Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush"
+                : _variant == PlayVariant.Endless ? "Text/title_endless" : "Text/level_title_" + LevelDef.Local(_level), OPanelItem);
             if (title.sprite != null)
             {
                 Center(title, W / 2f, PanelTitleY + 3f, 40f);
                 if (WidthOf(title) > 330f) Center(title, W / 2f, PanelTitleY + 3f, 40f * 330f / WidthOf(title));
             }
             bool newSpecial = _def.featured != null && Specials.AtDay(_level - 1) != _def.featured;
-            var hint = Spr(p, newSpecial ? "Text/intro_special_" + _def.featured : "Text/hint_" + _level, OPanelItem);
+            var hint = Spr(p, _variant == PlayVariant.Rush ? "Text/intro_rush"
+                : _variant == PlayVariant.Endless ? "Text/intro_endless"
+                : newSpecial ? "Text/intro_special_" + _def.featured : "Text/hint_" + _level, OPanelItem);
             if (hint.sprite != null)
             {
                 float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
@@ -3619,7 +3684,7 @@ namespace Maeda
             }
             if (_def.occasion != Occasion.None)
                 FitCenter(Spr(p, "Text/occasion_" + _def.occasion.ToString().ToLowerInvariant(), OPanelItem), W / 2f, 217f, 330f);
-            if (_level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
+            if (_variant == PlayVariant.Story && _level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
             PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
             Pop(p);
@@ -3659,7 +3724,7 @@ namespace Maeda
             var p = OpenPanel();
             Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
             PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
-            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { ClosePanel(); StartLevel(_level); });
+            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => Go(ShowMap));
             Pop(p);
         }
@@ -3767,6 +3832,21 @@ namespace Maeda
 
         // ---------------------------------------------------------------- map
 
+        void ShowModes()
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_modes", OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/intro_endless", OPanelItem), W / 2f, 128f, 340f);
+            PanelButton(p, "Text/btn_endless", W / 2f, 163f,
+                () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Endless); });
+            FitCenter(Spr(p, "Text/intro_rush", OPanelItem), W / 2f, 209f, 340f);
+            PanelButton(p, "Text/btn_rush", W / 2f, 244f,
+                () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Rush); });
+            PanelButton(p, "Text/btn_upgrade_wait", W / 2f, 304f,
+                () => { ClosePanel(); _layer = Layer.Map; });
+            Pop(p);
+        }
+
         void ShowMap()
         {
             _shopRevision++;
@@ -3844,6 +3924,11 @@ namespace Maeda
             }
             var tasksBtn = Center(Spr(_mapRoot, "Text/btn_tasks", OStation + 4), 172f, 32f, 40f);
             AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", 0.8f); ShowTasks(); }, null, 1, 4f);
+            if (Save.Unlocked >= 2)
+            {
+                var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
+                AddHit(Layer.Map, modes, ShowModes, null, 1, 3f);
+            }
             if (Extras.AnyClaimable)
             {
                 var dot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 5), 172f + WidthOf(tasksBtn) / 2f - 6f, 16f, 16f);
@@ -4839,7 +4924,14 @@ namespace Maeda
 
         void StartScreenshotLevel(int level)
         {
-            if (Environment.GetEnvironmentVariable("MAEDA_EXPANDED") != "1") { StartLevel(level); return; }
+            string requested = Environment.GetEnvironmentVariable("MAEDA_VARIANT");
+            var variant = requested == "rush" ? PlayVariant.Rush : requested == "endless" ? PlayVariant.Endless : PlayVariant.Story;
+            if (Environment.GetEnvironmentVariable("MAEDA_EXPANDED") != "1")
+            {
+                StartLevel(level, variant);
+                if (variant != PlayVariant.Story) Debug.Log("[Maeda] challenge screenshot ready: " + variant);
+                return;
+            }
             var keys = new List<string> { "maeda.expanded" };
             for (int day = 1; day <= 8; day++) keys.Add("maeda.stars." + day);
             var saved = new Dictionary<string, (bool exists, int value)>();
@@ -4848,7 +4940,7 @@ namespace Maeda
             {
                 PlayerPrefs.SetInt("maeda.expanded", 1);
                 for (int day = 1; day <= 8; day++) PlayerPrefs.SetInt("maeda.stars." + day, 3);
-                StartLevel(level);
+                StartLevel(level, variant);
                 if (!_expanded || !_reserveBg.gameObject.activeSelf || _plates.FindAll(plate => plate.open).Count != 4)
                     throw new InvalidOperationException("Expanded screenshot did not initialize four plates and the reserve kettle.");
                 Debug.Log("[Maeda] expanded screenshot ready: four plates and reserve kettle");
@@ -4997,6 +5089,13 @@ namespace Maeda
         public static int Unlocked => Mathf.Clamp(PlayerPrefs.GetInt("maeda.unlocked", 1), 1, LevelDef.Total);
         public static void Unlock(int n) { if (n > Unlocked) { PlayerPrefs.SetInt("maeda.unlocked", n); CloudSave.Touch(); PlayerPrefs.Save(); } }
         public static int StarsOf(int n) => PlayerPrefs.GetInt("maeda.stars." + n, 0);
+        static string BestKey(PlayVariant variant) => variant == PlayVariant.Rush ? "maeda.best.rush" : "maeda.best.endless";
+        public static int Best(PlayVariant variant) => PlayerPrefs.GetInt(BestKey(variant), 0);
+        public static void RecordBest(PlayVariant variant, int score)
+        {
+            if (variant == PlayVariant.Story || score <= Best(variant)) return;
+            PlayerPrefs.SetInt(BestKey(variant), score); CloudSave.Touch(); PlayerPrefs.Save();
+        }
         public static int TotalStars
         {
             get { int total = 0; for (int n = 1; n <= LevelDef.Total; n++) total += Mathf.Clamp(StarsOf(n), 0, 3); return total; }

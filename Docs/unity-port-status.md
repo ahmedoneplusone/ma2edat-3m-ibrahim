@@ -9,6 +9,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Charity customers and special occasion rules, including rushes, bus crowds, Ramadan and workshop orders.
 - Equipment improvements for the kettle, egg pot, falafel, fries, ful pot and vegetable trays. Previous extra-plate purchases carry over to kettle capacity because the three-plate Unity layout could not use them.
 - A 24-star cart expansion adds a fourth plate and reserve kettle, with a toggle to return to the three-plate layout. The reserve can boil ahead and refills the main kettle when it is empty.
+- Endless shifts and one-minute rush challenges have separate scoring, saved bests and result screens. They still need gameplay and balance testing.
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning.
 - Daily gifts, tasks and achievements, save syncing and inactive rewarded-ad hooks.
@@ -17,7 +18,7 @@ A change listed here is not a claim that it has passed phone testing. Check the 
 
 ## Remaining work
 
-- Port endless and timed rush modes. Verify the cart expansion and reserve kettle on actual phone screens.
+- Verify both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Port the interactive recipe book and guided lessons; the Unity port currently provides contextual hints and introductory recipe tips.
 - Verify timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Complete a screen-by-screen, animation, sound and gameplay comparison against the web game, including every specialty and occasion.

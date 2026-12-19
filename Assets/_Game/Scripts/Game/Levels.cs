@@ -7,6 +7,7 @@ namespace Maeda
     public enum DishKind { None, Foul, Taameya, Eggplant, Pickle, Salad, Eggs }
     public enum Occasion { None, MorningRush, Bus, Charity, Ramadan, Workshop }
     public enum Visitor { None, Gift, Driver }
+    public enum PlayVariant { Story, Endless, Rush }
     [System.Flags]
     public enum Topping { None = 0, Tahini = 1, Shatta = 2, Zeit = 4, Lettuce = 8, Tomato = 16 }
 
@@ -17,6 +18,20 @@ namespace Maeda
         public static readonly int[] All = { Foul, Egg, Taameya, Fries };
         public static readonly string[] Names = { "foul", "egg", "taameya", "fries" };
         public static int Count(int fills) { int n = 0; for (int i = 0; i < 4; i++) if ((fills & All[i]) != 0) n++; return n; }
+    }
+
+    public static class GameModes
+    {
+        public static int Stars(PlayVariant variant, int served)
+        {
+            if (variant == PlayVariant.Rush) return served >= 12 ? 3 : served >= 8 ? 2 : served >= 5 ? 1 : 0;
+            if (variant == PlayVariant.Endless) return served >= 20 ? 3 : served >= 10 ? 2 : served >= 5 ? 1 : 0;
+            return 0;
+        }
+        public static int Wave(float elapsed) => Mathf.Clamp(1 + Mathf.FloorToInt(elapsed / 20f), 1, 3);
+        public static float RushGap(float elapsed) => Wave(elapsed) == 1 ? 1.4f : Wave(elapsed) == 2 ? .75f : .3f;
+        public static bool Finished(PlayVariant variant, int missed, float remaining)
+            => variant == PlayVariant.Endless ? missed >= 3 : variant == PlayVariant.Rush && remaining <= 0f;
     }
 
     /// <summary>The featured food rotates in the same order and on the same days as the original game.</summary>
@@ -467,8 +482,8 @@ namespace Maeda
         /// <summary>Return independent copies so serving a drink never mutates the menu.</summary>
         public List<Item> RandomOrder()
         {
-            if (_menu == null) _menu = Menu();
-            var it = _menu[_menuAt % _menu.Count];
+            if (_menu == null || _menuAt >= _menu.Count) { _menu = Menu(); _menuAt = 0; }
+            var it = _menu[_menuAt];
             _menuAt++;
             return it.ConvertAll(line => line.Clone());
         }

@@ -288,6 +288,18 @@ jobs:
           if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
             sips -r 270 "Logs/Sim/shot-expanded.png" >/dev/null
           fi
+          for VARIANT in endless rush; do
+            SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL=25 SIMCTL_CHILD_MAEDA_VARIANT="$VARIANT" \
+            xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+              > "Logs/Sim/launch-$VARIANT.log" 2>&1
+            sleep 40
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$VARIANT.png"
+            W=$(sips -g pixelWidth "Logs/Sim/shot-$VARIANT.png" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "Logs/Sim/shot-$VARIANT.png" | awk '/pixelHeight/{print $2}')
+            if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+              sips -r 270 "Logs/Sim/shot-$VARIANT.png" >/dev/null
+            fi
+          done
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"
@@ -308,6 +320,12 @@ jobs:
               echo '::error::The expanded-cart simulator did not initialize the fourth plate and reserve kettle.'
               exit 1
             fi
+            for VARIANT in Endless Rush; do
+              if ! grep -q "challenge screenshot ready: $VARIANT" Logs/Sim/maeda.log; then
+                echo "::error::The $VARIANT challenge did not start in the simulator."
+                exit 1
+              fi
+            done
           else
             echo "no app container found"
           fi

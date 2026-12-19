@@ -60,6 +60,7 @@ namespace Maeda
                 CheckOrders();
                 CheckSpecials();
                 CheckOccasions();
+                CheckModes();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckExpansion();
@@ -317,6 +318,32 @@ namespace Maeda
                 && LevelDef.Get(44).occasion == Occasion.Workshop && LevelDef.Get(56).occasion == Occasion.Ramadan);
             foreach (var name in new[] { "morningrush", "bus", "charity", "ramadan", "workshop" })
                 Check("occasion introduction " + name, Resources.Load<Sprite>("Art/Text/occasion_" + name) != null);
+        }
+
+        static void CheckModes()
+        {
+            Check("endless ends after three missed customers", !GameModes.Finished(PlayVariant.Endless, 2, 0)
+                && GameModes.Finished(PlayVariant.Endless, 3, 0));
+            Check("rush ends at the minute", !GameModes.Finished(PlayVariant.Rush, 100, .1f)
+                && GameModes.Finished(PlayVariant.Rush, 0, 0));
+            Check("rush has three waves", GameModes.Wave(0) == 1 && GameModes.Wave(20) == 2 && GameModes.Wave(40) == 3);
+            Check("rush arrivals speed up", GameModes.RushGap(0) > GameModes.RushGap(20)
+                && GameModes.RushGap(20) > GameModes.RushGap(40));
+            Check("endless star thresholds", GameModes.Stars(PlayVariant.Endless, 4) == 0
+                && GameModes.Stars(PlayVariant.Endless, 5) == 1 && GameModes.Stars(PlayVariant.Endless, 10) == 2
+                && GameModes.Stars(PlayVariant.Endless, 20) == 3);
+            Check("rush star thresholds", GameModes.Stars(PlayVariant.Rush, 4) == 0
+                && GameModes.Stars(PlayVariant.Rush, 5) == 1 && GameModes.Stars(PlayVariant.Rush, 8) == 2
+                && GameModes.Stars(PlayVariant.Rush, 12) == 3);
+            PlayerPrefs.SetInt("maeda.best.endless", 4);
+            Save.RecordBest(PlayVariant.Endless, 3);
+            Check("best score never decreases", Save.Best(PlayVariant.Endless) == 4);
+            Save.RecordBest(PlayVariant.Endless, 6);
+            Check("best score is saved and synced", Save.Best(PlayVariant.Endless) == 6
+                && CloudSave._keys.ContainsKey("maeda.best.endless") && CloudSave._keys.ContainsKey("maeda.best.rush"));
+            foreach (var key in new[] { "btn_modes", "btn_endless", "btn_rush", "title_modes", "title_endless", "title_rush",
+                "hud_endless", "hud_rush", "intro_endless", "intro_rush", "mode_served", "mode_best" })
+                Check("challenge mode art " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
         }
 
         static void CheckOrders()
