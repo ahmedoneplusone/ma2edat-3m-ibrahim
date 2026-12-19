@@ -380,13 +380,16 @@ namespace Maeda
         }
 
         /// <summary>Box-filters the buffer down to the size the caller asked for and uploads it.</summary>
+        Color32[] _output;
+
         public Texture2D ToTexture(int outW, int outH, Texture2D into = null)
         {
             // a customer repaints many times a second, so the texture it already owns is refilled rather than a new one
             // allocated every paint
             var tex = into != null && into.width == outW && into.height == outH
                 ? into : new Texture2D(outW, outH, TextureFormat.RGBA32, false);
-            var dst = new Color32[outW * outH];
+            if (_output == null || _output.Length != outW * outH) _output = new Color32[outW * outH];
+            var dst = _output;
             int fx = Mathf.Max(1, Width / outW), fy = Mathf.Max(1, Height / outH);
             for (int y = 0; y < outH; y++)
             {

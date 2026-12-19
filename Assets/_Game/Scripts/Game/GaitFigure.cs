@@ -14,8 +14,7 @@ namespace Maeda
     /// What is here: the torso with the web's cloth gradient and outline, the neckline and scarf details, the head with
     /// the eyes, the blink, the mouth and the turn and reaction frames, the two relaxed sleeves, and the reaction
     /// sparkle.
-    /// What is still missing: the grip poses and the meal and the ladle (the web's arm(s, back) and serve()), and the
-    /// four clocks that drive the walk. Each is marked below.
+    /// The game supplies stride, yaw, eating and reaction clocks. Grip targets follow the rotated mouth.
     /// </summary>
     public static class GaitFigure
     {
@@ -86,7 +85,7 @@ namespace Maeda
         /// </summary>
         public static Texture2D Render(int id, float clock, float gaze = 0f, float yaw = 0f, float distance = 0f,
             float step = 0f, float effort = 0f, float speech = -1f, float eat = 0f, float reactionIn = 0f, bool angry = false,
-            Texture2D into = null)
+            Texture2D into = null, Item meal = null)
         {
             Load();
             if (_front == null) return null;
@@ -105,8 +104,11 @@ namespace Maeda
             float z = Lerp(1.52f, 1.58f, distance);
             cv.Scale(z, z);
 
-            // the web's eat clock, for the head lift and the chew; the meal itself is not drawn yet
+            // the web's eat clock, for the head lift and the chew
             float t = eat;
+            bool reaching = meal != null && t > 0 && t < 2.06f;
+            bool singleEgg = reaching && meal.kind == Kind.Dish && meal.dish == DishKind.Eggs && meal.eggs == 1;
+            if (singleEgg && t > 1.08f) t = 1.08f;
             float one = Pulse(t, 0.32f, 0.65f, 0.75f, 1.05f), two = Pulse(t, 1.1f, 1.41f, 1.51f, 1.84f);
             float lift = one + two;
             float mouthOpen = Pulse(t, 0.43f, 0.6f, 0.64f, 0.74f) + Pulse(t, 1.2f, 1.36f, 1.4f, 1.5f);
@@ -131,7 +133,7 @@ namespace Maeda
             // again through a clip, the far sleeve, then the head on top of everything
             float projection = Mathf.Cos(side * Pi / 2f);
             float breadth = Breadth(id);
-            Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean);
+            Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean, reaching);
             Torso(cv, id, dir, side, lean, bob, z);
             float seamX = Lerp(breadth + 7f, breadth - 6f, Ramp(0.64f, 1f, projection));
             cv.Save();
@@ -140,10 +142,12 @@ namespace Maeda
                 new Vector2(dir * seamX, 34f), new Vector2(dir * (seamX + 30f), 34f),
                 new Vector2(dir * (seamX + 30f), 79f), new Vector2(dir * seamX, 79f),
             });
-            Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean);
+            Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean, reaching);
             cv.Restore();
-            Sleeve(cv, id, -dir, dir, side, step, effort, bob, clock, lean);
+            Sleeve(cv, id, -dir, dir, side, step, effort, bob, clock, lean, reaching);
             Head(cv, id, clock, gaze, side, dir, headX, headY, tilt, reaction, angry, speech, mouthOpen, chew, lift, watch);
+
+            if (reaching) Serve(cv, id, meal, eat, headX, headY, tilt, bob, one, two);
 
             // the sparkle over a happy customer, the cross over an angry one
             if (reaction > 0.12f)
@@ -369,10 +373,10 @@ namespace Maeda
         /// <summary>
         /// One relaxed sleeve, the web's relaxed(s): a curved sleeve from the sloping neckline to the cuff with the
         /// hand below it, in the web's own numbers. s is the side: -dir is the near sleeve.
-        /// The grip poses (the meal, the ladle, the tea) are the web's arm(s, back) and serve(), still to come.
+        /// Serve draws the reaching forearm from this elbow to the grip.
         /// </summary>
         static void Sleeve(GaitCanvas cv, int id, float s, float dir, float side, float step, float effort,
-            float bob, float clock, float lean)
+            float bob, float clock, float lean, bool reaching)
         {
             float projection = Mathf.Cos(side * Pi / 2f);
             float breadth = Breadth(id);
@@ -394,10 +398,10 @@ namespace Maeda
             cv.Translate(lean, bob);
             cv.Scale(s, 1f);
             var cloth = new GaitCanvas.Gradient(x - 5f, y, x + 6f, y + 2f, shade, shirtBase, shirtBase, shade);
-            float cuff = longSleeve ? wrist : elbow;
-            float h = longSleeve ? 72f : 56f;
+            float cuff = longSleeve && !reaching ? wrist : elbow;
+            float h = longSleeve && !reaching ? 72f : 56f;
 
-            if (!longSleeve)
+            if (!longSleeve && !reaching)
             {
                 var fore = new List<Vector2>();
                 Quad(fore, elbow - 4f, 53f, elbow - 5f, 59f, wrist - 3f, 73f);
@@ -420,8 +424,114 @@ namespace Maeda
             Quad(sleeve, x - 4f, y + 3f, x - 6f, y - 1f, x - 6f, y - 6f);
 
             // the hand below the cuff
-            cv.FillEllipse(cuff, h + 1.2f, 3.4f, 3.6f, skinBase);
+            if (!reaching) cv.FillEllipse(cuff, h + 1.2f, 3.4f, 3.6f, skinBase);
             cv.Restore();
+        }
+
+        static readonly Dictionary<string, (Color32[] pixels, int width, int height)> Meals =
+            new Dictionary<string, (Color32[], int, int)>();
+
+        static void MealImage(GaitCanvas cv, string path, float x, float y, float width)
+        {
+            if (!Meals.TryGetValue(path, out var image))
+            {
+                var px = Load(path, out int w, out int h);
+                if (px == null) return;
+                image = (px, w, h);
+                Meals.Add(path, image);
+            }
+            float height = width * image.height / image.width;
+            cv.DrawImage(image.pixels, image.width, image.height, new RectInt(0, 0, image.width, image.height),
+                x - width / 2, y - height / 2, width, height);
+        }
+
+        static void Serve(GaitCanvas cv, int id, Item meal, float t, float hx, float hy, float tilt,
+                          float bob, float one, float two)
+        {
+            var f = GaitData.Faces[id];
+            float dx = (f[4] - f[0] - f[2] * .5f) * HeadH / f[3];
+            float dy = (f[5] - f[1] - f[3]) * HeadH / f[3];
+            float mx = hx + dx * Mathf.Cos(tilt) - dy * Mathf.Sin(tilt);
+            float my = hy + Chin + dx * Mathf.Sin(tilt) + dy * Mathf.Cos(tilt);
+            bool sip = meal.kind == Kind.Tea;
+            bool egg = meal.kind == Kind.Dish && meal.dish == DishKind.Eggs;
+            bool bowl = !egg && (meal.kind == Kind.Dish || meal.kind == Kind.Cheese);
+            float lift = one + two, reach = Pulse(t, 0, .26f, 1.8f, 2.06f);
+            float x = Lerp(sip ? 9 : 0, mx, lift), y = Lerp(56, my + (sip ? 0 : 4), lift);
+            float angle = -.92f * lift;
+            var spoon = new Vector2(Lerp(-4, mx, lift), Lerp(52, my, lift));
+            int bites = t >= 1.467f ? 2 : t >= .707f ? 1 : 0;
+            var skin = Hex(GaitData.Skin[id]);
+
+            Vector2 Grip(int side)
+            {
+                var target = new Vector2(x + side * (10 - bites), y + 2);
+                if (sip) target = side < 0 ? new Vector2(-13, 56) :
+                    new Vector2(x + 5 * Mathf.Cos(angle) - 8 * Mathf.Sin(angle), y + 5 * Mathf.Sin(angle) + 8 * Mathf.Cos(angle));
+                if (bowl) target = side < 0 ? new Vector2(-12, 57) : spoon + new Vector2(16, 2);
+                if (egg)
+                {
+                    float a = side < 0 ? one : two;
+                    target = new Vector2(Lerp(side * 9, mx + side * 4, a), Lerp(55, my + 3, a));
+                }
+                return Vector2.Lerp(new Vector2(side * (Breadth(id) + 3), 71 + bob), target, reach);
+            }
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var elbow = new Vector2(side * (Breadth(id) + 4), 55 + bob);
+                var hand = Grip(side);
+                var cuff = Vector2.Lerp(elbow, hand, .8f);
+                cv.Line(elbow, hand, 8, Ink);
+                cv.Line(elbow, hand, 6.6f, skin);
+                if (Long(id))
+                {
+                    cv.Line(elbow, cuff, 10, Hex(GaitData.Seam[id]));
+                    cv.Line(elbow, cuff, 8, Hex(GaitData.Shirt[id]));
+                }
+                cv.FillEllipse(hand.x, hand.y, 4.4f, 4.1f, Ink);
+                cv.FillEllipse(hand.x, hand.y, 3.8f, 3.5f, skin);
+            }
+            if (t < .242f || t >= 1.91f) return;
+            if (sip)
+            {
+                cv.Save();
+                cv.Translate(x, y);
+                cv.Rotate(angle);
+                Path(cv, "M-5 -1H5L4 13Q0 15 -4 13Z", Hex("#e5fcffb0"), Ink, 1);
+                float level = 2 + 5 * Ramp(.68f, .88f, t) + 5 * Ramp(1.44f, 1.61f, t);
+                cv.FillPolygon(new List<Vector2> { new Vector2(-4, level), new Vector2(4, level),
+                    new Vector2(3, 12), new Vector2(-3, 12) }, Hex("#ac390a"));
+                cv.Line(new Vector2(-3, 1), new Vector2(-2.6f, 10), .9f, Hex("#ffffffae"));
+                cv.Restore();
+            }
+            else if (bowl)
+            {
+                MealImage(cv, meal.kind == Kind.Cheese ? "Dishes/cheese" : meal.DishSprite("food"), -4, 55, 27);
+                cv.Line(spoon, Grip(1), 2.2f, Ink);
+                cv.Line(spoon, Grip(1), 1.3f, Hex("#eee9db"));
+                cv.FillEllipse(spoon.x, spoon.y, 4, 1.9f, Hex("#aca8b7"));
+                if (t < .7f || (t > 1.07f && t < 1.46f))
+                    cv.FillEllipse(spoon.x, spoon.y - 1, 3.4f, 1.5f, Hex("#a54d1a"));
+            }
+            else if (egg)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    if (bites >= (side < 0 ? 1 : 2) || (meal.eggs == 1 && side > 0)) continue;
+                    float a = side < 0 ? one : two;
+                    float ex = Lerp(side * 9, mx, a), ey = Lerp(52, my, a);
+                    cv.FillEllipse(ex, ey, 4, 5, Hex("#fff3cf"));
+                    cv.FillEllipse(ex, ey, 2.6f, 2.8f, Hex("#ffb526"));
+                }
+            }
+            else MealImage(cv, meal.kind == Kind.Half ? meal.HalfSprite() : "Web/loaf", x, y, 26 - bites * 4);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var h = Grip(side);
+                cv.Line(h, h + new Vector2(-side * 2.6f, -2), 3.5f, Hex("#914224"));
+                cv.Line(h, h + new Vector2(-side * 2.6f, -2), 2.6f, skin);
+            }
         }
 
         static void Quad(List<Vector2> into, float x0, float y0, float cx, float cy, float x1, float y1)

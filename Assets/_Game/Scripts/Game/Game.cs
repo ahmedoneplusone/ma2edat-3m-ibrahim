@@ -2048,7 +2048,8 @@ namespace Maeda
         {
             public int slot, gaitId;
             public Texture2D gaitTex;
-            public float gaitClock, gaitStep, gaitNextPaint;
+            public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
+            public Item meal;
             public SpriteRenderer body, bubble;
             public Transform ticket;
             public float ticketTop = 66.3f;
@@ -2071,7 +2072,7 @@ namespace Maeda
 
         // how often a standing customer is recomposed. The web redraws every frame; at the measured paint cost
         // Unity cannot, so this is the rate that keeps the sway and the blink alive inside the frame budget.
-        const float PaintInterval = 0.15f;
+        const float PaintInterval = 1f / 12f;
         // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
         // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
         // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
@@ -2126,7 +2127,8 @@ namespace Maeda
             // of that art was ever in this repository, so every one of those loads came back null.
             c.body = Spr(_playRoot, null, OCustomer + slot);
             c.gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
-            PaintCustomer(c);
+            c.yaw = 1;
+            PaintCustomer(c, 1);
             PaintEveryGait();
             c.nextBlink = Time.time + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * CustomerScale;
@@ -2157,6 +2159,21 @@ namespace Maeda
         {
             if (!AutoPlay || _allGaitPainted) return;
             _allGaitPainted = true;
+            void Capture(string label, Texture2D frame)
+            {
+                if (frame == null) return;
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
+                    "maeda-pose-" + label + ".png"), frame.EncodeToPNG());
+                Destroy(frame);
+            }
+            Capture("turn", GaitFigure.Render(2, .4f, yaw: .55f, effort: .55f));
+            Capture("speak", GaitFigure.Render(3, .5f, speech: .33f));
+            Capture("bite", GaitFigure.Render(1, 1, eat: .62f, meal: Item.Half(Fill.Foul)));
+            Capture("sip", GaitFigure.Render(4, 1, eat: 1.38f, meal: Item.Teas(1)));
+            Capture("spoon", GaitFigure.Render(6, 1, eat: .62f, meal: Item.MakeDish(DishKind.Foul)));
+            Capture("egg", GaitFigure.Render(7, 1, eat: .55f, meal: Item.MakeDish(DishKind.Eggs, 2)));
+            Capture("happy", GaitFigure.Render(9, 1, reactionIn: .45f));
+            Capture("angry", GaitFigure.Render(10, 1, reactionIn: .45f, angry: true));
             for (int i = 0; i < GaitData.Rects.Length; i++)
             {
                 var tex = GaitFigure.Render(i, 1.2f);
@@ -2174,22 +2191,23 @@ namespace Maeda
                 // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
                 // 0.93. Unity repaints at PaintInterval instead, so the cost stays a measured number rather than a
                 // guess, and each customer owns its texture so a repaint allocates nothing.
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, 0f, 0f, c.gaitStep, effort, -1f, eat, reaction,
-                    angry, c.gaitTex);
-                watch.Stop();
+                var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
+                float speech = Time.time < c.talkUntil && eat == 0 ? c.gaitClock - c.speechStart : -1f;
+                var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
+                    angry, c.gaitTex, c.meal);
+                watch?.Stop();
                 if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
                 c.gaitTex = tex;
                 if (c.body.sprite == null || c.body.sprite.texture != tex)
                 {
                     var old = c.body.sprite;
                     c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
-                        new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U));
+                        new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U), 0, SpriteMeshType.FullRect);
                     // the blank renderer starts on the shared white sprite, whose texture must not be destroyed
                     if (old != null && old != White() && old.texture != null && old.texture != tex) Destroy(old.texture);
                 }
                 if (!AutoPlay) return;
-                Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
+                if (!_gaitPngs.Contains(c.gaitId)) Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
                 // the harness writes each character out once so it can be laid against the web's own canvas
                 if (_gaitPngs.Add(c.gaitId))
                     System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
@@ -2240,7 +2258,7 @@ namespace Maeda
             UpdateEmote(c);
         }
 
-        void Talk(Customer c, float seconds) { c.talkUntil = Time.time + seconds; }
+        void Talk(Customer c, float seconds) { c.speechStart = c.gaitClock; c.talkUntil = Time.time + seconds; }
 
         /// <summary>Blinks every few seconds; the mouth flaps while a voice line plays.</summary>
         void FaceTick(Customer c)
@@ -2420,7 +2438,7 @@ namespace Maeda
             FloatCoins(price, c.x + 30f, 140f);
             p.content = null;
             bool wasSelected = _plates.IndexOf(p) == _selected;
-            AfterServe(c);
+            AfterServe(c, c.items[i]);
             if (wasSelected)
             {
                 for (int k = 0; k < _plates.Count; k++)
@@ -2475,7 +2493,7 @@ namespace Maeda
             FloatCoins(3, c.x + 30f, 140f);
             if (c.items[i].cheese <= 0) c.served[i] = true;
             Extras.Report("cheese", 1);
-            AfterServe(c);
+            AfterServe(c, c.items[i]);
         }
 
         void TapKettle()
@@ -2509,7 +2527,7 @@ namespace Maeda
             FloatCoins(2, c.x + 30f, 140f);
             if (c.items[i].tea <= 0) c.served[i] = true;
             Extras.Report("tea", 1);
-            AfterServe(c);
+            AfterServe(c, c.items[i]);
             return true;
         }
 
@@ -2532,8 +2550,9 @@ namespace Maeda
             Sound.Play("coin", 0.5f);
         }
 
-        void AfterServe(Customer c)
+        void AfterServe(Customer c, Item delivered)
         {
+            c.meal = delivered;
             if (c.Done)
             {
                 _fed++;
@@ -2580,6 +2599,7 @@ namespace Maeda
         {
             c.leaving = true;
             c.happy = happy;
+            if (!happy) c.meal = null;
             if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
             c.leaveT = 0f;
             _slots[c.slot] = null;
@@ -2624,7 +2644,12 @@ namespace Maeda
                     // the web's walk: the stride clock and the effort of it, which the compositor turns into the bob
                     c.gaitClock += dt;
                     c.gaitStep = c.gaitClock / 0.475f;
-                    if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + PaintInterval; PaintCustomer(c, 1f); }
+                    c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
+                    if (Time.time >= c.gaitNextPaint || c.x >= c.targetX)
+                    {
+                        c.gaitNextPaint = Time.time + PaintInterval;
+                        PaintCustomer(c, c.yaw);
+                    }
                     FaceTick(c);
                     c.body.transform.localPosition = D(c.x, CustomerFeet);
                     if (c.x >= c.targetX) Arrived(c);
@@ -2633,7 +2658,7 @@ namespace Maeda
                 // breathing, and a nervous shake when patience runs low
                 c.phase += dt * 2.2f;
                 c.gaitClock += dt;
-                c.gaitStep = 0f;
+                c.gaitStep = c.yaw = 0f;
                 if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + PaintInterval; PaintCustomer(c); }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
@@ -2656,21 +2681,23 @@ namespace Maeda
                 var c = _leaving[i];
                 c.leaveT += dt;
                 FaceTick(c);
-                if (c.leaveT <= 0.7f && c.happy)
+                c.gaitClock += dt;
+                float mealTime = c.happy && c.meal != null ? 2.07f : 0f;
+                float react = Mathf.Max(0, c.leaveT - mealTime);
+                float walk = Mathf.Max(0, react - .93f);
+                c.yaw = Mathf.SmoothStep(0, 1, walk / .54f);
+                c.gaitStep = walk / .475f;
+                if (Time.time >= c.gaitNextPaint)
                 {
-                    float j = Mathf.Sin(Mathf.Clamp01(c.leaveT / 0.35f) * Mathf.PI) * 14f;   // a happy little jump
-                    c.body.transform.localPosition = D(c.x, CustomerFeet - j);
+                    c.gaitNextPaint = Time.time + PaintInterval;
+                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy);
                 }
-                if (c.leaveT > 0.7f)
+                if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
+                c.x += 520f * dt * c.yaw;
+                c.body.transform.localPosition = D(c.x, CustomerFeet);
+                if (c.x > W + 120f)
                 {
-                    c.x -= 600f * dt;
-                    c.phase += dt * 14f;
-                    c.body.transform.localPosition = D(c.x, CustomerFeet - Mathf.Abs(Mathf.Sin(c.phase)) * 6f);
-                    if (c.bubble != null) Kill(c.bubble.gameObject);
-                }
-                if (c.x < -140f)
-                {
-                    Kill(c.body.gameObject);
+                    ReleaseFigure(c);
                     _leaving.RemoveAt(i);
                 }
             }
@@ -2679,6 +2706,10 @@ namespace Maeda
             for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
             {
                 if (_slots[s] != null) continue;
+                bool occupied = false;
+                foreach (var guest in _leaving)
+                    if (guest.slot == s && guest.x < guest.targetX + 100f) { occupied = true; break; }
+                if (occupied) continue;
                 Spawn(s);
                 _nextSpawn = _clock + _def.spawnGap;
                 break;
@@ -2687,18 +2718,29 @@ namespace Maeda
 
         int Waiting() { int n = 0; foreach (var c in _slots) if (c != null) n++; return n; }
 
+        static void ReleaseFigure(Customer c)
+        {
+            if (c.body != null)
+            {
+                if (c.gaitTex != null && c.body.sprite != null && c.body.sprite.texture == c.gaitTex)
+                    Kill(c.body.sprite);
+                Kill(c.body.gameObject);
+            }
+            Kill(c.gaitTex);
+        }
+
         void ClearCustomers()
         {
             for (int s = 0; s < _slots.Length; s++)
             {
                 if (_slots[s] == null) continue;
-                Kill(_slots[s].body.gameObject);
+                ReleaseFigure(_slots[s]);
                 Kill(_slots[s].ticket.gameObject);
                 _slots[s] = null;
             }
             foreach (var c in _leaving)
             {
-                if (c.body != null) Kill(c.body.gameObject);
+                ReleaseFigure(c);
                 if (c.bubble != null) Kill(c.bubble.gameObject);
             }
             _leaving.Clear();
@@ -4319,7 +4361,7 @@ namespace Maeda
                 // the first level as a new player meets it: one customer, an empty cart, عم إبراهيم saying what to do
                 Spawn(1);
                 var c1 = _slots[1];
-                c1.x = c1.targetX;
+                c1.x = c1.targetX; c1.yaw = 0; PaintCustomer(c1);
                 c1.body.transform.localPosition = D(c1.x, CustomerFeet);
                 c1.ticket.gameObject.SetActive(true);
                 _hintIdle = 5f;
@@ -4340,7 +4382,7 @@ namespace Maeda
                     c.served = new bool[c.items.Count];
                     BuildTicket(c);
                 }
-                c.x = c.targetX;
+                c.x = c.targetX; c.yaw = 0; PaintCustomer(c);
                 c.body.transform.localPosition = D(c.x, CustomerFeet);
                 c.ticket.gameObject.SetActive(true);
                 if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t); }
