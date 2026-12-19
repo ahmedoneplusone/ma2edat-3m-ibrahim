@@ -235,6 +235,7 @@ namespace Maeda
             public Action tap;
             public int priority;
             public int plateIndex = -1;
+            public bool startsShift = true;
         }
 
         readonly List<Hit> _hits = new List<Hit>();
@@ -349,7 +350,7 @@ namespace Maeda
             if (best != null && best.layer == Layer.Play && _mode == Mode.Playing)
             {
                 // Pause has priority 5. Kitchen and plate taps start the shift, just as in the original game.
-                if (best.priority < 5) _shiftStarted = true;
+                if (best.startsShift && best.priority < 5) _shiftStarted = true;
                 var r = best.rect();
                 CookLean(r.center.x / U, H - r.center.y / U);
             }
@@ -2372,6 +2373,7 @@ namespace Maeda
             public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
             public Item meal;
             public SpriteRenderer body, bubble;
+            public Hit recipeHit;
             public Transform ticket;
             public float ticketTop = 66.3f;
             public WaitBar patienceBar;
@@ -2639,6 +2641,7 @@ namespace Maeda
 
         void BuildTicket(Customer c)
         {
+            if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
             Clear(c.ticket);
             float x = TicketX[c.slot];
             int want = 0;
@@ -2652,6 +2655,12 @@ namespace Maeda
             var bubble = Spr(c.ticket, null, OTicket);
             bubble.sprite = BubbleSprite();
             Center(bubble, bx + BubbleOffX, BubbleBottom - BubbleH / 2f + BubbleOffY, BubbleTexH);
+            var recipeBadge = Fit(Spr(c.ticket, "Text/recipe_badge", OTicketItem + 2), bx - BubbleW / 2f - 5f,
+                BubbleBottom - 17f, 20f, 20f);
+            AddHit(Layer.Play, recipeBadge, () => ShowRecipe(c),
+                () => !c.leaving && c.x >= c.targetX - 1f, 4, 5f);
+            c.recipeHit = _hits[_hits.Count - 1];
+            c.recipeHit.startsShift = false;
             float boxW = Mathf.Min(CardBoxW, WidthOf(bubble) * 0.90f);
             float colW = boxW / want, colLeft = bx - boxW / 2f;
             float boxMidY = CardBoxTop + CardBoxH / 2f - (c.driver || c.gift ? 9 : 0);
@@ -2696,6 +2705,37 @@ namespace Maeda
                 c.patienceBar.Set(c.patience / c.patienceMax);
             }
             else c.patienceBar = null;
+        }
+
+        void ShowRecipe(Customer customer)
+        {
+            if (_mode != Mode.Playing || customer == null || customer.leaving || customer.x < customer.targetX - 1f) return;
+            var items = new List<Item>();
+            for (int i = 0; i < customer.items.Count; i++) if (!customer.served[i]) items.Add(customer.items[i]);
+            if (items.Count == 0) return;
+            _mode = Mode.Paused;
+            Sound.StopVoices();
+            Sound.Street(false);
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_recipe", OPanelItem), W / 2f, PanelTitleY, 300f);
+            for (int row = 0; row < items.Count && row < 2; row++)
+            {
+                var steps = Recipes.Steps(items[row]);
+                if (steps.Count == 0) continue;
+                float y = items.Count == 1 ? 177f : 140f + row * 69f;
+                float gap = Mathf.Min(58f, 320f / steps.Count);
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    string step = steps[i];
+                    float x = W / 2f + (steps.Count - 1 - 2f * i) * gap / 2f;
+                    Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, y - 7f, 42f, 42f);
+                    Fit(Spr(p, "Text/recipe_" + (step.StartsWith("special:") ? "feature" : step), OPanelItem + 2),
+                        x, y + 22f, gap - 2f, 14f);
+                }
+            }
+            PanelButton(p, "Text/btn_resume", W / 2f, 285f,
+                () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true); });
+            Pop(p);
         }
 
         /// <summary>Scales a sprite to sit inside a design box without distorting it, centred on (cx, cy).</summary>
@@ -2993,6 +3033,7 @@ namespace Maeda
             if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
             c.leaveT = 0f;
             _slots[c.slot] = null;
+            if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
             Kill(c.ticket.gameObject);
             if (happy)
             {
@@ -3130,6 +3171,7 @@ namespace Maeda
             for (int s = 0; s < _slots.Length; s++)
             {
                 if (_slots[s] == null) continue;
+                if (_slots[s].recipeHit != null) _hits.Remove(_slots[s].recipeHit);
                 ReleaseFigure(_slots[s]);
                 Kill(_slots[s].ticket.gameObject);
                 _slots[s] = null;
@@ -4948,6 +4990,21 @@ namespace Maeda
             {
                 StartLevel(level, variant);
                 if (variant != PlayVariant.Story) Debug.Log("[Maeda] challenge screenshot ready: " + variant);
+                if (Environment.GetEnvironmentVariable("MAEDA_RECIPE") == "1")
+                {
+                    Fx.Run(dt =>
+                    {
+                        if (_mode != Mode.Playing) return true;
+                        foreach (var customer in _slots)
+                        {
+                            if (customer == null || customer.leaving || customer.x < customer.targetX - 1f) continue;
+                            ShowRecipe(customer);
+                            if (_mode == Mode.Paused && !_shiftStarted) Debug.Log("[Maeda] recipe screenshot ready");
+                            return false;
+                        }
+                        return true;
+                    });
+                }
                 return;
             }
             var keys = new List<string> { "maeda.expanded" };

@@ -185,6 +185,14 @@ def main():
     save("intro_rush", text_img("قدّم أكبر عدد في دقيقة واحدة", BODY, 13, INK))
     save("mode_served", text_img("خدمت", BODY, 15, INK))
     save("mode_best", text_img("رقمك", BODY, 15, INK))
+    save("title_recipe", text_img("مكونات الطلب", DISPLAY, 25, CREAM))
+    button("recipe_badge", "?", w=24, h=24, fill=TEAL, size=14)
+    for key, label in {"bread":"عيش", "foul":"فول", "fries":"بطاطس", "egg":"بيض",
+                       "falafel":"طعمية", "tomato":"طماطم", "lettuce":"خس", "tahini":"طحينة",
+                       "shatta":"شطة", "tea":"شاي", "plate":"طبق", "cheese":"جبنة",
+                       "eggplant":"باذنجان", "pickle":"مخلّل", "salad":"سلطة", "zeit":"زيت حار",
+                       "feature":"أكلة اليوم"}.items():
+        save("recipe_" + key, text_img(label, BODY, 11, INK))
     save("after_level", text_img("بعد المرحلة", BODY, 12, GREY_INK))
     save("pip_on", rounded(12, 12, 6, YEL, INK, 1.6))
     save("pip_off", rounded(12, 12, 6, CREAM, INK, 1.6))

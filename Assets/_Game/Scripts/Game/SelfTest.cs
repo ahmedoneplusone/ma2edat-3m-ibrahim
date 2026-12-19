@@ -61,6 +61,7 @@ namespace Maeda
                 CheckSpecials();
                 CheckOccasions();
                 CheckModes();
+                CheckRecipes();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckExpansion();
@@ -347,6 +348,21 @@ namespace Maeda
             foreach (var key in new[] { "btn_modes", "btn_endless", "btn_rush", "title_modes", "title_endless", "title_rush",
                 "hud_endless", "hud_rush", "intro_endless", "intro_rush", "mode_served", "mode_best" })
                 Check("challenge mode art " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+        }
+
+        static void CheckRecipes()
+        {
+            Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
+            Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
+                == "bread,falafel,tomato,lettuce,tahini,shatta");
+            Check("featured tea recipe", string.Join(",", Recipes.Steps(Item.Featured("mint"))) == "tea,special:mint");
+            Check("featured empty plate recipe", string.Join(",", Recipes.Steps(Item.Featured("pickles"))) == "plate,special:pickles");
+            Check("featured ful recipe", string.Join(",", Recipes.Steps(Item.Featured("alex"))) == "plate,foul,special:alex");
+            foreach (string step in new[] { "bread", "foul", "fries", "egg", "falafel", "tomato", "lettuce", "tahini", "shatta", "tea", "plate" })
+                Check("recipe ingredient " + step, Resources.Load<Sprite>("Art/" + Recipes.Art(step)) != null
+                    && Resources.Load<Sprite>("Art/Text/recipe_" + step) != null);
+            Check("recipe help panel art", Resources.Load<Sprite>("Art/Text/title_recipe") != null
+                && Resources.Load<Sprite>("Art/Text/recipe_feature") != null && Resources.Load<Sprite>("Art/Text/recipe_badge") != null);
         }
 
         static void CheckOrders()

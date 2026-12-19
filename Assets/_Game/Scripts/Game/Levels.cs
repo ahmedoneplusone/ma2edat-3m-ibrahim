@@ -101,6 +101,85 @@ namespace Maeda
         }
     }
 
+    /// <summary>Ordered, player-facing ingredients for an order, including its featured-dish step.</summary>
+    public static class Recipes
+    {
+        public static List<string> Steps(Item item)
+        {
+            var steps = new List<string>();
+            if (item == null) return steps;
+            if (item.kind == Kind.Special)
+            {
+                switch (Specials.Base(item.special))
+                {
+                    case "loaf": steps.Add("bread"); break;
+                    case "tea": steps.Add("tea"); break;
+                    case "bowl": steps.Add("plate"); steps.Add("foul"); break;
+                    case "egg": steps.Add("plate"); steps.Add("egg"); break;
+                    case "falafel": steps.Add("bread"); steps.Add("falafel"); break;
+                    case "": steps.Add("plate"); break;
+                }
+                steps.Add("special:" + item.special);
+                return steps;
+            }
+            if (item.kind == Kind.Tea) { steps.Add("tea"); return steps; }
+            if (item.kind == Kind.Bread) { steps.Add("bread"); return steps; }
+            if (item.kind == Kind.Cheese) { steps.Add("plate"); steps.Add("cheese"); return steps; }
+            if (item.kind == Kind.Half)
+            {
+                steps.Add("bread");
+                if ((item.fills & Fill.Foul) != 0) steps.Add("foul");
+                if ((item.fills & Fill.Fries) != 0) steps.Add("fries");
+                if ((item.fills & Fill.Egg) != 0) steps.Add("egg");
+                if ((item.fills & Fill.Taameya) != 0) steps.Add("falafel");
+            }
+            else if (item.kind == Kind.Dish)
+            {
+                steps.Add("plate");
+                switch (item.dish)
+                {
+                    case DishKind.Foul: steps.Add("foul"); break;
+                    case DishKind.Eggs: steps.Add("egg"); break;
+                    case DishKind.Taameya: steps.Add("falafel"); break;
+                    case DishKind.Eggplant: steps.Add("eggplant"); break;
+                    case DishKind.Pickle: steps.Add("pickle"); break;
+                    case DishKind.Salad: steps.Add("salad"); break;
+                }
+            }
+            if ((item.top & Topping.Tomato) != 0) steps.Add("tomato");
+            if ((item.top & Topping.Lettuce) != 0) steps.Add("lettuce");
+            if ((item.top & Topping.Tahini) != 0) steps.Add("tahini");
+            if ((item.top & Topping.Shatta) != 0) steps.Add("shatta");
+            if ((item.top & Topping.Zeit) != 0) steps.Add("zeit");
+            return steps;
+        }
+
+        public static string Art(string step)
+        {
+            if (step.StartsWith("special:")) return "Special/" + step.Substring(8);
+            switch (step)
+            {
+                case "bread": return "Web/basket";
+                case "foul": return "Web/pot";
+                case "fries": return "Web/friestwo";
+                case "egg": return "Web/eggready";
+                case "falafel": return "Web/falafelone";
+                case "tomato": return "Web/tomatoes";
+                case "lettuce": return "Web/greens";
+                case "tahini": return "Web/tahini_art";
+                case "shatta": return "Web/chili_art";
+                case "tea": return "Web/kettle";
+                case "plate": return "Web/plate";
+                case "cheese": return "Dishes/cheese";
+                case "eggplant": return "Stations/station_eggplant";
+                case "pickle": return "Stations/station_pickle";
+                case "salad": return "Stations/station_salad";
+                case "zeit": return "Stations/station_zeit_har";
+                default: return null;
+            }
+        }
+    }
+
     /// <summary>One line of an order, or what sits on a prep plate: a base and its contents.</summary>
     public class Item
     {
