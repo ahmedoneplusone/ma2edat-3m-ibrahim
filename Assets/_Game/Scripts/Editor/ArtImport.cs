@@ -20,6 +20,8 @@ namespace Maeda.EditorTools
     public sealed class ArtImport : AssetPostprocessor
     {
         public const string Root = "Assets/_Game/Resources/Art/";
+        // Reimport existing art when importer policy changes, not just newly added files.
+        public override uint GetVersion() => 2;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -194,7 +196,10 @@ namespace Maeda.EditorTools
             ti.filterMode = FilterMode.Trilinear;
             ti.alphaIsTransparency = true;
             ti.wrapMode = TextureWrapMode.Clamp;
-            ti.maxTextureSize = 4096;
+            // Sandwiches are drawn at about 105 design units wide on the prep counter. 512 source pixels
+            // retains detail even on high-density phones and avoids keeping a 1700px RGBA texture for every recipe.
+            // The original source files remain full resolution in the repository.
+            ti.maxTextureSize = rel.StartsWith("Sandwich/plate_") ? 512 : 4096;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.crunchedCompression = false;
             ti.spritePixelsPerUnit = pxPerUnit / WorldPerDesignUnit;

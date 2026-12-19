@@ -251,10 +251,13 @@ namespace Maeda
                 if (food == "foulEgg" && veg != "") continue;
                 var key = food + sauce + veg;
                 var item = LevelDef.Code(key);
+                var plateSprite = Resources.Load<Sprite>("Art/" + item.HalfSprite());
                 Check("plate and ticket " + key, item.HalfSprite() == "Sandwich/plate_" + key
                     && item.OrderSprite() == "Sandwich/ticket_" + key
-                    && Resources.Load<Sprite>("Art/" + item.HalfSprite()) != null
+                    && plateSprite != null
                     && Resources.Load<Sprite>("Art/" + item.OrderSprite()) != null);
+                Check("phone-sized sandwich texture " + key, plateSprite != null
+                    && plateSprite.texture.width <= 512 && plateSprite.texture.height <= 512);
             }
         }
 
