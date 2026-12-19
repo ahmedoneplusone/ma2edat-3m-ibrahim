@@ -503,7 +503,9 @@ namespace Maeda
         // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
-        const float PlateTop = 200f, PlateBottom = 269f, PlateH = 63f;
+        // The row's own rect, from the live page: .plates is 194.11 to 641.45 at y 196.94, 58.11 tall, and each
+        // .spot is 134.2 by 58.11 at that y. This file had 200 to 269, 63 tall, which was read off a screenshot.
+        const float PlateTop = 196.94f, PlateBottom = 255.05f, PlateH = 58.11f;
         // the web plate's own centre, measured on its play screen, and the row it sits in
         const float PlateCy = 226f;
         // the web's plate box: .plate fills a .spot that is 30% of the plate row, and its image is
@@ -539,7 +541,11 @@ namespace Maeda
         // contour sits at 227.5 from x 104 to 140 and this box's sits at 227 from 96 to 128. A pass at 101 by 102.5,
         // taken from a mouth-width estimate, put the rim 14 units low and the body 25% narrow against the same
         // frame, so it is back to this.
-        const float FoulW = 118f, FoulH = 127f, FoulCx = 114f, FoulCy = 286.45f;
+        // From the live page, not from a crop of the rim: .station.foul's picture is 120.05 by 112.7 at
+        // (55.7, 224.27), so its centre is 115.72, 280.62 and its bottom sits on 336.97 with every other station.
+        // The 118 by 127 this replaces was fitted to the rim's pixels in a screenshot, which is why it stood 6.97
+        // units high and 14.3 too tall against the element the browser actually lays out.
+        const float FoulW = 120.05f, FoulH = 112.7f, FoulCx = 115.72f, FoulCy = 280.62f;
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
@@ -553,9 +559,13 @@ namespace Maeda
         // kitchen was moved into the web's own coordinates: at 302 every customer stood behind the counter band and
         // the whole figure was hidden, which is why the counter looked empty even when the compositor worked.
         // .guests is top 15% and 40% tall, so a guest's feet are at 214.5 and not on the counter's top edge
-        const float CustomerFeet = 214.5f;
+        // .guests, measured in the live page: 177.23, 54.59, 633.02 by 156, so the row runs 54.59 to 210.59 and a
+        // guest's feet are on 210.59. The 214.5 was 15 per cent plus 40 per cent of the stage worked out by hand.
+        const float CustomerFeet = 210.59f;
         // Stations stand on the counter with their feet on this line, as the web's flex row does.
-        const float StationBottom = 330f;
+        // Every .station in the live page ends at 336.97: foul 224.27 to 336.97, bread 266.7, fries 265.38, tea
+        // 225.59. The 330 this replaces put all five of them, their bars and the pot 6.97 units high.
+        const float StationBottom = 336.97f;
 
         // Everything on the cart's worktop lives under _kit, drawn a little smaller (KitScale) around the worktop's back
         // edge (y KitPivotY) so the right edge of the cart is free for عم إبراهيم, who stands there nearest the player.
@@ -726,7 +736,8 @@ namespace Maeda
             // bottom at 347.67 and are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّة.
             // Each sprite carries two design units of margin around the pill so its shadow is inside the texture,
             // which is why the box placed here is 21.89 tall and its bottom is 349.67.
-            const float TagH = 21.89f, TagBottom = 349.67f;
+            // the live page's .tag pills: y 329.78, 17.89 tall, so their bottom edge is on 347.67
+            const float TagH = 17.89f, TagBottom = 347.67f;
             _tagFoul = Place(_kit, "Text/tag_foul", 115.72f, TagBottom, TagH, OStationTop);
             _tagBread = Place(_kit, "Text/tag_bread", 232.02f, TagBottom, TagH, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 494.63f, TagBottom, TagH, OStationTop);
