@@ -198,6 +198,8 @@ namespace Maeda
             Check("recorded cast imported", voices.Length >= 54);
             Check("complete burn warning recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/ya_sater_ya_rab") != null);
             Check("level win recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/madad_win") != null);
+            Check("hold to clear plate artwork imported", Resources.Load<Sprite>("Art/Text/hold_discard") != null
+                && Resources.Load<Sprite>("Art/Text/guide_discard") != null);
             for (int i = 0; i < 14; i++)
             {
                 string prefix = "v" + i + "_order_";

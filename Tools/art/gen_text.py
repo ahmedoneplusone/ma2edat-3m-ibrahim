@@ -172,7 +172,7 @@ def main():
         "alex": "طبق فول وبعده خلطة إسكندرية", "sahlab": "اغلي البرّاد ودوس سحلب",
     }.items():
         save("intro_special_" + key, text_img(label, BODY, 14, INK))
-    save("guide_feature", text_img("دوس على أكلة النهارده", BODY, 14, INK))
+    button("hold_discard", "مسح", w=66, h=28, fill=RED, size=13)
     for key, label in {
         "morningrush": "زحمة الصبح: الزباين جايين أسرع",
         "bus": "أتوبيس وقف: استعد للزحمة",

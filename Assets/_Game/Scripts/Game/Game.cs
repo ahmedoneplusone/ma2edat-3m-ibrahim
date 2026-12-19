@@ -234,10 +234,58 @@ namespace Maeda
             public Func<bool> active;
             public Action tap;
             public int priority;
+            public int plateIndex = -1;
         }
 
         readonly List<Hit> _hits = new List<Hit>();
         Layer _layer = Layer.Map;
+        PrepPlate _heldPlate;
+        Item _heldItem;
+        Vector2 _holdStart;
+        float _holdAt;
+        bool _holdTouch;
+        SpriteRenderer _discardHint;
+
+        void CancelPlateHold()
+        {
+            _heldPlate = null;
+            _heldItem = null;
+            if (_discardHint != null) _discardHint.gameObject.SetActive(false);
+        }
+
+        void TickPlateHold()
+        {
+            if (_heldPlate == null) return;
+            Vector2 pos;
+            if (_holdTouch)
+            {
+                var touch = Touchscreen.current;
+                if (touch == null || !touch.primaryTouch.press.isPressed) { CancelPlateHold(); return; }
+                pos = touch.primaryTouch.position.ReadValue();
+            }
+            else
+            {
+                var mouse = Mouse.current;
+                if (mouse == null || !mouse.leftButton.isPressed) { CancelPlateHold(); return; }
+                pos = mouse.position.ReadValue();
+            }
+            if (_mode != Mode.Playing || _layer != Layer.Play || _fading || _heldPlate.content != _heldItem
+                || Vector2.Distance(pos, _holdStart) > Mathf.Max(16f, Screen.height * .03f))
+            { CancelPlateHold(); return; }
+            float held = Time.unscaledTime - _holdAt;
+            if (held >= .15f && _discardHint != null)
+            {
+                _discardHint.gameObject.SetActive(true);
+                Center(_discardHint, _heldPlate.x, FoodCy, 25f);
+                var color = _discardHint.color; color.a = Mathf.Clamp01((held - .15f) / .2f); _discardHint.color = color;
+            }
+            if (held < .52f) return;
+            _heldPlate.content = null;
+            CancelPlateHold();
+            Sound.Play("trash");
+            Haptics.Play(Haptics.Kind.Light);
+            RefreshKitchen();
+        }
 
         void AddHit(Layer layer, float left, float top, float w, float h, Action tap, Func<bool> active = null, int priority = 0)
         {
@@ -305,7 +353,14 @@ namespace Maeda
                 var r = best.rect();
                 CookLean(r.center.x / U, H - r.center.y / U);
             }
+            var plate = best != null && best.plateIndex >= 0 && _mode == Mode.Playing ? _plates[best.plateIndex] : null;
+            var before = plate?.content;
             best?.tap();
+            if (plate != null && before != null && plate.content == before)
+            {
+                _heldPlate = plate; _heldItem = before; _holdStart = screen; _holdAt = Time.unscaledTime;
+                _holdTouch = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+            }
         }
 
         // ---------------------------------------------------------------- little motions
@@ -474,7 +529,6 @@ namespace Maeda
             public SpriteRenderer plate, food;
             public Item content;              // null = empty
             public bool open, matched, wasMatched;
-            public float lastTap = -9f;
         }
 
         class Station
@@ -784,8 +838,11 @@ namespace Maeda
                 p.food.gameObject.SetActive(false);
                 int index = i;
                 AddHit(Layer.Play, p.plate, () => TapPlate(index), () => _plates[index].open, 2, 6f);
+                _hits[_hits.Count - 1].plateIndex = index;
                 _plates.Add(p);
             }
+            _discardHint = Spr(_playRoot, "Text/hold_discard", OBubble + 3);
+            _discardHint.gameObject.SetActive(false);
             _ring = Spr(_kit, null, OPlate - 1);
             _ring.sprite = RingSprite();
             _ring.gameObject.SetActive(false);
@@ -2244,14 +2301,7 @@ namespace Maeda
         void TapPlate(int index)
         {
             var p = _plates[index];
-            float now = Time.unscaledTime;
-            bool dbl = now - p.lastTap < 0.35f;
-            p.lastTap = now;
-            if (p.matched && Serve(p)) { p.lastTap = -9f; return; }
-            if (dbl && p.content != null && index == _selected)
-            {
-                p.content = null; Sound.Play("trash"); if (_bin.gameObject.activeInHierarchy) Fx.Pop(_bin.transform, 0.12f); RefreshKitchen(); return;
-            }
+            if (p.matched && Serve(p)) return;
             if (_selected != index) Sound.Play("tap", 0.7f);
             _selected = index;
             RefreshKitchen();
@@ -3058,6 +3108,7 @@ namespace Maeda
             _nextSpawn = .3f;
             _arrived = _burnt = 0;
             Array.Clear(_freeAt, 0, _freeAt.Length);
+            CancelPlateHold();
             ResetKitchen();
             // The street is the play screen's backdrop now, as on the web; the old per-hood wall art is kept for the
             // map screens only, so this is guarded rather than drawn.
@@ -3160,6 +3211,7 @@ namespace Maeda
             FitCamera();
             // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
             if (!_layoutLogged && Time.time > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
+            TickPlateHold();
             HandleTaps();
             CookingSounds();
             WatchMode();
@@ -4288,6 +4340,7 @@ namespace Maeda
             _hintKey = "";
             Vector2? target = _hintIdle > wait ? NextHint() : null;
             string say = Time.time < _guideFlashUntil ? _guideFlash
+                : _hintKey == "discard" && target.HasValue ? "discard"
                 : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0)
                   && (target.HasValue || _hintKey == "wait") ? _hintKey : "";
             Guide(say);
@@ -4384,8 +4437,8 @@ namespace Maeda
                 if (recipe == "loaf") { _hintKey = "bread"; return Top(_basket, 10f); }
                 if (recipe == "")
                 {
-                    if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
-                    _hintKey = "bin"; return Top(_bin);
+                    if (Selected == null) return null;
+                    _hintKey = "discard"; return PlateTopPt(Selected);
                 }
                 // Reuse the existing coach for the base ingredient, then point at the featured dish button.
                 want = LevelDef.Code(recipe);
@@ -4412,9 +4465,9 @@ namespace Maeda
                 {
                     if (EmptyTarget() == null)
                     {
-                        if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
-                        _hintKey = "bin";
-                        return Top(_bin);
+                        if (Selected == null) return null;
+                        _hintKey = "discard";
+                        return PlateTopPt(Selected);
                     }
                     _hintKey = "bread";
                     return Top(_basket, 10f);
@@ -4423,9 +4476,9 @@ namespace Maeda
                 if (sel == null || sel.content != null)
                 {
                     foreach (var pl in _plates) if (pl.open && pl.content == null) { _hintKey = "plate"; return PlateTopPt(pl); }
-                    if (!_bin.gameObject.activeInHierarchy || sel == null) return null;
-                    _hintKey = "bin";
-                    return Top(_bin);
+                    if (sel == null) return null;
+                    _hintKey = "discard";
+                    return PlateTopPt(sel);
                 }
                 return DishSource(want.dish);
             }
