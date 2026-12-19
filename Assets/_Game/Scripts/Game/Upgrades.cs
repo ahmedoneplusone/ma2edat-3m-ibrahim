@@ -26,7 +26,7 @@ namespace Maeda
             new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 4, icon = "Stations/hold_plate_egg_3", iconScale = 1f },
             new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 9, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
             new Def { key = "up_tplate", prices = new[] { 80 }, openAt = 9, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
-            new Def { key = "up_fpan", prices = new[] { 150 }, openAt = 1, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
+            new Def { key = "up_fpan", prices = new[] { 150, 160, 320 }, openAt = 1, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
         };
 
         public static int Level(string key) => PlayerPrefs.GetInt("maeda." + key, 0);
@@ -48,6 +48,7 @@ namespace Maeda
         public static int EggHold => Level("up_eggplate") > 0 ? 3 : 2;
         public static float TaameyaTime(float baseTime) => baseTime * (Level("up_tpan") == 0 ? 1f : Level("up_tpan") == 1 ? 0.75f : 0.5f);
         public static int TaameyaHold => Level("up_tplate") > 0 ? 3 : 2;
-        public static int FriesBatch => Level("up_fpan") > 0 ? 3 : 2;
+        public static int FriesBatch => 2 + Mathf.Min(2, Mathf.Max(0, Level("up_fpan")));
+        public static float FriesTime => new[] { 3.5f, 3.2f, 3f, 1.85f }[Mathf.Clamp(Level("up_fpan"), 0, 3)];
     }
 }

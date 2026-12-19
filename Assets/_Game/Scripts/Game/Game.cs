@@ -1761,7 +1761,7 @@ namespace Maeda
             _fries.batch = Upgrades.FriesBatch;
             // The web's own cook and burn numbers (src/equipment.ts and src/game.ts): fries 3.5 s, egg and falafel
             // 4.2 s at rank 0, and cooked food waits 15 s before it burns, or 21 s from day 4 on.
-            _fries.cookTime = 3.5f;
+            _fries.cookTime = Upgrades.FriesTime;
             _boil.cookTime = 4.2f;
             float burn = _def.n >= 4 ? 21f : 15f;
             _boil.burnTime = 0f; _taameya.burnTime = burn; _fries.burnTime = burn;
@@ -1970,7 +1970,7 @@ namespace Maeda
             Center(c.tag, c.potX, 338.72f, 26);
             c.pot.sprite = Art("Web/" + key + suffix);
             // Original SVG batch artwork, rasterized at 320px against the pan's 240-unit viewBox.
-            if (stocked && c.inPot > 0 && (c != _fries || (c.inPot == 3 && c.state == CookState.Ready)))
+            if (stocked && c.inPot > 0 && (c != _fries || (c.inPot >= 3 && c.state == CookState.Ready)))
             {
                 c.overlay.sprite = Art("Web/batch_" + key + (c.state == CookState.Ready ? "r" : "c") + c.inPot);
                 c.overlay.enabled = c.overlay.sprite != null;

@@ -107,6 +107,17 @@ namespace Maeda
             PlayerPrefs.SetInt("maeda.up_plates", 99);
             Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
             Check("kettle upgrade unlocks with tea", kettle.openAt == 2 && LevelDef.Get(kettle.openAt).tea);
+            var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
+            Save.Coins = 1000;
+            Check("fries start at two portions", Upgrades.FriesBatch == 2 && Mathf.Approximately(Upgrades.FriesTime, 3.5f));
+            Check("first fries upgrade adds a portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 3 && Save.Coins == 850);
+            Check("second fries upgrade adds a fourth portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 4 && Save.Coins == 690);
+            Check("third fries upgrade cooks faster", Upgrades.Buy(fries) && Upgrades.FriesBatch == 4
+                && Mathf.Approximately(Upgrades.FriesTime, 1.85f) && Save.Coins == 370);
+            Check("maxed fries cannot charge again", !Upgrades.Buy(fries) && Save.Coins == 370);
+            Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
+            for (int rank = 0; rank < fries.prices.Length; rank++)
+                Check("fries upgrade description " + rank, Resources.Load<Sprite>("Art/Text/up_fpan_desc_" + rank) != null);
             foreach (var def in Upgrades.All)
             {
                 var level = LevelDef.Get(def.openAt);
@@ -127,8 +138,8 @@ namespace Maeda
                 string key = Specials.Keys[i];
                 var dish = Item.Featured(key);
                 Check("featured schedule " + key, Specials.AtDay(firstDays[i]) == key);
-                Check("featured art " + key, Resources.Load<Sprite>("Art/" + dish.OrderSprite()) != null
-                    && Resources.Load<Sprite>("Art/Text/special_" + key) != null);
+                Check("featured food art " + key, Resources.Load<Sprite>("Art/" + dish.OrderSprite()) != null);
+                Check("featured label art " + key, Resources.Load<Sprite>("Art/Text/special_" + key) != null);
                 Check("featured copies match " + key, dish.Same(dish.Clone()));
                 Check("featured first order " + key, LevelDef.Get(firstDays[i]).RandomOrder()[0].Same(dish));
             }
