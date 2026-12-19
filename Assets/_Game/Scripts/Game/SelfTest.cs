@@ -373,6 +373,9 @@ namespace Maeda
             Check("level win recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/madad_win") != null);
             Check("hold to clear plate artwork imported", Resources.Load<Sprite>("Art/Text/hold_discard") != null
                 && Resources.Load<Sprite>("Art/Text/guide_discard") != null);
+            foreach (string key in new[] { "btn_coach", "btn_skip_coach", "guide_boil_tea", "guide_tomato", "guide_lettuce" })
+                Check("guided lesson artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+            Check("guided lesson pointer artwork", Resources.Load<Sprite>("Art/Fx/arrow") != null);
             for (int i = 0; i < 14; i++)
             {
                 string prefix = "v" + i + "_order_";

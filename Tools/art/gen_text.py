@@ -174,6 +174,8 @@ def main():
     save("reserve_boiling", text_img("بيغلي", BODY, 10, INK))
     save("reserve_full", text_img("جاهز", BODY, 10, GREEN))
     button("btn_modes", "تحديات", w=110, fill=TEAL, size=18)
+    button("btn_coach", "علّمني", w=130, h=32, fill=GREEN, size=16)
+    button("btn_skip_coach", "تخطّي الشرح", w=110, h=30, fill=TEAL, size=14)
     button("btn_endless", "وردية مفتوحة", w=190, fill=GREEN, size=18)
     button("btn_rush", "دقيقة زحمة", w=190, fill=RED, size=18)
     save("title_modes", text_img("تحديات العربية", DISPLAY, 25, CREAM))

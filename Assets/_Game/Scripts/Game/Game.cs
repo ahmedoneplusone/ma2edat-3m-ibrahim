@@ -550,6 +550,9 @@ namespace Maeda
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese;
         SpriteRenderer _feature, _featureArt, _featureLabel;
+        SpriteRenderer _coachSkip;
+        SpriteRenderer _hintArrow;
+        bool _coaching;
         SpriteRenderer _reserveBg, _reserveKettle, _reserveTag;
         Bar _reserveBar;
         ReserveKettle _reserve = new ReserveKettle();
@@ -840,6 +843,12 @@ namespace Maeda
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
+            _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OBubble + 3), 350f, 368f, 110f, 30f);
+            _coachSkip.gameObject.SetActive(false);
+            AddHit(Layer.Play, _coachSkip, EndCoach, () => _coaching, 4, 4f);
+            _hits[_hits.Count - 1].startsShift = false;
+            _hintArrow = Spr(_playRoot, "Fx/arrow", OBubble + 2);
+            _hintArrow.gameObject.SetActive(false);
 
             for (int i = 0; i < ExpandedPlateX.Length; i++)
             {
@@ -2191,7 +2200,7 @@ namespace Maeda
                 }
                 else if (c.state == CookState.Ready && c.burnTime > 0f)
                 {
-                    c.t += dt;
+                    if (!_coaching) c.t += dt;
                     if (c.t >= c.burnTime)
                     {
                         c.state = CookState.Burnt; c.inPot = 0;
@@ -2986,6 +2995,7 @@ namespace Maeda
             if (c.Done)
             {
                 _fed++;
+                if (_coaching) { EndCoach(); GuideFlash("done", 1.8f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
                 int tip = c.gift ? 0 : c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
@@ -3099,7 +3109,7 @@ namespace Maeda
                 c.body.transform.localPosition = D(c.x + shake, CustomerFeet);
                 UpdateEmote(c);
                 FaceTick(c);
-                if (_shiftStarted && c.patienceMax > 0f)
+                if (_shiftStarted && !_coaching && c.patienceMax > 0f)
                 {
                     c.patience -= dt;
                     float t = c.patience / c.patienceMax;
@@ -3217,6 +3227,9 @@ namespace Maeda
             _def = LevelDef.Get(_level);
             if (_variant != PlayVariant.Story) { _def.occasion = Occasion.None; _def.visitor = Visitor.None; }
             _expanded = Save.Expanded;
+            _coaching = false;
+            _coachSkip.gameObject.SetActive(false);
+            _hintArrow.gameObject.SetActive(false);
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
@@ -3348,7 +3361,7 @@ namespace Maeda
             {
                 if (_shiftStarted)
                 {
-                    if (_variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    if (!_coaching && _variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
                     TickKitchen(dt);
                 }
             }
@@ -3733,6 +3746,7 @@ namespace Maeda
                 if (WidthOf(title) > 330f) Center(title, W / 2f, PanelTitleY + 3f, 40f * 330f / WidthOf(title));
             }
             bool newSpecial = _def.featured != null && Specials.AtDay(_level - 1) != _def.featured;
+            bool canCoach = _variant == PlayVariant.Story && (GuideKeys(_level) != null || newSpecial);
             var hint = Spr(p, _variant == PlayVariant.Rush ? "Text/intro_rush"
                 : _variant == PlayVariant.Endless ? "Text/intro_endless"
                 : newSpecial ? "Text/intro_special_" + _def.featured : "Text/hint_" + _level, OPanelItem);
@@ -3742,10 +3756,14 @@ namespace Maeda
                 Center(hint, W / 2f, 172f, hw > 340f ? hh * 340f / hw : 0f);
             }
             if (_def.occasion != Occasion.None)
-                FitCenter(Spr(p, "Text/occasion_" + _def.occasion.ToString().ToLowerInvariant(), OPanelItem), W / 2f, 217f, 330f);
+                FitCenter(Spr(p, "Text/occasion_" + _def.occasion.ToString().ToLowerInvariant(), OPanelItem), W / 2f, canCoach ? 205f : 217f, 330f);
             if (_variant == PlayVariant.Story && _level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
-            PanelButton(p, "Text/btn_start", W / 2f + 78f, 268f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
+            if (canCoach)
+                PanelButton(p, "Text/btn_coach", W / 2f, 240f,
+                    () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; BeginCoach(); });
+            float buttonsY = canCoach ? 294f : 268f;
+            PanelButton(p, "Text/btn_start", W / 2f + 78f, buttonsY, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, buttonsY, () => Go(ShowMap));
             Pop(p);
             // Screenshot harness: this panel waits for a tap, and the simulator cannot be tapped from CI, so every
             // frame stopped here and never showed play. Autoplay presses the start button itself.
@@ -4659,6 +4677,23 @@ namespace Maeda
 
         float _hintIdle, _arrowT;
 
+        void BeginCoach()
+        {
+            _coaching = true;
+            _hintIdle = 0f;
+            _coachSkip.gameObject.SetActive(true);
+            Guide("");
+        }
+
+        void EndCoach()
+        {
+            _coaching = false;
+            _hintIdle = 0f;
+            if (_coachSkip != null) _coachSkip.gameObject.SetActive(false);
+            if (_hintArrow != null) _hintArrow.gameObject.SetActive(false);
+            Guide("");
+        }
+
         /// <summary>
         /// In the first levels, and whenever the player has not tapped for a while, an arrow bobs over the next useful
         /// thing to tap for the oldest waiting order.
@@ -4669,14 +4704,19 @@ namespace Maeda
             var guided = GuideKeys(_level);
             float wait = _level <= 2 ? 0.6f : guided != null || _level <= 6 ? 4f : 9f;
             _hintKey = "";
-            Vector2? target = _hintIdle > wait ? NextHint() : null;
+            Vector2? target = _coaching || _hintIdle > wait ? NextHint() : null;
             string say = Time.time < _guideFlashUntil ? _guideFlash
                 : _hintKey == "discard" && target.HasValue ? "discard"
+                : _coaching && (target.HasValue || _hintKey == "wait") ? _hintKey
                 : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0)
                   && (target.HasValue || _hintKey == "wait") ? _hintKey : "";
             Guide(say);
+            if (_hintArrow == null) return;
+            _hintArrow.gameObject.SetActive(target.HasValue);
             if (!target.HasValue) return;
             _arrowT += dt * 6f;
+            float bob = (1f + Mathf.Sin(_arrowT)) * 2.5f;
+            Center(_hintArrow, target.Value.x, target.Value.y - 18f - bob, 30f);
         }
 
         // ---------------------------------------------------------------- عم إبراهيم talks the player through it
@@ -4696,15 +4736,18 @@ namespace Maeda
             switch (level)
             {
                 case 1: case 2: return new string[0];
+                case 3: return new[] { "tomato" };
                 case 4: case 6: return new[] { "egg", "take", "wait" };
                 case 5: return new[] { "fries", "foul", "take", "wait" };
                 case 9: return new[] { "taameya", "take", "wait" };
                 case 11: return new[] { "tahini" };
                 case 14: return new[] { "shatta" };
                 case 16: return new[] { "tahini", "shatta" };
+                case 19: case 20: case 21: case 22: case 23: case 24:
+                    return new[] { "lettuce", "tomato", "tahini", "shatta" };
                 case 25: case 28: case 31: case 34: case 37:
                 case 40: case 43: case 46: case 49: case 53:
-                    return new[] { "feature", "bread", "foul", "egg", "taameya", "tea", "take", "wait", "pick", "plate" };
+                    return new[] { "feature", "bread", "foul", "egg", "taameya", "tea", "boil_tea", "take", "wait", "pick", "plate" };
                 default: return null;
             }
         }
@@ -4756,7 +4799,7 @@ namespace Maeda
                 if (recipe == "tea")
                 {
                     if (_heat > 0) { _hintKey = "wait"; return null; }
-                    _hintKey = _cups > 0 ? "feature" : "tea";
+                    _hintKey = _cups > 0 ? "feature" : "boil_tea";
                     return Top(_cups > 0 ? _feature : _kettle, 8f);
                 }
                 foreach (var pl in _plates)
@@ -4777,7 +4820,7 @@ namespace Maeda
             if (want.kind == Kind.Tea)
             {
                 if (_heat > 0) { _hintKey = "wait"; return null; }
-                _hintKey = "tea"; return Top(_kettle, 10f);
+                _hintKey = _cups > 0 ? "tea" : "boil_tea"; return Top(_kettle, 10f);
             }
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
             if (want.kind == Kind.Bread) { _hintKey = "bread"; return Top(_basket, 10f); }
@@ -5033,10 +5076,22 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "coach")
+                {
+                    BeginCoach();
+                    _shiftStarted = true;
+                    float timeBefore = _timeLeft;
+                    Step(.25f);
+                    bool frozen = Mathf.Approximately(timeBefore, _timeLeft);
+                    EndCoach();
+                    Step(.25f);
+                    if (frozen && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
+                    return false;
+                }
                 if (flow == "reserve")
                 {
                     if (!_expanded || !_reserve.Start(Upgrades.TeaTime)) return false;
