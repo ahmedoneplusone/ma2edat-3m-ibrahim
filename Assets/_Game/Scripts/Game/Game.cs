@@ -1827,6 +1827,13 @@ namespace Maeda
                 p.food.gameObject.SetActive(it != null);
                 if (it == null) continue;
                 p.food.sprite = it.kind == Kind.Half ? Art(it.HalfSprite()) : Art(it.DishSprite("food"));
+                // A missing asset must not interrupt input, selection, or the rest of the kitchen update.
+                // Art() already logs the missing resource once through its cache.
+                if (p.food.sprite == null)
+                {
+                    p.food.gameObject.SetActive(false);
+                    continue;
+                }
                 // the web's div.food is a fixed box over the plate and its picture is fitted inside it
                 var fb = p.food.sprite.bounds.size;
                 float fk = Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
