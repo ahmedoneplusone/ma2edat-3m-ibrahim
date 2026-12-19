@@ -75,6 +75,7 @@ namespace Maeda
             foreach (var s in _voices) s.Stop();
             _voiceUntil = -9f;
             _lastUncle = -9f;
+            _lastBurnWarning = -9f;
             _duckUntil = -9f;
         }
 
@@ -208,13 +209,19 @@ namespace Maeda
         /// One of عم إبراهيم's lines: hader, yalla, bilhana, ya_waly, kol_elneam, ya_sater, maalesh, madad, madad_long. His recorded takes live in
         /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random).
         /// </summary>
-        public static void Uncle(params string[] lines) => I.PlayUncle(lines);
+        public static void Uncle(params string[] lines) { I.PlayUncle(lines, false); }
+
+        /// <summary>A burn is urgent, but repeated burns must not restart the same warning over and over.</summary>
+        public static bool BurnWarning() => I.PlayUncle(new[] { "ya_sater_ya_rab", "ya_sater" }, true);
 
         Dictionary<string, List<AudioClip>> _uncle;
 
-        void PlayUncle(string[] lines)
+        float _lastBurnWarning = -9f;
+
+        bool PlayUncle(string[] lines, bool urgent)
         {
-            if (!SoundOn || !Application.isPlaying) return;
+            if (!SoundOn || !Application.isPlaying) return false;
+            if (urgent && Time.unscaledTime - _lastBurnWarning < 4f) return false;
             if (_uncle == null)
             {
                 _uncle = new Dictionary<string, List<AudioClip>>();
@@ -234,13 +241,20 @@ namespace Maeda
             if (takes != null)
             {
                 var clip = takes[Random.Range(0, takes.Count)];
+                if (urgent)
+                {
+                    foreach (var source in _voices) source.Stop();
+                    _voiceUntil = -9f;
+                }
                 if (PlayVoiceClip(clip, 1f, 1f))
                 {
                     _lastUncle = Time.unscaledTime;
+                    if (urgent) _lastBurnWarning = _lastUncle;
                     _duckUntil = _lastUncle + clip.length;      // music steps back while he talks
+                    return true;
                 }
-                return;
             }
+            return false;
         }
 
         float _lastUncle = -9f, _duckUntil = -9f, _duck = 1f;

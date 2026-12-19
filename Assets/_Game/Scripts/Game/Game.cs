@@ -2085,7 +2085,14 @@ namespace Maeda
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
                         _burnt++;
-                        Later(0.3f, () => Sound.Uncle("ya_sater_ya_rab", "ya_sater"));
+                        var burnLevel = _def;
+                        Later(0.3f, () =>
+                        {
+                            if (_mode != Mode.Playing || _def != burnLevel || !Sound.BurnWarning()) return;
+                            // The interrupted customer's mouth stops with their line.
+                            foreach (var guest in _slots) if (guest != null) guest.talkUntil = 0f;
+                            foreach (var guest in _leaving) guest.talkUntil = 0f;
+                        });
                         Upset();
                         var top = c.pot.bounds;
                         Fx.Puffs(_playRoot, new Vector3(top.center.x, top.max.y - 0.15f, 0f), new Color(0.25f, 0.22f, 0.2f, 0.7f), 6, 0.22f, 0.5f, 1.4f, OStationTop - 1, 0.15f);
