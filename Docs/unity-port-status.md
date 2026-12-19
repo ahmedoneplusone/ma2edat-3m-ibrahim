@@ -5,6 +5,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 ## Implemented or under validation
 
 - Core kitchen, customers, sauces and the 56-day level structure.
+- All seven neighborhood names are represented in the map and day HUD; screen layouts still need visual review.
 - Rotating specialty dishes and drinks from day 25, with their original game artwork and recipe tips.
 - Charity customers and special occasion rules, including rushes, bus crowds, Ramadan and workshop orders.
 - Equipment improvements for the kettle, egg pot, falafel, fries, ful pot and vegetable trays. Previous extra-plate purchases carry over to kettle capacity because the three-plate Unity layout could not use them.

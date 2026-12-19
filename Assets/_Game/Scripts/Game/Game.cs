@@ -2793,6 +2793,20 @@ namespace Maeda
 
         static string WallOf(int hood) => hood == 2 ? "Backgrounds/play_wall_ataba" : hood == 1 ? "Backgrounds/play_wall_zeinab" : "Backgrounds/play_wall";
 
+        static string HoodTitle(int hood)
+        {
+            switch (hood)
+            {
+                case 1: return "Text/map_note_zeinab";
+                case 2: return "Text/map_note_ataba";
+                case 3: return "Text/map_note_shubra";
+                case 4: return "Text/map_note_downtown";
+                case 5: return "Text/map_note_imbaba";
+                case 6: return "Text/map_note_alexandria";
+                default: return "Text/map_note";
+            }
+        }
+
         static Sprite _wash;
         SpriteRenderer _playTint;
 
@@ -3222,7 +3236,7 @@ namespace Maeda
             var cartRoot = new GameObject("cart").transform;
             cartRoot.SetParent(g, false);
             Box(cartRoot, "Cart/foul_cart", 0f, 372f, 1f, OOverlay + 2);
-            var title = Center(Spr(g, hood == 2 ? "Text/map_note_ataba" : hood == 1 ? "Text/map_note_zeinab" : "Text/map_note", OOverlay + 5), W / 2f + 150f, 120f, 70f);
+            var title = Center(Spr(g, HoodTitle(hood), OOverlay + 5), W / 2f + 150f, 120f, 70f);
             title.gameObject.SetActive(still);
             if (still) { cartRoot.localPosition = new Vector3((230f - 24f) * U, 0f, 0f); return; }   // screenshot: the last frame
 
@@ -3534,8 +3548,7 @@ namespace Maeda
 
         void RefreshHud()
         {
-            // the day pill reads like the web's bar: the neighbourhood, a comma, «يوم», then the day number. Arabic
-            // reads right to left, so the name sits at the right end of the pill and the number at its left.
+            // Keep the neighbourhood, «يوم» and the number together and fit long names inside the pill.
             if (_levelNum != null) Kill(_levelNum.gameObject);
             _levelNum = new GameObject("level").transform;
             _levelNum.SetParent(_hudRoot, false);
@@ -3556,21 +3569,25 @@ namespace Maeda
             }
             else
             {
-                const float DayInkRight = 474.5f, DayNumRight = 376.5f;
-                int hoodN = Mathf.Clamp(_def.hood + 1, 1, 3);
+                int hoodN = Mathf.Clamp(_def.hood + 1, 1, LevelDef.Hoods);
                 var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
+                var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
+                float nw = GroupWidth(num), pw = 0f;
                 if (prefix.sprite != null)
                 {
-                    float ph = prefix.sprite.rect.height / 4f, pw = prefix.sprite.rect.width / 4f;
-                    Center(prefix, DayInkRight - pw / 2f, 35f, ph);
+                    float ph = prefix.sprite.rect.height / 4f;
+                    pw = prefix.sprite.rect.width / 4f;
+                    float maxPrefix = DayPillW - 20f - nw - 4f;
+                    if (pw > maxPrefix) { ph *= maxPrefix / pw; pw = maxPrefix; }
+                    float left = DayX - (nw + 4f + pw) / 2f;
+                    Center(prefix, left + nw + 4f + pw / 2f, 35f, ph);
+                    num.localPosition += new Vector3((left + nw / 2f) * U, 0f, 0f);
                 }
-                var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
-                float nw = GroupWidth(num);
-                num.localPosition += new Vector3((DayNumRight - nw / 2f) * U, 0f, 0f);
+                else num.localPosition += new Vector3(DayX * U, 0f, 0f);
             }
 
             if (_fedNum != null) Kill(_fedNum.gameObject);
-            // the web puts the count in the pill's middle, its b at 606.05..641.22, centre 623.64
+            // The order count stays in the same part of the pill in each mode.
             string fedText = _variant == PlayVariant.Story ? $"{Math.Min(_fed, _def.goal)}/{_def.goal}"
                 : _variant == PlayVariant.Rush ? $"{_fed}/12" : _fed.ToString();
             _fedNum = Number(_hudRoot, fedText, 623.64f, HudY, OHud + 1, 20f, false, true);
@@ -3887,7 +3904,8 @@ namespace Maeda
                 }
                 return true;
             });
-            Center(Spr(_mapRoot, _hood == 2 ? "Text/map_note_ataba" : _hood == 1 ? "Text/map_note_zeinab" : "Text/map_note", OStation + 7), 650f, 72f, 44f);
+            var hoodTitle = Center(Spr(_mapRoot, HoodTitle(_hood), OStation + 7), 650f, 72f, 44f);
+            if (WidthOf(hoodTitle) > 235f) Center(hoodTitle, 650f, 72f, 44f * 235f / WidthOf(hoodTitle));
             // arrows between the neighbourhoods that are open (in Arabic reading, «next» points left)
             int openHoods = LevelDef.HoodOf(Save.Unlocked) + 1;
             if (_hood + 1 < openHoods)

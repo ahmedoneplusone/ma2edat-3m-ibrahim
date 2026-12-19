@@ -318,6 +318,9 @@ namespace Maeda
                 && LevelDef.Get(44).occasion == Occasion.Workshop && LevelDef.Get(56).occasion == Occasion.Ramadan);
             foreach (var name in new[] { "morningrush", "bus", "charity", "ramadan", "workshop" })
                 Check("occasion introduction " + name, Resources.Load<Sprite>("Art/Text/occasion_" + name) != null);
+            foreach (var name in new[] { "day_prefix_4", "day_prefix_5", "day_prefix_6", "day_prefix_7",
+                "map_note_shubra", "map_note_downtown", "map_note_imbaba", "map_note_alexandria" })
+                Check("later neighbourhood label " + name, Resources.Load<Sprite>("Art/Text/" + name) != null);
         }
 
         static void CheckModes()

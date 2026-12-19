@@ -265,8 +265,8 @@ jobs:
               fi
             fi
           done
-          # Later-level frames include a featured dish and a charity-day customer.
-          for LEVEL in 25 32; do
+          # Later-level frames include a featured dish, a charity visitor and Alexandria's label.
+          for LEVEL in 25 32 49; do
             SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL="$LEVEL" \
             xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
               > "Logs/Sim/launch-day-$LEVEL.log" 2>&1

@@ -82,6 +82,17 @@ def paste_center(base, im, dy=0.0):
     return base
 
 
+def day_prefix(label):
+    """The HUD's white neighbourhood and «يوم», with the same small dark shadow as the web."""
+    ink = text_img(label + "، يوم", BODY, 17.94, (255, 255, 255, 255), pad=0)
+    shadow = Image.new("RGBA", ink.size, (58, 34, 36, 0))
+    shadow.putalpha(ink.getchannel("A").point(lambda a: int(a * .69)))
+    out = Image.new("RGBA", (ink.width, ink.height + 7), (0, 0, 0, 0))
+    out.alpha_composite(shadow, (0, 6))
+    out.alpha_composite(ink, (0, 0))
+    return out.crop(out.getchannel("A").getbbox())
+
+
 def button(name, label, w=140, h=46, fill=RED, ink=CREAM, frame=YEL, size=22):
     """A painted cart sign: red, framed in yellow, ink outline - the same look as the cart's panels."""
     im = rounded(w, h, 10, fill, INK, 2.5, inner=frame, iw=2.2)
@@ -115,6 +126,10 @@ def main():
     save("lose_note", text_img("لسه فيه زباين مستنّيين", BODY, 15, INK))
     save("extra_note", text_img("في النسخة دي من غير إعلان", BODY, 11, GREY_INK))
     save("map_note", text_img("حي الحسين", DISPLAY, 24, GREEN))
+    for number, key, label in [(4, "shubra", "شبرا"), (5, "downtown", "وسط البلد"),
+                               (6, "imbaba", "إمبابة"), (7, "alexandria", "إسكندرية")]:
+        save("day_prefix_" + str(number), day_prefix(label))
+        save("map_note_" + key, text_img(label, DISPLAY, 24, GREEN))
     save("tap_hint", text_img("دوس هنا", DISPLAY, 15, CREAM, outline=INK, ow=1.8))
 
     # the play bar's labels, so a counter reads as what it counts instead of as an icon with a number
