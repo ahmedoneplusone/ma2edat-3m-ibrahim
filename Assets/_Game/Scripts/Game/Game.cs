@@ -572,8 +572,10 @@ namespace Maeda
             // ground strip below it and an 8% #ffb126 wash over the whole thing. zone is the neighbourhood, as in
             // the web, where district = neighborhoods[(day-1)/8] and day 1 is zone 0.
             _street = Spr(_playRoot, "Web/lane0", OWall);
-            Block(_playRoot, StreetX, 213.0f, StreetW, 35.1f, Hex(0x724748), OWall + 1);
-            Block(_playRoot, StreetX, -2.5f, StreetW, 217.2f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
+            // the SVG's road strip: rect y 387 height 63 in a 450 viewBox, which the browser measures at 196.15
+            // by 32.3, and the 8 per cent wash over the whole 390 unit stage, measured at -2.26 by 199.95
+            Block(_playRoot, StreetX, 196.15f, StreetW, 32.3f, Hex(0x724748), OWall + 1);
+            Block(_playRoot, StreetX, -2.26f, StreetW, 199.95f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
             PlaceStreet();
             // The bunting over the street. #street's SVG draws a wire across the top with 17 flags on it (the groups
             // in src/cairo.ts, three stripes each: #dc3829, #fff, #24212c), and the port had none of them: the lane
@@ -832,7 +834,11 @@ namespace Maeda
         // height, its scale(1.02) and the SVG's 1500 by 450 viewBox filling it, the lane image lands at
         // x -8.4, y -2.5, 860.9 wide by 216.1 tall, the #724748 ground strip at y 213.0..248.1 and the 8% #ffb126
         // wash over y -2.5..214.7. The lane's own import carries the web's saturate(0.86) and blur(0.21em).
-        const float StreetX = -8.4f, StreetW = 860.9f, StreetH = 216.1f, StreetY = -2.5f;
+        // The lane <image> inside #street svg, from the live page: 860.88 by 198.92 at -8.44, -2.26. This file had
+        // 216.1 by -2.5, which is the same wrong ratio that stretched the bike: 216.1 is 388 times 0.556959 where
+        // the browser's mapping is 0.512692, so the whole street was 8.6 per cent too tall and its ground line sat
+        // at 213.6 instead of 196.6. Nothing on the street can line up with the browser until this is right.
+        const float StreetX = -8.44f, StreetW = 860.88f, StreetH = 198.92f, StreetY = -2.26f;
 
         /// <summary>Draws the neighbourhood's lane art where the web draws it.</summary>
         void PlaceStreet()
