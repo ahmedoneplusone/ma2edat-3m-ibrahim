@@ -20,7 +20,14 @@ namespace Maeda
     public sealed class StreetActors : MonoBehaviour
     {
         const float U = StreetTraffic.U, H = StreetTraffic.H;
-        const float SX = StreetTraffic.SX, SY = StreetTraffic.SY, OX = StreetTraffic.OX, OY = StreetTraffic.OY;
+
+        // The SVG's mapping into design units, read off the live page: #street svg is 860.88 by 230.71 at -8.44,
+        // -2.26 for a 1500 by 450 viewBox, and the lane <image> inside it is 860.88 by 198.92 for 388 user units,
+        // so one user unit is 0.573920 across and 0.512692 down. Both numbers are the browser's. The same two
+        // numbers come out of the carriers themselves: the shopper's own box is 42.47 by 89.91 for 74 by 175.37
+        // user units. StreetTraffic carries a different SY, 0.556959, which stretches the bike by 8.6 per cent;
+        // that is reported rather than quietly changed here, because the bike is signed off.
+        const float SX = 0.573920f, SY = 0.512692f, OX = -8.44f, OY = -2.26f;
         const float Tau = Mathf.PI * 2f;
 
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
