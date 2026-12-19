@@ -62,6 +62,7 @@ namespace Maeda
                 CheckOccasions();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
+                Wipe(keys); CheckExpansion();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
                 Wipe(keys); DailyTasks();
@@ -267,6 +268,35 @@ namespace Maeda
             CloudSave.Merge(finished);
             Check("cloud completion clears stale pending state", !Upgrades.Pending(pot)
                 && PlayerPrefs.GetInt("maeda.up_foul.target", -1) == 0 && PlayerPrefs.GetInt("maeda.up_foul.until", -1) == 0);
+        }
+
+        static void CheckExpansion()
+        {
+            Check("cart expansion starts locked", !Save.CanExpand && !Save.Expanded && !Save.SetExpanded(true));
+            for (int day = 1; day <= 8; day++) PlayerPrefs.SetInt("maeda.stars." + day, 3);
+            Check("24 stars unlock cart expansion", Save.TotalStars == 24 && Save.CanExpand);
+            Check("cart expansion can be enabled", Save.SetExpanded(true) && Save.Expanded);
+            string expanded = CloudSave.Pack();
+            Check("cart expansion can be switched off", Save.SetExpanded(false) && !Save.Expanded);
+            Check("cart expansion selection syncs", CloudSave._keys.ContainsKey("maeda.expanded"));
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(expanded);
+            Check("cloud restores cart expansion", Save.Expanded);
+            var reserve = new ReserveKettle();
+            int cups = 0;
+            Check("empty reserve does not create tea", !reserve.Transfer(ref cups, 0f, 2) && cups == 0);
+            Check("reserve starts boiling once", reserve.Start(3f) && !reserve.Start(3f));
+            Check("reserve cannot finish early", !reserve.Tick(2f) && !reserve.Full);
+            Check("reserve finishes boiling", reserve.Tick(1f) && reserve.Full);
+            cups = 1;
+            Check("reserve waits while main kettle has tea", !reserve.Transfer(ref cups, 0f, 4) && cups == 1 && reserve.Full);
+            cups = 0;
+            Check("reserve waits while main kettle boils", !reserve.Transfer(ref cups, 1f, 4) && cups == 0 && reserve.Full);
+            Check("reserve refills main kettle once", reserve.Transfer(ref cups, 0f, 4) && cups == 4 && !reserve.Full
+                && !reserve.Transfer(ref cups, 0f, 4));
+            foreach (var key in new[] { "btn_expand_menu", "title_expansion", "expansion_note", "expansion_locked",
+                "btn_expand_cart", "btn_shrink_cart", "reserve_empty", "reserve_boiling", "reserve_full" })
+                Check("cart expansion art " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
         }
 
         static void CheckOccasions()

@@ -278,6 +278,16 @@ jobs:
               sips -r 270 "Logs/Sim/shot-day-$LEVEL.png" >/dev/null
             fi
           done
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL=25 SIMCTL_CHILD_MAEDA_EXPANDED=1 \
+          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch-expanded.log 2>&1
+          sleep 40
+          xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-expanded.png"
+          W=$(sips -g pixelWidth "Logs/Sim/shot-expanded.png" | awk '/pixelWidth/{print $2}')
+          H=$(sips -g pixelHeight "Logs/Sim/shot-expanded.png" | awk '/pixelHeight/{print $2}')
+          if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+            sips -r 270 "Logs/Sim/shot-expanded.png" >/dev/null
+          fi
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"
@@ -294,6 +304,10 @@ jobs:
             find "$CONTAINER" -name 'maeda-*.png' -exec cp {} Logs/Sim/ \; 2>/dev/null || true
             echo "--- maeda.log ---"
             tail -n 80 Logs/Sim/maeda.log 2>/dev/null || echo "no maeda.log in the container"
+            if ! grep -q 'expanded screenshot ready: four plates and reserve kettle' Logs/Sim/maeda.log; then
+              echo '::error::The expanded-cart simulator did not initialize the fourth plate and reserve kettle.'
+              exit 1
+            fi
           else
             echo "no app container found"
           fi

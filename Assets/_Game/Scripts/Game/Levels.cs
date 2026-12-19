@@ -58,6 +58,34 @@ namespace Maeda
         }
     }
 
+    /// <summary>A separate kettle may finish early and transfers only when the main kettle is empty and idle.</summary>
+    public sealed class ReserveKettle
+    {
+        public float Remaining { get; private set; }
+        public bool Full { get; private set; }
+        public bool Start(float seconds)
+        {
+            if (Full || Remaining > 0f || seconds <= 0f) return false;
+            Remaining = seconds;
+            return true;
+        }
+        public bool Tick(float dt)
+        {
+            if (Remaining <= 0f || dt <= 0f) return false;
+            Remaining = Mathf.Max(0f, Remaining - dt);
+            if (Remaining > 0f) return false;
+            Full = true;
+            return true;
+        }
+        public bool Transfer(ref int cups, float mainHeat, int capacity)
+        {
+            if (!Full || cups > 0 || mainHeat > 0f || capacity <= 0) return false;
+            cups = capacity;
+            Full = false;
+            return true;
+        }
+    }
+
     /// <summary>One line of an order, or what sits on a prep plate: a base and its contents.</summary>
     public class Item
     {

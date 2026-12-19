@@ -543,11 +543,15 @@ namespace Maeda
         LevelDef _def;
         int _level = 1;
         readonly List<PrepPlate> _plates = new List<PrepPlate>();
+        bool _expanded;
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese;
         SpriteRenderer _feature, _featureArt, _featureLabel;
+        SpriteRenderer _reserveBg, _reserveKettle, _reserveTag;
+        Bar _reserveBar;
+        ReserveKettle _reserve = new ReserveKettle();
         SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
 
@@ -558,6 +562,7 @@ namespace Maeda
         // centres are 272.38, 417.77 and 563.16 and the row's middle line is 226. The port had 142.3 by 55.1 on
         // 268.4, 422 and 575.6, eight too wide, three short and up to 12 out along the row.
         static readonly float[] PlateX = { 272.38f, 417.77f, 563.16f };
+        static readonly float[] ExpandedPlateX = { 225.2f, 340.3f, 455.5f, 570.7f };
         // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
@@ -789,6 +794,13 @@ namespace Maeda
             _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 266.82f, 84.63f, 84.63f);
             _kettle.sortingOrder = OStation + 1;
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea, 0, 10);
+            _reserveBg = Spr(_kit, null, OStationTop);
+            _reserveBg.sprite = RoundedSprite(66, 46, 16, Hex(0xf9dd90), Hex(0x92613a), null, 0, Hex(0xffdd73), 2);
+            Center(_reserveBg, 775f, 214f, 46f);
+            _reserveKettle = Fit(Spr(_kit, "Web/kettle", OStationTop + 1), 775f, 209f, 47f, 35f);
+            _reserveTag = Spr(_kit, "Text/reserve_empty", OStationTop + 2);
+            _reserveBar = MakeBar(_kit, 751f, 239f, 48f, 4f, OStationTop + 1);
+            AddHit(Layer.Play, _reserveBg, TapReserve, () => _expanded && _def != null && _def.tea, 3, 4f);
             // The station tags are baked from the live page's own .tag elements rather than drawn from a formula:
             // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
             // all 17.89 tall, top 329.78, bottom 347.67. The old arithmetic (size * letters * 0.62) came out 1.6 to
@@ -828,9 +840,9 @@ namespace Maeda
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
 
-            for (int i = 0; i < PlateX.Length; i++)
+            for (int i = 0; i < ExpandedPlateX.Length; i++)
             {
-                var p = new PrepPlate { x = PlateX[i] };
+                var p = new PrepPlate { x = i < PlateX.Length ? PlateX[i] : ExpandedPlateX[i] };
                 p.plate = Stretch(Spr(_kit, "Web/plate", OPlate), p.x, PlateCy, PlateBoxW, PlateBoxH);
                 p.food = new GameObject("food").AddComponent<SpriteRenderer>();
                 p.food.transform.SetParent(_kit, false);
@@ -1626,6 +1638,9 @@ namespace Maeda
             new Keyframe(.32f, 1), new Keyframe(.5f, 0), new Keyframe(.72f, -8), new Keyframe(.88f, -2), new Keyframe(1, 0));
         void AnimateKettle()
         {
+            if (_reserveKettle != null)
+                _reserveKettle.transform.localRotation = Quaternion.Euler(0, 0,
+                    _reserve.Remaining > 0f ? Mathf.Sin(_clock * 23f) * 5f : 0f);
             if (_heat > 0)
             {
                 for (int i = 0; i < _flames.Length; i++)
@@ -1839,6 +1854,7 @@ namespace Maeda
             if (_tagTea != null) _tagTea.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
             _beans = Upgrades.FoulCapacity; _cups = 0; _heat = _refill = 0;
+            _reserve = new ReserveKettle();
             bool hasFeature = _def.featured != null;
             _feature.gameObject.SetActive(hasFeature);
             _featureArt.gameObject.SetActive(hasFeature);
@@ -1870,15 +1886,17 @@ namespace Maeda
             }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(false);
-            int plates = Mathf.Min(_plates.Count, _def.plates);
+            int plates = Mathf.Min(_plates.Count, _def.plates + (_expanded ? 1 : 0));
+            bool expanded = plates > 3;
             for (int i = 0; i < _plates.Count; i++)
             {
                 var plate = _plates[i];
-                plate.x = _def.tahini ? 248.55f + 148.12f * i : PlateX[i];
-                Stretch(plate.plate, plate.x, PlateCy, _def.tahini ? 136.72f : PlateBoxW, PlateBoxH);
+                plate.x = expanded ? ExpandedPlateX[i] : i >= PlateX.Length ? ExpandedPlateX[i]
+                    : _def.tahini ? 248.55f + 148.12f * i : PlateX[i];
+                Stretch(plate.plate, plate.x, PlateCy, expanded ? 105.8f : _def.tahini ? 136.72f : PlateBoxW, PlateBoxH);
                 _plates[i].open = i < plates;
                 _plates[i].content = null;
-                _plates[i].plate.gameObject.SetActive(i < Mathf.Min(plates + 1, _plates.Count));
+                _plates[i].plate.gameObject.SetActive(i < plates);
             }
             _selected = 0;
             RefreshKitchen();
@@ -1915,7 +1933,7 @@ namespace Maeda
                 }
                 // the web's div.food is a fixed box over the plate and its picture is fitted inside it
                 var fb = p.food.sprite.bounds.size;
-                float fk = Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
+                float fk = Mathf.Min((_expanded ? 83f : FoodBoxW) / (fb.x / U), FoodBoxH / (fb.y / U));
                 p.food.transform.localScale = Vector3.one * fk;
                 p.food.transform.localPosition = D(p.x, FoodCy);
             }
@@ -1929,6 +1947,12 @@ namespace Maeda
                 if (showRing)
                 {
                     Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
+                    if (_expanded)
+                    {
+                        var size = _ring.transform.localScale;
+                        size.x *= 105.8f / PlateBoxW;
+                        _ring.transform.localScale = size;
+                    }
                     _pin.gameObject.SetActive(true);
                     // the arrow's own bob, on its own transform: the plate, the ring and the food never move
                     float bob = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * Time.time / PinLoop));
@@ -2061,10 +2085,33 @@ namespace Maeda
                 }
                 Sound.Loop("cook_" + c.name, boil ? "boil_loop" : "fry_loop", level);
             }
+            Sound.Loop("cook_reserve", "boil_loop", _mode == Mode.Playing && _expanded && _reserve.Remaining > 0f ? .35f : 0f);
+        }
+
+        void RefreshReserve()
+        {
+            bool visible = _expanded && _def.tea;
+            _reserveBg.gameObject.SetActive(visible);
+            _reserveKettle.gameObject.SetActive(visible);
+            _reserveTag.gameObject.SetActive(visible);
+            _reserveBar.Show(visible && _reserve.Remaining > 0f);
+            if (!visible) return;
+            _reserveBg.color = _reserve.Full ? Hex(0x8cffb0) : Color.white;
+            _reserveTag.sprite = Art("Text/reserve_" + (_reserve.Full ? "full" : _reserve.Remaining > 0f ? "boiling" : "empty"));
+            Fit(_reserveTag, 775f, 230f, 53f, 13f);
+        }
+
+        void TapReserve()
+        {
+            if (!_expanded || !_def.tea || !_reserve.Start(Upgrades.TeaTime)) { Kick(_reserveBg); return; }
+            Sound.Play("boil", .7f);
+            Fx.Pop(_reserveKettle.transform, .06f);
+            RefreshReserve();
         }
 
         void RefreshSupplies()
         {
+            if (_expanded && _reserve.Transfer(ref _cups, _heat, Upgrades.TeaBatch)) Sound.Play("ready", .6f);
             _tagFoul.sprite = Art("Text/tag_" + (_refill > 0 ? "loading" : _beans == 0 ? "refill" : "foul"));
             _tagTea.sprite = Art("Text/tag_" + (_heat > 0 ? "heating" : _cups > 0 ? "pour" : "tea"));
             Center(_tagFoul, FoulCx, 338.72f, 26);
@@ -2084,6 +2131,7 @@ namespace Maeda
             _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
             _burner.color = _heat > 0 ? Hex(0xff9944) : Color.white;
+            RefreshReserve();
         }
 
         void TickKitchen(float dt)
@@ -2091,6 +2139,12 @@ namespace Maeda
             Steam(dt);
             AnimateKettle();
             TickTray(_tomato, dt); TickTray(_lettuce, dt);
+            if (_expanded && _reserve.Remaining > 0f)
+            {
+                bool ready = _reserve.Tick(dt);
+                _reserveBar.Set(1f - _reserve.Remaining / Upgrades.TeaTime, Teal);
+                if (ready) { RefreshSupplies(); Sound.Play("tap", .7f); }
+            }
             if (_heat > 0)
             {
                 _heat = Mathf.Max(0, _heat - dt);
@@ -3099,6 +3153,7 @@ namespace Maeda
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
             _hood = LevelDef.HoodOf(_level);
             _def = LevelDef.Get(_level);
+            _expanded = Save.Expanded;
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
@@ -3847,6 +3902,11 @@ namespace Maeda
         {
             var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
             AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
+            if (!looks)
+            {
+                var expansion = Center(Spr(_mapRoot, "Text/btn_expand_menu", OStation + 4), 225f, 34f, 38f);
+                AddHit(Layer.Map, expansion, ShowExpansion, null, 1, 3f);
+            }
             var up = Center(Spr(_mapRoot, looks ? "Text/tab_upgrades_off" : "Text/tab_upgrades_on", OStation + 4), W / 2f + 72f, 34f, 42f);
             var lk = Center(Spr(_mapRoot, looks ? "Text/tab_looks_on" : "Text/tab_looks_off", OStation + 4), W / 2f - 72f, 34f, 42f);
             if (looks) AddHit(Layer.Map, up, () => { Sound.Play("button", 0.8f); ShowShop(); }, null, 1, 3f);
@@ -3986,6 +4046,28 @@ namespace Maeda
         int _shopPage;
         int _shopRevision;
         float _lastShopPurchase = -10f;
+
+        void ShowExpansion()
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_expansion", OPanelItem), W / 2f, PanelTitleY, 310f);
+            for (int i = 0; i < 4; i++) Fit(Spr(p, "Web/plate", OPanelItem), W / 2f - 116f + i * 55f, 145f, 49f, 32f);
+            Fit(Spr(p, "Web/kettle", OPanelItem), W / 2f + 120f, 145f, 48f, 43f);
+            FitCenter(Spr(p, "Text/expansion_note", OPanelItem), W / 2f, 201f, 350f);
+            if (Save.CanExpand)
+            {
+                PanelButton(p, Save.Expanded ? "Text/btn_shrink_cart" : "Text/btn_expand_cart", W / 2f + 78f, 270f,
+                    () => { Save.SetExpanded(!Save.Expanded); ClosePanel(); _layer = Layer.Map; ShowShop(); });
+                PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 270f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
+            }
+            else
+            {
+                FitCenter(Spr(p, "Text/expansion_locked", OPanelItem), W / 2f, 236f, 320f);
+                Number(p, $"{Save.TotalStars}/24", W / 2f, 261f, OPanelItem + 1, 24f);
+                PanelButton(p, "Text/btn_ok", W / 2f, 300f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
+            }
+            Pop(p);
+        }
 
         void ShowShop()
         {
@@ -4750,8 +4832,32 @@ namespace Maeda
             if (AutoPlay)
             {
                 int.TryParse(Environment.GetEnvironmentVariable("MAEDA_LEVEL"), out int testLevel);
-                try { StartLevel(testLevel > 0 ? testLevel : 1); }
+                try { StartScreenshotLevel(testLevel > 0 ? testLevel : 1); }
                 catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        void StartScreenshotLevel(int level)
+        {
+            if (Environment.GetEnvironmentVariable("MAEDA_EXPANDED") != "1") { StartLevel(level); return; }
+            var keys = new List<string> { "maeda.expanded" };
+            for (int day = 1; day <= 8; day++) keys.Add("maeda.stars." + day);
+            var saved = new Dictionary<string, (bool exists, int value)>();
+            foreach (string key in keys) saved[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key, 0));
+            try
+            {
+                PlayerPrefs.SetInt("maeda.expanded", 1);
+                for (int day = 1; day <= 8; day++) PlayerPrefs.SetInt("maeda.stars." + day, 3);
+                StartLevel(level);
+                if (!_expanded || !_reserveBg.gameObject.activeSelf || _plates.FindAll(plate => plate.open).Count != 4)
+                    throw new InvalidOperationException("Expanded screenshot did not initialize four plates and the reserve kettle.");
+                Debug.Log("[Maeda] expanded screenshot ready: four plates and reserve kettle");
+            }
+            finally
+            {
+                foreach (var pair in saved)
+                    if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
+                PlayerPrefs.Save();
             }
         }
 
@@ -4891,6 +4997,19 @@ namespace Maeda
         public static int Unlocked => Mathf.Clamp(PlayerPrefs.GetInt("maeda.unlocked", 1), 1, LevelDef.Total);
         public static void Unlock(int n) { if (n > Unlocked) { PlayerPrefs.SetInt("maeda.unlocked", n); CloudSave.Touch(); PlayerPrefs.Save(); } }
         public static int StarsOf(int n) => PlayerPrefs.GetInt("maeda.stars." + n, 0);
+        public static int TotalStars
+        {
+            get { int total = 0; for (int n = 1; n <= LevelDef.Total; n++) total += Mathf.Clamp(StarsOf(n), 0, 3); return total; }
+        }
+        public static bool CanExpand => TotalStars >= 24;
+        public static bool Expanded => CanExpand && PlayerPrefs.GetInt("maeda.expanded", 0) == 1;
+        public static bool SetExpanded(bool value)
+        {
+            if (value && !CanExpand) return false;
+            PlayerPrefs.SetInt("maeda.expanded", value ? 1 : 0);
+            CloudSave.Touch(); PlayerPrefs.Save();
+            return true;
+        }
         public static void Stars(int n, int s) { if (s > StarsOf(n)) { PlayerPrefs.SetInt("maeda.stars." + n, s); CloudSave.Touch(); } PlayerPrefs.Save(); }
         public static int Coins
         {
