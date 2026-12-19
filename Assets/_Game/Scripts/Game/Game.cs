@@ -1809,6 +1809,7 @@ namespace Maeda
 
         void ResetKitchen()
         {
+            Upgrades.CompleteAll();
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
                 c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
@@ -3713,6 +3714,7 @@ namespace Maeda
 
         void ShowMap()
         {
+            _shopRevision++;
             ClosePanel();
             ClearCustomers();
             _mode = Mode.Map;
@@ -3857,6 +3859,7 @@ namespace Maeda
         /// <summary>«الشكل»: outfits for عم إبراهيم on the top row, decorations for the cart below.</summary>
         void ShowLooks()
         {
+            _shopRevision++;
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
@@ -3981,9 +3984,12 @@ namespace Maeda
         }
 
         int _shopPage;
+        int _shopRevision;
+        float _lastShopPurchase = -10f;
 
         void ShowShop()
         {
+            Upgrades.CompleteAll();
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
@@ -3999,6 +4005,7 @@ namespace Maeda
             Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
             Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
             MarketHeader(false);
+            int revision = ++_shopRevision;
 
             const int cardsPerPage = 6;
             int pageCount = (Upgrades.All.Length + cardsPerPage - 1) / cardsPerPage;
@@ -4045,6 +4052,39 @@ namespace Maeda
                 }
                 for (int k = 0; k < d.prices.Length; k++)
                     Center(Spr(_mapRoot, k < lv ? "Text/pip_on" : "Text/pip_off", OStation + 4), cx + 60f - k * 16f, cy - 22f, 12f);
+                if (Upgrades.Pending(d))
+                {
+                    FitCenter(Spr(_mapRoot, "Text/upgrade_building", OStation + 4), cx + 34f, cy - 3f, 98f);
+                    var clock = new GameObject("upgrade clock").transform; clock.SetParent(_mapRoot, false);
+                    var priceText = new GameObject("skip price").transform; priceText.SetParent(_mapRoot, false);
+                    var pendingButton = Center(Spr(_mapRoot, "Text/price_btn", OStation + 4), cx + 30f, cy + 42f, 30f);
+                    FitCenter(Spr(_mapRoot, "Text/upgrade_skip", OStation + 5), cx + 53f, cy + 42f, 34f);
+                    Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 17f, cy + 42f, 14f);
+                    var pendingDef = d;
+                    AddHit(Layer.Map, pendingButton, () => ShowUpgradeSkip(pendingDef), null, 1, 3f);
+                    int shown = -1;
+                    Fx.Run(dt =>
+                    {
+                        if (revision != _shopRevision || card == null || !card.gameObject.activeInHierarchy) return false;
+                        int left = Upgrades.Remaining(pendingDef);
+                        if (!Upgrades.Pending(pendingDef) || left == 0)
+                        {
+                            if (Upgrades.Complete(pendingDef)) Sound.Play("unlock", .9f);
+                            ShowShop(); return false;
+                        }
+                        if (left != shown)
+                        {
+                            shown = left;
+                            Clear(clock); Clear(priceText);
+                            Number(clock, $"{left / 60}:{left % 60:00}", cx + 34f, cy + 18f, OStation + 5, 18f);
+                            int skipPrice = Upgrades.SkipCost(pendingDef);
+                            Number(priceText, skipPrice.ToString(), cx - 1f, cy + 43f, OStation + 5, 19f, Save.Coins >= skipPrice);
+                            pendingButton.sprite = Art(Save.Coins >= skipPrice ? "Text/price_btn" : "Text/price_btn_off");
+                        }
+                        return true;
+                    });
+                    continue;
+                }
                 if (lv >= d.prices.Length)
                 {
                     FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + (d.prices.Length - 1), OStation + 4), cx + 34f, cy + 2f, 98f);
@@ -4060,9 +4100,11 @@ namespace Maeda
                 var def = d;
                 AddHit(Layer.Map, card, () =>
                 {
+                    if (Time.unscaledTime - _lastShopPurchase < .5f) return;
                     if (Upgrades.Buy(def))
                     {
-                        Sound.Play("unlock", 0.9f);
+                        _lastShopPurchase = Time.unscaledTime;
+                        Sound.Play(Upgrades.Pending(def) ? "button" : "unlock", 0.9f);
                         Sound.Play("coin", 0.6f);
                         Haptics.Play(Haptics.Kind.Success);
                         ShowShop();
@@ -4070,6 +4112,51 @@ namespace Maeda
                     else Kick(btn);
                 });
             }
+        }
+
+        void ShowUpgradeSkip(Upgrades.Def def)
+        {
+            if (!Upgrades.Pending(def) || Upgrades.Remaining(def) == 0)
+            { Upgrades.Complete(def); ShowShop(); return; }
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/upgrade_skip_title", OPanelItem), W / 2f, PanelTitleY, 310f);
+            FitCenter(Spr(p, "Text/upgrade_skip_note", OPanelItem), W / 2f, 150f, 350f);
+            var timerText = new GameObject("upgrade remaining").transform; timerText.SetParent(p, false);
+            var costText = new GameObject("upgrade cost").transform; costText.SetParent(p, false);
+            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f + 22f, 222f, 22f);
+            var confirm = Center(Spr(p, "Text/btn_upgrade_skip", OPanelItem), W / 2f + 78f, 268f);
+            AddHit(Layer.Panel, confirm, () =>
+            {
+                if (Upgrades.Buy(def))
+                {
+                    Sound.Play("unlock", .9f); Haptics.Play(Haptics.Kind.Success);
+                    ClosePanel(); _layer = Layer.Map; ShowShop();
+                }
+                else Kick(confirm);
+            }, null, 0, 2f);
+            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 268f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
+            int shown = -1;
+            Fx.Run(dt =>
+            {
+                if (_panel != p) return false;
+                int left = Upgrades.Remaining(def);
+                if (!Upgrades.Pending(def) || left == 0)
+                {
+                    if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
+                    ClosePanel(); _layer = Layer.Map; ShowShop(); return false;
+                }
+                if (left != shown)
+                {
+                    shown = left;
+                    Clear(timerText); Clear(costText);
+                    Number(timerText, $"{left / 60}:{left % 60:00}", W / 2f, 195f, OPanelItem + 1, 28f);
+                    int cost = Upgrades.SkipCost(def);
+                    Number(costText, cost.ToString(), W / 2f - 8f, 222f, OPanelItem + 1, 24f);
+                    confirm.color = Save.Coins >= cost ? Color.white : new Color(.6f, .6f, .6f, 1f);
+                }
+                return true;
+            });
+            Pop(p);
         }
 
         /// <summary>Centres a sprite and shrinks it to fit a width.</summary>

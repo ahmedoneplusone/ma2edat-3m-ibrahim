@@ -36,7 +36,12 @@ namespace Maeda
             Track("maeda.unlocked", Rule.Max);
             Track("maeda.coins", Rule.Latest);
             for (int n = 1; n <= LevelDef.Total; n++) Track("maeda.stars." + n, Rule.Max);
-            foreach (var d in Upgrades.All) Track("maeda." + d.key, Rule.Max);
+            foreach (var d in Upgrades.All)
+            {
+                Track("maeda." + d.key, Rule.Max);
+                Track("maeda." + d.key + ".until", Rule.Latest);
+                Track("maeda." + d.key + ".target", Rule.Latest);
+            }
             Extras.TrackCloud();
         }
 

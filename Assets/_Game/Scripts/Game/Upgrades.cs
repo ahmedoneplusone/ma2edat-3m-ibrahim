@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Maeda
@@ -33,13 +34,69 @@ namespace Maeda
 
         public static int Level(string key) => PlayerPrefs.GetInt("maeda." + key, 0);
 
+        // Seconds since 2020 fit in PlayerPrefs' signed int for decades, and continue while the game is offline.
+        const long Epoch = 1577836800L;
+        internal static Func<long> NowOverride;
+        static long Now => (NowOverride != null ? NowOverride() : DateTimeOffset.UtcNow.ToUnixTimeSeconds()) - Epoch;
+        static string UntilKey(Def d) => "maeda." + d.key + ".until";
+        static string TargetKey(Def d) => "maeda." + d.key + ".target";
+        public static bool Pending(Def d) => d != null && PlayerPrefs.GetInt(TargetKey(d), 0) > Level(d.key);
+        public static int Remaining(Def d) => !Pending(d) ? 0 : (int)Math.Max(0L, PlayerPrefs.GetInt(UntilKey(d), 0) - Now);
+        public static int SkipCost(Def d) => Math.Max(0, (Remaining(d) - 15 + 9) / 10);
+
+        static void ClearPending(Def d)
+        {
+            // Zeroes are synced tombstones: omitting a deleted key would revive an old timer on another device.
+            PlayerPrefs.SetInt(UntilKey(d), 0);
+            PlayerPrefs.SetInt(TargetKey(d), 0);
+        }
+
+        public static bool Complete(Def d)
+        {
+            if (d == null) return false;
+            int level = Level(d.key), target = PlayerPrefs.GetInt(TargetKey(d), 0);
+            if (target == 0) return false;
+            if (target <= level || target != level + 1 || target > d.prices.Length)
+            {
+                ClearPending(d);
+                CloudSave.Touch();
+                PlayerPrefs.Save();
+                return false;
+            }
+            if (Remaining(d) > 0) return false;
+            PlayerPrefs.SetInt("maeda." + d.key, target);
+            ClearPending(d);
+            CloudSave.Touch();
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        public static void CompleteAll() { foreach (var d in All) Complete(d); }
+
         public static bool Buy(Def d)
         {
             if (d == null || Save.Unlocked < d.openAt) return false;
+            // A tap on an already-finished timer collects it; it must not also buy the following level.
+            if (Complete(d)) return true;
             int lv = Level(d.key);
-            if (lv < 0 || lv >= d.prices.Length || Save.Coins < d.prices[lv]) return false;
-            Save.Coins -= d.prices[lv];
-            PlayerPrefs.SetInt("maeda." + d.key, lv + 1);
+            if (lv < 0 || lv >= d.prices.Length) return false;
+            bool skip = Pending(d);
+            int cost = skip ? SkipCost(d) : d.prices[lv];
+            if (Save.Coins < cost) return false;
+            // Save the debit and the upgrade/timer together; Save.Coins would flush the debit immediately.
+            PlayerPrefs.SetInt("maeda.coins", Save.Coins - cost);
+            if (skip || lv == 0)
+            {
+                PlayerPrefs.SetInt("maeda." + d.key, lv + 1);
+                ClearPending(d);
+            }
+            else
+            {
+                // The first upgrade is instant; later steps take 90 seconds and five minutes respectively.
+                int duration = lv == 1 ? 90 : 300;
+                PlayerPrefs.SetInt(TargetKey(d), lv + 1);
+                PlayerPrefs.SetInt(UntilKey(d), (int)Math.Min(int.MaxValue, Now + duration));
+            }
             CloudSave.Touch();
             PlayerPrefs.Save();
             return true;

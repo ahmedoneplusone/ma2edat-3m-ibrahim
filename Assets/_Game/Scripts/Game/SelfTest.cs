@@ -60,7 +60,8 @@ namespace Maeda
                 CheckOrders();
                 CheckSpecials();
                 CheckOccasions();
-                Wipe(keys); CheckUpgrades();
+                Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
+                Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
                 Wipe(keys); DailyTasks();
@@ -70,6 +71,7 @@ namespace Maeda
             finally
             {
                 Extras.TodayOverride = null;
+                Upgrades.NowOverride = null;
                 Wipe(keys);
                 foreach (var kv in saved)
                 {
@@ -96,8 +98,19 @@ namespace Maeda
             finally { Ads.Provider = provider; }
         }
 
+        static long _upgradeNow;
+
+        static bool BuyAndWait(Upgrades.Def d)
+        {
+            if (!Upgrades.Buy(d)) return false;
+            if (Upgrades.Pending(d)) { _upgradeNow += Upgrades.Remaining(d); Upgrades.CompleteAll(); }
+            return true;
+        }
+
         static void CheckUpgrades()
         {
+            _upgradeNow = 1700000000;
+            Upgrades.NowOverride = () => _upgradeNow;
             var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
             Save.Coins = 1000;
             PlayerPrefs.SetInt("maeda.unlocked", 1);
@@ -105,10 +118,23 @@ namespace Maeda
             PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
             Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
             Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 900);
-            Check("second kettle upgrade buys four cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4 && Save.Coins == 600);
-            Check("third kettle upgrade boils faster", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4
-                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 280);
-            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 280);
+            Check("second kettle upgrade begins a 90-second wait", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3
+                && Upgrades.Pending(kettle) && Upgrades.Remaining(kettle) == 90 && Save.Coins == 600);
+            _upgradeNow += 89;
+            Check("unfinished upgrade cannot complete early", !Upgrades.Complete(kettle) && Upgrades.Remaining(kettle) == 1);
+            _upgradeNow++;
+            Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 4 && !Upgrades.Pending(kettle));
+            Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 280);
+            Check("skip cost follows remaining time", Upgrades.SkipCost(kettle) == 29);
+            Save.Coins = 10;
+            Check("skip cannot spend unavailable coins", !Upgrades.Buy(kettle) && Upgrades.Pending(kettle) && Save.Coins == 10);
+            Save.Coins = 280;
+            Check("coin skip completes the upgrade once", Upgrades.Buy(kettle) && !Upgrades.Pending(kettle)
+                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 251);
+            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 251);
+            Check("completed upgrade writes synced timer tombstones", PlayerPrefs.GetInt("maeda.up_plates.until", -1) == 0
+                && PlayerPrefs.GetInt("maeda.up_plates.target", -1) == 0
+                && CloudSave._keys.ContainsKey("maeda.up_plates.until") && CloudSave._keys.ContainsKey("maeda.up_plates.target"));
             PlayerPrefs.SetInt("maeda.up_plates", 99);
             Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
             Check("kettle upgrade unlocks with tea", kettle.openAt == 2 && LevelDef.Get(kettle.openAt).tea);
@@ -117,8 +143,11 @@ namespace Maeda
             Save.Coins = 1000;
             Check("fries start at two portions", Upgrades.FriesBatch == 2 && Mathf.Approximately(Upgrades.FriesTime, 3.5f));
             Check("first fries upgrade adds a portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 3 && Save.Coins == 850);
-            Check("second fries upgrade adds a fourth portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 4 && Save.Coins == 690);
-            Check("third fries upgrade cooks faster", Upgrades.Buy(fries) && Upgrades.FriesBatch == 4
+            Check("second fries upgrade starts waiting", Upgrades.Buy(fries) && Upgrades.Pending(fries) && Save.Coins == 690);
+            _upgradeNow += 90;
+            Check("tapping an expired timer does not buy the next upgrade", Upgrades.Buy(fries)
+                && Upgrades.FriesBatch == 4 && !Upgrades.Pending(fries) && Save.Coins == 690);
+            Check("third fries upgrade cooks faster", BuyAndWait(fries) && Upgrades.FriesBatch == 4
                 && Mathf.Approximately(Upgrades.FriesTime, 1.85f) && Save.Coins == 370);
             Check("maxed fries cannot charge again", !Upgrades.Buy(fries) && Save.Coins == 370);
             Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
@@ -129,12 +158,12 @@ namespace Maeda
             Save.Coins = 1000;
             Check("eggs begin at two", Upgrades.BoilBatch + Upgrades.EggHold - 2 == 2 && Mathf.Approximately(Upgrades.BoilTime, 4.2f));
             Check("egg pot upgrade adds an egg", Upgrades.Buy(boil) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 3);
-            Check("egg pot upgrade speeds boiling", Upgrades.Buy(boil) && Mathf.Approximately(Upgrades.BoilTime, 2.5f));
+            Check("egg pot upgrade speeds boiling", BuyAndWait(boil) && Mathf.Approximately(Upgrades.BoilTime, 2.5f));
             Check("egg capacity upgrades combine", Upgrades.Buy(eggPlate) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 4);
             var falafel = Array.Find(Upgrades.All, d => d.key == "up_tplate");
             Check("falafel begins at two portions", Upgrades.TaameyaHold == 2);
             Check("falafel can cook three portions", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 3);
-            Check("falafel can cook four portions", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 4);
+            Check("falafel can cook four portions", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4);
             Check("four falafel portions have cooking and ready artwork", Resources.Load<Sprite>("Art/Web/batch_falafelc4") != null
                 && Resources.Load<Sprite>("Art/Web/batch_falafelr4") != null);
             Check("egg and falafel upgrade descriptions exist", Resources.Load<Sprite>("Art/Text/up_boil_desc_1") != null
@@ -143,14 +172,30 @@ namespace Maeda
             Save.Coins = 1000;
             Check("foul starts at five portions", Upgrades.FoulCapacity == 5 && Mathf.Approximately(Upgrades.FoulRefillTime, 2.5f));
             Check("foul pot holds six", Upgrades.Buy(foul) && Upgrades.FoulCapacity == 6);
-            Check("foul pot holds seven", Upgrades.Buy(foul) && Upgrades.FoulCapacity == 7);
-            Check("foul pot refills faster", Upgrades.Buy(foul) && Mathf.Approximately(Upgrades.FoulRefillTime, 1.4f));
+            Check("foul pot holds seven", BuyAndWait(foul) && Upgrades.FoulCapacity == 7);
+            Check("foul pot refills faster", BuyAndWait(foul) && Mathf.Approximately(Upgrades.FoulRefillTime, 1.4f));
             var greens = Array.Find(Upgrades.All, d => d.key == "up_greens");
+            Save.Coins = 0;
+            Check("unaffordable upgrade does not start a timer", !Upgrades.Buy(greens)
+                && !Upgrades.Pending(greens) && Upgrades.GreensCapacity == 3 && Save.Coins == 0);
             Save.Coins = 1000;
             Check("vegetables start at three portions", Upgrades.GreensCapacity == 3 && Mathf.Approximately(Upgrades.GreensRefillTime, 2f));
             Check("vegetable trays hold four", Upgrades.Buy(greens) && Upgrades.GreensCapacity == 4);
-            Check("vegetable trays hold five", Upgrades.Buy(greens) && Upgrades.GreensCapacity == 5);
-            Check("vegetable trays refill faster", Upgrades.Buy(greens) && Mathf.Approximately(Upgrades.GreensRefillTime, 1f));
+            Check("vegetable trays hold five", BuyAndWait(greens) && Upgrades.GreensCapacity == 5);
+            Check("vegetable trays refill faster", BuyAndWait(greens) && Mathf.Approximately(Upgrades.GreensRefillTime, 1f));
+            var falafelSpeed = Array.Find(Upgrades.All, d => d.key == "up_tpan");
+            Save.Coins = 500;
+            Check("falafel speed first upgrade", Upgrades.Buy(falafelSpeed) && Save.Coins == 400);
+            Check("falafel speed timer starts", Upgrades.Buy(falafelSpeed) && Upgrades.Pending(falafelSpeed) && Save.Coins == 200);
+            _upgradeNow += 75;
+            Check("last fifteen seconds can be skipped for free", Upgrades.SkipCost(falafelSpeed) == 0
+                && Upgrades.Buy(falafelSpeed) && !Upgrades.Pending(falafelSpeed) && Save.Coins == 200);
+            Check("upgrade timer labels exist", Resources.Load<Sprite>("Art/Text/upgrade_building") != null
+                && Resources.Load<Sprite>("Art/Text/upgrade_skip") != null
+                && Resources.Load<Sprite>("Art/Text/upgrade_skip_title") != null
+                && Resources.Load<Sprite>("Art/Text/upgrade_skip_note") != null
+                && Resources.Load<Sprite>("Art/Text/btn_upgrade_skip") != null
+                && Resources.Load<Sprite>("Art/Text/btn_upgrade_wait") != null);
             foreach (var key in new[] { "up_foul", "up_greens" })
             {
                 Check("stock upgrade title " + key, Resources.Load<Sprite>("Art/Text/" + key + "_title") != null);
@@ -195,6 +240,33 @@ namespace Maeda
             Check("stuffed falafel needs a plain falafel sandwich", Specials.Accepts("stuffed", Item.Half(Fill.Taameya))
                 && !Specials.Accepts("stuffed", Item.Half(Fill.Foul)));
             Check("featured drinks use the kettle", Specials.Base("mint") == "tea" && Specials.Base("sahlab") == "tea");
+        }
+
+        static void CheckUpgradeCloud()
+        {
+            _upgradeNow = 1700000000;
+            Upgrades.NowOverride = () => _upgradeNow;
+            PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
+            Save.Coins = 500;
+            var pot = Array.Find(Upgrades.All, d => d.key == "up_foul");
+            Check("cloud timer setup", Upgrades.Buy(pot) && Upgrades.Buy(pot) && Upgrades.Pending(pot));
+            string pending = CloudSave.Pack();
+            PlayerPrefs.SetInt("maeda.up_foul", 0);
+            PlayerPrefs.SetInt("maeda.up_foul.until", 0);
+            PlayerPrefs.SetInt("maeda.up_foul.target", 0);
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(pending);
+            Check("cloud restores a pending upgrade", Upgrades.Level("up_foul") == 1 && Upgrades.Pending(pot)
+                && Upgrades.Remaining(pot) == 90 && Save.Coins == 275);
+            _upgradeNow += 90;
+            Check("cloud-restored timer finishes", Upgrades.Complete(pot) && Upgrades.Level("up_foul") == 2);
+            string finished = CloudSave.Pack();
+            PlayerPrefs.SetInt("maeda.up_foul.target", 2);
+            PlayerPrefs.SetInt("maeda.up_foul.until", int.MaxValue);
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(finished);
+            Check("cloud completion clears stale pending state", !Upgrades.Pending(pot)
+                && PlayerPrefs.GetInt("maeda.up_foul.target", -1) == 0 && PlayerPrefs.GetInt("maeda.up_foul.until", -1) == 0);
         }
 
         static void CheckOccasions()
