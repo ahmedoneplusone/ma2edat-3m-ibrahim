@@ -2510,7 +2510,25 @@ namespace Maeda
                 float cx = colLeft + colW * (shown + 0.5f);
                 // A lone sandwich overhangs its ticket by 4.5% on each side. Keep shared columns separate.
                 float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : .94f;
-                Fit(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, boxMidY, colW * zoom, CardBoxH * zoom);
+                bool tahini = it.kind == Kind.Half && (it.top & Topping.Tahini) != 0;
+                bool shatta = it.kind == Kind.Half && (it.top & Topping.Shatta) != 0;
+                if ((tahini || shatta) && it.HalfSprite().StartsWith("Sandwich/plate_"))
+                {
+                    // Plate sprites contain the sandwich without the old baked-in bottle images.
+                    // Reserve a strip beside the sandwich and stack both bottles when necessary.
+                    float left = colLeft + colW * shown;
+                    float strip = colW * .22f;
+                    Fit(Spr(c.ticket, it.HalfSprite(), OTicketItem), left + strip + (colW - strip) / 2f,
+                        boxMidY, (colW - strip) * zoom, CardBoxH * zoom);
+                    bool both = tahini && shatta;
+                    float height = Mathf.Min(CardBoxH * (both ? .36f : .68f), strip * (both ? 2.1f : 2.5f));
+                    float bottleX = left + strip / 2f;
+                    if (tahini) Fit(Spr(c.ticket, "Web/tahini_art", OTicketItem + 1), bottleX,
+                        boxMidY - (both ? height * .55f : 0f), strip * .95f, height);
+                    if (shatta) Fit(Spr(c.ticket, "Web/chili_art", OTicketItem + 1), bottleX,
+                        boxMidY + (both ? height * .55f : 0f), strip * .95f, height);
+                }
+                else Fit(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, boxMidY, colW * zoom, CardBoxH * zoom);
                 // the egg card already shows how many; the rest carry a count badge when more than one is wanted
                 int many = it.kind == Kind.Cheese ? it.cheese : it.kind == Kind.Tea ? it.tea : it.kind == Kind.Bread ? it.bread : 0;
                 if (many > 1) Badge(c.ticket, many, cx + colW * 0.33f, boxMidY - CardBoxH * 0.33f);
