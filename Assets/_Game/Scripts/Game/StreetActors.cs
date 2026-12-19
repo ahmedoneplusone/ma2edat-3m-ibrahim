@@ -97,7 +97,7 @@ namespace Maeda
         {
             var w = new Walker
             {
-                Step = step, Dur = dur, Phase = phase, Dir = dir,
+                Step = step, Dur = dur, Phase = phase,
                 FromX = dir > 0f ? -130f : 1630f, ToX = dir > 0f ? 1630f : -130f,
                 Span = 1760f / dur * step / 4f
             };
