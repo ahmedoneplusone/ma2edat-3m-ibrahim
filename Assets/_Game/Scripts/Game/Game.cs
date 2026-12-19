@@ -300,6 +300,8 @@ namespace Maeda
             _hintIdle = 0f;
             if (best != null && best.layer == Layer.Play && _mode == Mode.Playing)
             {
+                // Pause has priority 5. Kitchen and plate taps start the shift, just as in the original game.
+                if (best.priority < 5) _shiftStarted = true;
                 var r = best.rect();
                 CookLean(r.center.x / U, H - r.center.y / U);
             }
@@ -2834,7 +2836,7 @@ namespace Maeda
                 c.body.transform.localPosition = D(c.x + shake, CustomerFeet);
                 UpdateEmote(c);
                 FaceTick(c);
-                if (c.patienceMax > 0f)
+                if (_shiftStarted && c.patienceMax > 0f)
                 {
                     c.patience -= dt;
                     float t = c.patience / c.patienceMax;
@@ -2937,6 +2939,7 @@ namespace Maeda
             Diagnostics.Breadcrumb(_mode + " " + _level);
         }
         float _timeLeft;
+        bool _shiftStarted;
         int _fed, _angry, _coins;
         bool _extraUsed;
         float _endAt = -1f;
@@ -2951,6 +2954,7 @@ namespace Maeda
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
             _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _def.time;
+            _shiftStarted = false;
             _clock = 0f;
             _nextSpawn = .3f;
             _arrived = _burnt = 0;
@@ -3072,8 +3076,11 @@ namespace Maeda
             StreetActors.Advance(_clock);
             if (_endAt < 0)
             {
-                _timeLeft = Mathf.Max(0, _timeLeft - dt);
-                TickKitchen(dt);
+                if (_shiftStarted)
+                {
+                    _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    TickKitchen(dt);
+                }
             }
             TickCustomers(dt);
             if (_cheerUntil > 0f && Time.time > _cheerUntil) { _cheerUntil = -1f; CookPose("point"); }
@@ -3141,7 +3148,7 @@ namespace Maeda
                     foreach (var c in _slots) if (c != null) cust.Append($"[x{c.x:0}->{c.targetX:0} p{c.patience:0} items{c.items?.Count}]");
                     SimLog($"t{_clock:0.0} target({t.Value.x:0},{t.Value.y:0}) hit={(best == null ? "none" : best.rect().ToString())} fed{_fed} plates[{string.Join(",", _plates.ConvertAll(pl => pl.open ? (pl.content == null ? "_" : pl.content.kind.ToString()) : "x"))}] {cust}");
                 }
-                best?.tap();
+                if (best != null) { _shiftStarted = true; best.tap(); }
             }
             bool won = _mode == Mode.Won;
             return $"{(won ? 1 : 0)} {stars} {Mathf.Max(0f, _timeLeft):0} {_fed} {_def.goal} {_angry}";
