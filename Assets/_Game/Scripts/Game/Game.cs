@@ -4990,6 +4990,7 @@ namespace Maeda
             {
                 StartLevel(level, variant);
                 if (variant != PlayVariant.Story) Debug.Log("[Maeda] challenge screenshot ready: " + variant);
+                StartScreenshotFlow();
                 if (Environment.GetEnvironmentVariable("MAEDA_RECIPE") == "1")
                 {
                     Fx.Run(dt =>
@@ -5019,6 +5020,7 @@ namespace Maeda
                 if (!_expanded || !_reserveBg.gameObject.activeSelf || _plates.FindAll(plate => plate.open).Count != 4)
                     throw new InvalidOperationException("Expanded screenshot did not initialize four plates and the reserve kettle.");
                 Debug.Log("[Maeda] expanded screenshot ready: four plates and reserve kettle");
+                StartScreenshotFlow();
             }
             finally
             {
@@ -5026,6 +5028,42 @@ namespace Maeda
                     if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
                 PlayerPrefs.Save();
             }
+        }
+
+        void StartScreenshotFlow()
+        {
+            string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
+            if (flow != "feature" && flow != "reserve") return;
+            Fx.Run(dt =>
+            {
+                if (_mode != Mode.Playing) return true;
+                if (flow == "reserve")
+                {
+                    if (!_expanded || !_reserve.Start(Upgrades.TeaTime)) return false;
+                    _cups = 1;
+                    _reserve.Tick(Upgrades.TeaTime);
+                    RefreshSupplies();
+                    if (!_reserve.Full || _cups != 1) return false;
+                    _cups = 0;
+                    RefreshSupplies();
+                    if (_cups == Upgrades.TeaBatch && !_reserve.Full) Debug.Log("[Maeda] reserve flow passed");
+                    return false;
+                }
+                Customer featured = null;
+                foreach (var customer in _slots)
+                    if (customer != null && !customer.leaving && customer.x >= customer.targetX - 1f
+                        && customer.items.Count > 0 && customer.items[0].kind == Kind.Special) { featured = customer; break; }
+                if (featured == null) return true;
+                _shiftStarted = true;
+                _selected = 0;
+                TapBasket();
+                if (Selected?.content == null || Selected.content.fills != 0) return false;
+                TapFeature();
+                if (Selected?.content == null || Selected.content.kind != Kind.Special) return false;
+                int before = _fed;
+                if (Serve(Selected) && _fed == before + 1) Debug.Log("[Maeda] feature flow passed");
+                return false;
+            });
         }
 
         /// <summary>
