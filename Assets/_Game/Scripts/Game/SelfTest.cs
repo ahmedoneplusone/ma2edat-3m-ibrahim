@@ -51,6 +51,7 @@ namespace Maeda
                 Check("standalone egg", eggs?.eggs == 1 && left == 3);
                 var sandwich = Game.TakePortion(Fill.Egg, Item.Half(Fill.Foul), true, false, ref left);
                 Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
+                CheckAds();
                 CheckOrders();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
@@ -71,6 +72,20 @@ namespace Maeda
                 PlayerPrefs.Save();
             }
             return $"{_pass} passed, {_fail} failed\n" + _log;
+        }
+
+        static void CheckAds()
+        {
+            var provider = Ads.Provider;
+            try
+            {
+                Ads.Provider = null;
+                bool rewarded = false, skipped = false;
+                Check("rewarded ads hidden without a provider", !Ads.RewardedReady);
+                Ads.ShowRewarded(Ads.DoubleCoins, () => rewarded = true, () => skipped = true);
+                Check("missing ad cannot grant a reward", !rewarded && skipped);
+            }
+            finally { Ads.Provider = provider; }
         }
 
         static void CheckOrders()
