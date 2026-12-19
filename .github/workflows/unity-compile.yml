@@ -240,6 +240,25 @@ jobs:
               sips -r 270 "Logs/Sim/shot-bike.png" >/dev/null && echo "shot-bike rotated to landscape"
             fi
           fi
+          # The carriers and the cat run on their own clocks (22, 17 and 26 seconds), so a frame taken half a minute
+          # in catches them wherever they happen to be, and one still cannot show a walk. Two launches pinned at the
+          # two times the web is measured at give two points in it: 10.00 and 10.24 seconds, a quarter of the
+          # shopper's 0.95 second step apart, with both carriers and the cat on screen at both.
+          for T in 10.00 10.24; do
+            TAG="$(echo "$T" | tr '.' '-')"
+            SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_ACTORS_T="$T" \
+            xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+              > "Logs/Sim/launch-walk-$TAG.log" 2>&1 || true
+            sleep 40
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-walk-$TAG.png" || true
+            if [ -f "Logs/Sim/shot-walk-$TAG.png" ]; then
+              W=$(sips -g pixelWidth "Logs/Sim/shot-walk-$TAG.png" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "Logs/Sim/shot-walk-$TAG.png" | awk '/pixelHeight/{print $2}')
+              if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+                sips -r 270 "Logs/Sim/shot-walk-$TAG.png" >/dev/null && echo "shot-walk-$TAG rotated to landscape"
+              fi
+            fi
+          done
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
           echo "--- app log ---"

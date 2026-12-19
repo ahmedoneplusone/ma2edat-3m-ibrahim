@@ -23,13 +23,13 @@ namespace Maeda
     /// </summary>
     public sealed class StreetTraffic : MonoBehaviour
     {
-        const float U = 0.01f, H = 390f;
+        internal const float U = 0.01f, H = 390f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
         // The SVG's mapping into design units: the 1500 wide viewBox fills design x -8.4..852.5, and the lane
         // image's 388 units fill design y -2.5..213.6. Measured in headless Chrome on the app's own SVG, not
         // derived from the CSS by hand.
-        const float SX = 0.573933f, SY = 0.556959f, OX = -8.4f, OY = -2.5f;
+        internal const float SX = 0.573933f, SY = 0.556959f, OX = -8.4f, OY = -2.5f;
         const float GS = 0.835f;                    // the bread bike's own scale inside the SVG
         const float KX = GS * SX, KY = GS * SY;     // one of its user units, in design units
 
@@ -289,7 +289,7 @@ namespace Maeda
             return s;
         }
 
-        static Sprite Disc()
+        internal static Sprite Disc()
         {
             if (_disc != null) return _disc;
             const int n = 64;
@@ -306,7 +306,7 @@ namespace Maeda
         /// blur softens everything drawn in it. Drawn from its left end, so a bone is placed by its start point and
         /// turned towards its end.
         /// </summary>
-        static Sprite BarSprite()
+        internal static Sprite BarSprite()
         {
             if (_bar != null) return _bar;
             const int w = 160, h = 40;
@@ -431,7 +431,7 @@ namespace Maeda
 
         // ------------------------------------------------------------------ geometry
 
-        static bool Stroke(float x, float y, Vector2[] path, float width)
+        internal static bool Stroke(float x, float y, Vector2[] path, float width)
         {
             float h = width * 0.5f;
             for (int i = 0; i + 1 < path.Length; i++)
@@ -439,7 +439,7 @@ namespace Maeda
             return false;
         }
 
-        static float SegDist(float px, float py, float ax, float ay, float bx, float by)
+        internal static float SegDist(float px, float py, float ax, float ay, float bx, float by)
         {
             float vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
             float len2 = vx * vx + vy * vy;
@@ -448,7 +448,7 @@ namespace Maeda
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
-        static bool InPoly(float x, float y, Vector2[] p)
+        internal static bool InPoly(float x, float y, Vector2[] p)
         {
             bool inside = false;
             for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
@@ -469,7 +469,7 @@ namespace Maeda
         // softened by that much at its own resolution and pulled 14% of the way to its luminance, the same way.
         const float BlurDesign = 0.82f, Sat = 0.86f;
 
-        static Sprite Bake(int w, int h, Func<float, float, Color> shade, float unitsAcross)
+        internal static Sprite Bake(int w, int h, Func<float, float, Color> shade, float unitsAcross)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var px = new Color32[w * h];
@@ -551,6 +551,6 @@ namespace Maeda
                 }
         }
 
-        static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+        internal static Color Hex(int v) => new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
     }
 }
