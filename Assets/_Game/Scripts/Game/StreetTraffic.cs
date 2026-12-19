@@ -26,10 +26,14 @@ namespace Maeda
         internal const float U = 0.01f, H = 390f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
-        // The SVG's mapping into design units: the 1500 wide viewBox fills design x -8.4..852.5, and the lane
-        // image's 388 units fill design y -2.5..213.6. Measured in headless Chrome on the app's own SVG, not
-        // derived from the CSS by hand.
-        internal const float SX = 0.573933f, SY = 0.556959f, OX = -8.4f, OY = -2.5f;
+        // The SVG's mapping into design units, read off the live page: #street svg is 860.88 by 230.71 at -8.44,
+        // -2.26 for a 1500 by 450 viewBox, and the lane <image> inside it is 860.88 by 198.92 for its 388 user
+        // units, so a user unit is 0.573920 across and 0.512692 down. This file carried 0.556959 for the second
+        // number, which is 216.1/388 rather than 198.92/388, and stretched everything it places by 8.6 per cent
+        // and dropped it about 15 units: the browser measures the bike group at 139.02 units tall and the old
+        // constant drew it at 151.2. Every reader of SY below - the bike's ground y, Part(), Spoke(), Bone(),
+        // Joint(), the tray pivot and every bake's aspect - is fixed by this one pair of numbers.
+        internal const float SX = 0.573920f, SY = 0.512692f, OX = -8.44f, OY = -2.26f;
         const float GS = 0.835f;                    // the bread bike's own scale inside the SVG
         const float KX = GS * SX, KY = GS * SY;     // one of its user units, in design units
 
