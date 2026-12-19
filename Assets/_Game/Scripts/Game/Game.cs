@@ -2868,9 +2868,12 @@ namespace Maeda
             {
                 // the web's word is not the day line's size: .counter's range rect puts it in a 24.63 by 11.31 box at
                 // 641.22, 26.31, so the bake is scaled by width to that box rather than drawn at its own pixel size
-                const float bw = 24.63f, bh = 11.31f;
+                // the web's box is 24.63 wide but its INK is 20: 645..664, which leaves a four-unit gap to the count at
+                // 641.22. Drawing the bake at the box width made the word touch the count, so it is drawn at the ink's
+                // own 20 units with its right edge on the web's 664.5
+                const float bw = 20f, bwRight = 664.5f, bwMidY = 31.5f;
                 float k = bw / (orderWord.sprite.rect.width / 4f);
-                Center(orderWord, 641.22f + bw / 2f, 26.31f + bh / 2f, orderWord.sprite.rect.height / 4f * k);
+                Center(orderWord, bwRight - bw / 2f, bwMidY, orderWord.sprite.rect.height / 4f * k);
             }
             _clockChip = Spr(_hudRoot, null, OHud);
             _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
