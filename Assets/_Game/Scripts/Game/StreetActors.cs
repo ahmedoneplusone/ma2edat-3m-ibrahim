@@ -206,7 +206,7 @@ namespace Maeda
                 // the boxes the carriers occupy in design units, read off the sprites that were actually placed,
                 // so the build itself says where and how big they are and the browser's own box can be put beside it
                 Debug.Log("[Maeda] carriers: t " + t.ToString("0.00") + " shopper " + Box(_shopper) + " neighbour " + Box(_neighbour)
-                    + " bus " + (BusBox()));
+                    + " bus " + (BusBox()) + " trayS " + TrayBox(_shopper) + " trayN " + TrayBox(_neighbour));
             }
         }
 
@@ -318,6 +318,18 @@ namespace Maeda
                 : c < 12.76f ? Mathf.Lerp(1080f, -160f, (c - 7.26f) / 5.5f)
                 : -160f;
             _bus.localPosition = D(OX + SX * x, OY + SY * 351f);
+        }
+
+        /// <summary>The union of a carrier's tray sprites, in design units, so its own box can be put beside the web's.</summary>
+        string TrayBox(Walker w)
+        {
+            if (w == null || w.Tray == null) return "none";
+            var rs = w.Tray.GetComponentsInChildren<SpriteRenderer>();
+            if (rs.Length == 0) return "none";
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return (b.min.x / U).ToString("0.0") + "," + (H - b.max.y / U).ToString("0.0") + ".."
+                + (b.max.x / U).ToString("0.0") + "," + (H - b.min.y / U).ToString("0.0");
         }
 
         string BusBox()
