@@ -91,6 +91,10 @@ jobs:
           fi
           echo "compiled. self tests:"
           head -n 20 Logs/selftest.txt
+          if ! head -n 1 Logs/selftest.txt | grep -Eq '^[1-9][0-9]* passed, 0 failed$'; then
+            grep '^FAIL' Logs/selftest.txt | head -n 20 | sed 's/^FAIL/::error::FAIL/' || true
+            exit 1
+          fi
 
       - name: Keep the frames and the self-test report
         if: always()

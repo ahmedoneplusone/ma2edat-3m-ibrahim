@@ -722,11 +722,16 @@ namespace Maeda
             AddHit(Layer.Play, _basket, TapBasket);
             // Chromium, 844 x 390. The kettle image is contained in a 84.63 x 89.09 box.
             // The burner has 3.34 units of shadow above the measured 64.06 x 16.70 ring.
+            _flames = new SpriteRenderer[5];
+            for (int i = 0; i < _flames.Length; i++)
+                _flames[i] = Spr(_kit, "Web/kettle_flame", OStation);
+            _lid = Spr(_kit, "Web/kettle_lidOnly", OStation + 2);
             _burner = Spr(_kit, null, OStation - 1);
             _burner.sprite = BurnerSprite();
             Stretch(_burner, 753.5f, 316.93f, 64.06f, 20.04f);
             _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 266.82f, 84.63f, 84.63f);
-            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
+            _kettle.sortingOrder = OStation + 1;
+            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea, 0, 10);
             // The station tags are baked from the live page's own .tag elements rather than drawn from a formula:
             // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
             // all 17.89 tall, top 329.78, bottom 347.67. The old arithmetic (size * letters * 0.62) came out 1.6 to
@@ -1545,7 +1550,31 @@ namespace Maeda
             Fx.Pop(_cook.transform, 0.05f, 0.3f);
         }
 
-        SpriteRenderer[] _steam, _foulSlots, _teaSlots;
+        SpriteRenderer[] _steam, _foulSlots, _teaSlots, _flames;
+        SpriteRenderer _lid;
+        float TeaX => _def.n >= 19 ? 773.47f : 753.51f;
+        float TeaY => _def.n >= 19 ? 270.15f : 266.82f;
+        float TeaHeight => _def.n >= 19 ? 84.84f : 89.09f;
+
+        static readonly AnimationCurve LidAngle = new AnimationCurve(new Keyframe(0, 0), new Keyframe(.19f, 7),
+            new Keyframe(.32f, 1), new Keyframe(.5f, 0), new Keyframe(.72f, -8), new Keyframe(.88f, -2), new Keyframe(1, 0));
+        void AnimateKettle()
+        {
+            if (_heat > 0)
+            {
+                for (int i = 0; i < _flames.Length; i++)
+                {
+                    float flicker = Mathf.Sin(_clock * 22 + i * 3.1f);
+                    Stretch(_flames[i], TeaX + (i - 2) * 10.7f, 309 + flicker, 22, 22 + 3 * flicker);
+                }
+            }
+            if (_cups <= 0) return;
+            float angle = LidAngle.Evaluate(Mathf.Repeat(_clock / .62f, 1));
+            var rot = Quaternion.Euler(0, 0, angle);
+            var pivot = new Vector3(.057f, -.01f, 0) * (TeaHeight * U);
+            _lid.transform.localRotation = rot;
+            _lid.transform.localPosition = D(TeaX - angle * .15f, TeaY - Mathf.Abs(angle) * .38f) + pivot - rot * pivot;
+        }
         float _steamTime;
         static Sprite _wisp;
 
@@ -1580,8 +1609,8 @@ namespace Maeda
                 if (!sr.enabled) continue;
                 int k = i % 3;
                 float t = Mathf.Repeat(_steamTime / 1.8f + k / 3f, 1);
-                float x = tea ? (k == 0 ? 718 : 747 + (k - 1) * 16) : FoulCx + (k - 1) * 13;
-                float y = tea ? (k == 0 ? 266 : 251) : 239;
+                float x = tea ? TeaX + (k == 0 ? -36 : k == 1 ? -13 : 25) : FoulCx + (k - 1) * 13;
+                float y = tea ? TeaY + (k == 0 ? 0 : -6) : 239;
                 sr.transform.localPosition = D(x + Mathf.Sin(t * 6.283f) * 2, y - t * 12);
                 sr.transform.localScale = new Vector3(k == 1 ? -U : U, U * (.65f + t * .55f), 1);
                 sr.color = new Color(1, .98f, .94f, .85f * Mathf.Sin(t * Mathf.PI));
@@ -1942,9 +1971,19 @@ namespace Maeda
             _tagFoul.sprite = Art("Text/tag_" + (_refill > 0 ? "loading" : _beans == 0 ? "refill" : "foul"));
             _tagTea.sprite = Art("Text/tag_" + (_heat > 0 ? "heating" : _cups > 0 ? "pour" : "tea"));
             Center(_tagFoul, FoulCx, 338.72f, 26);
-            Center(_tagTea, 753.5f, 338.72f, 26);
+            Center(_tagTea, TeaX, 338.72f, 26);
+            bool full = _cups > 0;
+            _kettle.sprite = Art(full ? "Web/kettle_bodyOnly" : "Web/kettle");
+            Stretch(_kettle, TeaX, TeaY, TeaHeight * .95f, full ? TeaHeight : TeaHeight * .95f);
+            Stretch(_burner, TeaX, _def.n >= 19 ? 317.9f : 316.93f, 64.06f, _def.n >= 19 ? 19.1f : 20.04f);
+            _lid.enabled = full;
+            Stretch(_lid, TeaX, TeaY, TeaHeight * .95f, TeaHeight);
+            foreach (var flame in _flames) flame.enabled = _heat > 0;
+            _teaBar.track.transform.localPosition = D(TeaX - 26, 307.5f);
+            _teaBar.fill.transform.localPosition = D(TeaX - 25, 307.5f);
+            AnimateKettle();
             ShowSlots(_foulSlots, FoulCx, 315.47f, 5, _beans);
-            ShowSlots(_teaSlots, 753.5f, 318f, _cups > 0 ? 2 : 0, _cups);
+            ShowSlots(_teaSlots, TeaX, 318f, _cups > 0 ? 2 : 0, _cups);
             _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
             _burner.color = _heat > 0 ? Hex(0xff9944) : Color.white;
@@ -1953,6 +1992,7 @@ namespace Maeda
         void TickKitchen(float dt)
         {
             Steam(dt);
+            AnimateKettle();
             TickTray(_tomato, dt); TickTray(_lettuce, dt);
             if (_heat > 0)
             {
@@ -2005,7 +2045,8 @@ namespace Maeda
                         c.state = CookState.Burnt; c.inPot = 0;
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
-                        Later(0.3f, () => Sound.Uncle("ya_sater"));
+                        _burnt++;
+                        Later(0.3f, () => Sound.Uncle("ya_sater_ya_rab", "ya_sater"));
                         Upset();
                         var top = c.pot.bounds;
                         Fx.Puffs(_playRoot, new Vector3(top.center.x, top.max.y - 0.15f, 0f), new Color(0.25f, 0.22f, 0.2f, 0.7f), 6, 0.22f, 0.5f, 1.4f, OStationTop - 1, 0.15f);
@@ -2189,7 +2230,8 @@ namespace Maeda
             public bool leaving, happy;
             public float arrivedAt;
             public string voice;
-            public float pitch, phase, scale = CustomerScale;
+            public float phase, scale = CustomerScale;
+            public bool gift, driver;
             public bool spoke;
             public SpriteRenderer blink, talk;
             public float nextBlink, blinkUntil, talkUntil;
@@ -2211,23 +2253,9 @@ namespace Maeda
         // the customer's right edge, its centre 98.34 right of theirs, so the papers sit on 337.92, 548.92 and 759.93.
         static readonly float[] SlotX = { 239.58f, 450.58f, 661.59f };
         static readonly float[] TicketX = { 337.92f, 548.92f, 759.93f };
-        static readonly string[] People = { "abla", "anesa", "bannouta", "delivery", "doctora", "geddo", "hagg", "hagga", "khala", "mowazaf",
-            "mowazafa", "omm", "osta", "saby", "sitt", "soghayar", "taleb", "taleba", "telmeez", "telmeeza", "teta" };
-        /// <summary>Regulars of the later neighbourhoods, who join the crowd there (and only there).</summary>
-        static readonly string[][] Locals =
-        {
-            new string[0],
-            new[] { "halawany", "sheikh", "fatma" },
-            new[] { "kotobgy", "sawa2", "nada" },
-        };
-        static readonly Dictionary<string, string> VoiceOf = new Dictionary<string, string>
-        {
-            { "abla", "woman" }, { "anesa", "woman" }, { "bannouta", "kid" }, { "delivery", "man" }, { "doctora", "woman" },
-            { "geddo", "oldman" }, { "hagg", "oldman" }, { "hagga", "oldwoman" }, { "khala", "woman" }, { "mowazaf", "man" },
-            { "mowazafa", "woman" }, { "omm", "woman" }, { "osta", "man" }, { "saby", "kid" }, { "sitt", "woman" },
-            { "soghayar", "kid" }, { "taleb", "man" }, { "taleba", "woman" }, { "telmeez", "kid" }, { "telmeeza", "kid" }, { "teta", "oldwoman" },
-            { "halawany", "man" }, { "sheikh", "oldman" }, { "fatma", "woman" }, { "kotobgy", "man" }, { "sawa2", "man" }, { "nada", "woman" },
-        };
+        static readonly int[] Faces = { 6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5 };
+        int _arrived, _burnt;
+        readonly float[] _freeAt = new float[3];
         readonly Customer[] _slots = new Customer[3];
         readonly List<Customer> _leaving = new List<Customer>();
         float _nextSpawn;
@@ -2235,27 +2263,25 @@ namespace Maeda
 
         void Spawn(int slot)
         {
-            var used = new HashSet<string>();
-            foreach (var other in _slots) if (other != null) used.Add(other.body.sprite != null ? other.body.sprite.name : "");
-            string who;
-            int guard = 0;
-            // a neighbourhood's own regulars turn up more often than their share (1 in 3)
-            var locals = Locals[Mathf.Clamp(_def.hood, 0, Locals.Length - 1)];
-            do who = locals.Length > 0 && Random.value < 0.33f ? locals[Random.Range(0, locals.Length)] : People[Random.Range(0, People.Length)];
-            while (used.Contains("customer_" + who) && guard++ < 20);
-
             var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
-            c.voice = VoiceOf.TryGetValue(who, out var v) ? v : "man";
-            c.pitch = Random.Range(0.93f, 1.08f);
+            int id = _arrived++;
+            c.gift = (_def.n == 8 && id == 1) || (_def.n == 32 && (id == 1 || id % 5 == 3));
+            c.driver = _def.n == 10 && id == 1;
+            if (c.gift || c.driver) c.items = new List<Item> { Item.Half(c.gift ? Fill.Foul : Fill.Fries) };
+            c.gaitId = c.gift ? 13 : c.driver ? 12 : Faces[(id + _def.n - 1) % Faces.Length];
+            c.voice = "v" + c.gaitId;
             c.phase = Random.Range(0f, 6f);
             c.served = new bool[c.items.Count];
-            c.patienceMax = _def.patience > 0f ? _def.patience + 10f * (c.items.Count - 1) : 0f;
+            int toppings = (int)c.items[0].top, extras = 0;
+            while (toppings > 0) { extras++; toppings &= toppings - 1; }
+            float patience = _def.patience * (c.driver ? .78f : 1f) + 4 * (c.items.Count - 1)
+                + extras * 1.5f + (_def.n == 1 ? 18 : 0);
+            c.patienceMax = c.gift ? 0 : patience * (c.gaitId == 10 ? .92f : c.gaitId == 2 ? 1.16f : 1);
             c.patience = c.patienceMax;
             // The web has no customer pictures: a customer is composed from the web's own atlases by GaitFigure. The
             // old customer sprite and the painted face overlays it used are gone, and so are the asks for them: none
             // of that art was ever in this repository, so every one of those loads came back null.
             c.body = Spr(_playRoot, null, OCustomer + slot);
-            c.gaitId = Mathf.Abs(who.GetHashCode()) % GaitData.Rects.Length;
             c.yaw = 1;
             PaintCustomer(c, 1);
             PaintEveryGait();
@@ -2321,7 +2347,7 @@ namespace Maeda
                 // 0.93. Unity repaints at PaintInterval instead, so the cost stays a measured number rather than a
                 // guess, and each customer owns its texture so a repaint allocates nothing.
                 var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
-                float speech = Time.time < c.talkUntil && eat == 0 ? c.gaitClock - c.speechStart : -1f;
+                float speech = Time.time < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
                 var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
                     angry, c.gaitTex, c.meal);
                 watch?.Stop();
@@ -2419,7 +2445,7 @@ namespace Maeda
                 tr.localPosition = home + new Vector3(0f, 0.9f * (1f - Fx.EaseOutBack(k)), 0f);
                 return k < 1f;
             });
-            Sound.Voice(c.voice, "order", c.pitch); Talk(c, 0.9f);
+            Talk(c, Sound.Voice(c.voice, "order"));
             Emote(c, "dots", 1.6f);
             if (Random.value < 0.5f) Later(0.75f, () => Sound.Uncle("hader"));
             RefreshKitchen();
@@ -2463,7 +2489,10 @@ namespace Maeda
             Center(bubble, bx + BubbleOffX, BubbleBottom - BubbleH / 2f + BubbleOffY, BubbleTexH);
             float boxW = Mathf.Min(CardBoxW, WidthOf(bubble) * 0.90f);
             float colW = boxW / want, colLeft = bx - boxW / 2f;
-            float boxMidY = CardBoxTop + CardBoxH / 2f;
+            float boxMidY = CardBoxTop + CardBoxH / 2f - (c.driver || c.gift ? 9 : 0);
+            if (c.driver || c.gift)
+                Center(Spr(c.ticket, c.gift ? "Text/label_gift" : "Text/label_driver", OTicketItem + 1),
+                    bx, c.gift ? 138 : 127, 21);
             int shown = 0;
             for (int i = 0; i < c.items.Count; i++)
             {
@@ -2543,7 +2572,7 @@ namespace Maeda
             bool loaf = it.kind == Kind.Half && it.fills == 0;
             var c = OldestWanting(o => loaf ? o.kind == Kind.Bread : o.Same(it), out int i);
             if (c == null) return false;
-            int price = it.Price();
+            int price = c.gift ? 0 : it.Price();
             if (loaf)
             {
                 price = 1;
@@ -2566,7 +2595,7 @@ namespace Maeda
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
             Sound.Play("serve", 0.8f);
             Haptics.Play(Haptics.Kind.Light);
-            FloatCoins(price, c.x + 30f, 140f);
+            if (price > 0) FloatCoins(price, c.x + 30f, 140f);
             p.content = null;
             bool wasSelected = _plates.IndexOf(p) == _selected;
             AfterServe(c, c.items[i]);
@@ -2637,7 +2666,7 @@ namespace Maeda
                 Sound.Play("boil", .7f);
                 return;
             }
-            if (ServeTea()) { _cups--; RefreshSupplies(); Fx.Pop(_kettle.transform, 0.08f); return; }
+            if (ServeTea()) { _cups--; RefreshSupplies(); return; }
             Kick(_kettle);
         }
 
@@ -2649,7 +2678,7 @@ namespace Maeda
             c.items[i].tea--;
             _coins += 2;
             var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
-            var tp0 = K(753.5f, 266.82f);
+            var tp0 = K(TeaX, TeaY);
             Center(fly, tp0.x, tp0.y, 30f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
             Sound.Play("scoop", 0.6f);
@@ -2689,10 +2718,10 @@ namespace Maeda
                 _fed++;
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
-                int tip = c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
+                int tip = c.gift ? 0 : c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
                 _coins += tip;
                 if (tip > 0) FloatCoins(tip, c.x - 30f, 110f, true);
-                Combo(c);
+                if (!c.gift) Combo(c);
                 Leave(c, true);
             }
             else { BuildTicket(c); Emote(c, "heart", 0.9f); }
@@ -2740,7 +2769,7 @@ namespace Maeda
                 c.bubble = Spr(_playRoot, "Text/bubble", OBubble);
                 Center(c.bubble, c.x, 70f);
                 Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
-                Sound.Voice(c.voice, "happy", c.pitch); Talk(c, 0.8f);
+                // The reaction voice starts after the last bite.
                 if (Random.value < 0.65f) { float r = Random.value; Later(0.45f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
                 Haptics.Play(Haptics.Kind.Medium);
                 Cheer();
@@ -2749,7 +2778,7 @@ namespace Maeda
             else
             {
                 c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
-                Sound.Voice(c.voice, "angry", c.pitch * 0.95f); Talk(c, 0.9f);
+                Talk(c, Sound.Voice(c.voice, "angry"));
                 Sound.Play("huff", 0.6f);
                 Haptics.Play(Haptics.Kind.Fail);
                 Later(0.5f, () => Sound.Uncle("maalesh"));
@@ -2758,7 +2787,7 @@ namespace Maeda
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
             }
             _leaving.Add(c);
-            _nextSpawn = _clock + _def.spawnGap;
+            _freeAt[c.slot] = _clock + _def.spawnGap;
             RefreshKitchen();
         }
 
@@ -2804,7 +2833,7 @@ namespace Maeda
                     float t = c.patience / c.patienceMax;
                     c.patienceBar?.Set(t);
                     if (c.patience <= 0f) { _angry++; Leave(c, false); }
-                    else if (t < 0.45f && !c.spoke) { c.spoke = true; Sound.Voice(c.voice, "wait", c.pitch); Talk(c, 0.8f); }
+
                 }
             }
             for (int i = _leaving.Count - 1; i >= 0; i--)
@@ -2814,6 +2843,11 @@ namespace Maeda
                 FaceTick(c);
                 c.gaitClock += dt;
                 float mealTime = c.happy && c.meal != null ? 2.07f : 0f;
+                if (c.happy && c.leaveT >= mealTime && !c.spoke)
+                {
+                    c.spoke = true;
+                    Talk(c, Sound.Voice(c.voice, "happy"));
+                }
                 float react = Mathf.Max(0, c.leaveT - mealTime);
                 float walk = Mathf.Max(0, react - .93f);
                 c.yaw = Mathf.SmoothStep(0, 1, walk / .54f);
@@ -2832,17 +2866,17 @@ namespace Maeda
                     _leaving.RemoveAt(i);
                 }
             }
-            if (_fed + Waiting() >= _def.goal) return;   // enough customers already came
+            if (_arrived >= _def.total || _endAt >= 0) return;
             if (_clock < _nextSpawn) return;
             for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
             {
-                if (_slots[s] != null) continue;
+                if (_slots[s] != null || _clock < _freeAt[s]) continue;
                 bool occupied = false;
                 foreach (var guest in _leaving)
                     if (guest.slot == s && guest.x < guest.targetX + 100f) { occupied = true; break; }
                 if (occupied) continue;
                 Spawn(s);
-                _nextSpawn = _clock + _def.spawnGap;
+                _nextSpawn = _clock + .85f;
                 break;
             }
         }
@@ -2911,7 +2945,9 @@ namespace Maeda
             _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _def.time;
             _clock = 0f;
-            _nextSpawn = 0.6f;
+            _nextSpawn = .3f;
+            _arrived = _burnt = 0;
+            Array.Clear(_freeAt, 0, _freeAt.Length);
             ResetKitchen();
             // The street is the play screen's backdrop now, as on the web; the old per-hood wall art is kept for the
             // map screens only, so this is guarded rather than drawn.
@@ -3025,16 +3061,27 @@ namespace Maeda
         void Step(float dt)
         {
             _clock += dt;
-            _timeLeft -= dt;
-            TickKitchen(dt);
+            StreetTraffic.Advance(_clock);
+            StreetActors.Advance(_clock);
+            if (_endAt < 0)
+            {
+                _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                TickKitchen(dt);
+            }
             TickCustomers(dt);
             if (_cheerUntil > 0f && Time.time > _cheerUntil) { _cheerUntil = -1f; CookPose("point"); }
             TickCook();
             TickHint(dt);
             UpdateGlows();
-            if (_endAt < 0f && _fed >= _def.goal) _endAt = _clock + 1.1f;
+            bool giftWaiting = false;
+            foreach (var guest in _slots) if (guest != null && guest.gift) giftWaiting = true;
+            if (_endAt < 0 && (_fed + _angry >= _def.total || _timeLeft <= 0 || _angry > _def.total - _def.goal))
+            {
+                if (giftWaiting || _fed < _def.goal) { Lose(); return; }
+                _endAt = _clock + (_timeLeft <= 0 ? .1f : 2.85f);
+            }
             if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
-            if (_endAt < 0f && _timeLeft <= 0f) { _timeLeft = 0f; Lose(); return; }
+
             RefreshClock();
         }
 
@@ -3095,7 +3142,7 @@ namespace Maeda
 
         void Win()
         {
-            int stars = _timeLeft >= _def.time * 0.3f && _angry == 0 ? 3 : _timeLeft >= _def.time * 0.12f ? 2 : 1;
+            int stars = _fed == _def.total && _burnt == 0 ? 3 : _fed >= _def.total - 1 ? 2 : 1;
             Save.Stars(_level, stars);
             Save.Coins += _coins;
             Extras.Report("coins", _coins);
@@ -3399,7 +3446,7 @@ namespace Maeda
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
-            Later(1.1f, () => Sound.Uncle(stars == 3 ? "madad_long" : "madad"));
+            Later(1.1f, () => Sound.Uncle("madad_win", "madad_long"));
             Sound.Street(false);
             CookPose("cheer");
             var full = new List<SpriteRenderer>();
@@ -3480,7 +3527,7 @@ namespace Maeda
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
-            if (!_extraUsed && Ads.RewardedReady)
+            if (!_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady)
             {
                 // a minute more for watching a short video (rewarded ad), once per level
                 RewardButton(p, "Text/btn_extra", W / 2f, 196f, Ads.ExtraMinute, () =>

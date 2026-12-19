@@ -155,16 +155,16 @@ namespace Maeda
 
         /// <summary>A voice line: kind is man, woman, oldman, oldwoman, kid or cook; mood is order, happy or angry.</summary>
         /// <summary>
-        /// Real recorded lines live in Resources/Audio/Voices/People as &lt;kind&gt;_&lt;mood&gt;_&lt;n&gt;.ogg (moods: order, wait,
-        /// happy, angry). When a kind has no recording for a mood yet, the made-up mumble stands in (wait has none).
+        /// Returns the duration actually played. Silent or interrupted requests get no speech animation.
         /// </summary>
-        public static void Voice(string kind, string mood, float pitch = 1f) => I.PlayVoice(kind, mood, pitch);
+        public static float Voice(string kind, string mood) => I.PlayVoice(kind, mood);
 
         Dictionary<string, List<AudioClip>> _people;
+        readonly Dictionary<string, int> _lastTake = new Dictionary<string, int>();
 
-        void PlayVoice(string kind, string mood, float pitch)
+        float PlayVoice(string kind, string mood)
         {
-            if (!SoundOn || !Application.isPlaying) return;
+            if (!SoundOn || !Application.isPlaying || Time.unscaledTime < _voiceUntil) return 0;
             if (_people == null)
             {
                 _people = new Dictionary<string, List<AudioClip>>();
@@ -177,21 +177,21 @@ namespace Maeda
                     list.Add(c);
                 }
             }
-            if (_people.TryGetValue(kind + "_" + mood, out var takes) && takes.Count > 0)
-            {
-                PlayVoiceClip(takes[Random.Range(0, takes.Count)], 0.95f, 1f);
-                return;
-            }
-            if (Time.unscaledTime < _voiceUntil) return;    // somebody is already talking
-            if (mood == "wait") return;
-            int n = mood == "order" ? 3 : 2;
-            PlayOne($"Voices/{kind}_{mood}_{Random.Range(0, n)}", 0.8f, 0.04f, pitch);
+            string pool = kind + "_" + mood;
+            if (!_people.TryGetValue(pool, out var takes) || takes.Count == 0) return 0;
+            int pick = Random.Range(0, takes.Count);
+            if (takes.Count > 1 && _lastTake.TryGetValue(pool, out int last) && pick == last)
+                pick = (pick + 1) % takes.Count;
+            var clip = takes[pick];
+            if (!PlayVoiceClip(clip, .95f, 1)) return 0;
+            _lastTake[pool] = pick;
+            _duckUntil = Time.unscaledTime + clip.length;
+            return clip.length;
         }
 
         /// <summary>
         /// One of عم إبراهيم's lines: hader, yalla, bilhana, ya_waly, kol_elneam, ya_sater, maalesh, madad, madad_long. His recorded takes live in
-        /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random). Until they
-        /// exist, the made-up cook voice stands in.
+        /// Resources/Audio/Voices/Uncle as &lt;line&gt;.ogg or &lt;line&gt;_1.ogg, _2... (one is picked at random).
         /// </summary>
         public static void Uncle(params string[] lines) => I.PlayUncle(lines);
 
@@ -215,7 +215,7 @@ namespace Maeda
             // the first line that has a real recording wins; the others are stand-ins
             List<AudioClip> takes = null;
             foreach (var l in lines) if (_uncle.TryGetValue(l, out var t) && t.Count > 0) { takes = t; break; }
-            string line = lines.Length > 0 ? lines[0] : "";
+
             if (takes != null)
             {
                 var clip = takes[Random.Range(0, takes.Count)];
@@ -226,9 +226,6 @@ namespace Maeda
                 }
                 return;
             }
-            if (Time.unscaledTime < _voiceUntil) return;    // he doesn't talk over anybody, himself included
-            string mood = line == "hader" ? "order" : line == "maalesh" || line == "ya_sater" ? "angry" : "happy";
-            Voice("cook", mood);
         }
 
         float _lastUncle = -9f, _duckUntil = -9f, _duck = 1f;

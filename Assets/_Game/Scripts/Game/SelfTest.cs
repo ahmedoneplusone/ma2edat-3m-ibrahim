@@ -75,6 +75,13 @@ namespace Maeda
 
         static void CheckOrders()
         {
+            var voices = Resources.LoadAll<AudioClip>("Audio/Voices/People");
+            Check("recorded cast imported", voices.Length >= 54);
+            for (int i = 0; i < 14; i++)
+            {
+                string prefix = "v" + i + "_order_";
+                Check("recorded order " + i, Array.Exists(voices, clip => clip.name.StartsWith(prefix) && clip.length > 0));
+            }
             var combined = LevelDef.Code("falafelAH");
             var plate = Item.Half(Fill.Taameya);
             Check("two sauces in either order", plate.Dress(Topping.Shatta) && plate.Dress(Topping.Tahini)
@@ -92,7 +99,9 @@ namespace Maeda
                 for (int day = 1; day <= LevelDef.Total; day++)
                 {
                     var def = LevelDef.Get(day);
-                    for (int i = 0; i < 12; i++)
+                    valid &= def.total == 5 + Math.Min(day, 28) / 2;
+                    valid &= def.goal == def.total - (day < 4 ? 1 : 2);
+                    for (int i = 0; i < def.total; i++)
                     {
                         var ticket = def.RandomOrder();
                         valid &= ticket.Count >= 1 && ticket.Count <= 2;

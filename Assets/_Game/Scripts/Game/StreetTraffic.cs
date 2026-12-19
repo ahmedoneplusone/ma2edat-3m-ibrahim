@@ -42,7 +42,7 @@ namespace Maeda
 
         Transform _root, _tray, _spokeL, _spokeR;
         Leg _front, _back;
-        float _t0;
+
         float _loggedAt = -1f;
 
         static Sprite _body, _spokes, _shoe, _shadow, _disc, _bar;
@@ -53,7 +53,7 @@ namespace Maeda
         /// <summary>The web builds its street SVG when the day opens, so the bike's 18 second cycle starts there.</summary>
         public static void Restart()
         {
-            if (_live != null) _live._t0 = Time.time;
+            Advance(0);
         }
 
         public static StreetTraffic Build(Transform parent, int order)
@@ -77,7 +77,7 @@ namespace Maeda
 
         void Make(int order)
         {
-            _t0 = Time.time;
+
             var pin = Environment.GetEnvironmentVariable("MAEDA_BIKE_GX");
             if (!string.IsNullOrEmpty(pin) && float.TryParse(pin, out float gx))
             {
@@ -175,7 +175,7 @@ namespace Maeda
 
         // ------------------------------------------------------------------ animation
 
-        void Update() => Tick(Time.time - _t0);
+        public static void Advance(float elapsed) { if (_live != null) _live.Tick(elapsed); }
 
         void Tick(float elapsed)
         {

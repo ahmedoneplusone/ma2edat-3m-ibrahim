@@ -50,7 +50,7 @@ namespace Maeda
         readonly SpriteRenderer[] _tailBones = new SpriteRenderer[8];
         readonly Transform[] _tailPivots = new Transform[8];
 
-        float _t0;
+
         static StreetActors _live;
 
         static Sprite _shadow, _foot, _scarf, _tunic, _basket, _catShadow, _catBody, _catHead, _catLeg, _busShadow;
@@ -58,7 +58,7 @@ namespace Maeda
         /// <summary>The web builds its street SVG when the day opens, so every one of these cycles starts there.</summary>
         public static void Restart()
         {
-            if (_live != null) _live._t0 = Time.time;
+            Advance(0);
         }
 
         public static StreetActors Build(Transform parent, int order)
@@ -77,7 +77,7 @@ namespace Maeda
 
         void Make(int order)
         {
-            _t0 = Time.time;
+
             var pin = Environment.GetEnvironmentVariable("MAEDA_ACTORS_T");
             if (!string.IsNullOrEmpty(pin) && float.TryParse(pin, out float ft)) _frozenT = ft;
             _root = new GameObject("carriers").transform;
@@ -187,7 +187,7 @@ namespace Maeda
 
         // ------------------------------------------------------------------ animation
 
-        void Update() => Tick(Time.time - _t0);
+        public static void Advance(float elapsed) { if (_live != null) _live.Tick(elapsed); }
 
         static float _frozenT = float.NaN;
         float _loggedAt = -1f;

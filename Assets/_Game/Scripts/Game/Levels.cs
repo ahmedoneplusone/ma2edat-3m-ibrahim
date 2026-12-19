@@ -138,6 +138,7 @@ namespace Maeda
     {
         public int n;
         public bool rush;
+        public int total;
         public int goal;              // customers to feed before the shift ends
         public int slots;             // customers at the cart at once
         public float patience;        // seconds; 0 = no patience bar (level 1)
@@ -162,18 +163,15 @@ namespace Maeda
 
         public static LevelDef Get(int n)
         {
-            // The web game's own day numbers, from src/game.ts rules(day), recorded in Tools/art/web-day-rules.md:
-            //   total = 5 + floor(min(21, day) / 3.5); goal = total - (day < 4 ? 1 : 2)
-            //   seconds = day 1 ? 90 : round(78 + min(day, 56) * 1.3); patience = max(30, 38 - day * 0.3)
             n = Mathf.Clamp(n, 1, Total);
-            int total = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);
             var d = new LevelDef { n = n, hood = HoodOf(n) };
-            d.goal = total - (n < 4 ? 1 : 2);
-            d.time = n == 1 ? 90f : Mathf.Round(78f + Mathf.Min(n, 56) * 1.3f);
-            d.patience = Mathf.Max(30f, 38f - n * 0.3f);
-            d.slots = n <= 2 ? 2 : 3;
+            d.total = 5 + Mathf.Min(28, n) / 2;
+            d.goal = d.total - (n < 4 ? 1 : 2);
+            d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);
+            d.patience = Mathf.Max(19f, 32f - n * .67f);
+            d.slots = 3;
             d.plates = 3;
-            d.spawnGap = Mathf.Max(1.2f, 3.2f - n * 0.04f);
+            d.spawnGap = 2.3f;
             d.rush = false;
 
             // What the day's menu can ask for, from the web's makeMenu(day) pool and its fixed first orders:
@@ -310,8 +308,7 @@ namespace Maeda
             }
             string Pick() => pool[Random.Range(0, pool.Count)];
             int lastHeavy = -3;
-            int want = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);
-            while (list.Count < want)
+            while (list.Count < total)
             {
                 string main = Pick();
                 bool sandwich = main != "bowl" && main != "egg";
