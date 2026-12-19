@@ -576,6 +576,11 @@ namespace Maeda
         const float KitScale = 1f, KitPivotY = 300f;
         static Vector2 K(float x, float y) => new Vector2(x * KitScale, KitPivotY + (y - KitPivotY) * KitScale);
 
+        // The tags' textures carry this much transparent margin around the pill so its rim and drop shadow are
+        // inside the texture; the layout log insets by it, so what it prints is the pill's rect, which is what the
+        // browser's getBoundingClientRect gives for the same element.
+        const float TagMargin = 4f;
+
         void BuildKitchen()
         {
             // The web play screen, back to front: the street, the traffic, the customers, the counter band, the
@@ -729,10 +734,7 @@ namespace Maeda
             Stretch(_burner, 753.5f, 316.9f, 64.07f, 20.05f);
             _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 267.6f, 85f, 85f);
             AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea);
-            // The station tags, redrawn from the web's own CSS rather than from a picture: .playing .kitchen .tag is
-            // a dark green pill, linear-gradient(#126343,#073226), with a 0.12em #ffcf62 border, border-radius 1em,
-            // font-size 3.35em in Baloo Bhaijaan 2 and a 0.12em drop shadow, over a 1.37em box. Measured in a
-            // The four tags are now baked from the live page's own .tag elements rather than drawn from a formula:
+            // The station tags are baked from the live page's own .tag elements rather than drawn from a formula:
             // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
             // all 17.89 tall, top 329.78, bottom 347.67. The old arithmetic (size * letters * 0.62) came out 1.6 to
             // 4.2 units narrow on each side, and brown where the web's pill is a dark green (the reference frame
@@ -740,7 +742,7 @@ namespace Maeda
             // Each texture carries TagMargin design units of margin around the pill so its rim and drop shadow are
             // inside it, so the sprite is TagH tall and its bottom sits TagMargin below the pill's. The log prints
             // the pill's rect, not the texture's, so a box can be put straight beside the browser's.
-            const float TagH = 26.0f, TagMargin = 4f, TagBottom = 347.67f + TagMargin;
+            const float TagH = 26.0f, TagBottom = 347.67f + TagMargin;
             _tagFoul = Place(_kit, "Text/tag_foul", 115.72f, TagBottom, TagH, OStationTop);
             _tagBread = Place(_kit, "Text/tag_bread", 232.02f, TagBottom, TagH, OStationTop);
             _tagFries = Place(_kit, "Text/tag_fries", 494.63f, TagBottom, TagH, OStationTop);
