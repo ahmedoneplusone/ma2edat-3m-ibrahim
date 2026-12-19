@@ -26,7 +26,14 @@ namespace Maeda
         public static bool SoundOn
         {
             get => PlayerPrefs.GetInt("maeda.sound", 1) == 1;
-            set { PlayerPrefs.SetInt("maeda.sound", value ? 1 : 0); PlayerPrefs.Save(); if (_i != null) _i.ApplyVolumes(); }
+            set
+            {
+                PlayerPrefs.SetInt("maeda.sound", value ? 1 : 0);
+                PlayerPrefs.Save();
+                if (_i == null) return;
+                if (!value) _i.SilenceEffects();
+                _i.ApplyVolumes();
+            }
         }
 
         const float MusicVol = 0.42f, StreetVol = 0.5f;
@@ -109,7 +116,15 @@ namespace Maeda
         void ApplyVolumes()
         {
             _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
+            _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) : 0f;
             _street.volume = SoundOn && _street.isPlaying ? StreetVol : 0f;
+        }
+
+        void SilenceEffects()
+        {
+            CutVoices();
+            foreach (var source in _pool) source.Stop();
+            foreach (var source in _loops.Values) source.volume = 0f;
         }
 
         /// <summary>"menu" or "play"; the old track fades out over half a second.</summary>
