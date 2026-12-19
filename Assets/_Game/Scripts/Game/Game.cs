@@ -493,6 +493,7 @@ namespace Maeda
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese;
+        SpriteRenderer _feature, _featureArt, _featureLabel;
         SpriteRenderer _tagFoul, _tagBread, _tagFries, _tagTea;
         int _zeitStation, _foulStation;
 
@@ -766,6 +767,12 @@ namespace Maeda
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
+
+            // Featured dishes sit on the cart's lower rail, clear of the worktop and all ingredient hit targets.
+            _feature = Stretch(Spr(_playRoot, "Text/price_btn", OStationTop), 706f, 367f, 206f, 35f);
+            _featureArt = Spr(_playRoot, null, OStationTop + 1);
+            _featureLabel = Spr(_playRoot, null, OStationTop + 1);
+            AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
 
             for (int i = 0; i < PlateX.Length; i++)
             {
@@ -1774,6 +1781,17 @@ namespace Maeda
             if (_tagTea != null) _tagTea.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
             _beans = 5; _cups = 0; _heat = _refill = 0;
+            bool hasFeature = _def.featured != null;
+            _feature.gameObject.SetActive(hasFeature);
+            _featureArt.gameObject.SetActive(hasFeature);
+            _featureLabel.gameObject.SetActive(hasFeature);
+            if (hasFeature)
+            {
+                _featureArt.sprite = Art("Special/" + _def.featured);
+                _featureLabel.sprite = Art("Text/special_" + _def.featured);
+                Fit(_featureArt, 635f, 367f, 48f, 31f);
+                Fit(_featureLabel, 722f, 367f, 135f, 22f);
+            }
             Steam(0);
             RefreshSupplies();
             int count = (_def.fries ? 1 : 0) + (_def.eggs ? 1 : 0) + (_def.taameya ? 1 : 0);
@@ -1828,7 +1846,8 @@ namespace Maeda
                 var it = p.content;
                 p.food.gameObject.SetActive(it != null);
                 if (it == null) continue;
-                p.food.sprite = it.kind == Kind.Half ? Art(it.HalfSprite()) : Art(it.DishSprite("food"));
+                p.food.sprite = it.kind == Kind.Half ? Art(it.HalfSprite())
+                    : it.kind == Kind.Special ? Art(it.OrderSprite()) : Art(it.DishSprite("food"));
                 // A missing asset must not interrupt input, selection, or the rest of the kitchen update.
                 // Art() already logs the missing resource once through its cache.
                 if (p.food.sprite == null)
@@ -2692,6 +2711,39 @@ namespace Maeda
             if (c.items[i].cheese <= 0) c.served[i] = true;
             Extras.Report("cheese", 1);
             AfterServe(c, c.items[i]);
+        }
+
+        void TapFeature()
+        {
+            string key = _def.featured;
+            if (key == null) return;
+            if (Specials.Base(key) == "tea")
+            {
+                if (_heat > 0) return;
+                if (_cups == 0) { TapKettle(); return; }
+                var customer = OldestWanting(o => o.kind == Kind.Special && o.special == key, out int index);
+                if (customer == null) { Kick(_feature); return; }
+                _cups--;
+                RefreshSupplies();
+                var fly = Spr(_playRoot, "Special/" + key, OBubble);
+                Fit(fly, 635f, 367f, 48f, 31f);
+                Fx.Fly(fly, _playRoot.TransformPoint(D(customer.x - 20f, 200f)), .38f, .7f, .6f);
+                int price = customer.gift ? 0 : customer.items[index].Price();
+                _coins += price;
+                if (price > 0) FloatCoins(price, customer.x + 30f, 140f);
+                customer.served[index] = true;
+                Extras.Report("tea", 1);
+                Sound.Play("serve", .8f);
+                Haptics.Play(Haptics.Kind.Light);
+                AfterServe(customer, customer.items[index]);
+                return;
+            }
+            var plate = Selected;
+            if (plate == null || !Specials.Accepts(key, plate.content)) { Kick(_feature); return; }
+            plate.content = Item.Featured(key);
+            Sound.Play("place", .8f);
+            Fx.Pop(_feature.transform, .06f);
+            Changed(plate);
         }
 
         void TapKettle()
@@ -4245,6 +4297,9 @@ namespace Maeda
                 case 11: return new[] { "tahini" };
                 case 14: return new[] { "shatta" };
                 case 16: return new[] { "tahini", "shatta" };
+                case 25: case 28: case 31: case 34: case 37:
+                case 40: case 43: case 46: case 49: case 53:
+                    return new[] { "feature", "bread", "foul", "egg", "taameya", "tea", "take", "wait", "pick", "plate" };
                 default: return null;
             }
         }
@@ -4290,6 +4345,30 @@ namespace Maeda
             var c = OldestWanting(_ => true, out int i);
             if (c == null) return null;
             var want = c.items[i];
+            if (want.kind == Kind.Special)
+            {
+                string recipe = Specials.Base(want.special);
+                if (recipe == "tea")
+                {
+                    if (_heat > 0) { _hintKey = "wait"; return null; }
+                    _hintKey = _cups > 0 ? "feature" : "tea";
+                    return Top(_cups > 0 ? _feature : _kettle, 8f);
+                }
+                foreach (var pl in _plates)
+                {
+                    if (!pl.open || !Specials.Accepts(want.special, pl.content)) continue;
+                    if (pl != Selected) { _hintKey = "pick"; return PlateTopPt(pl); }
+                    _hintKey = "feature"; return Top(_feature, 8f);
+                }
+                if (recipe == "loaf") { _hintKey = "bread"; return Top(_basket, 10f); }
+                if (recipe == "")
+                {
+                    if (!_bin.gameObject.activeInHierarchy || Selected == null) return null;
+                    _hintKey = "bin"; return Top(_bin);
+                }
+                // Reuse the existing coach for the base ingredient, then point at the featured dish button.
+                want = LevelDef.Code(recipe);
+            }
             if (want.kind == Kind.Tea)
             {
                 if (_heat > 0) { _hintKey = "wait"; return null; }
@@ -4492,7 +4571,8 @@ namespace Maeda
             // frame has to show why rather than silently sitting on the boot state.
             if (AutoPlay)
             {
-                try { StartLevel(1); }
+                int.TryParse(Environment.GetEnvironmentVariable("MAEDA_LEVEL"), out int testLevel);
+                try { StartLevel(testLevel > 0 ? testLevel : 1); }
                 catch (Exception e) { Debug.LogException(e); }
             }
         }

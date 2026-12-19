@@ -453,9 +453,10 @@ namespace Maeda
             float dy = (f[5] - f[1] - f[3]) * HeadH / f[3];
             float mx = hx + dx * Mathf.Cos(tilt) - dy * Mathf.Sin(tilt);
             float my = hy + Chin + dx * Mathf.Sin(tilt) + dy * Mathf.Cos(tilt);
-            bool sip = meal.kind == Kind.Tea;
+            bool sip = meal.kind == Kind.Tea || (meal.kind == Kind.Special && Specials.Base(meal.special) == "tea");
             bool egg = meal.kind == Kind.Dish && meal.dish == DishKind.Eggs;
-            bool bowl = !egg && (meal.kind == Kind.Dish || meal.kind == Kind.Cheese);
+            bool bowl = !egg && (meal.kind == Kind.Dish || meal.kind == Kind.Cheese
+                || (meal.kind == Kind.Special && (Specials.Base(meal.special) == "bowl" || Specials.Base(meal.special) == "" || Specials.Base(meal.special) == "egg")));
             float lift = one + two, reach = Pulse(t, 0, .26f, 1.8f, 2.06f);
             float x = Lerp(sip ? 9 : 0, mx, lift), y = Lerp(56, my + (sip ? 0 : 4), lift);
             float angle = -.92f * lift;
@@ -507,7 +508,7 @@ namespace Maeda
             }
             else if (bowl)
             {
-                MealImage(cv, meal.kind == Kind.Cheese ? "Dishes/cheese" : meal.DishSprite("food"), -4, 55, 27);
+                MealImage(cv, meal.kind == Kind.Cheese ? "Dishes/cheese" : meal.kind == Kind.Special ? meal.OrderSprite() : meal.DishSprite("food"), -4, 55, 27);
                 cv.Line(spoon, Grip(1), 2.2f, Ink);
                 cv.Line(spoon, Grip(1), 1.3f, Hex("#eee9db"));
                 cv.FillEllipse(spoon.x, spoon.y, 4, 1.9f, Hex("#aca8b7"));
@@ -525,7 +526,7 @@ namespace Maeda
                     cv.FillEllipse(ex, ey, 2.6f, 2.8f, Hex("#ffb526"));
                 }
             }
-            else MealImage(cv, meal.kind == Kind.Half ? meal.HalfSprite() : "Web/loaf", x, y, 26 - bites * 4);
+            else MealImage(cv, meal.kind == Kind.Half ? meal.HalfSprite() : meal.kind == Kind.Special ? meal.OrderSprite() : "Web/loaf", x, y, 26 - bites * 4);
             for (int side = -1; side <= 1; side += 2)
             {
                 var h = Grip(side);

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Maeda.EditorTools
 {
     /// <summary>
-    /// Balance check: a bot plays every level (all 72) and reports whether each can be won and how many stars,
+    /// Balance check: a bot plays every level and reports whether each can be won and how many stars,
     /// at two speeds: a quick player (taps every 0.55 s) and an average one (every 0.9 s), each with no upgrades
     /// and with all upgrades bought, 3 runs each. Writes Logs/balance.csv.
     /// Unity -batchmode -nographics -projectPath . -executeMethod Maeda.EditorTools.Balance.CommandLine
@@ -27,6 +27,7 @@ namespace Maeda.EditorTools
             var levelDef = Type.GetType("Maeda.LevelDef, Assembly-CSharp");
             var upgrades = Type.GetType("Maeda.Upgrades, Assembly-CSharp");
             int total = (int)levelDef.GetField("Total").GetValue(null);
+            int hoodLength = (int)levelDef.GetField("Count").GetValue(null);
 
             // every saved key the bot can touch, to restore afterwards
             var keys = new List<string> { "maeda.unlocked", "maeda.coins", "maeda.cloud.stamp", "maeda.task.day" };
@@ -64,8 +65,8 @@ namespace Maeda.EditorTools
                                 fed += int.Parse(p[3]); goal = int.Parse(p[4]); angry += int.Parse(p[5]);
                                 PlayerPrefs.SetInt("maeda.stars." + level, 0);
                             }
-                            int hood = (level - 1) / 24;
-                            csv.Append($"{level},{hood},{(level - 1) % 24 + 1},{pname},{(up ? "all" : "none")},{wins},{Runs},{stars / Runs:0.0},{left / Runs:0},{fed / Runs:0.0},{goal},{angry / Runs:0.0}\n");
+                            int hood = (level - 1) / hoodLength;
+                            csv.Append($"{level},{hood},{(level - 1) % hoodLength + 1},{pname},{(up ? "all" : "none")},{wins},{Runs},{stars / Runs:0.0},{left / Runs:0},{fed / Runs:0.0},{goal},{angry / Runs:0.0}\n");
                         }
                     }
             }

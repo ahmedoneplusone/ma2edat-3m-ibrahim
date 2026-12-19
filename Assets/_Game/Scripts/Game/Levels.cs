@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Maeda
 {
-    public enum Kind { None, Half, Dish, Bread, Tea, Cheese }
+    public enum Kind { None, Half, Dish, Bread, Tea, Cheese, Special }
     public enum DishKind { None, Foul, Taameya, Eggplant, Pickle, Salad, Eggs }
     [System.Flags]
     public enum Topping { None = 0, Tahini = 1, Shatta = 2, Zeit = 4, Lettuce = 8, Tomato = 16 }
@@ -17,6 +17,45 @@ namespace Maeda
         public static int Count(int fills) { int n = 0; for (int i = 0; i < 4; i++) if ((fills & All[i]) != 0) n++; return n; }
     }
 
+    /// <summary>The featured food rotates in the same order and on the same days as the original game.</summary>
+    public static class Specials
+    {
+        public static readonly string[] Keys = { "aubergine", "cheese", "pickles", "mint", "oilbeans",
+            "shakshuka", "stuffed", "moussaka", "alex", "sahlab" };
+        public static string AtDay(int day)
+        {
+            if (day < 25 || day > LevelDef.Total) return null;
+            return Keys[day >= 49 ? 8 + (day - 49) / 4 : (day - 25) / 3];
+        }
+
+        public static string Base(string key)
+        {
+            switch (key)
+            {
+                case "aubergine": case "cheese": return "loaf";
+                case "mint": case "sahlab": return "tea";
+                case "oilbeans": case "alex": return "bowl";
+                case "shakshuka": return "egg";
+                case "stuffed": return "falafel";
+                case "pickles": case "moussaka": return "";
+                default: return null;
+            }
+        }
+
+        public static bool Accepts(string key, Item plate)
+        {
+            switch (Base(key))
+            {
+                case "": return plate == null;
+                case "loaf": return plate != null && plate.kind == Kind.Half && plate.fills == 0;
+                case "bowl": return plate != null && plate.kind == Kind.Dish && plate.dish == DishKind.Foul && plate.top == Topping.None;
+                case "egg": return plate != null && plate.kind == Kind.Dish && plate.dish == DishKind.Eggs && plate.eggs == 1;
+                case "falafel": return plate != null && plate.kind == Kind.Half && plate.fills == Fill.Taameya && plate.top == Topping.None;
+                default: return false;
+            }
+        }
+    }
+
     /// <summary>One line of an order, or what sits on a prep plate: a base and its contents.</summary>
     public class Item
     {
@@ -28,12 +67,14 @@ namespace Maeda
         public int bread;            // Bread: how many whole loaves
         public int tea;              // Tea: how many glasses
         public int cheese;           // Cheese: how many plates of cheese with tomato
+        public string special;       // Featured food or drink, keyed as in Specials.Keys
 
         public static Item Half(int fills) => new Item { kind = Kind.Half, fills = fills };
         public static Item MakeDish(DishKind d, int eggs = 0, Topping t = Topping.None) => new Item { kind = Kind.Dish, dish = d, eggs = eggs, top = t };
         public static Item Loaves(int n) => new Item { kind = Kind.Bread, bread = n };
         public static Item Teas(int n) => new Item { kind = Kind.Tea, tea = n };
         public static Item Cheeses(int n) => new Item { kind = Kind.Cheese, cheese = n };
+        public static Item Featured(string key) => new Item { kind = Kind.Special, special = key };
 
         public bool Same(Item o)
         {
@@ -45,13 +86,14 @@ namespace Maeda
                 case Kind.Bread: return true;
                 case Kind.Tea: return true;
                 case Kind.Cheese: return true;
+                case Kind.Special: return special == o.special;
                 default: return true;
             }
         }
 
         public Item Clone() => new Item
         {
-            kind = kind, fills = fills, dish = dish, eggs = eggs, top = top, bread = bread, tea = tea, cheese = cheese,
+            kind = kind, fills = fills, dish = dish, eggs = eggs, top = top, bread = bread, tea = tea, cheese = cheese, special = special,
         };
 
         public int Price()
@@ -63,6 +105,7 @@ namespace Maeda
                 case Kind.Bread: return bread;
                 case Kind.Tea: return 2 * tea;
                 case Kind.Cheese: return 3 * cheese;
+                case Kind.Special: return 6;
                 default: return 0;
             }
         }
@@ -110,6 +153,7 @@ namespace Maeda
                 case Kind.Tea: return "Food/order_tea";
                 case Kind.Cheese: return "Food/order_cheese";
                 case Kind.Bread: return "Food/order_bread";
+                case Kind.Special: return "Special/" + special;
                 default: return DishSprite("order");
             }
         }
@@ -149,6 +193,7 @@ namespace Maeda
         public bool tea;              // السيدة زينب: glasses of tea from the kettle
         public bool zeit;             // السيدة زينب from its 5th level: hot chili oil on foul
         public bool cheese;           // العتبة: plates of cheese with tomato
+        public string featured;
         public int hood;              // 0 = حي الحسين, 1 = السيدة زينب
 
         /// <summary>Days in one neighbourhood, as the web game has them (district = neighborhoods[(day-1)/8]).</summary>
@@ -165,6 +210,7 @@ namespace Maeda
         {
             n = Mathf.Clamp(n, 1, Total);
             var d = new LevelDef { n = n, hood = HoodOf(n) };
+            d.featured = Specials.AtDay(n);
             d.total = 5 + Mathf.Min(28, n) / 2;
             d.goal = d.total - (n < 4 ? 1 : 2);
             d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);
@@ -310,6 +356,10 @@ namespace Maeda
             int lastHeavy = -3;
             while (list.Count < total)
             {
+                // The featured dish leads every fifth ticket, with simple practice orders after the first one.
+                if (featured != null && list.Count % 5 == 0) { list.Add(new List<Item> { Item.Featured(featured) }); continue; }
+                if (featured != null && list.Count == 1) { Single("foul"); continue; }
+                if (featured != null && list.Count == 2) { Single("fries"); continue; }
                 string main = Pick();
                 bool sandwich = main != "bowl" && main != "egg";
                 bool vegAllowed = sandwich && main != "foulEgg";

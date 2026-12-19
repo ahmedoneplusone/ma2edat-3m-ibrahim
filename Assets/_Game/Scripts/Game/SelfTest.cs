@@ -58,6 +58,7 @@ namespace Maeda
                     && Game.TakePortion(Fill.Fries, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Fries) && left == 1);
                 CheckAds();
                 CheckOrders();
+                CheckSpecials();
                 Wipe(keys); CheckUpgrades();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
@@ -114,6 +115,33 @@ namespace Maeda
                     : def.key == "up_fpan" && level.fries;
                 Check("upgrade unlocks with station " + def.key, stationOpen);
             }
+        }
+
+        static void CheckSpecials()
+        {
+            Check("no featured dish before day 25", Specials.AtDay(24) == null);
+            int[] firstDays = { 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 };
+            for (int i = 0; i < Specials.Keys.Length; i++)
+            {
+                string key = Specials.Keys[i];
+                var dish = Item.Featured(key);
+                Check("featured schedule " + key, Specials.AtDay(firstDays[i]) == key);
+                Check("featured art " + key, Resources.Load<Sprite>("Art/" + dish.OrderSprite()) != null
+                    && Resources.Load<Sprite>("Art/Text/special_" + key) != null);
+                Check("featured copies match " + key, dish.Same(dish.Clone()));
+                Check("featured first order " + key, LevelDef.Get(firstDays[i]).RandomOrder()[0].Same(dish));
+            }
+            Check("aubergine needs open bread", Specials.Accepts("aubergine", Item.Half(0))
+                && !Specials.Accepts("aubergine", Item.Half(Fill.Foul)));
+            Check("pickles need an empty plate", Specials.Accepts("pickles", null)
+                && !Specials.Accepts("pickles", Item.Half(0)));
+            Check("shakshuka needs one egg", Specials.Accepts("shakshuka", Item.MakeDish(DishKind.Eggs, 1))
+                && !Specials.Accepts("shakshuka", Item.MakeDish(DishKind.Eggs, 2)));
+            Check("oil beans need plain ful", Specials.Accepts("oilbeans", Item.MakeDish(DishKind.Foul))
+                && !Specials.Accepts("oilbeans", Item.MakeDish(DishKind.Foul, 0, Topping.Shatta)));
+            Check("stuffed falafel needs a plain falafel sandwich", Specials.Accepts("stuffed", Item.Half(Fill.Taameya))
+                && !Specials.Accepts("stuffed", Item.Half(Fill.Foul)));
+            Check("featured drinks use the kettle", Specials.Base("mint") == "tea" && Specials.Base("sahlab") == "tea");
         }
 
         static void CheckOrders()

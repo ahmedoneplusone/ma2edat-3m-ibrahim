@@ -158,6 +158,13 @@ def main():
         save(key + "_title", text_img(title, DISPLAY, 17, RED))
         for i, d in enumerate(descs):
             save(f"{key}_desc_{i}", text_img(d, BODY, 11.5, INK))
+    for key, label in {
+        "aubergine": "باذنجان مقلي", "cheese": "جبنة قديمة", "pickles": "مخلّل",
+        "mint": "شاي بالنعناع", "oilbeans": "فول بالزيت الحار", "shakshuka": "شكشوكة",
+        "stuffed": "طعمية محشية", "moussaka": "مسقعة", "alex": "فول إسكندراني", "sahlab": "سحلب",
+    }.items():
+        save("special_" + key, text_img(label, DISPLAY, 16, CREAM))
+    save("guide_feature", text_img("دوس على أكلة النهارده", BODY, 14, INK))
     save("tog_vib_on", paste_center(rounded(210, 46, 10, GREEN, INK, 2.5, inner=YEL, iw=2.2), text_img("الاهتزاز شغال", DISPLAY, 22, CREAM), 1.0))
     save("tog_vib_off", paste_center(rounded(210, 46, 10, GREY, INK, 2.5, inner=CREAM, iw=2.2), text_img("الاهتزاز مقفول", DISPLAY, 22, INK), 1.0))
     save("new_plate_note", text_img("العربية كبرت، طبق تحضير تالت هدية", BODY, 14, INK))
