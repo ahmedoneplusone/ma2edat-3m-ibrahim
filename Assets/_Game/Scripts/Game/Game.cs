@@ -2093,7 +2093,7 @@ namespace Maeda
             if (_heat > 0)
             {
                 _heat = Mathf.Max(0, _heat - dt);
-                _teaBar.Set(1 - _heat / 3f, Teal);
+                _teaBar.Set(1 - _heat / Upgrades.TeaTime, Teal);
                 if (_heat == 0) { _cups = Upgrades.TeaBatch; RefreshSupplies(); Sound.Play("tap"); }
             }
             if (_refill > 0)
@@ -2820,7 +2820,7 @@ namespace Maeda
             if (_heat > 0) return;
             if (_cups == 0)
             {
-                _heat = 3f; _teaBar.Set(0, Teal); RefreshSupplies();
+                _heat = Upgrades.TeaTime; _teaBar.Set(0, Teal); RefreshSupplies();
                 Sound.Play("boil", .7f);
                 return;
             }

@@ -100,13 +100,16 @@ namespace Maeda
         {
             var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
             Save.Coins = 1000;
-            Check("kettle begins with two cups", Upgrades.TeaBatch == 2);
+            Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
             Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 900);
             Check("second kettle upgrade buys four cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4 && Save.Coins == 600);
-            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 600);
+            Check("third kettle upgrade boils faster", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 4
+                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 280);
+            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 280);
             PlayerPrefs.SetInt("maeda.up_plates", 99);
             Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
             Check("kettle upgrade unlocks with tea", kettle.openAt == 2 && LevelDef.Get(kettle.openAt).tea);
+            Check("faster kettle upgrade description exists", Resources.Load<Sprite>("Art/Text/up_plates_desc_2") != null);
             var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
             Save.Coins = 1000;
             Check("fries start at two portions", Upgrades.FriesBatch == 2 && Mathf.Approximately(Upgrades.FriesTime, 3.5f));

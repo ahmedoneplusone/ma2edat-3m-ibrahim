@@ -21,7 +21,7 @@ namespace Maeda
         public static readonly Def[] All =
         {
             // Keep the old save key: previous buyers of the ineffective extra-plate upgrade get this benefit.
-            new Def { key = "up_plates", prices = new[] { 100, 300 }, openAt = 2, icon = "Web/kettle", iconScale = 0.8f },
+            new Def { key = "up_plates", prices = new[] { 100, 300, 320 }, openAt = 2, icon = "Web/kettle", iconScale = 0.8f },
             new Def { key = "up_boil", prices = new[] { 120, 200 }, openAt = 4, icon = "Stations/boil_pot_ready3", iconScale = 0.9f },
             new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 4, icon = "Stations/hold_plate_egg_3", iconScale = 1f },
             new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 9, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
@@ -46,6 +46,7 @@ namespace Maeda
 
         // what the kitchen reads
         public static int TeaBatch => 2 + Mathf.Clamp(Level("up_plates"), 0, 2);
+        public static float TeaTime => Level("up_plates") >= 3 ? 1.8f : 3f;
         public static int BoilBatch => Level("up_boil") > 0 ? 3 : 2;
         public static float BoilTime => Level("up_boil") >= 2 ? 2.5f : 4.2f;
         public static int EggHold => Level("up_eggplate") > 0 ? 3 : 2;
