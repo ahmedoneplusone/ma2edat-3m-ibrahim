@@ -51,6 +51,7 @@ namespace Maeda
                 Check("standalone egg", eggs?.eggs == 1 && left == 3);
                 var sandwich = Game.TakePortion(Fill.Egg, Item.Half(Fill.Foul), true, false, ref left);
                 Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
+                CheckOrders();
                 Wipe(keys); CloudMerge();
                 Wipe(keys); DailyGift();
                 Wipe(keys); DailyTasks();
@@ -70,6 +71,59 @@ namespace Maeda
                 PlayerPrefs.Save();
             }
             return $"{_pass} passed, {_fail} failed\n" + _log;
+        }
+
+        static void CheckOrders()
+        {
+            var combined = LevelDef.Code("falafelAH");
+            var plate = Item.Half(Fill.Taameya);
+            Check("two sauces in either order", plate.Dress(Topping.Shatta) && plate.Dress(Topping.Tahini)
+                && combined.Same(plate) && !plate.Dress(Topping.Tahini));
+            Check("vegetables are distinct", !LevelDef.Code("foulT").Same(LevelDef.Code("foulL")));
+            Check("no garnish on empty bread", !Item.Half(0).Dress(Topping.Tomato));
+            int stock = 2;
+            var mix = Game.TakePortion(Fill.Fries, LevelDef.Code("foulT"), true, true, ref stock);
+            Check("mixed sandwich keeps its tomatoes", mix != null && mix.Same(LevelDef.Code("mixT")) && stock == 1);
+            var random = UnityEngine.Random.state;
+            try
+            {
+                UnityEngine.Random.InitState(414);
+                bool valid = true;
+                for (int day = 1; day <= LevelDef.Total; day++)
+                {
+                    var def = LevelDef.Get(day);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        var ticket = def.RandomOrder();
+                        valid &= ticket.Count >= 1 && ticket.Count <= 2;
+                        foreach (var item in ticket)
+                        {
+                            if ((item.top & Topping.Lettuce) != 0 && day < 19) valid = false;
+                            if ((item.top & Topping.Tomato) != 0 && day < 3) valid = false;
+                            if ((item.top & Topping.Tahini) != 0 && !def.tahini) valid = false;
+                            if ((item.top & Topping.Shatta) != 0 && !def.shatta) valid = false;
+                            if (item.kind == Kind.Tea && !def.tea) valid = false;
+                            if ((item.fills & Fill.Taameya) != 0 && !def.taameya) valid = false;
+                            if ((item.dish == DishKind.Eggs || (item.fills & Fill.Egg) != 0) && !def.eggs) valid = false;
+                        }
+                    }
+                }
+                Check("all 56 menus respect station unlocks", valid);
+            }
+            finally { UnityEngine.Random.state = random; }
+
+            foreach (string food in new[] { "foul", "fries", "falafel", "mix", "foulEgg" })
+            foreach (string sauce in new[] { "", "A", "H", "AH" })
+            foreach (string veg in new[] { "", "L", "T", "LT" })
+            {
+                if (food == "foulEgg" && veg != "") continue;
+                var key = food + sauce + veg;
+                var item = LevelDef.Code(key);
+                Check("plate and ticket " + key, item.HalfSprite() == "Sandwich/plate_" + key
+                    && item.OrderSprite() == "Sandwich/ticket_" + key
+                    && Resources.Load<Sprite>("Art/" + item.HalfSprite()) != null
+                    && Resources.Load<Sprite>("Art/" + item.OrderSprite()) != null);
+            }
         }
 
         static string Snap(long t, params (string k, int v)[] kv)

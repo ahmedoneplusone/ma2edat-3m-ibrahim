@@ -20,7 +20,14 @@ namespace Maeda.EditorTools
             try
             {
                 Directory.CreateDirectory("Logs");
-                Tests.Run();                    // writes Logs/selftest.txt
+                Tests.Run();
+                string report = File.ReadAllText("Logs/selftest.txt");
+                if (!report.Split('\n')[0].EndsWith(", 0 failed", StringComparison.Ordinal))
+                {
+                    foreach (var line in report.Split('\n'))
+                        if (line.StartsWith("FAIL", StringComparison.Ordinal)) Debug.LogError(line);
+                    code = 1;
+                }
             }
             catch (Exception e)
             {

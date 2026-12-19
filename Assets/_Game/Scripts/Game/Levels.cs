@@ -5,7 +5,8 @@ namespace Maeda
 {
     public enum Kind { None, Half, Dish, Bread, Tea, Cheese }
     public enum DishKind { None, Foul, Taameya, Eggplant, Pickle, Salad, Eggs }
-    public enum Topping { None, Tahini, Shatta, Zeit }
+    [System.Flags]
+    public enum Topping { None = 0, Tahini = 1, Shatta = 2, Zeit = 4, Lettuce = 8, Tomato = 16 }
 
     /// <summary>Sandwich fillings, as bit flags: the order they went in does not matter.</summary>
     public static class Fill
@@ -67,9 +68,32 @@ namespace Maeda
         }
 
         /// <summary>The sandwich drawn on the prep plate and on order papers.</summary>
+        public bool Dress(Topping add)
+        {
+            if (kind != Kind.Half || fills == 0 || (top & add) != 0) return false;
+            if ((fills & Fill.Egg) != 0 && (add & (Topping.Lettuce | Topping.Tomato)) != 0) return false;
+            if ((add & ~(Topping.Tahini | Topping.Shatta | Topping.Lettuce | Topping.Tomato)) != 0) return false;
+            top |= add;
+            return true;
+        }
+
+        string SandwichKey()
+        {
+            string key = fills == 0 ? "loaf" : fills == Fill.Foul ? "foul" : fills == Fill.Fries ? "fries"
+                : fills == Fill.Taameya ? "falafel" : fills == (Fill.Foul | Fill.Fries) ? "mix"
+                : fills == (Fill.Foul | Fill.Egg) ? "foulEgg" : null;
+            if (key == null) return null;
+            if ((top & Topping.Tahini) != 0) key += "A";
+            if ((top & Topping.Shatta) != 0) key += "H";
+            if ((top & Topping.Lettuce) != 0) key += "L";
+            if ((top & Topping.Tomato) != 0) key += "T";
+            return key;
+        }
+
         public string HalfSprite()
         {
-            if (fills == 0) return "Food/half_plain";
+            string key = SandwichKey();
+            if (key != null) return "Sandwich/plate_" + key;
             var parts = new List<string>();
             for (int i = 0; i < 4; i++) if ((fills & Fill.All[i]) != 0) parts.Add(Fill.Names[i]);
             return "Food/half_" + string.Join("_", parts);
@@ -80,7 +104,9 @@ namespace Maeda
         {
             switch (kind)
             {
-                case Kind.Half: return "Food/order_" + HalfSprite().Substring("Food/".Length);
+                case Kind.Half:
+                    string key = SandwichKey();
+                    return key == null ? "Food/order_" + HalfSprite().Substring("Food/".Length) : "Sandwich/ticket_" + key;
                 case Kind.Tea: return "Food/order_tea";
                 case Kind.Cheese: return "Food/order_cheese";
                 case Kind.Bread: return "Food/order_bread";
@@ -165,7 +191,7 @@ namespace Maeda
             d.bin = true;
 
             // Unity-only things the web's menu has no order for. They stay off rather than being invented into the menu.
-            d.salad = false;             // the web's lettuce and tomato dressings have no station in this build yet
+            d.salad = false;
             d.eggplantPickle = false;
             d.zeit = false;
             d.cheese = false;
@@ -228,7 +254,7 @@ namespace Maeda
         /// The web game's own order code: a food plus its dressing letters, e.g. foulA, friesH, falafelAH, bowl, tea.
         /// Mapping recorded in Tools/art/web-day-rules.md.
         /// </summary>
-        static Item Code(string code)
+        internal static Item Code(string code)
         {
             string food = code.TrimEnd('A', 'H', 'L', 'T');
             string dress = code.Substring(food.Length);
@@ -245,23 +271,23 @@ namespace Maeda
                 case "tea": return Item.Teas(1);
                 default: it = Item.Half(Fill.Foul); break;
             }
-            // A = tahini, H = chili. L (lettuce) and T (tomato) have no station in this build yet, so an order that
-            // asks for them still asks, and the station is reported missing rather than the dressing being dropped.
-            if (dress.IndexOf('A') >= 0) it.top = Topping.Tahini;
-            else if (dress.IndexOf('H') >= 0) it.top = Topping.Shatta;
+            if (dress.Contains("A")) it.Dress(Topping.Tahini);
+            if (dress.Contains("H")) it.Dress(Topping.Shatta);
+            if (dress.Contains("L")) it.Dress(Topping.Lettuce);
+            if (dress.Contains("T")) it.Dress(Topping.Tomato);
             return it;
         }
 
-        List<Item> _menu;
+        List<List<Item>> _menu;
         int _menuAt;
 
-        /// <summary>The day's order list, built the way the web's makeMenu(day) builds it.</summary>
-        public List<Item> Menu()
+        List<List<Item>> Menu()
         {
-            var list = new List<Item>();
+            var list = new List<List<Item>>();
+            void Single(string key) => list.Add(new List<Item> { Code(key) });
             if (n == 1)
             {
-                foreach (var c in new[] { "foul", "fries", "foul", "fries", "foul" }) list.Add(Code(c));
+                foreach (var c in new[] { "foul", "fries", "foul", "fries", "foul" }) Single(c);
                 return list;
             }
 
@@ -273,23 +299,57 @@ namespace Maeda
             if (n >= 7) pool.Add("bowl");
             if (n >= 9) { pool.Add("falafel"); pool.Add("falafel"); }
 
-            // the fixed first order on particular days
-            string first = n == 2 ? "tea" : n == 11 ? "foulA" : n == 14 ? "friesH" : n == 16 ? "falafelAH"
-                : n == 19 ? "foulL" : n == 20 ? "friesL" : n == 21 ? "falafelAL" : null;
-            if (first != null) list.Add(Code(first));
-
-            int want = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);   // the web's rules(day).total
-            while (list.Count < want) list.Add(Code(pool[Random.Range(0, pool.Count)]));
+            string first = n == 2 ? "tea" : n == 3 ? "foulT" : n == 4 ? "egg" : n == 5 ? "mix"
+                : n == 6 ? "foulEgg" : n == 7 ? "bowl" : n == 9 ? "falafel" : n == 11 ? "foulA"
+                : n == 14 ? "friesH" : n == 16 ? "falafelAH" : n == 19 ? "foulL" : n == 20 ? "friesL"
+                : n == 21 ? "falafelAL" : n == 22 ? "foulLT" : n == 23 ? "friesHL" : n == 24 ? "falafelLT" : null;
+            if (first != null)
+            {
+                Single(first);
+                if (n >= 11) { Single("foul"); Single("fries"); }
+            }
+            string Pick() => pool[Random.Range(0, pool.Count)];
+            int lastHeavy = -3;
+            int want = 5 + Mathf.FloorToInt(Mathf.Min(21, n) / 3.5f);
+            while (list.Count < want)
+            {
+                string main = Pick();
+                bool sandwich = main != "bowl" && main != "egg";
+                bool vegAllowed = sandwich && main != "foulEgg";
+                bool tomato = n >= 3 && vegAllowed && Chance(Mathf.Min(.45f, .1f + n * .016f));
+                bool leaf = n >= 19 && vegAllowed && Chance(.24f);
+                string veg = leaf ? (n >= 22 && tomato ? "LT" : "L") : tomato ? "T" : "";
+                string sauce = "";
+                if (n >= 11 && sandwich && (!leaf || n >= 21) && veg.Length < 2 && Chance(.32f))
+                {
+                    float roll = Random.value;
+                    sauce = n >= 16 && veg == "" && roll < .2f ? "AH" : n >= 14 && roll < .55f ? "H" : "A";
+                }
+                var order = new List<Item> { Code(main + sauce + veg) };
+                int extras = sauce.Length + veg.Length;
+                if (extras < 2 && !(leaf && n < 21))
+                {
+                    string side = n >= 13 && extras == 0 && (Chance(.28f) || list.Count == 0) ? Pick()
+                        : Chance(Mathf.Min(.46f, .18f + n * .019f)) ? "tea" : null;
+                    bool heavy = side != "tea" || main == "foulEgg" || main == "mix";
+                    if (side != null && (!heavy || list.Count - lastHeavy >= 2))
+                    {
+                        order.Add(Code(side));
+                        if (heavy) lastHeavy = list.Count;
+                    }
+                }
+                list.Add(order);
+            }
             return list;
         }
 
-        /// <summary>One customer's order: the web gives each customer a single order, taken in the day's own sequence.</summary>
+        /// <summary>Return independent copies so serving a drink never mutates the menu.</summary>
         public List<Item> RandomOrder()
         {
             if (_menu == null) _menu = Menu();
             var it = _menu[_menuAt % _menu.Count];
             _menuAt++;
-            return new List<Item> { it.Clone() };
+            return it.ConvertAll(line => line.Clone());
         }
     }
 }
