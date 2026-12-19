@@ -905,6 +905,18 @@ namespace Maeda
             SayInset("tagFoul", _tagFoul, TagMargin); SayInset("tagBread", _tagBread, TagMargin);
             SayInset("tagFries", _tagFries, TagMargin); SayInset("tagTea", _tagTea, TagMargin);
             Say("coinPill", _coinChip); Say("clockPill", _clockChip);
+            // The customers are seated at their slots when a level starts, so their boxes are the row's geometry
+            // whatever people the random pick puts in them. The browser's slots are the three canvases at 162.98,
+            // 373.98 and 584.99, 153.2 wide, so their centres are 239.58, 450.58 and 661.59 and their feet are on
+            // .guests' 210.59.
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var c = _slots[i];
+                if (c == null || c.body == null || c.body.sprite == null) { Debug.Log("[Maeda] box guest" + i + " none"); continue; }
+                Say("guest" + i, c.body);
+                Debug.Log("[Maeda] guest" + i + " slot " + c.x.ToString("0.00") + " scale " + c.scale.ToString("0.000")
+                    + " feet " + CustomerFeet.ToString("0.00"));
+            }
         }
 
         // MAEDA_PIN_TOP holds the arrow at the top of its travel, the way MAEDA_BIKE_GX holds the bike, so a frame
