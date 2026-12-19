@@ -44,7 +44,8 @@ namespace Maeda
         Transform _root;
         Walker _shopper, _neighbour;
 
-        Transform _cat;
+        Transform _cat, _bus;
+        SpriteRenderer _busBody;
         readonly Transform[] _catLegs = new Transform[4];
         readonly SpriteRenderer[] _tailBones = new SpriteRenderer[8];
         readonly Transform[] _tailPivots = new Transform[8];
@@ -52,7 +53,7 @@ namespace Maeda
         float _t0;
         static StreetActors _live;
 
-        static Sprite _shadow, _foot, _scarf, _tunic, _basket, _catShadow, _catBody, _catHead, _catLeg;
+        static Sprite _shadow, _foot, _scarf, _tunic, _basket, _catShadow, _catBody, _catHead, _catLeg, _busShadow;
 
         /// <summary>The web builds its street SVG when the day opens, so every one of these cycles starts there.</summary>
         public static void Restart()
@@ -89,6 +90,7 @@ namespace Maeda
             // fraction of a second. Every one of them is above the flags and below the counter, as on the web.
             _shopper = MakeWalker(true, -1f, 0.95f, 22f, 4.2f, order);
             _neighbour = MakeWalker(false, 1f, 0.81f, 17f, 11.65f, order);
+            MakeBus(order);
             MakeCat(order);
             Tick(0f);
         }
@@ -133,6 +135,23 @@ namespace Maeda
             rock.SetParent(w.Tray, false);
             Put(rock, Basket(), order + 5, 0f, 20.5f, 38f, 45f);
             return w;
+        }
+
+        /// <summary>
+        /// The microbus, the group cairo.ts marks data-secret="bus": translate 1750 351 to 1080, hold, then off to
+        /// -160 and hold, at keyTimes 0;.15;.33;.58;1 over 22 seconds, carrying /art/microbus.webp 214 by 112 at
+        /// (-107,-111) mirrored by scale(-1 1) over a 206 by 12 shadow at 40 per cent.
+        /// </summary>
+        void MakeBus(int order)
+        {
+            _bus = new GameObject("microbus").transform;
+            _bus.SetParent(_root, false);
+            Put(_bus, BusShadow(), order - 1, 0f, 0f, 206f, 12f);
+            var mirror = new GameObject("mirror").transform;
+            mirror.SetParent(_bus, false);
+            mirror.localScale = new Vector3(-1f, 1f, 1f);
+            _busBody = Put(mirror, Load("Art/Web/microbus"), order, 0f, -55f, 214f, 112f);
+            if (_busBody != null) _busBody.color = new Color(1f, 1f, 1f, 0.96f);
         }
 
         void MakeCat(int order)
@@ -180,12 +199,14 @@ namespace Maeda
             PoseWalker(_shopper, t);
             PoseWalker(_neighbour, t);
             PoseCat(t);
+            PoseBus(t);
             if (elapsed < 30f && elapsed - _loggedAt > 1f)
             {
                 _loggedAt = elapsed;
                 // the boxes the carriers occupy in design units, read off the sprites that were actually placed,
                 // so the build itself says where and how big they are and the browser's own box can be put beside it
-                Debug.Log("[Maeda] carriers: t " + t.ToString("0.00") + " shopper " + Box(_shopper) + " neighbour " + Box(_neighbour));
+                Debug.Log("[Maeda] carriers: t " + t.ToString("0.00") + " shopper " + Box(_shopper) + " neighbour " + Box(_neighbour)
+                    + " bus " + (BusBox()));
             }
         }
 
@@ -285,6 +306,29 @@ namespace Maeda
             for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
             float x0 = b.min.x / U, x1 = b.max.x / U, y0 = H - b.max.y / U, y1 = H - b.min.y / U;
             return x0.ToString("0.0") + "," + y0.ToString("0.0") + ".." + x1.ToString("0.0") + "," + y1.ToString("0.0");
+        }
+
+        void PoseBus(float t)
+        {
+            if (_bus == null) return;
+            // values 1750;1080;1080;-160;-160 at keyTimes 0;.15;.33;.58;1 over 22 seconds
+            float c = Mathf.Repeat(t, 22f);
+            float x = c < 3.3f ? Mathf.Lerp(1750f, 1080f, c / 3.3f)
+                : c < 7.26f ? 1080f
+                : c < 12.76f ? Mathf.Lerp(1080f, -160f, (c - 7.26f) / 5.5f)
+                : -160f;
+            _bus.localPosition = D(OX + SX * x, OY + SY * 351f);
+        }
+
+        string BusBox()
+        {
+            if (_bus == null) return "none";
+            var rs = _bus.GetComponentsInChildren<SpriteRenderer>();
+            if (rs.Length == 0) return "none";
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return (b.min.x / U).ToString("0.0") + "," + (H - b.max.y / U).ToString("0.0") + ".."
+                + (b.max.x / U).ToString("0.0") + "," + (H - b.min.y / U).ToString("0.0");
         }
 
         static Vector2 Quad(Vector2 a, Vector2 c, Vector2 b, float t)
@@ -474,6 +518,20 @@ namespace Maeda
                 return c;
             }, (u1 - u0) * SX);
             return _catBody;
+        }
+
+        static Sprite BusShadow()
+        {
+            if (_busShadow != null) return _busShadow;
+            const float u0 = -103f, u1 = 103f, v0 = -6f, v1 = 6f;
+            int w = Mathf.RoundToInt((u1 - u0) * SX * 4f), h = Mathf.RoundToInt((v1 - v0) * SY * 4f);
+            _busShadow = Bake(w, h, (px, py) =>
+            {
+                float u = u0 + px / w * (u1 - u0), v = v0 + py / h * (v1 - v0);
+                return (u / 103f) * (u / 103f) + (v / 6f) * (v / 6f) <= 1f
+                    ? new Color(0.314f, 0.149f, 0.251f, 0.40f) : new Color(0f, 0f, 0f, 0f);
+            }, (u1 - u0) * SX);
+            return _busShadow;
         }
 
         static Sprite CatShadow()

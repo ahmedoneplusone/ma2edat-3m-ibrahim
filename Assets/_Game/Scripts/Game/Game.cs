@@ -515,7 +515,13 @@ namespace Maeda
         // draws it cyan, #02dfff, pinned to the plate's top edge at centre 191.4 and still; see the departures
         // block above RingColour for what Ahmed changed about it.
         const float PinW = 26.83f, PinH = 16.27f;
-        const float PinCy = PlateCy - RingAy - PinGap - PinH / 2f;
+        // The web places it with .selected .pin { top: -18%; height: 28% } inside the plate's own button, and the
+        // live page measures that button at 134.203 by 58.109 with the pin's box at y 183.61, so the pin's centre
+        // sits 31.39 above the plate's centre: 58.109 * 0.18 above the plate's top edge, less half the pin's own
+        // height. This file had PlateCy - RingAy - PinGap - PinH/2, which is 8 above the ring's top edge, and that
+        // put the arrow 10.6 units high: the browser's arrow tip is 5.4 units BELOW the ring's top edge, inside the
+        // ring, not clear above it.
+        const float PinCy = PlateCy - PlateBoxH * 0.18f - PlateBoxH * 0.5f + PinH * 0.5f;
         // a prep station's picture box, from .prep .station in the web's stylesheet
         // The web's own pan box, measured in headless Chrome on its markup with road.css loaded: the fries
         // station is 103.16 wide and 71.59 tall and its picture, friesidle.webp, is square, so object-fit: contain
