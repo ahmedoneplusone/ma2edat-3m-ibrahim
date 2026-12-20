@@ -4582,7 +4582,8 @@ namespace Maeda
             var note = new GameObject("locked day hint").transform;
             note.SetParent(_panel, false);
             _journeyLockNote = note;
-            Stretch(Spr(note, "Text/chip", OPanelItem + 1), 422f, 307f, 210f, 27f);
+            var background = Stretch(Spr(note, "Text/chip", OPanelItem + 1), 422f, 307f, 210f, 27f);
+            background.color = Hex(0x26745a);
             Fit(Spr(note, "Text/journey_locked_note", OPanelItem + 2), 422f, 307f, 185f, 21f);
             Later(1.8f, () => { if (note != null) Kill(note.gameObject); });
         }
@@ -4908,7 +4909,8 @@ namespace Maeda
             if (_shopHint != null) Kill(_shopHint.gameObject);
             var hint = new GameObject("shop insufficient coins").transform;
             hint.SetParent(_panel, false); _shopHint = hint;
-            Stretch(Spr(hint, "Text/chip", OPanelItem + 4), 422f, 362f, 265f, 26f);
+            var background = Stretch(Spr(hint, "Text/chip", OPanelItem + 4), 422f, 362f, 265f, 26f);
+            background.color = Hex(0x26745a);
             Fit(Spr(hint, "Text/shop_need_coins", OPanelItem + 5), 422f, 362f, 240f, 19f);
             Later(1.8f, () => { if (hint != null) Kill(hint.gameObject); });
         }
