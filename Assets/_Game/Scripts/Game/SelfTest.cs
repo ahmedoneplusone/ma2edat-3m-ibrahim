@@ -24,7 +24,7 @@ namespace Maeda
         static List<string> Keys()
         {
             CloudSave.RegisterAll();
-            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak" };
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street" };
             return k;
         }
 
@@ -63,6 +63,7 @@ namespace Maeda
                 CheckModes();
                 CheckRecipes();
                 Wipe(keys); CheckWeekly(); Weekly.TodayOverride = null;
+                Wipe(keys); CheckAudioChannels();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckExpansion();
@@ -85,6 +86,7 @@ namespace Maeda
                     else PlayerPrefs.SetInt(kv.Key, kv.Value.i);
                 }
                 PlayerPrefs.Save();
+                Sound.RefreshSettings();
             }
             return $"{_pass} passed, {_fail} failed\n" + _log;
         }
@@ -312,6 +314,22 @@ namespace Maeda
             Check("cloud preserves paid legacy egg and falafel benefits", Upgrades.BoilBatch == 4
                 && Mathf.Approximately(Upgrades.BoilTime, 2.5f) && Upgrades.TaameyaHold == 4
                 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.1f));
+        }
+
+        static void CheckAudioChannels()
+        {
+            PlayerPrefs.SetInt("maeda.sound", 0);
+            PlayerPrefs.DeleteKey("maeda.voice"); PlayerPrefs.DeleteKey("maeda.street");
+            Check("legacy mute applies to all audio channels", !Sound.SoundOn && !Sound.VoiceOn && !Sound.StreetOn);
+            Sound.SoundOn = true;
+            Check("changing effects preserves migrated voice and street mute", Sound.SoundOn && !Sound.VoiceOn && !Sound.StreetOn);
+            Sound.VoiceOn = true;
+            Sound.SoundOn = false;
+            Check("voice remains independent of effects", !Sound.SoundOn && Sound.VoiceOn && !Sound.StreetOn);
+            Sound.StreetOn = true;
+            Check("street ambience remains independent", !Sound.SoundOn && Sound.VoiceOn && Sound.StreetOn);
+            foreach (string key in new[] { "tog_voice_on", "tog_voice_off", "tog_street_on", "tog_street_off", "btn_more_audio", "title_audio" })
+                Check("audio settings artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
         }
 
         static void CheckWeekly()

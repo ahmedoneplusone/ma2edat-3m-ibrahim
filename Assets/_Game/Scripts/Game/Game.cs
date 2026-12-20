@@ -3900,8 +3900,8 @@ namespace Maeda
             Sound.Street(false);
             var p = OpenPanel();
             Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
-            var gear = Center(Spr(p, "Text/round_btn", OPanelItem), W / 2f + 180f, PanelTitleY, 34f);
-            Center(Spr(p, "Fx/gear", OPanelItem + 1), W / 2f + 180f, PanelTitleY, 21f);
+            var gear = Center(Spr(p, "Text/round_btn", OPanelItem), W / 2f + 170f, PanelTitleY, 34f);
+            Center(Spr(p, "Fx/gear", OPanelItem + 1), W / 2f + 170f, PanelTitleY, 21f);
             AddHit(Layer.Panel, gear, () => ShowSettings(true), null, 1, 4f);
             PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
             PanelButton(p, "Text/btn_pause_book", W / 2f + 78f, 220f, () => ShowBook(0, true));
@@ -4044,8 +4044,8 @@ namespace Maeda
             PanelButton(p, "Text/btn_rush", W / 2f, 218f,
                 () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Rush); });
             PanelButton(p, "Text/btn_weekly", W / 2f, 263f, ShowWeekly);
-            PanelButton(p, "Text/btn_friends", W / 2f + 78f, 312f, () => ShowFriends(0));
-            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 312f,
+            PanelButton(p, "Text/btn_friends", W / 2f + 78f, 305f, () => ShowFriends(0));
+            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 305f,
                 () => { ClosePanel(); _layer = Layer.Map; });
             Pop(p);
         }
@@ -4903,6 +4903,7 @@ namespace Maeda
                 Sound.Play("button", 0.8f);
                 Fx.Pop(sound.transform, 0.08f);
             });
+            PanelButton(p, "Text/btn_more_audio", W / 2f + 150f, 174f, () => ShowAudioSettings(fromPause));
             var vib = Spr(p, Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off", OPanelItem);
             Center(vib, W / 2f, 216f, 42f);
             AddHit(Layer.Panel, vib, () =>
@@ -4916,7 +4917,36 @@ namespace Maeda
             // the privacy policy, as the stores ask: a link inside the app
             PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
             PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(fromPause, true));
-            PanelButton(p, "Text/btn_ok", W / 2f, 314f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
+            Pop(p);
+        }
+
+        void ShowAudioSettings(bool fromPause)
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_audio", OPanelItem), W / 2f, PanelTitleY, 300f);
+            var effects = Center(Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem), W / 2f, 132f, 42f);
+            AddHit(Layer.Panel, effects, () =>
+            {
+                Sound.SoundOn = !Sound.SoundOn;
+                effects.sprite = Art(Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off");
+                Sound.Play("button", .8f); Fx.Pop(effects.transform, .08f);
+            });
+            var voice = Center(Spr(p, Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off", OPanelItem), W / 2f, 174f, 42f);
+            AddHit(Layer.Panel, voice, () =>
+            {
+                Sound.VoiceOn = !Sound.VoiceOn;
+                voice.sprite = Art(Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off");
+                Sound.Play("button", .8f); Fx.Pop(voice.transform, .08f);
+            });
+            var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 216f, 42f);
+            AddHit(Layer.Panel, street, () =>
+            {
+                Sound.StreetOn = !Sound.StreetOn;
+                street.sprite = Art(Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off");
+                Sound.Play("button", .8f); Fx.Pop(street.transform, .08f);
+            });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 292f, () => ShowSettings(fromPause));
             Pop(p);
         }
 
@@ -5388,6 +5418,7 @@ namespace Maeda
                     ShowBook(0, true);
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
                     ShowSettings(true);
+                    ShowAudioSettings(true);
                     bool settingsPaused = _mode == Mode.Paused && _panel != null;
                     _shiftStarted = true;
                     float beforeLeave = _timeLeft;

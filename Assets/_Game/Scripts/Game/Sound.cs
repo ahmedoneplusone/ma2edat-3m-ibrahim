@@ -28,6 +28,7 @@ namespace Maeda
             get => PlayerPrefs.GetInt("maeda.sound", 1) == 1;
             set
             {
+                MigrateChannels();
                 PlayerPrefs.SetInt("maeda.sound", value ? 1 : 0);
                 PlayerPrefs.Save();
                 if (_i == null) return;
@@ -35,6 +36,36 @@ namespace Maeda
                 _i.ApplyVolumes();
             }
         }
+
+        // Preserve the old single mute setting the first time any channel is changed.
+        static void MigrateChannels()
+        {
+            int legacy = PlayerPrefs.GetInt("maeda.sound", 1);
+            if (!PlayerPrefs.HasKey("maeda.voice")) PlayerPrefs.SetInt("maeda.voice", legacy);
+            if (!PlayerPrefs.HasKey("maeda.street")) PlayerPrefs.SetInt("maeda.street", legacy);
+        }
+
+        public static bool VoiceOn
+        {
+            get => PlayerPrefs.GetInt("maeda.voice", PlayerPrefs.GetInt("maeda.sound", 1)) == 1;
+            set
+            {
+                MigrateChannels(); PlayerPrefs.SetInt("maeda.voice", value ? 1 : 0); PlayerPrefs.Save();
+                if (_i != null && !value) _i.CutVoices();
+            }
+        }
+
+        public static bool StreetOn
+        {
+            get => PlayerPrefs.GetInt("maeda.street", PlayerPrefs.GetInt("maeda.sound", 1)) == 1;
+            set
+            {
+                MigrateChannels(); PlayerPrefs.SetInt("maeda.street", value ? 1 : 0); PlayerPrefs.Save();
+                if (_i != null) _i.ApplyVolumes();
+            }
+        }
+
+        internal static void RefreshSettings() { if (_i != null) _i.ApplyVolumes(); }
 
         const float MusicVol = 0.42f, StreetVol = 0.5f;
 
@@ -118,12 +149,11 @@ namespace Maeda
         {
             _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
             _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) : 0f;
-            _street.volume = SoundOn && _street.isPlaying ? StreetVol : 0f;
+            _street.volume = StreetOn && _street.isPlaying ? StreetVol : 0f;
         }
 
         void SilenceEffects()
         {
-            CutVoices();
             foreach (var source in _pool) source.Stop();
             foreach (var source in _loops.Values) source.volume = 0f;
         }
@@ -180,7 +210,7 @@ namespace Maeda
 
         float PlayVoice(string kind, string mood)
         {
-            if (!SoundOn || !Application.isPlaying || Time.unscaledTime < _voiceUntil) return 0;
+            if (!VoiceOn || !Application.isPlaying || Time.unscaledTime < _voiceUntil) return 0;
             if (_people == null)
             {
                 _people = new Dictionary<string, List<AudioClip>>();
@@ -220,7 +250,7 @@ namespace Maeda
 
         bool PlayUncle(string[] lines, bool urgent)
         {
-            if (!SoundOn || !Application.isPlaying) return false;
+            if (!VoiceOn || !Application.isPlaying) return false;
             if (urgent && Time.unscaledTime - _lastBurnWarning < 4f) return false;
             if (_uncle == null)
             {
