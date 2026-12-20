@@ -2713,7 +2713,10 @@ namespace Maeda
             });
             Talk(c, Sound.Voice(c.voice, "order"));
             Emote(c, "dots", 1.6f);
-            if (Random.value < 0.5f) Later(0.75f, () => Sound.Uncle("hader"));
+            if (Random.value < 0.5f) LaterInShift(0.75f, () =>
+            {
+                if (_slots[c.slot] == c && Array.Exists(c.served, served => !served)) Sound.Uncle("hader");
+            });
             RefreshKitchen();
         }
 
@@ -3106,6 +3109,17 @@ namespace Maeda
             Fx.Run(dt => { t += dt; if (t < seconds) return true; a(); return false; });
         }
 
+        int _shiftVoiceEpoch;
+        internal static bool VoiceStillRelevant(int scheduledEpoch, int currentEpoch, bool playing)
+            => playing && scheduledEpoch == currentEpoch;
+
+        // A delayed reaction belongs to the shift that scheduled it, not a newly restarted level or a result screen.
+        void LaterInShift(float seconds, Action action)
+        {
+            int scheduledEpoch = _shiftVoiceEpoch;
+            Later(seconds, () => { if (VoiceStillRelevant(scheduledEpoch, _shiftVoiceEpoch, _mode == Mode.Playing)) action(); });
+        }
+
         /// <summary>"+n" with a coin rising from the counter; the HUD coin counter bumps when it lands.</summary>
         void FloatCoins(int n, float cx, float cy, bool tip = false)
         {
@@ -3198,7 +3212,7 @@ namespace Maeda
                 Center(c.bubble, c.x, 70f);
                 Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
                 // The reaction voice starts after the last bite.
-                if (Random.value < 0.65f) { float r = Random.value; Later(0.45f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
+                if (Random.value < 0.65f) { float r = Random.value; LaterInShift(0.45f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
                 Haptics.Play(Haptics.Kind.Medium);
                 Cheer();
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 120f)), new Color(1f, 0.85f, 0.3f, 0.9f), 5, 0.1f, 0.6f, 0.7f, OBubble - 1, 0.35f);
@@ -3209,7 +3223,7 @@ namespace Maeda
                 Talk(c, Sound.Voice(c.voice, "angry"));
                 Sound.Play("huff", 0.6f);
                 Haptics.Play(Haptics.Kind.Fail);
-                Later(0.5f, () => Sound.Uncle("maalesh"));
+                LaterInShift(0.5f, () => Sound.Uncle("maalesh"));
                 _streak = 0;
                 Upset();
                 Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
@@ -3376,6 +3390,7 @@ namespace Maeda
 
         void StartLevel(int n, PlayVariant variant = PlayVariant.Story)
         {
+            _shiftVoiceEpoch++;
             _homeActive = false;
             _variant = variant;
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
@@ -3626,6 +3641,7 @@ namespace Maeda
             Save.RecordBest(_variant, _fed);
             Extras.CheckAchievements();
             _mode = stars > 0 ? Mode.Won : Mode.Lost;
+            Sound.StopVoices();
             Sound.Street(false);
             var p = OpenPanel();
             FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
@@ -4039,12 +4055,13 @@ namespace Maeda
 
         void ShowWin(int stars)
         {
+            Sound.StopVoices();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
             AddReceiptButton(p);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
-            Later(1.1f, () => Sound.Uncle("madad_win", "madad_long"));
+            Later(1.1f, () => { if (_mode == Mode.Won && _panel == p) Sound.Uncle("madad_win", "madad_long"); });
             Sound.Street(false);
             CookPose("cheer");
             var full = new List<SpriteRenderer>();
@@ -4121,11 +4138,12 @@ namespace Maeda
 
         void ShowLose()
         {
+            Sound.StopVoices();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
             AddReceiptButton(p);
             Sound.Play("lose", 0.9f, 0f);
-            Later(0.9f, () => Sound.Uncle("maalesh"));
+            Later(0.9f, () => { if (_mode == Mode.Lost && _panel == p) Sound.Uncle("maalesh"); });
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
             if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 225f, 240f);
             if (!_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady)
