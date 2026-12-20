@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: unity-parity-validation-${{ github.ref }}
+  group: unity-parity-settings-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
