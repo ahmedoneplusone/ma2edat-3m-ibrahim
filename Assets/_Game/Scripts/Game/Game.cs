@@ -3644,7 +3644,7 @@ namespace Maeda
             Number(p, "+" + _coins, W / 2f - 135f, 222f, OPanelItem + 1, 23f);
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f,
                 () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowJourneyFromGame));
             Sound.Play(stars > 0 ? "win" : "lose", .9f, 0f);
             if (stars > 0) Later(1.1f, () => { if (_panel == p) Sound.Uncle("madad_win", "madad_long"); });
             Pop(p);
@@ -3972,7 +3972,7 @@ namespace Maeda
                     () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; BeginCoach(); });
             float buttonsY = canCoach ? 294f : 268f;
             PanelButton(p, "Text/btn_start", W / 2f + 78f, buttonsY, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, buttonsY, () => Go(ShowMap));
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, buttonsY, () => Go(ShowJourneyFromGame));
             Pop(p);
             // Screenshot harness: this panel waits for a tap, and the simulator cannot be tapped from CI, so every
             // frame stopped here and never showed play. Autoplay presses the start button itself.
@@ -4115,7 +4115,7 @@ namespace Maeda
             }
             if (_level < LevelDef.Total) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
             else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowMap));
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowJourneyFromGame));
             Pop(p);
         }
 
@@ -4138,7 +4138,7 @@ namespace Maeda
                 });
             }
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowJourneyFromGame));
             Pop(p);
         }
 
@@ -4489,6 +4489,13 @@ namespace Maeda
             return first > unlocked ? "future" : unlocked < first + LevelDef.Count ? "current" : "past";
         }
         internal static bool JourneyDayOpen(int hood, int slot, int unlocked) => JourneyDay(hood, slot) <= unlocked;
+
+        void ShowJourneyFromGame()
+        {
+            ShowHome();
+            _journeyHood = LevelDef.HoodOf(Save.Unlocked);
+            ShowJourney(false);
+        }
 
         // The web journey has an overview of seven districts and an eight-day route per district.
         // Images are captured from the original web CSS and artwork; progress remains live Unity state.
@@ -5827,10 +5834,23 @@ namespace Maeda
                 }
                 if (flow == "journey" && journeyPhase == 1)
                 {
-                    if (_homeActive || (_mode != Mode.Intro && _mode != Mode.Playing)) return true;
+                    if (_homeActive || (_mode != Mode.Intro && _mode != Mode.Playing) || _fading) return true;
                     if (hadHomeSeen) PlayerPrefs.SetInt(homeSeenKey, oldHomeSeen); else PlayerPrefs.DeleteKey(homeSeenKey);
                     if (hadJourneyUnlocked) PlayerPrefs.SetInt("maeda.unlocked", oldJourneyUnlocked); else PlayerPrefs.DeleteKey("maeda.unlocked");
-                    ShowHome(); _journeyHood = 0; ShowJourney(true);
+                    _mode = Mode.Won;
+                    ShowWin(1);
+                    var resultPoint = new Vector2((W / 2f - 78f) * U, (H - 268f) * U);
+                    Hit resultMap = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resultPoint)) { resultMap = hit; break; }
+                    if (resultMap == null) return false;
+                    journeyPhase = 2;
+                    resultMap.tap();
+                    return true;
+                }
+                if (flow == "journey" && journeyPhase == 2)
+                {
+                    if (!_homeActive || _fading || _panel == null) return true;
+                    if (_journeyZoom || _layer != Layer.Panel) return false;
                     Debug.Log("[Maeda] journey flow passed");
                     return false;
                 }
