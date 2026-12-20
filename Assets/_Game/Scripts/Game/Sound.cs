@@ -195,6 +195,8 @@ namespace Maeda
         public static int Hood;
 
         string _streetClip;
+        // A shorter neighborhood recording must never be seeked past its end.
+        internal static float StreetOffsetLimit(float seconds) => Mathf.Min(30f, Mathf.Max(0f, seconds - .05f));
 
         void SetStreet(bool on)
         {
@@ -203,9 +205,11 @@ namespace Maeda
             if (on && _street.isPlaying && _streetClip != want) _street.Stop();
             if (on && !_street.isPlaying)
             {
+                var clip = Clip(want) ?? Clip("Ambience/street");
+                if (clip == null) { _streetClip = null; ApplyVolumes(); return; }
                 _streetClip = want;
-                _street.clip = Clip(want) ?? Clip("Ambience/street");
-                _street.time = Random.Range(0f, 30f);
+                _street.clip = clip;
+                _street.time = Random.Range(0f, StreetOffsetLimit(clip.length));
                 _street.Play();
             }
             else if (!on) _street.Stop();

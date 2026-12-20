@@ -65,6 +65,8 @@ namespace Maeda
                 CheckRecipes();
                 Wipe(keys); CheckWeekly(); Weekly.TodayOverride = null;
                 Wipe(keys); CheckAudioChannels();
+                Check("street ambience seek stays inside short clips", Sound.StreetOffsetLimit(5f) < 5f
+                    && Sound.StreetOffsetLimit(0f) == 0f && Sound.StreetOffsetLimit(90f) == 30f);
                 Wipe(keys); CheckCloudPreference();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
