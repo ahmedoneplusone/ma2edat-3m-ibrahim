@@ -606,6 +606,8 @@ namespace Maeda
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
                 Check("how-to-play artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
+            Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
+                && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,tomato,lettuce,tahini,shatta");
             Check("featured tea recipe", string.Join(",", Recipes.Steps(Item.Featured("mint"))) == "tea,special:mint");

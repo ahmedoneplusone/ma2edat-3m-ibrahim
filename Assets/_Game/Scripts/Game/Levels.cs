@@ -248,7 +248,7 @@ namespace Maeda
                 steps.Add("special:" + item.special);
                 return steps;
             }
-            if (item.kind == Kind.Tea) { steps.Add("tea"); return steps; }
+            if (item.kind == Kind.Tea) { steps.Add("tea"); steps.Add("pour"); return steps; }
             if (item.kind == Kind.Bread) { steps.Add("bread"); return steps; }
             if (item.kind == Kind.Cheese) { steps.Add("plate"); steps.Add("cheese"); return steps; }
             if (item.kind == Kind.Half)
@@ -295,6 +295,7 @@ namespace Maeda
                 case "tahini": return "Web/tahini_art";
                 case "shatta": return "Web/chili_art";
                 case "tea": return "Web/kettle";
+                case "pour": return "Web/tea";
                 case "plate": return "Web/plate";
                 case "cheese": return "Dishes/cheese";
                 case "eggplant": return "Stations/station_eggplant";
