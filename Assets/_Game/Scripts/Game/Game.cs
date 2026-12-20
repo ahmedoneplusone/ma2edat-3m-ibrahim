@@ -5852,7 +5852,7 @@ namespace Maeda
                 if (_mode != Mode.Playing) return true;
                 if (flow == "shop")
                 {
-                    var keys = new List<string> { "maeda.coins", "maeda.unlocked", "maeda.cloud.stamp",
+                    var keys = new List<string> { "maeda.coins", "maeda.unlocked",
                         "maeda.up_boil", "maeda.up_boil.target", "maeda.up_eggplate", "maeda.up_eggplate.target" };
                     foreach (var upgrade in Upgrades.All)
                     {
@@ -5861,6 +5861,8 @@ namespace Maeda
                     }
                     var saved = new Dictionary<string, (bool exists, int value)>();
                     foreach (string key in keys) saved[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key, 0));
+                    bool hadStamp = PlayerPrefs.HasKey("maeda.cloud.stamp");
+                    string oldStamp = PlayerPrefs.GetString("maeda.cloud.stamp", "");
                     int oldPage = _shopPage; float oldPurchase = _lastShopPurchase; bool oldFromHome = _marketFromHome;
                     bool passed = false;
                     try
@@ -5922,6 +5924,7 @@ namespace Maeda
                     {
                         foreach (var pair in saved)
                             if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
+                        if (hadStamp) PlayerPrefs.SetString("maeda.cloud.stamp", oldStamp); else PlayerPrefs.DeleteKey("maeda.cloud.stamp");
                         PlayerPrefs.Save(); _shopPage = oldPage; _lastShopPurchase = oldPurchase; _marketFromHome = oldFromHome;
                     }
                     if (passed)
