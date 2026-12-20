@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Maeda
 {
     /// <summary>
-    /// The market's upgrades, bought with the coins earned at the cart. Each one shows up in the market once the
-    /// thing it improves has been met in a level, so nothing is sold before the player knows what it is for.
+    /// The market's upgrades, bought with the coins earned at the cart. The web game offers all six from day one.
     /// Prices, upgrade ranks and build times match the web game; old paid Unity benefits remain available.
     /// </summary>
     public static class Upgrades
@@ -22,12 +21,12 @@ namespace Maeda
         public static readonly Def[] All =
         {
             // Keep the old save key: previous buyers of the ineffective extra-plate upgrade get this benefit.
-            new Def { key = "up_plates", prices = new[] { 65, 160, 320 }, openAt = 2, icon = "Web/kettle", iconScale = 0.8f },
-            new Def { key = "up_egg", prices = new[] { 65, 160, 320 }, openAt = 4, icon = "Web/eggready", iconScale = 0.9f },
-            new Def { key = "up_falafel", prices = new[] { 65, 160, 320 }, openAt = 9, icon = "Web/falafelone", iconScale = 0.72f },
+            new Def { key = "up_plates", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/kettle", iconScale = 0.8f },
+            new Def { key = "up_egg", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/eggready", iconScale = 0.9f },
+            new Def { key = "up_falafel", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/falafelone", iconScale = 0.72f },
             new Def { key = "up_fpan", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/friestwo", iconScale = 0.72f },
             new Def { key = "up_foul", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/pot", iconScale = 0.8f },
-            new Def { key = "up_greens", prices = new[] { 65, 160, 320 }, openAt = 3, icon = "Web/tomatoes", iconScale = 0.8f },
+            new Def { key = "up_greens", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/tomatoes", iconScale = 0.8f },
         };
 
         // Older Unity builds sold pot capacity and speed separately. Include purchased and pending legacy

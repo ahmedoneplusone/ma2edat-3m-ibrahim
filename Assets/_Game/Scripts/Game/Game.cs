@@ -4898,131 +4898,109 @@ namespace Maeda
             Pop(p);
         }
 
+        Transform _shopHint;
+        static readonly string[] ShopKeys = { "up_fpan", "up_plates", "up_foul", "up_egg", "up_falafel", "up_greens" };
+        static readonly string[] ShopArtKeys = { "fries", "tea", "foul", "egg", "falafel", "greens" };
+
+        void ShopNotice(SpriteRenderer button)
+        {
+            Kick(button);
+            if (_shopHint != null) Kill(_shopHint.gameObject);
+            var hint = new GameObject("shop insufficient coins").transform;
+            hint.SetParent(_panel, false); _shopHint = hint;
+            Stretch(Spr(hint, "Text/chip", OPanelItem + 4), 422f, 362f, 265f, 26f);
+            Fit(Spr(hint, "Text/shop_need_coins", OPanelItem + 5), 422f, 362f, 240f, 19f);
+            Later(1.8f, () => { if (hint != null) Kill(hint.gameObject); });
+        }
+
         void ShowShop()
         {
-            _homeActive = false;
             Upgrades.CompleteAll();
-            ClosePanel();
-            _mode = Mode.Map;
-            _layer = Layer.Map;
-            Sound.StopVoices();
-            _playRoot.gameObject.SetActive(false);
-            _hudRoot.gameObject.SetActive(false);
-            _mapRoot.gameObject.SetActive(true);
-            Clear(_mapRoot);
-            _hits.RemoveAll(h => h.layer == Layer.Map);
-            Sound.Music("menu");
-
-            SetBleed("Backgrounds/play_wall", "Backgrounds/map_ground");
-            Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
-            Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
-            MarketHeader(false);
+            // The web opens the market as a sheet over its home screen. Keep the return destination for the legacy map.
+            ShowHome();
+            _shopPage = Mathf.Clamp(_shopPage, 0, 1);
             int revision = ++_shopRevision;
+            _panel = new GameObject("web upgrade shop").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var panel = _panel;
+            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/shop-" + name, order), 422f, 195f, 584f, 390f);
+            ScreenArt("frame", OPanel); ScreenArt("title", OPanel + 5); ScreenArt("close", OPanel + 6);
+            ScreenArt("tabs-" + _shopPage, OPanel + 4);
+            AddHit(Layer.Panel, 661f, 24f, 50f, 50f, () =>
+            {
+                Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map;
+                if (!_marketFromHome) Go(ShowMap);
+            }, null, 5);
+            AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
+            AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
+            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => { Sound.Play("button", .8f); ShowExpansion(); }, null, 3);
+            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 410f, 96f, 25f);
+            var funds = Number(panel, Save.Coins.ToString(), 443f, 96f, OPanel + 4, 23f);
+            foreach (var glyph in funds.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
+            // The port's extra cosmetic market is still reachable without crowding the original equipment sheet.
+            var looks = Center(Spr(panel, "Text/tab_looks_off", OPanelItem), 758f, 352f, 30f);
+            AddHit(Layer.Panel, looks, () => { _homeActive = false; ClosePanel(); _layer = Layer.Map; Go(ShowLooks); }, null, 2, 4f);
 
-            const int cardsPerPage = 6;
-            int pageCount = (Upgrades.All.Length + cardsPerPage - 1) / cardsPerPage;
-            _shopPage = Mathf.Clamp(_shopPage, 0, pageCount - 1);
-            if (_shopPage + 1 < pageCount)
+            for (int slot = 0; slot < 3; slot++)
             {
-                var next = Center(Spr(_mapRoot, "Text/hood_prev", OStation + 5), 54f, 220f, 42f);
-                AddHit(Layer.Map, next, () => { _shopPage++; Sound.Play("button", .8f); ShowShop(); }, null, 1, 5f);
-            }
-            if (_shopPage > 0)
-            {
-                var previous = Center(Spr(_mapRoot, "Text/hood_next", OStation + 5), 790f, 220f, 42f);
-                AddHit(Layer.Map, previous, () => { _shopPage--; Sound.Play("button", .8f); ShowShop(); }, null, 1, 5f);
-            }
-            int reached = Save.Unlocked;
-            int first = _shopPage * cardsPerPage;
-            for (int i = first; i < Mathf.Min(first + cardsPerPage, Upgrades.All.Length); i++)
-            {
-                var d = Upgrades.All[i];
-                int cell = i - first;
-                float cx = 640f - (cell % 3) * 218f, cy = 146f + (cell / 3) * 150f;
-                var card = Center(Spr(_mapRoot, "Text/card", OStation + 3), cx, cy);
-                int lv = Upgrades.Level(d.key);
-                bool open = reached >= d.openAt;
-                var icon = Center(Spr(_mapRoot, d.icon, OStation + 4), cx - 46f, cy - 6f, 0f);
-                icon.transform.localScale *= d.iconScale;
-                Center(icon, cx - 52f, cy - 4f, icon.sprite != null ? icon.sprite.bounds.size.y / U * d.iconScale * 0.9f : 0f);
-                if (WidthOf(icon) > 58f) Center(icon, cx - 52f, cy - 4f, icon.sprite.bounds.size.y / U * 58f / (icon.sprite.bounds.size.x / U));
-                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_title", OStation + 4), cx + 34f, cy - 44f, 100f);
-                if (!open)
+                int index = _shopPage * 3 + slot;
+                var def = Array.Find(Upgrades.All, item => item.key == ShopKeys[index]);
+                if (def == null) continue;
+                string key = ShopArtKeys[index];
+                float cx = 587f - 165f * slot, cy = 251f;
+                void CardArt(string name, int order) => Stretch(Spr(panel, "Web/shop-" + name, order), cx, cy, 182f, 210f);
+                int rank = Upgrades.Level(def.key);
+                bool pending = Upgrades.Pending(def);
+                CardArt("item-" + key, OPanel + 2);
+                CardArt("desc-" + key + "-" + rank, OPanel + 3);
+                for (int star = 0; star < 3; star++)
+                    Center(Spr(panel, star < rank ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 3), cx + (star - 1) * 26f, 257.5f, 24f);
+                string color = pending ? "orange" : rank >= def.prices.Length ? "locked" : "green";
+                var button = Stretch(Spr(panel, "Web/shop-button-" + color, OPanel + 3), cx, cy, 182f, 210f);
+                if (rank >= def.prices.Length)
                 {
-                    card.color = new Color(0.82f, 0.8f, 0.78f, 1f);
-                    icon.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
-                    Center(Spr(_mapRoot, "Text/lvl_locked", OStation + 5), cx - 52f, cy - 4f, 36f);
-                    // «بيفتح بعد المرحله التالته»: the level in words, like the level titles
-                    var note = Spr(_mapRoot, "Text/unlock_after_" + d.openAt, OStation + 4);
-                    if (note.sprite != null) FitCenter(note, cx + 2f, cy + 42f, 160f);
-                    else
-                    {
-                        Center(Spr(_mapRoot, "Text/after_level", OStation + 4), cx + 44f, cy + 42f);
-                        Number(_mapRoot, d.openAt.ToString(), cx - 4f, cy + 42f, OStation + 4, 26f);
-                    }
+                    CardArt("max-label", OPanel + 4); CardArt("footer-max", OPanel + 4);
                     continue;
                 }
-                for (int k = 0; k < d.prices.Length; k++)
-                    Center(Spr(_mapRoot, k < lv ? "Text/pip_on" : "Text/pip_off", OStation + 4), cx + 60f - k * 16f, cy - 22f, 12f);
-                if (Upgrades.Pending(d))
+                if (pending)
                 {
-                    FitCenter(Spr(_mapRoot, "Text/upgrade_building", OStation + 4), cx + 34f, cy - 3f, 98f);
-                    var clock = new GameObject("upgrade clock").transform; clock.SetParent(_mapRoot, false);
-                    var priceText = new GameObject("skip price").transform; priceText.SetParent(_mapRoot, false);
-                    var pendingButton = Center(Spr(_mapRoot, "Text/price_btn", OStation + 4), cx + 30f, cy + 42f, 30f);
-                    FitCenter(Spr(_mapRoot, "Text/upgrade_skip", OStation + 5), cx + 53f, cy + 42f, 34f);
-                    Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 17f, cy + 42f, 14f);
-                    var pendingDef = d;
-                    AddHit(Layer.Map, pendingButton, () => ShowUpgradeSkip(pendingDef), null, 1, 3f);
+                    CardArt("footer-speed", OPanel + 4);
+                    var timer = new GameObject("shop timer").transform; timer.SetParent(panel, false);
                     int shown = -1;
                     Fx.Run(dt =>
                     {
-                        if (revision != _shopRevision || card == null || !card.gameObject.activeInHierarchy) return false;
-                        int left = Upgrades.Remaining(pendingDef);
-                        if (!Upgrades.Pending(pendingDef) || left == 0)
+                        if (revision != _shopRevision || panel == null || _panel != panel) return false;
+                        int left = Upgrades.Remaining(def);
+                        if (!Upgrades.Pending(def) || left == 0)
                         {
-                            if (Upgrades.Complete(pendingDef)) Sound.Play("unlock", .9f);
+                            if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
                             ShowShop(); return false;
                         }
-                        if (left != shown)
-                        {
-                            shown = left;
-                            Clear(clock); Clear(priceText);
-                            Number(clock, $"{left / 60}:{left % 60:00}", cx + 34f, cy + 18f, OStation + 5, 18f);
-                            int skipPrice = Upgrades.SkipCost(pendingDef);
-                            Number(priceText, skipPrice.ToString(), cx - 1f, cy + 43f, OStation + 5, 19f, Save.Coins >= skipPrice);
-                            pendingButton.sprite = Art(Save.Coins >= skipPrice ? "Text/price_btn" : "Text/price_btn_off");
-                        }
+                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 299f, OPanel + 4, 21f); }
                         return true;
                     });
-                    continue;
+                    AddHit(Layer.Panel, cx - 68f, 274f, 136f, 52f, () => ShowUpgradeSkip(def), null, 2);
                 }
-                if (lv >= d.prices.Length)
+                else
                 {
-                    FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + (d.prices.Length - 1), OStation + 4), cx + 34f, cy + 2f, 98f);
-                    Center(Spr(_mapRoot, "Text/maxed", OStation + 4), cx + 30f, cy + 42f);
-                    continue;
-                }
-                FitCenter(Spr(_mapRoot, "Text/" + d.key + "_desc_" + lv, OStation + 4), cx + 34f, cy + 2f, 98f);
-                int price = d.prices[lv];
-                bool afford = Save.Coins >= price;
-                var btn = Center(Spr(_mapRoot, afford ? "Text/price_btn" : "Text/price_btn_off", OStation + 4), cx + 30f, cy + 42f, 30f);
-                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 54f, cy + 42f, 16f);
-                Number(_mapRoot, price.ToString(), cx + 22f, cy + 43f, OStation + 5, 26f, afford);
-                var def = d;
-                AddHit(Layer.Map, card, () =>
-                {
-                    if (Time.unscaledTime - _lastShopPurchase < .5f) return;
-                    if (Upgrades.Buy(def))
+                    Center(Spr(panel, "UI/icon_coin", OPanel + 4), cx - 15f, 299f, 20f);
+                    Number(panel, def.prices[rank].ToString(), cx + 17f, 299f, OPanel + 4, 22f);
+                    if (rank == 0) CardArt("footer-instant", OPanel + 4);
+                    else
                     {
-                        _lastShopPurchase = Time.unscaledTime;
-                        Sound.Play(Upgrades.Pending(def) ? "button" : "unlock", 0.9f);
-                        Sound.Play("coin", 0.6f);
-                        Haptics.Play(Haptics.Kind.Success);
-                        ShowShop();
+                        var duration = Number(panel, rank == 1 ? "1:30" : "5:00", cx, 340f, OPanel + 4, 15f);
+                        foreach (var glyph in duration.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.45f, .2f, .07f, 1f);
                     }
-                    else Kick(btn);
-                });
+                    AddHit(Layer.Panel, cx - 68f, 274f, 136f, 52f, () =>
+                    {
+                        if (Time.unscaledTime - _lastShopPurchase < .5f) return;
+                        if (!Upgrades.Buy(def)) { ShopNotice(button); return; }
+                        _lastShopPurchase = Time.unscaledTime;
+                        Sound.Play(Upgrades.Pending(def) ? "button" : "unlock", .9f);
+                        Sound.Play("coin", .6f); Haptics.Play(Haptics.Kind.Success); ShowShop();
+                    }, null, 2);
+                }
             }
         }
 
@@ -5835,7 +5813,7 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop") return;
             int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0, oldJourneyUnlocked = 0;
             bool hadHomeSeen = false, hadJourneyUnlocked = false;
             string homeSeenKey = null;
@@ -5872,6 +5850,87 @@ namespace Maeda
                     return false;
                 }
                 if (_mode != Mode.Playing) return true;
+                if (flow == "shop")
+                {
+                    var keys = new List<string> { "maeda.coins", "maeda.unlocked", "maeda.cloud.stamp",
+                        "maeda.up_boil", "maeda.up_boil.target", "maeda.up_eggplate", "maeda.up_eggplate.target" };
+                    foreach (var upgrade in Upgrades.All)
+                    {
+                        keys.Add("maeda." + upgrade.key); keys.Add("maeda." + upgrade.key + ".target");
+                        keys.Add("maeda." + upgrade.key + ".until");
+                    }
+                    var saved = new Dictionary<string, (bool exists, int value)>();
+                    foreach (string key in keys) saved[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key, 0));
+                    int oldPage = _shopPage; float oldPurchase = _lastShopPurchase; bool oldFromHome = _marketFromHome;
+                    bool passed = false;
+                    try
+                    {
+                        PlayerPrefs.SetInt("maeda.unlocked", 1); PlayerPrefs.SetInt("maeda.coins", 1000);
+                        PlayerPrefs.SetInt("maeda.up_egg", 0); PlayerPrefs.SetInt("maeda.up_egg.target", 0); PlayerPrefs.SetInt("maeda.up_egg.until", 0);
+                        PlayerPrefs.SetInt("maeda.up_fpan", 0); PlayerPrefs.SetInt("maeda.up_fpan.target", 0); PlayerPrefs.SetInt("maeda.up_fpan.until", 0);
+                        PlayerPrefs.SetInt("maeda.up_boil", 0); PlayerPrefs.SetInt("maeda.up_boil.target", 0);
+                        PlayerPrefs.SetInt("maeda.up_eggplate", 0); PlayerPrefs.SetInt("maeda.up_eggplate.target", 0);
+                        _marketFromHome = true; _shopPage = 0; _lastShopPurchase = -10f; ShowShop();
+                        Hit At(float x, float y)
+                        {
+                            var point = new Vector2(x * U, (H - y) * U); Hit best = null;
+                            foreach (var hit in _hits)
+                                if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point) && (best == null || hit.priority > best.priority)) best = hit;
+                            return best;
+                        }
+                        var otherTab = At(420f, 132f);
+                        if (otherTab == null) return false;
+                        otherTab.tap();
+                        if (_shopPage != 1) return false;
+                        var egg = Array.Find(Upgrades.All, item => item.key == "up_egg");
+                        var buy = At(587f, 299f);
+                        if (buy == null || egg == null) return false;
+                        buy.tap();
+                        if (Upgrades.Level("up_egg") != 1 || Save.Coins != 935) return false;
+                        _lastShopPurchase = -10f; buy = At(587f, 299f);
+                        if (buy == null) return false;
+                        buy.tap();
+                        if (!Upgrades.Pending(egg) || Save.Coins != 775) return false;
+                        var shopPanel = _panel; var rush = At(587f, 299f);
+                        if (rush == null) return false;
+                        rush.tap();
+                        if (_panel == shopPanel) return false;
+                        var wait = At(W / 2f - 78f, 268f);
+                        if (wait == null) return false;
+                        wait.tap();
+                        if (_panel == null || !Upgrades.Pending(egg)) return false;
+                        var firstTab = At(560f, 132f);
+                        if (firstTab == null) return false;
+                        firstTab.tap();
+                        if (_shopPage != 0) return false;
+                        PlayerPrefs.SetInt("maeda.coins", 0); _lastShopPurchase = -10f;
+                        var fries = At(587f, 299f);
+                        if (fries == null) return false;
+                        fries.tap();
+                        if (_shopHint == null || Save.Coins != 0) return false;
+                        var expansion = At(278f, 132f); shopPanel = _panel;
+                        if (expansion == null) return false;
+                        expansion.tap();
+                        if (_panel == shopPanel) return false;
+                        ShowShop();
+                        var close = At(685f, 45f);
+                        if (close == null) return false;
+                        close.tap();
+                        passed = _panel == null && _layer == Layer.Map && _homeActive;
+                    }
+                    finally
+                    {
+                        foreach (var pair in saved)
+                            if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
+                        PlayerPrefs.Save(); _shopPage = oldPage; _lastShopPurchase = oldPurchase; _marketFromHome = oldFromHome;
+                    }
+                    if (passed)
+                    {
+                        _marketFromHome = true; _shopPage = 0; ShowShop();
+                        Debug.Log("[Maeda] shop flow passed");
+                    }
+                    return false;
+                }
                 if (flow == "journey")
                 {
                     hadJourneyUnlocked = PlayerPrefs.HasKey("maeda.unlocked");

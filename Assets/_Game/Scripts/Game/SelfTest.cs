@@ -127,7 +127,8 @@ namespace Maeda
             var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
             Save.Coins = 1000;
             PlayerPrefs.SetInt("maeda.unlocked", 1);
-            Check("locked upgrade cannot be purchased", !Upgrades.Buy(kettle) && Save.Coins == 1000 && Upgrades.TeaBatch == 2);
+            Check("web market allows upgrades from day one", Upgrades.Buy(kettle) && Save.Coins == 935 && Upgrades.TeaBatch == 3);
+            PlayerPrefs.SetInt("maeda.up_plates", 0); Save.Coins = 1000;
             PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
             Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
             Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 935);
@@ -150,7 +151,7 @@ namespace Maeda
                 && CloudSave._keys.ContainsKey("maeda.up_plates.until") && CloudSave._keys.ContainsKey("maeda.up_plates.target"));
             PlayerPrefs.SetInt("maeda.up_plates", 99);
             Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
-            Check("kettle upgrade unlocks with tea", kettle.openAt == 2 && LevelDef.Get(kettle.openAt).tea);
+            Check("kettle is available before tea arrives", kettle.openAt == 1 && !LevelDef.Get(1).tea && LevelDef.Get(2).tea);
             Check("faster kettle upgrade description exists", Resources.Load<Sprite>("Art/Text/up_plates_desc_2") != null);
             var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
             Save.Coins = 1000;
@@ -243,15 +244,16 @@ namespace Maeda
                     Check("stock upgrade description " + key + " " + rank, Resources.Load<Sprite>("Art/Text/" + key + "_desc_" + rank) != null);
             }
             foreach (var def in Upgrades.All)
+                Check("web shop offers upgrade from day one " + def.key, def.openAt == 1);
+            foreach (var part in new[] { "frame", "title", "close", "tabs-0", "tabs-1", "button-green", "button-orange", "button-locked", "max-label", "footer-instant", "footer-speed", "footer-max" })
+                Check("web shop art " + part, Resources.Load<Sprite>("Art/Web/shop-" + part) != null);
+            foreach (var gear in new[] { "fries", "tea", "foul", "egg", "falafel", "greens" })
             {
-                var level = LevelDef.Get(def.openAt);
-                bool stationOpen = def.key == "up_plates" ? level.tea
-                    : def.key == "up_egg" ? level.eggs
-                    : def.key == "up_falafel" ? level.taameya
-                    : def.key == "up_fpan" ? level.fries
-                    : def.key == "up_foul" || (def.key == "up_greens" && level.n >= 3);
-                Check("upgrade unlocks with station " + def.key, stationOpen);
+                Check("web shop equipment " + gear, Resources.Load<Sprite>("Art/Web/shop-item-" + gear) != null);
+                for (int rank = 0; rank < 4; rank++)
+                    Check("web shop description " + gear + " " + rank, Resources.Load<Sprite>("Art/Web/shop-desc-" + gear + "-" + rank) != null);
             }
+            Check("web shop insufficient-coins hint", Resources.Load<Sprite>("Art/Text/shop_need_coins") != null);
         }
 
         static void CheckSpecials()

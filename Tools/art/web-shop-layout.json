@@ -1,0 +1,52 @@
+{
+  "screen": {
+    "x": 130,
+    "y": 0,
+    "width": 584,
+    "height": 390
+  },
+  "cards": [
+    {
+      "key": "fries",
+      "x": 496,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    },
+    {
+      "key": "tea",
+      "x": 331,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    },
+    {
+      "key": "foul",
+      "x": 166,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    },
+    {
+      "key": "egg",
+      "x": 496,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    },
+    {
+      "key": "falafel",
+      "x": 331,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    },
+    {
+      "key": "greens",
+      "x": 166,
+      "y": 146,
+      "width": 182,
+      "height": 210
+    }
+  ]
+}

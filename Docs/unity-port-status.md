@@ -24,7 +24,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 ## Remaining work
 
 - Validate the new seven-neighborhood journey and eight-day route on phones, including locked levels, saved stars and the link to the existing map’s tasks, achievements and recipe book. Its artwork and round day buttons follow the web route; locked days use a smaller, legible lock icon.
-- Port the web upgrade-shop presentation and availability: the web uses two equipment tabs of three and offers all upgrades immediately; the Unity market currently shows six cards and gates each upgrade until its station appears. Preserve purchases, offline timers and the expansion when reconciling the two.
+- Validate the web-style two-tab upgrade shop and its day-one availability, including insufficient funds, offline timers, time skips, expansion and the link to the port’s cosmetic market. The expansion and time-skip confirmation still use the Unity panel design.
 - Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Verify guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
