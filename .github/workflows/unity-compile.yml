@@ -55,6 +55,9 @@ jobs:
             echo "Unity account secrets are present."
           fi
 
+      - name: Verify artwork checkout
+        run: python3 Tools/art/verify_pngs.py Assets/_Game/Resources/Art
+
       - name: Free disk space
         # the Linux runner has no spare Xcode installs to remove; Unity's image is the big thing and it is needed
         run: df -h / | tail -1
@@ -123,6 +126,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Verify artwork checkout
+        run: python3 Tools/art/verify_pngs.py Assets/_Game/Resources/Art
 
       - name: Free disk space
         run: |

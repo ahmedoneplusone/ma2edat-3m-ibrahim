@@ -19,6 +19,8 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 
+Legacy LFS artwork has explicit checkout rules and a PNG signature check in both Unity jobs. Validate the latest run before assuming those assets import correctly.
+
 ## Remaining work
 
 - Verify both challenge modes, the cart expansion and reserve kettle on actual phone screens.

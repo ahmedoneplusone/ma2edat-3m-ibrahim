@@ -512,6 +512,9 @@ namespace Maeda
 
         static void CheckOrders()
         {
+            foreach (string path in new[] { "Text/btn_privacy", "UI/icon_heart", "Fx/emote_heart", "Fx/emote_angry",
+                "Looks/deco_lantern", "Looks/deco_flowers", "Characters/AmIbrahim/Outfits/red/am_ibrahim_stand" })
+                Check("legacy LFS artwork " + path, Resources.Load<Sprite>("Art/" + path) != null);
             var voices = Resources.LoadAll<AudioClip>("Audio/Voices/People");
             Check("recorded cast imported", voices.Length >= 54);
             Check("complete burn warning recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/ya_sater_ya_rab") != null);
