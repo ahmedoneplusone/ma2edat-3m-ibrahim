@@ -611,7 +611,7 @@ namespace Maeda
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
                 && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
-                == "bread,falafel,tomato,lettuce,tahini,shatta");
+                == "bread,falafel,lettuce,tomato,tahini,shatta");
             Check("featured tea recipe", string.Join(",", Recipes.Steps(Item.Featured("mint"))) == "tea,special:mint");
             Check("featured empty plate recipe", string.Join(",", Recipes.Steps(Item.Featured("pickles"))) == "plate,special:pickles");
             Check("featured ful recipe", string.Join(",", Recipes.Steps(Item.Featured("alex"))) == "plate,foul,special:alex");

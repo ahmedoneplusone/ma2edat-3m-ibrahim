@@ -275,8 +275,8 @@ namespace Maeda
                     case DishKind.Salad: steps.Add("salad"); break;
                 }
             }
-            if ((item.top & Topping.Tomato) != 0) steps.Add("tomato");
             if ((item.top & Topping.Lettuce) != 0) steps.Add("lettuce");
+            if ((item.top & Topping.Tomato) != 0) steps.Add("tomato");
             if ((item.top & Topping.Tahini) != 0) steps.Add("tahini");
             if ((item.top & Topping.Shatta) != 0) steps.Add("shatta");
             if ((item.top & Topping.Zeit) != 0) steps.Add("zeit");
