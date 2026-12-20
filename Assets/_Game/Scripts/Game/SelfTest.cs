@@ -562,6 +562,8 @@ namespace Maeda
             Check("recipe book unlocks tea and tomato", string.Join(",", Recipes.Book(3)) == "foul,fries,tea,foulT");
             Check("recipe book adds each specialty once", Recipes.Book(56).Count == 25 && Recipes.Book(56).Contains("special:sahlab"));
             Check("mastery thresholds", Recipes.Rank(4) == 0 && Recipes.Rank(5) == 1 && Recipes.Rank(20) == 2 && Recipes.Rank(50) == 3 && Recipes.Target(5) == 20);
+            Check("mastery shows the real count after the final rank", Recipes.Progress(4) == "4/5"
+                && Recipes.Progress(20) == "20/50" && Recipes.Progress(73) == "73");
             Check("dressed recipe shares base mastery", Recipes.BaseKey(LevelDef.Code("falafelAH")) == "falafel");
             PlayerPrefs.SetInt("maeda.mastery.falafel", 0);
             Recipes.Record(LevelDef.Code("falafelAH"));

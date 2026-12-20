@@ -4350,7 +4350,7 @@ namespace Maeda
             string key = Recipes.BaseKey(item);
             int count = Recipes.Count(key), rank = Recipes.Rank(count);
             FitCenter(Spr(p, "Text/mastery_" + rank, OPanelItem), W / 2f, 275f, 92f);
-            Number(p, Mathf.Min(count, Recipes.Target(count)) + "/" + Recipes.Target(count), W / 2f + 90f, 275f, OPanelItem, 20f);
+            Number(p, Recipes.Progress(count), W / 2f + 90f, 275f, OPanelItem, 20f);
             Block(p, W / 2f - 50f, 285f, 100f, 5f, Hex(0x876b47), OPanelItem);
             Block(p, W / 2f - 50f, 285f, 100f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
             int current = index;

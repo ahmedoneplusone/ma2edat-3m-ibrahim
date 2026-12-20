@@ -220,6 +220,9 @@ namespace Maeda
         public static int Count(string key) => PlayerPrefs.GetInt("maeda.mastery." + key, 0);
         public static int Rank(int count) => count >= 50 ? 3 : count >= 20 ? 2 : count >= 5 ? 1 : 0;
         public static int Target(int count) => count >= 20 ? 50 : count >= 5 ? 20 : 5;
+        // Once mastery is complete the web book shows the real lifetime count,
+        // rather than clamping it to the final threshold.
+        public static string Progress(int count) => Rank(count) == 3 ? count.ToString() : count + "/" + Target(count);
         public static void Record(Item item)
         {
             string key = BaseKey(item);
