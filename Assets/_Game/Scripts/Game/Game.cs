@@ -4481,6 +4481,7 @@ namespace Maeda
 
         int _journeyHood;
         bool _journeyZoom;
+        Transform _journeyLockNote;
         internal static int JourneyDay(int hood, int slot) => hood * LevelDef.Count + slot + 1;
         internal static string JourneyState(int hood, int unlocked)
         {
@@ -4531,21 +4532,35 @@ namespace Maeda
                 {
                     int day = JourneyDay(_journeyHood, i);
                     bool open = JourneyDayOpen(_journeyHood, i, Save.Unlocked);
-                    string art = !open ? "Text/lvl_locked" : day == Save.Unlocked ? "Text/lvl_next" : "Text/lvl_open";
-                    Center(Spr(_panel, art, OPanel + 3), xs[i], ys[i], 57f);
+                    string art = !open ? "Web/journey-day-locked" : day == Save.Unlocked ? "Web/journey-day-green" : "Web/journey-day-blue";
+                    var pin = Stretch(Spr(_panel, art, OPanel + 3), xs[i], ys[i] + 2f, 79f, 83f);
                     if (open)
                     {
-                        Number(_panel, day.ToString(), xs[i], ys[i] - 3f, OPanel + 4, 24f);
+                        Number(_panel, day.ToString(), xs[i], ys[i] - 9f, OPanel + 4, 21f);
                         int stars = Save.StarsOf(day);
                         for (int j = 0; j < 3; j++)
-                            Center(Spr(_panel, j < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 4), xs[i] + (j - 1) * 13f, ys[i] + 23f, 14f);
+                            Center(Spr(_panel, j < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 4), xs[i] + (j - 1) * 12f, ys[i] + 12f, 13f);
                         AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f,
                             () => { Sound.Play("button", .8f); ClosePanel(); Go(() => StartLevel(day)); }, null, 2);
                     }
+                    else
+                        AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f, () => JourneyLocked(pin), null, 2);
                 }
                 var back = Center(Spr(_panel, "Text/btn_map", OPanel + 5), 156f, 122f, 26f);
                 AddHit(Layer.Panel, back, () => { Sound.Play("button", .8f); ShowJourney(false); }, null, 4, 4f);
             }
+        }
+
+        void JourneyLocked(SpriteRenderer pin)
+        {
+            Kick(pin);
+            if (_journeyLockNote != null) Kill(_journeyLockNote.gameObject);
+            var note = new GameObject("locked day hint").transform;
+            note.SetParent(_panel, false);
+            _journeyLockNote = note;
+            Stretch(Spr(note, "Text/chip", OPanelItem + 1), 422f, 307f, 210f, 27f);
+            Fit(Spr(note, "Text/journey_locked_note", OPanelItem + 2), 422f, 307f, 185f, 21f);
+            Later(1.8f, () => { if (note != null) Kill(note.gameObject); });
         }
 
         void ShowMap()
@@ -5797,8 +5812,8 @@ namespace Maeda
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
             if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey") return;
-            int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0;
-            bool hadHomeSeen = false;
+            int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0, oldJourneyUnlocked = 0;
+            bool hadHomeSeen = false, hadJourneyUnlocked = false;
             string homeSeenKey = null;
             Fx.Run(dt =>
             {
@@ -5814,6 +5829,7 @@ namespace Maeda
                 {
                     if (_homeActive || (_mode != Mode.Intro && _mode != Mode.Playing)) return true;
                     if (hadHomeSeen) PlayerPrefs.SetInt(homeSeenKey, oldHomeSeen); else PlayerPrefs.DeleteKey(homeSeenKey);
+                    if (hadJourneyUnlocked) PlayerPrefs.SetInt("maeda.unlocked", oldJourneyUnlocked); else PlayerPrefs.DeleteKey("maeda.unlocked");
                     ShowHome(); _journeyHood = 0; ShowJourney(true);
                     Debug.Log("[Maeda] journey flow passed");
                     return false;
@@ -5821,6 +5837,9 @@ namespace Maeda
                 if (_mode != Mode.Playing) return true;
                 if (flow == "journey")
                 {
+                    hadJourneyUnlocked = PlayerPrefs.HasKey("maeda.unlocked");
+                    oldJourneyUnlocked = PlayerPrefs.GetInt("maeda.unlocked", 1);
+                    PlayerPrefs.SetInt("maeda.unlocked", 1);
                     ShowHome();
                     var homePoint = new Vector2(427f * U, (H - 300f) * U);
                     Hit levels = null;
@@ -5834,6 +5853,12 @@ namespace Maeda
                     if (hood == null) return false;
                     hood.tap();
                     if (!_journeyZoom || _journeyHood != 0) return false;
+                    var lockedPoint = new Vector2(238f * U, (H - 185f) * U);
+                    Hit locked = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(lockedPoint)) { locked = hit; break; }
+                    if (locked == null) return false;
+                    locked.tap();
+                    if (_journeyLockNote == null || !_journeyZoom) return false;
                     var backPoint = new Vector2(156f * U, (H - 122f) * U);
                     Hit back = null;
                     foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(backPoint) && (back == null || hit.priority > back.priority)) back = hit;
