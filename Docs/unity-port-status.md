@@ -23,6 +23,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 
 ## Remaining work
 
+- Port the web journey screen: its seven-neighborhood route and eight-day zoom currently differ from the functional Unity map. Preserve access to the Unity map’s tasks, achievements and recipe book when changing navigation.
 - Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Verify guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
