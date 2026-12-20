@@ -395,7 +395,9 @@ namespace Maeda
             CloudSave.Merge(progress);
             Check("weekly cloud restores both prizes", Weekly.Prize(0) && Weekly.Prize(1));
             for (int finish = 1; finish <= 8; finish++)
-                Check("web cart finish art " + finish, Resources.Load<Sprite>("Art/Web/cart-finish-" + finish) != null);
+                Check("web cart finish art " + finish, Resources.Load<Sprite>("Art/Web/cart-finish-" + finish) != null
+                    && Resources.Load<Sprite>("Art/Web/cart-fringe-" + finish) != null);
+            Check("web cart finish lamps", Resources.Load<Sprite>("Art/Web/cart-finish-lamp") != null);
             foreach (string label in new[] { "title_weekly", "btn_weekly", "btn_finish_preview", "btn_finish_apply", "weekly_prize_earned" })
                 Check("weekly UI art " + label, Resources.Load<Sprite>("Art/Text/" + label) != null);
         }

@@ -612,6 +612,7 @@ namespace Maeda
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
         SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese, _cartBand;
+        SpriteRenderer _cartFringe, _cartLampLeft, _cartLampRight;
         SpriteRenderer _feature, _featureArt, _featureLabel;
         SpriteRenderer _coachSkip;
         SpriteRenderer _hintArrow;
@@ -743,6 +744,13 @@ namespace Maeda
             // the two carriers and the street cat, the rest of what traffic() and streetCat() put in #street
             StreetActors.Build(_playRoot, OWall + 4);
             StreetWeather.Build(_playRoot, OWall + 8);
+            // The web's finish trim sits above the street and customers but below the HUD.
+            _cartFringe = Spr(_playRoot, "Web/cart-fringe-1", OTicket + 5);
+            _cartLampLeft = Stretch(Spr(_playRoot, "Web/cart-finish-lamp", OTicket + 5), 11.7f, 35.1f, 23.4f, 70.2f);
+            _cartLampRight = Stretch(Spr(_playRoot, "Web/cart-finish-lamp", OTicket + 5), W - 11.7f, 35.1f, 23.4f, 70.2f);
+            _cartFringe.gameObject.SetActive(false);
+            _cartLampLeft.gameObject.SetActive(false);
+            _cartLampRight.gameObject.SetActive(false);
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
@@ -1904,6 +1912,14 @@ namespace Maeda
                 int finish = Weekly.Finish;
                 _cartBand.sprite = Art(finish == 0 ? "Web/cart-front" : "Web/cart-finish-" + finish);
                 Center(_cartBand, W / 2f, H - CartBandH / 2f, CartBandH);
+                _cartFringe.gameObject.SetActive(finish > 0);
+                if (finish > 0)
+                {
+                    _cartFringe.sprite = Art("Web/cart-fringe-" + finish);
+                    Stretch(_cartFringe, W / 2f, 16f, W, 32f);
+                }
+                _cartLampLeft.gameObject.SetActive(finish >= 2);
+                _cartLampRight.gameObject.SetActive(finish >= 2);
             }
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
@@ -4216,6 +4232,12 @@ namespace Maeda
             var p = OpenPanel();
             FitCenter(Spr(p, "Text/finish_name_" + index, OPanelItem), W / 2f, PanelTitleY, 300f);
             Fit(Spr(p, "Web/host", OPanelItem), W / 2f, 148f, 105f, 105f);
+            if (index > 0) Fit(Spr(p, "Web/cart-fringe-" + index, OPanelItem + 2), W / 2f, 119f, 330f, 13f);
+            if (index >= 2)
+            {
+                Fit(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), W / 2f - 158f, 138f, 10f, 30f);
+                Fit(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), W / 2f + 158f, 138f, 10f, 30f);
+            }
             Fit(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 1), W / 2f, 194f, 330f, 45f);
             Fit(Spr(p, "Text/band_motto", OPanelItem + 2), W / 2f, 194f, 100f, 17f);
             if (Weekly.CanWear(index))
@@ -5600,14 +5622,25 @@ namespace Maeda
                     int previous = Weekly.Finish;
                     bool applied = Weekly.Wear(1);
                     ResetKitchen();
-                    bool artwork = _cartBand != null && _cartBand.sprite == Art("Web/cart-finish-1");
+                    bool artwork = _cartBand != null && _cartBand.sprite == Art("Web/cart-finish-1")
+                        && _cartFringe != null && _cartFringe.gameObject.activeSelf && _cartFringe.sprite == Art("Web/cart-fringe-1")
+                        && !_cartLampLeft.gameObject.activeSelf && !_cartLampRight.gameObject.activeSelf;
+                    bool hadFirst = PlayerPrefs.HasKey("maeda.stars.1"), hadSecond = PlayerPrefs.HasKey("maeda.stars.2");
+                    int first = PlayerPrefs.GetInt("maeda.stars.1", 0), second = PlayerPrefs.GetInt("maeda.stars.2", 0);
+                    PlayerPrefs.SetInt("maeda.stars.1", 3); PlayerPrefs.SetInt("maeda.stars.2", 3);
+                    bool upgraded = Weekly.Wear(2);
+                    ResetKitchen();
+                    bool lamps = upgraded && _cartFringe.sprite == Art("Web/cart-fringe-2")
+                        && _cartLampLeft.gameObject.activeSelf && _cartLampRight.gameObject.activeSelf;
+                    if (hadFirst) PlayerPrefs.SetInt("maeda.stars.1", first); else PlayerPrefs.DeleteKey("maeda.stars.1");
+                    if (hadSecond) PlayerPrefs.SetInt("maeda.stars.2", second); else PlayerPrefs.DeleteKey("maeda.stars.2");
                     Weekly.Wear(previous);
                     ResetKitchen();
                     ShowMap();
                     ShowWeekly();
                     bool weeklyOpen = _panel != null && _layer == Layer.Panel;
                     ShowFinish(1);
-                    if (applied && artwork && weeklyOpen && _panel != null && _layer == Layer.Panel)
+                    if (applied && artwork && lamps && weeklyOpen && _panel != null && _layer == Layer.Panel)
                         Debug.Log("[Maeda] weekly flow passed");
                     return false;
                 }
