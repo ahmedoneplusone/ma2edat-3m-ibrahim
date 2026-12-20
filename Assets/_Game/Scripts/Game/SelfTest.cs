@@ -24,7 +24,7 @@ namespace Maeda
         static List<string> Keys()
         {
             CloudSave.RegisterAll();
-            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled" };
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled", "maeda.volume.music", "maeda.volume.voice", "maeda.volume.effects", "maeda.volume.street" };
             return k;
         }
 
@@ -338,6 +338,17 @@ namespace Maeda
                 && FrameRate.TargetFor(true, false, 120f, false) == 120 && FrameRate.TargetFor(true, true, 120f, false) == 60);
             PlayerPrefs.SetInt("maeda.battery", 1);
             Check("battery preference is stored", FrameRate.Battery);
+            Check("volume slider maps and clamps touch positions", Game.VolumeAt(0f, 20f, 100f) == 0
+                && Game.VolumeAt(70f, 20f, 100f) == 50 && Game.VolumeAt(200f, 20f, 100f) == 100);
+            Check("audio channels start at full volume", Sound.Volume(Sound.Channel.Music) == 100 && Sound.Volume(Sound.Channel.Voice) == 100);
+            Sound.SetVolume(Sound.Channel.Voice, 42, false);
+            Sound.SetVolume(Sound.Channel.Street, 120, false);
+            Sound.SetVolume(Sound.Channel.Effects, -10, false);
+            Check("audio volumes are independent and bounded", Sound.Volume(Sound.Channel.Voice) == 42
+                && Sound.Volume(Sound.Channel.Street) == 100 && Sound.Volume(Sound.Channel.Effects) == 0
+                && Sound.Volume(Sound.Channel.Music) == 100);
+            foreach (string key in new[] { "btn_volume", "title_volume", "volume_music", "volume_voice", "volume_effects", "volume_street" })
+                Check("volume control artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             PlayerPrefs.SetInt("maeda.sound", 0);
             PlayerPrefs.DeleteKey("maeda.voice"); PlayerPrefs.DeleteKey("maeda.street");
             Check("legacy mute applies to all audio channels", !Sound.SoundOn && !Sound.VoiceOn && !Sound.StreetOn);

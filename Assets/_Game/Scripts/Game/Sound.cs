@@ -67,6 +67,17 @@ namespace Maeda
 
         internal static void RefreshSettings() { if (_i != null) _i.ApplyVolumes(); }
 
+        public enum Channel { Music, Voice, Effects, Street }
+        static string VolumeKey(Channel channel) => "maeda.volume." + channel.ToString().ToLowerInvariant();
+        public static int Volume(Channel channel) => Mathf.Clamp(PlayerPrefs.GetInt(VolumeKey(channel), 100), 0, 100);
+        public static void SetVolume(Channel channel, int value, bool save = true)
+        {
+            PlayerPrefs.SetInt(VolumeKey(channel), Mathf.Clamp(value, 0, 100));
+            if (_i != null) _i.ApplyVolumes();
+            if (save) PlayerPrefs.Save();
+        }
+        static float Gain(Channel channel) => Volume(channel) / 100f;
+
         const float MusicVol = 0.42f, StreetVol = 0.5f;
 
         static Sound I
@@ -96,6 +107,7 @@ namespace Maeda
         // Voices get their own sources, apart from the effects pool, so that a line can be stopped when the screen
         // changes and so that two people never talk at once.
         readonly List<AudioSource> _voices = new List<AudioSource>();
+        readonly Dictionary<AudioSource, float> _voiceBase = new Dictionary<AudioSource, float>();
         float _voiceUntil = -9f;
 
         /// <summary>Cuts every voice line short. Called when the screen changes, so nobody talks into the next screen.</summary>
@@ -121,7 +133,8 @@ namespace Maeda
             if (src == null) { src = _voices[0]; src.Stop(); }
             src.clip = clip;
             src.pitch = pitch;
-            src.volume = volume;
+            _voiceBase[src] = volume;
+            src.volume = volume * Gain(Channel.Voice);
             src.Play();
             _voiceUntil = now + clip.length / Mathf.Max(0.1f, pitch) + 0.12f;
             return true;
@@ -147,9 +160,12 @@ namespace Maeda
 
         void ApplyVolumes()
         {
-            _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
-            _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) : 0f;
-            _street.volume = StreetOn && _street.isPlaying ? StreetVol : 0f;
+            _music.volume = MusicOn ? MusicVol * _fade * _duck * Gain(Channel.Music) : 0f;
+            _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) * Gain(Channel.Music) : 0f;
+            _street.volume = StreetOn && _street.isPlaying ? StreetVol * Gain(Channel.Street) : 0f;
+            foreach (var source in _pool) source.volume = Gain(Channel.Effects);
+            foreach (var source in _voices)
+                if (_voiceBase.TryGetValue(source, out float volume)) source.volume = volume * Gain(Channel.Voice);
         }
 
         void SilenceEffects()
@@ -301,6 +317,7 @@ namespace Maeda
             foreach (var s in _pool) if (!s.isPlaying) { src = s; break; }
             if (src == null) src = _pool[0];
             src.pitch = pitch * (1f + Random.Range(-jitter, jitter));
+            src.volume = Gain(Channel.Effects);
             src.PlayOneShot(clip, volume);
         }
 
@@ -338,7 +355,7 @@ namespace Maeda
         {
             foreach (var kv in _loops)
             {
-                float target = _loopTarget.TryGetValue(kv.Key, out float t) && SoundOn ? t : 0f;
+                float target = _loopTarget.TryGetValue(kv.Key, out float t) && SoundOn ? t * Gain(Channel.Effects) : 0f;
                 var src = kv.Value;
                 src.volume = Mathf.MoveTowards(src.volume, target, Time.unscaledDeltaTime * (target > src.volume ? 3f : 1.5f));
                 if (src.volume <= 0.001f && src.isPlaying && target <= 0f) src.Pause();
@@ -353,13 +370,13 @@ namespace Maeda
             if (!Mathf.Approximately(_duck, duckTo))
             {
                 _duck = Mathf.MoveTowards(_duck, duckTo, Time.unscaledDeltaTime * 3f);
-                if (_fade >= 1f) _music.volume = MusicOn ? MusicVol * _duck : 0f;
+                if (_fade >= 1f) _music.volume = MusicOn ? MusicVol * _duck * Gain(Channel.Music) : 0f;
             }
             if (_fade < 1f)
             {
                 _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime * 2f);
-                _music.volume = MusicOn ? MusicVol * _fade * _duck : 0f;
-                _musicB.volume = MusicOn ? MusicVol * (1f - _fade) : 0f;
+                _music.volume = MusicOn ? MusicVol * _fade * _duck * Gain(Channel.Music) : 0f;
+                _musicB.volume = MusicOn ? MusicVol * (1f - _fade) * Gain(Channel.Music) : 0f;
                 if (_fade >= 1f) _musicB.Stop();
             }
         }

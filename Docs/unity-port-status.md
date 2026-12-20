@@ -15,7 +15,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Animated seasonal street weather uses the web game’s rain, haze and drifting leaves. Customer visit milestones and their journal stories have cloud-synced progress. The web’s weekly challenge rotation unlocks cart finishes; existing cart artwork is recolored using the web’s own filters.
-- Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, independent voice and street-ambience switches, a battery-saving mode, optional cloud syncing and inactive rewarded-ad hooks.
+- Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, independent voice and street-ambience switches and channel volume sliders, a battery-saving mode, optional cloud syncing and inactive rewarded-ad hooks.
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 
@@ -28,5 +28,5 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and port the cart-finish fringe and lamps.
 - Verify order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
-- Port the web game’s per-channel volume sliders, then run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
+- Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
 - Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.

@@ -240,6 +240,68 @@ namespace Maeda
 
         readonly List<Hit> _hits = new List<Hit>();
         Layer _layer = Layer.Map;
+        sealed class VolumeSlider
+        {
+            public Sound.Channel channel;
+            public Transform panel;
+            public SpriteRenderer fill, knob;
+            public float left, y, width;
+            public int value = -1;
+        }
+        VolumeSlider _dragVolume;
+        bool _volumeTouch, _volumeChanged;
+
+        void EndVolumeDrag()
+        {
+            if (_dragVolume != null && _volumeChanged) PlayerPrefs.Save();
+            _dragVolume = null; _volumeChanged = false;
+        }
+
+        void BeginVolumeDrag(VolumeSlider slider)
+        {
+            EndVolumeDrag();
+            _dragVolume = slider;
+            _volumeTouch = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed;
+            TickVolumeDrag();
+        }
+
+        internal static int VolumeAt(float x, float left, float width)
+            => width <= 0f ? 0 : Mathf.RoundToInt(Mathf.Clamp01((x - left) / width) * 100f);
+
+        void TickVolumeDrag()
+        {
+            if (_dragVolume == null) return;
+            if (_dragVolume.panel == null || _panel != _dragVolume.panel || _layer != Layer.Panel) { EndVolumeDrag(); return; }
+            Vector2 screen;
+            if (_volumeTouch)
+            {
+                var touch = Touchscreen.current;
+                if (touch == null || !touch.primaryTouch.press.isPressed) { EndVolumeDrag(); return; }
+                screen = touch.primaryTouch.position.ReadValue();
+            }
+            else
+            {
+                var mouse = Mouse.current;
+                if (mouse == null || !mouse.leftButton.isPressed) { EndVolumeDrag(); return; }
+                screen = mouse.position.ReadValue();
+            }
+            var world = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
+            int value = VolumeAt(world.x / U, _dragVolume.left, _dragVolume.width);
+            if (value == _dragVolume.value) return;
+            _dragVolume.value = value;
+            _volumeChanged = true;
+            Sound.SetVolume(_dragVolume.channel, value, false);
+            DrawVolume(_dragVolume);
+        }
+
+        static void DrawVolume(VolumeSlider slider)
+        {
+            float width = slider.width * slider.value / 100f;
+            slider.fill.transform.localScale = new Vector3(width * U, 6f * U, 1f);
+            slider.fill.transform.localPosition = D(slider.left + width / 2f, slider.y);
+            Center(slider.knob, slider.left + width, slider.y, 20f);
+        }
+
         PrepPlate _heldPlate;
         Item _heldItem;
         Vector2 _holdStart;
@@ -3404,6 +3466,7 @@ namespace Maeda
             if (!_layoutLogged && Time.time > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
             TickPlateHold();
             HandleTaps();
+            TickVolumeDrag();
             CookingSounds();
             WatchMode();
             CloudSave.Tick();
@@ -3788,6 +3851,7 @@ namespace Maeda
 
         Transform OpenPanel()
         {
+            EndVolumeDrag();
             ClearFriendPortrait();
             if (_panel != null) Kill(_panel.gameObject);
             _panel = new GameObject("panel").transform;
@@ -3804,6 +3868,7 @@ namespace Maeda
 
         void ClosePanel()
         {
+            EndVolumeDrag();
             ClearFriendPortrait();
             if (_panel != null) Kill(_panel.gameObject);
             _panel = null;
@@ -4946,6 +5011,7 @@ namespace Maeda
                 voice.sprite = Art(Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off");
                 Sound.Play("button", .8f); Fx.Pop(voice.transform, .08f);
             });
+            PanelButton(p, "Text/btn_volume", W / 2f + 150f, 168f, () => ShowVolumeSettings(fromPause));
             var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 208f, 36f);
             AddHit(Layer.Panel, street, () =>
             {
@@ -4962,6 +5028,27 @@ namespace Maeda
             });
             PanelButton(p, "Text/btn_cloud_settings", W / 2f + 150f, 248f, () => ShowCloudSettings(fromPause));
             PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowSettings(fromPause));
+            Pop(p);
+        }
+
+        void ShowVolumeSettings(bool fromPause)
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_volume", OPanelItem), W / 2f, PanelTitleY, 300f);
+            var channels = new[] { Sound.Channel.Music, Sound.Channel.Voice, Sound.Channel.Effects, Sound.Channel.Street };
+            for (int row = 0; row < channels.Length; row++)
+            {
+                float y = 128f + row * 42f, left = W / 2f - 160f, width = 220f;
+                var channel = channels[row];
+                FitCenter(Spr(p, "Text/volume_" + channel.ToString().ToLowerInvariant(), OPanelItem), W / 2f + 126f, y, 105f);
+                Block(p, left, y - 3f, width, 6f, Hex(0x876b47), OPanelItem);
+                var slider = new VolumeSlider { channel = channel, panel = p, left = left, y = y, width = width, value = Sound.Volume(channel) };
+                slider.fill = Block(p, left, y - 3f, 1f, 6f, Hex(0xf4c653), OPanelItem + 1);
+                slider.knob = Spr(p, "Text/pip_on", OPanelItem + 2);
+                DrawVolume(slider);
+                AddHit(Layer.Panel, left - 10f, y - 19f, width + 20f, 38f, () => BeginVolumeDrag(slider), null, 1);
+            }
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowAudioSettings(fromPause));
             Pop(p);
         }
 
@@ -5228,7 +5315,7 @@ namespace Maeda
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) CloudSave.Push();
+            if (paused) { EndVolumeDrag(); CloudSave.Push(); }
             if (paused && _mode == Mode.Playing) Pause();
         }
 
@@ -5464,6 +5551,8 @@ namespace Maeda
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
                     ShowSettings(true);
                     ShowAudioSettings(true);
+                    ShowVolumeSettings(true);
+                    bool volumePaused = _mode == Mode.Paused && _panel != null;
                     ShowCloudSettings(true);
                     bool settingsPaused = _mode == Mode.Paused && _panel != null;
                     _shiftStarted = true;
@@ -5471,7 +5560,7 @@ namespace Maeda
                     RequestLeave(true);
                     bool confirmation = _mode == Mode.Paused && _panel != null && Mathf.Approximately(beforeLeave, _timeLeft);
                     ShowHelp(true);
-                    if (bookPaused && settingsPaused && confirmation && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
+                    if (bookPaused && volumePaused && settingsPaused && confirmation && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
                         Debug.Log("[Maeda] help flow passed");
                     return false;
                 }
