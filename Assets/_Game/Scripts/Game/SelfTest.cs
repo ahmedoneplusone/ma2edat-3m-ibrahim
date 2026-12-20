@@ -357,6 +357,7 @@ namespace Maeda
             Check("recipe book adds each specialty once", Recipes.Book(56).Count == 25 && Recipes.Book(56).Contains("special:sahlab"));
             Check("mastery thresholds", Recipes.Rank(4) == 0 && Recipes.Rank(5) == 1 && Recipes.Rank(20) == 2 && Recipes.Rank(50) == 3 && Recipes.Target(5) == 20);
             Check("dressed recipe shares base mastery", Recipes.BaseKey(LevelDef.Code("falafelAH")) == "falafel");
+            PlayerPrefs.SetInt("maeda.mastery.falafel", 0);
             Recipes.Record(LevelDef.Code("falafelAH"));
             Recipes.Record(LevelDef.Code("falafel"));
             Check("dressed and plain dishes build the same mastery", Recipes.Count("falafel") == 2);
