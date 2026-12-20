@@ -120,21 +120,21 @@ namespace Maeda
             Check("locked upgrade cannot be purchased", !Upgrades.Buy(kettle) && Save.Coins == 1000 && Upgrades.TeaBatch == 2);
             PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
             Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
-            Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 900);
+            Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 935);
             Check("second kettle upgrade begins a 90-second wait", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3
-                && Upgrades.Pending(kettle) && Upgrades.Remaining(kettle) == 90 && Save.Coins == 600);
+                && Upgrades.Pending(kettle) && Upgrades.Remaining(kettle) == 90 && Save.Coins == 775);
             _upgradeNow += 89;
             Check("unfinished upgrade cannot complete early", !Upgrades.Complete(kettle) && Upgrades.Remaining(kettle) == 1);
             _upgradeNow++;
             Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 4 && !Upgrades.Pending(kettle));
-            Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 280);
+            Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 455);
             Check("skip cost follows remaining time", Upgrades.SkipCost(kettle) == 29);
             Save.Coins = 10;
             Check("skip cannot spend unavailable coins", !Upgrades.Buy(kettle) && Upgrades.Pending(kettle) && Save.Coins == 10);
-            Save.Coins = 280;
+            Save.Coins = 455;
             Check("coin skip completes the upgrade once", Upgrades.Buy(kettle) && !Upgrades.Pending(kettle)
-                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 251);
-            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 251);
+                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 426);
+            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 426);
             Check("completed upgrade writes synced timer tombstones", PlayerPrefs.GetInt("maeda.up_plates.until", -1) == 0
                 && PlayerPrefs.GetInt("maeda.up_plates.target", -1) == 0
                 && CloudSave._keys.ContainsKey("maeda.up_plates.until") && CloudSave._keys.ContainsKey("maeda.up_plates.target"));
@@ -145,14 +145,14 @@ namespace Maeda
             var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
             Save.Coins = 1000;
             Check("fries start at two portions", Upgrades.FriesBatch == 2 && Mathf.Approximately(Upgrades.FriesTime, 3.5f));
-            Check("first fries upgrade adds a portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 3 && Save.Coins == 850);
-            Check("second fries upgrade starts waiting", Upgrades.Buy(fries) && Upgrades.Pending(fries) && Save.Coins == 690);
+            Check("first fries upgrade adds a portion", Upgrades.Buy(fries) && Upgrades.FriesBatch == 3 && Save.Coins == 935);
+            Check("second fries upgrade starts waiting", Upgrades.Buy(fries) && Upgrades.Pending(fries) && Save.Coins == 775);
             _upgradeNow += 90;
             Check("tapping an expired timer does not buy the next upgrade", Upgrades.Buy(fries)
-                && Upgrades.FriesBatch == 4 && !Upgrades.Pending(fries) && Save.Coins == 690);
+                && Upgrades.FriesBatch == 4 && !Upgrades.Pending(fries) && Save.Coins == 775);
             Check("third fries upgrade cooks faster", BuyAndWait(fries) && Upgrades.FriesBatch == 4
-                && Mathf.Approximately(Upgrades.FriesTime, 1.85f) && Save.Coins == 370);
-            Check("maxed fries cannot charge again", !Upgrades.Buy(fries) && Save.Coins == 370);
+                && Mathf.Approximately(Upgrades.FriesTime, 1.85f) && Save.Coins == 455);
+            Check("maxed fries cannot charge again", !Upgrades.Buy(fries) && Save.Coins == 455);
             Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
             for (int rank = 0; rank < fries.prices.Length; rank++)
                 Check("fries upgrade description " + rank, Resources.Load<Sprite>("Art/Text/up_fpan_desc_" + rank) != null);
