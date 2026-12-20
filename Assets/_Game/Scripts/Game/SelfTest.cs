@@ -473,6 +473,8 @@ namespace Maeda
             Check("regular tip and combo cap", ShiftEconomy.Payout(9, 1f, true, true, 9) == 28);
             Check("banking resumed shifts only credits new earnings", ShiftEconomy.Unbanked(30, 18) == 12
                 && ShiftEconomy.Unbanked(18, 18) == 0 && ShiftEconomy.Unbanked(10, 18) == 0);
+            foreach (string key in new[] { "title_leave_retry", "title_leave_map", "leave_note_retry", "leave_note_map", "btn_leave_retry", "btn_leave_map", "btn_leave_continue" })
+                Check("leave confirmation artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("current orders can be added to the recipe book", LevelDef.Code("foulHLT").BookCode() == "foulHLT"
                 && Item.Featured("mint").BookCode() == "special:mint" && Item.Teas(1).BookCode() == "tea");
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })

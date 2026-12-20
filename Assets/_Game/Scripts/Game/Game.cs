@@ -3900,11 +3900,31 @@ namespace Maeda
             Sound.Street(false);
             var p = OpenPanel();
             Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
+            var gear = Center(Spr(p, "Text/round_btn", OPanelItem), W / 2f + 180f, PanelTitleY, 34f);
+            Center(Spr(p, "Fx/gear", OPanelItem + 1), W / 2f + 180f, PanelTitleY, 21f);
+            AddHit(Layer.Panel, gear, () => ShowSettings(true), null, 1, 4f);
             PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
             PanelButton(p, "Text/btn_pause_book", W / 2f + 78f, 220f, () => ShowBook(0, true));
             PanelButton(p, "Text/btn_help", W / 2f - 78f, 220f, () => ShowHelp(true));
-            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => Go(ShowMap));
+            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => RequestLeave(true));
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => RequestLeave(false));
+            Pop(p);
+        }
+
+        void RequestLeave(bool retry)
+        {
+            void LeaveShift()
+            {
+                if (retry) { var mode = _variant; ClosePanel(); StartLevel(_level, mode); }
+                else Go(ShowMap);
+            }
+            if (!_shiftStarted) { LeaveShift(); return; }
+            var p = OpenPanel();
+            FitCenter(Spr(p, retry ? "Text/title_leave_retry" : "Text/title_leave_map", OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, retry ? "Text/leave_note_retry" : "Text/leave_note_map", OPanelItem), W / 2f, 164f, 350f);
+            PanelButton(p, retry ? "Text/btn_leave_retry" : "Text/btn_leave_map", W / 2f + 78f, 255f, LeaveShift);
+            PanelButton(p, "Text/btn_leave_continue", W / 2f - 78f, 255f,
+                () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
             Pop(p);
         }
 
@@ -4861,7 +4881,7 @@ namespace Maeda
             Later(1.9f, () => { if (g != null) Fx.FloatAway(g, 0.3f, 0.6f); });
         }
 
-        void ShowSettings()
+        void ShowSettings(bool fromPause = false)
         {
             var p = OpenPanel();
             Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, PanelTitleY, 42f);
@@ -4895,12 +4915,12 @@ namespace Maeda
             });
             // the privacy policy, as the stores ask: a link inside the app
             PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
-            PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(false));
-            PanelButton(p, "Text/btn_ok", W / 2f, 314f, () => { ClosePanel(); _layer = Layer.Map; });
+            PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(fromPause, true));
+            PanelButton(p, "Text/btn_ok", W / 2f, 314f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
             Pop(p);
         }
 
-        void ShowHelp(bool fromPause)
+        void ShowHelp(bool fromPause, bool fromSettings = false)
         {
             var p = OpenPanel();
             FitCenter(Spr(p, "Text/title_help", OPanelItem), W / 2f, PanelTitleY, 300f);
@@ -4911,7 +4931,7 @@ namespace Maeda
                 Fit(Spr(p, icons[row], OPanelItem), W / 2f + 165f, y, 28f, 23f);
                 Fit(Spr(p, "Text/help_" + row, OPanelItem), W / 2f - 5f, y, 300f, 17f);
             }
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else ShowSettings(); });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromSettings) ShowSettings(fromPause); else if (fromPause) Pause(); else ShowSettings(); });
             Pop(p);
         }
 
@@ -5367,8 +5387,14 @@ namespace Maeda
                     Pause();
                     ShowBook(0, true);
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
+                    ShowSettings(true);
+                    bool settingsPaused = _mode == Mode.Paused && _panel != null;
+                    _shiftStarted = true;
+                    float beforeLeave = _timeLeft;
+                    RequestLeave(true);
+                    bool confirmation = _mode == Mode.Paused && _panel != null && Mathf.Approximately(beforeLeave, _timeLeft);
                     ShowHelp(true);
-                    if (bookPaused && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
+                    if (bookPaused && settingsPaused && confirmation && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
                         Debug.Log("[Maeda] help flow passed");
                     return false;
                 }
