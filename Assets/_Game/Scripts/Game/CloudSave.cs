@@ -53,6 +53,7 @@ namespace Maeda
             }
             foreach (var key in Recipes.MasteryKeys) Track("maeda.mastery." + key, Rule.Max);
             for (int id = 0; id < Friends.Count; id++) Track("maeda.friend." + id, Rule.Max);
+            Weekly.TrackCloud();
             Extras.TrackCloud();
         }
 

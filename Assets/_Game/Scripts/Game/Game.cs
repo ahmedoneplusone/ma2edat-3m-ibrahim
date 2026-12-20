@@ -548,7 +548,7 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese;
+        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese, _cartBand;
         SpriteRenderer _feature, _featureArt, _featureLabel;
         SpriteRenderer _coachSkip;
         SpriteRenderer _hintArrow;
@@ -884,7 +884,7 @@ namespace Maeda
                 + PinLoop + "s, lowest point " + minGap + " clear");
 
             // the cart-front band along the bottom of the screen
-            Place(_playRoot, "Web/cart-front", W / 2f, H, CartBandH, OFront + 1);
+            _cartBand = Place(_playRoot, "Web/cart-front", W / 2f, H, CartBandH, OFront + 1);
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Place(_playRoot, "Text/band_motto", W / 2f, H - 8f, 23.6f, OFront + 2);
             Block(_playRoot, 0f, CounterBottom - 2f, W, 4f, Hex(0x6b4a2a), OFront);   // the counter's front lip
@@ -1835,6 +1835,12 @@ namespace Maeda
         void ResetKitchen()
         {
             Upgrades.CompleteAll();
+            if (_cartBand != null)
+            {
+                int finish = Weekly.Finish;
+                _cartBand.sprite = Art(finish == 0 ? "Web/cart-front" : "Web/cart-finish-" + finish);
+                Center(_cartBand, W / 2f, H - CartBandH / 2f, CartBandH);
+            }
             foreach (var c in new[] { _boil, _taameya, _fries })
             {
                 c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
@@ -3265,7 +3271,8 @@ namespace Maeda
         float _timeLeft;
         bool _shiftStarted;
         int _fed, _angry, _coins, _bankedCoins, _perfect;
-        bool _dailyFastBonus;
+        int _weeklyCreditedWeek, _weeklyCredited;
+        bool _dailyFastBonus, _weeklyPrizeEarned;
         bool _extraUsed;
         float _endAt = -1f;
 
@@ -3283,7 +3290,7 @@ namespace Maeda
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _dailyFastBonus = false; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
             _clock = 0f;
@@ -3493,6 +3500,7 @@ namespace Maeda
         {
             int stars = _fed == _def.total && _burnt == 0 ? 3 : _fed >= _def.total - 1 ? 2 : 1;
             AwardFastDaily();
+            AwardWeekly(true, stars);
             Save.Stars(_level, stars);
             BankCoins();
             if (stars == 3) Extras.Report("stars3", 1);
@@ -3507,6 +3515,7 @@ namespace Maeda
         {
             int stars = GameModes.Stars(_variant, _fed);
             AwardFastDaily();
+            AwardWeekly(stars > 0, stars);
             BankCoins();
             Save.RecordBest(_variant, _fed);
             Extras.CheckAchievements();
@@ -3519,7 +3528,7 @@ namespace Maeda
                 Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem + 1),
                     W / 2f + (1 - i) * 47f, 140f, i == 1 ? 42f : 35f);
             }
-            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 168f, 240f);
+            if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 168f, 240f);
             FitCenter(Spr(p, "Text/mode_served", OPanelItem), W / 2f + 64f, 190f, 90f);
             Number(p, _fed.ToString(), W / 2f - 16f, 190f, OPanelItem + 1, 25f);
             FitCenter(Spr(p, "Text/mode_best", OPanelItem), W / 2f + 64f, 222f, 90f);
@@ -3532,6 +3541,15 @@ namespace Maeda
             Sound.Play(stars > 0 ? "win" : "lose", .9f, 0f);
             if (stars > 0) Later(1.1f, () => { if (_panel == p) Sound.Uncle("madad_win", "madad_long"); });
             Pop(p);
+        }
+
+        void AwardWeekly(bool won, int stars)
+        {
+            if (_weeklyCreditedWeek != Weekly.Week) { _weeklyCreditedWeek = Weekly.Week; _weeklyCredited = 0; }
+            int total = Weekly.Metric(Weekly.Challenge, _fed, _perfect, won, _burnt, stars, _variant);
+            int additional = Mathf.Max(0, total - _weeklyCredited);
+            if (Weekly.Record(additional)) _weeklyPrizeEarned = true;
+            _weeklyCredited = Mathf.Max(_weeklyCredited, total);
         }
 
         void AwardFastDaily()
@@ -3553,6 +3571,7 @@ namespace Maeda
         void Lose()
         {
             AwardFastDaily();
+            AwardWeekly(false, 0);
             BankCoins();
             Extras.CheckAchievements();
             _mode = Mode.Lost;
@@ -3928,7 +3947,7 @@ namespace Maeda
                 if (shown == full.Count) Fx.Confetti(p, new Vector3(W * U / 2f, H * U / 2f + 0.4f, 0f), 46, OPanelItem + 3);
                 return shown < full.Count;
             });
-            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 175f, 240f);
+            if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 175f, 240f);
             // coins earned: number and coin as one pair; beside it, double them for watching a short video
             Transform coinRow = null;
             int earned = _coins;
@@ -3977,7 +3996,7 @@ namespace Maeda
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
-            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 225f, 240f);
+            if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 225f, 240f);
             if (!_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady)
             {
                 // a minute more for watching a short video (rewarded ad), once per level
@@ -3998,15 +4017,56 @@ namespace Maeda
         {
             var p = OpenPanel();
             FitCenter(Spr(p, "Text/title_modes", OPanelItem), W / 2f, PanelTitleY, 300f);
-            FitCenter(Spr(p, "Text/intro_endless", OPanelItem), W / 2f, 128f, 340f);
-            PanelButton(p, "Text/btn_endless", W / 2f, 163f,
+            FitCenter(Spr(p, "Text/intro_endless", OPanelItem), W / 2f, 120f, 340f);
+            PanelButton(p, "Text/btn_endless", W / 2f, 151f,
                 () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Endless); });
-            FitCenter(Spr(p, "Text/intro_rush", OPanelItem), W / 2f, 209f, 340f);
-            PanelButton(p, "Text/btn_rush", W / 2f, 244f,
+            FitCenter(Spr(p, "Text/intro_rush", OPanelItem), W / 2f, 190f, 340f);
+            PanelButton(p, "Text/btn_rush", W / 2f, 218f,
                 () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Rush); });
-            PanelButton(p, "Text/btn_friends", W / 2f + 78f, 304f, () => ShowFriends(0));
-            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 304f,
+            PanelButton(p, "Text/btn_weekly", W / 2f, 263f, ShowWeekly);
+            PanelButton(p, "Text/btn_friends", W / 2f + 78f, 312f, () => ShowFriends(0));
+            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 312f,
                 () => { ClosePanel(); _layer = Layer.Map; });
+            Pop(p);
+        }
+
+        void ShowWeekly()
+        {
+            int challenge = Weekly.Challenge, count = Weekly.Progress, goal = Weekly.Goals[challenge];
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_weekly", OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/weekly_name_" + challenge, OPanelItem), W / 2f, 126f, 330f);
+            Number(p, count + "/" + goal, W / 2f, 153f, OPanelItem + 1, 22f);
+            Block(p, W / 2f - 125f, 169f, 250f, 8f, Hex(0x876b47), OPanelItem);
+            Block(p, W / 2f - 125f, 169f, 250f * Mathf.Clamp01((float)count / goal), 8f, Hex(0xf4c653), OPanelItem + 1);
+            FitCenter(Spr(p, "Text/weekly_reward_" + challenge, OPanelItem), W / 2f, 200f, 300f);
+            PanelButton(p, "Text/btn_finish_preview", W / 2f, 245f, () => ShowFinish(5 + challenge));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, ShowModes);
+            Pop(p);
+        }
+
+        void ShowFinish(int index)
+        {
+            index = (index % 9 + 9) % 9;
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/finish_name_" + index, OPanelItem), W / 2f, PanelTitleY, 300f);
+            Fit(Spr(p, "Web/host", OPanelItem), W / 2f, 148f, 105f, 105f);
+            Fit(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 1), W / 2f, 194f, 330f, 45f);
+            Fit(Spr(p, "Text/band_motto", OPanelItem + 2), W / 2f, 194f, 100f, 17f);
+            if (Weekly.CanWear(index))
+            {
+                if (Weekly.Finish == index) FitCenter(Spr(p, "Text/finish_selected", OPanelItem), W / 2f, 252f, 220f);
+                else PanelButton(p, "Text/btn_finish_apply", W / 2f, 252f, () => { Weekly.Wear(index); ShowFinish(index); });
+            }
+            else
+            {
+                string note = index >= 5 ? "finish_locked_prize" : "finish_need_" + (index == 2 ? 6 : index == 3 ? 18 : 40);
+                FitCenter(Spr(p, "Text/" + note, OPanelItem), W / 2f, 252f, 230f);
+            }
+            int current = index;
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFinish(current - 1));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFinish(current + 1));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, ShowWeekly);
             Pop(p);
         }
 
@@ -4834,9 +4894,9 @@ namespace Maeda
                 Fx.Pop(vib.transform, 0.08f);
             });
             // the privacy policy, as the stores ask: a link inside the app
-            PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 252f, () => Application.OpenURL(PrivacyUrl));
-            PanelButton(p, "Text/btn_help", W / 2f - 78f, 252f, () => ShowHelp(false));
-            PanelButton(p, "Text/btn_ok", W / 2f, 292f, () => { ClosePanel(); _layer = Layer.Map; });
+            PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
+            PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(false));
+            PanelButton(p, "Text/btn_ok", W / 2f, 314f, () => { ClosePanel(); _layer = Layer.Map; });
             Pop(p);
         }
 
@@ -5258,10 +5318,26 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "weekly")
+                {
+                    int previous = Weekly.Finish;
+                    bool applied = Weekly.Wear(1);
+                    ResetKitchen();
+                    bool artwork = _cartBand != null && _cartBand.sprite == Art("Web/cart-finish-1");
+                    Weekly.Wear(previous);
+                    ResetKitchen();
+                    ShowMap();
+                    ShowWeekly();
+                    bool weeklyOpen = _panel != null && _layer == Layer.Panel;
+                    ShowFinish(1);
+                    if (applied && artwork && weeklyOpen && _panel != null && _layer == Layer.Panel)
+                        Debug.Log("[Maeda] weekly flow passed");
+                    return false;
+                }
                 if (flow == "priority")
                 {
                     if (_slots[0] == null || _slots[1] == null || _slots[2] == null) return true;

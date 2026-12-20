@@ -62,6 +62,7 @@ namespace Maeda
                 CheckOccasions();
                 CheckModes();
                 CheckRecipes();
+                Wipe(keys); CheckWeekly(); Weekly.TodayOverride = null;
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckExpansion();
@@ -74,6 +75,7 @@ namespace Maeda
             finally
             {
                 Extras.TodayOverride = null;
+                Weekly.TodayOverride = null;
                 Upgrades.NowOverride = null;
                 Wipe(keys);
                 foreach (var kv in saved)
@@ -310,6 +312,36 @@ namespace Maeda
             Check("cloud preserves paid legacy egg and falafel benefits", Upgrades.BoilBatch == 4
                 && Mathf.Approximately(Upgrades.BoilTime, 2.5f) && Upgrades.TaameyaHold == 4
                 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.1f));
+        }
+
+        static void CheckWeekly()
+        {
+            Weekly.TodayOverride = new DateTime(2025, 1, 4); // Saturday: first week in the web game's rotation.
+            Check("weekly rotation begins on Saturday", Weekly.Week == 0 && Weekly.Challenge == 0 && Weekly.Progress == 0);
+            Check("weekly progress accumulates", !Weekly.Record(34) && Weekly.Progress == 34 && !Weekly.Prize(0));
+            Check("weekly goal awards its own finish", Weekly.Record(1) && Weekly.Progress == 35 && Weekly.Prize(0)
+                && Weekly.CanWear(5) && Weekly.Wear(5) && Weekly.Finish == 5 && !Weekly.Record(1));
+            Check("finish cannot be selected before its prize", !Weekly.CanWear(6) && !Weekly.Wear(6));
+            Weekly.TodayOverride = new DateTime(2025, 1, 11);
+            Check("next Saturday advances and resets progress", Weekly.Week == 1 && Weekly.Challenge == 1 && Weekly.Progress == 0 && Weekly.Prize(0));
+            Check("weekly fast-service goal", Weekly.Record(15) && Weekly.Prize(1));
+            Weekly.TodayOverride = new DateTime(2025, 1, 18);
+            Check("weekly clean-shift metric", Weekly.Metric(2, 10, 4, true, 0, 3, PlayVariant.Story) == 1
+                && Weekly.Metric(2, 10, 4, true, 1, 3, PlayVariant.Story) == 0
+                && Weekly.Metric(2, 10, 4, true, 0, 3, PlayVariant.Endless) == 0);
+            Check("weekly star metric excludes endless", Weekly.Metric(3, 8, 3, true, 0, 3, PlayVariant.Story) == 3
+                && Weekly.Metric(3, 8, 3, true, 0, 3, PlayVariant.Rush) == 0);
+            Check("weekly cloud tracks each prize independently", CloudSave._keys.TryGetValue("maeda.weekly.prize.0", out var rule)
+                && rule == CloudSave.Rule.Max && CloudSave._keys.ContainsKey("maeda.weekly.prize.1"));
+            string progress = CloudSave.Pack();
+            PlayerPrefs.DeleteKey("maeda.weekly.prize.0"); PlayerPrefs.DeleteKey("maeda.weekly.prize.1");
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(progress);
+            Check("weekly cloud restores both prizes", Weekly.Prize(0) && Weekly.Prize(1));
+            for (int finish = 1; finish <= 8; finish++)
+                Check("web cart finish art " + finish, Resources.Load<Sprite>("Art/Web/cart-finish-" + finish) != null);
+            foreach (string label in new[] { "title_weekly", "btn_weekly", "btn_finish_preview", "btn_finish_apply", "weekly_prize_earned" })
+                Check("weekly UI art " + label, Resources.Load<Sprite>("Art/Text/" + label) != null);
         }
 
         static void CheckExpansion()

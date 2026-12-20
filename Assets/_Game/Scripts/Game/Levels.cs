@@ -101,6 +101,66 @@ namespace Maeda
         }
     }
 
+    /// <summary>Weekly challenge and cart finishes, matching the web game's Saturday-based rotation.</summary>
+    public static class Weekly
+    {
+        static readonly System.DateTime Epoch = new System.DateTime(2025, 1, 4);
+        internal static System.DateTime? TodayOverride;
+        public static int Week => Mathf.FloorToInt((float)(((TodayOverride ?? System.DateTime.Now).Date - Epoch).TotalDays / 7d));
+        public static int Challenge => (Week % 4 + 4) % 4;
+        public static readonly int[] Goals = { 35, 15, 3, 9 };
+        static readonly int[] StarsRequired = { 0, 0, 6, 18, 40 };
+        public static int Progress => PlayerPrefs.GetInt("maeda.weekly.week", int.MinValue) == Week
+            ? Mathf.Clamp(PlayerPrefs.GetInt("maeda.weekly.count", 0), 0, Goals[Challenge]) : 0;
+        public static bool Prize(int id) => id >= 0 && id < 4 && PlayerPrefs.GetInt("maeda.weekly.prize." + id, 0) == 1;
+        public static int Finish
+        {
+            get { int finish = PlayerPrefs.GetInt("maeda.cart.finish", 0); return CanWear(finish) ? finish : 0; }
+        }
+        public static bool CanWear(int finish)
+        {
+            if (finish < 0 || finish > 8) return false;
+            return finish < 5 ? Save.TotalStars >= StarsRequired[finish] : Prize(finish - 5);
+        }
+        public static bool Wear(int finish)
+        {
+            if (!CanWear(finish)) return false;
+            PlayerPrefs.SetInt("maeda.cart.finish", finish);
+            CloudSave.Touch(); PlayerPrefs.Save();
+            return true;
+        }
+        public static int Metric(int challenge, int served, int fast, bool won, int burnt, int stars, PlayVariant variant)
+        {
+            switch (challenge)
+            {
+                case 0: return Mathf.Max(0, served);
+                case 1: return Mathf.Max(0, fast);
+                case 2: return won && burnt == 0 && variant == PlayVariant.Story ? 1 : 0;
+                case 3: return variant == PlayVariant.Story ? Mathf.Clamp(stars, 0, 3) : 0;
+                default: return 0;
+            }
+        }
+        public static bool Record(int amount)
+        {
+            if (amount <= 0) return false;
+            int week = Week, id = Challenge, before = Progress;
+            int after = Mathf.Min(Goals[id], before + amount);
+            PlayerPrefs.SetInt("maeda.weekly.week", week);
+            PlayerPrefs.SetInt("maeda.weekly.count", after);
+            bool earned = before < Goals[id] && after == Goals[id];
+            if (earned) PlayerPrefs.SetInt("maeda.weekly.prize." + id, 1);
+            CloudSave.Touch(); PlayerPrefs.Save();
+            return earned;
+        }
+        public static void TrackCloud()
+        {
+            CloudSave.Track("maeda.weekly.week", CloudSave.Rule.Latest);
+            CloudSave.Track("maeda.weekly.count", CloudSave.Rule.Latest);
+            CloudSave.Track("maeda.cart.finish", CloudSave.Rule.Latest);
+            for (int i = 0; i < 4; i++) CloudSave.Track("maeda.weekly.prize." + i, CloudSave.Rule.Max);
+        }
+    }
+
     /// <summary>Customer visits and story milestones mirror the web game's local journal.</summary>
     public static class Friends
     {
