@@ -4918,8 +4918,9 @@ namespace Maeda
         void ShowShop()
         {
             Upgrades.CompleteAll();
-            // The web opens the market as a sheet over its home screen. Keep the return destination for the legacy map.
-            ShowHome();
+            // Keep the existing home behind the sheet when refreshing after a purchase or a tab change.
+            if (!_homeActive || _mode != Mode.Map || !_mapRoot.gameObject.activeSelf) ShowHome();
+            else ClosePanel();
             _shopPage = Mathf.Clamp(_shopPage, 0, 1);
             int revision = ++_shopRevision;
             _panel = new GameObject("web upgrade shop").transform;
@@ -4932,7 +4933,7 @@ namespace Maeda
             AddHit(Layer.Panel, 661f, 24f, 50f, 50f, () =>
             {
                 Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map;
-                if (!_marketFromHome) Go(ShowMap);
+                if (_marketFromHome) ShowHome(); else Go(ShowMap);
             }, null, 5);
             AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
             AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
