@@ -5366,7 +5366,7 @@ namespace Maeda
                 AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
                 {
                     Toggle(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
-                    Sound.Play("button", .7f);
+                    Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", .7f);
                 }, null, 2);
             }
             var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
