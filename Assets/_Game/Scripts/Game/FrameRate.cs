@@ -24,6 +24,12 @@ namespace Maeda
             }
         }
 
+        public static bool Battery
+        {
+            get => PlayerPrefs.GetInt("maeda.battery", 0) == 1;
+            set { PlayerPrefs.SetInt("maeda.battery", value ? 1 : 0); PlayerPrefs.Save(); Apply(); }
+        }
+
         static bool _play, _capped;
         static float _slow;     // seconds spent below pace
 
@@ -34,12 +40,14 @@ namespace Maeda
             Apply();
         }
 
-        static int Target()
+        internal static int TargetFor(bool playing, bool capped, float hz, bool battery)
         {
-            if (!_play || _capped) return 60;
-            float hz = DisplayHz;
+            if (battery) return 30;
+            if (!playing || capped) return 60;
             return hz >= 110f ? 120 : hz >= 85f ? 90 : 60;
         }
+
+        static int Target() => TargetFor(_play, _capped, DisplayHz, Battery);
 
         static void Apply()
         {

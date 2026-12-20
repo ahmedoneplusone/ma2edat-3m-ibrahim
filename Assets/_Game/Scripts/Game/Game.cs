@@ -2430,7 +2430,7 @@ namespace Maeda
         readonly Customer[] _slots = new Customer[3];
         readonly List<Customer> _leaving = new List<Customer>();
         float _nextSpawn;
-        float _clock;
+        float _clock, _streetClock;
 
         void Spawn(int slot)
         {
@@ -3294,7 +3294,7 @@ namespace Maeda
             _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
-            _clock = 0f;
+            _clock = 0f; _streetClock = 0f;
             _nextSpawn = .3f;
             _arrived = _burnt = 0;
             Array.Clear(_freeAt, 0, _freeAt.Length);
@@ -3414,9 +3414,13 @@ namespace Maeda
         void Step(float dt)
         {
             _clock += dt;
-            StreetTraffic.Advance(_clock);
-            StreetActors.Advance(_clock);
-            StreetWeather.Advance(_clock);
+            if (!FrameRate.Battery)
+            {
+                _streetClock += dt;
+                StreetTraffic.Advance(_streetClock);
+                StreetActors.Advance(_streetClock);
+                StreetWeather.Advance(_streetClock);
+            }
             if (_endAt < 0)
             {
                 if (_shiftStarted)
@@ -4928,28 +4932,35 @@ namespace Maeda
         {
             var p = OpenPanel();
             FitCenter(Spr(p, "Text/title_audio", OPanelItem), W / 2f, PanelTitleY, 300f);
-            var effects = Center(Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem), W / 2f, 132f, 42f);
+            var effects = Center(Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem), W / 2f, 128f, 36f);
             AddHit(Layer.Panel, effects, () =>
             {
                 Sound.SoundOn = !Sound.SoundOn;
                 effects.sprite = Art(Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off");
                 Sound.Play("button", .8f); Fx.Pop(effects.transform, .08f);
             });
-            var voice = Center(Spr(p, Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off", OPanelItem), W / 2f, 174f, 42f);
+            var voice = Center(Spr(p, Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off", OPanelItem), W / 2f, 168f, 36f);
             AddHit(Layer.Panel, voice, () =>
             {
                 Sound.VoiceOn = !Sound.VoiceOn;
                 voice.sprite = Art(Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off");
                 Sound.Play("button", .8f); Fx.Pop(voice.transform, .08f);
             });
-            var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 216f, 42f);
+            var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 208f, 36f);
             AddHit(Layer.Panel, street, () =>
             {
                 Sound.StreetOn = !Sound.StreetOn;
                 street.sprite = Art(Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off");
                 Sound.Play("button", .8f); Fx.Pop(street.transform, .08f);
             });
-            PanelButton(p, "Text/btn_book_close", W / 2f, 292f, () => ShowSettings(fromPause));
+            var battery = Center(Spr(p, FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off", OPanelItem), W / 2f, 248f, 36f);
+            AddHit(Layer.Panel, battery, () =>
+            {
+                FrameRate.Battery = !FrameRate.Battery;
+                battery.sprite = Art(FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off");
+                Sound.Play("button", .8f); Fx.Pop(battery.transform, .08f);
+            });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowSettings(fromPause));
             Pop(p);
         }
 

@@ -24,7 +24,7 @@ namespace Maeda
         static List<string> Keys()
         {
             CloudSave.RegisterAll();
-            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street" };
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery" };
             return k;
         }
 
@@ -318,6 +318,10 @@ namespace Maeda
 
         static void CheckAudioChannels()
         {
+            Check("battery mode caps animation rate", FrameRate.TargetFor(true, false, 120f, true) == 30
+                && FrameRate.TargetFor(true, false, 120f, false) == 120 && FrameRate.TargetFor(true, true, 120f, false) == 60);
+            PlayerPrefs.SetInt("maeda.battery", 1);
+            Check("battery preference is stored", FrameRate.Battery);
             PlayerPrefs.SetInt("maeda.sound", 0);
             PlayerPrefs.DeleteKey("maeda.voice"); PlayerPrefs.DeleteKey("maeda.street");
             Check("legacy mute applies to all audio channels", !Sound.SoundOn && !Sound.VoiceOn && !Sound.StreetOn);
@@ -328,7 +332,7 @@ namespace Maeda
             Check("voice remains independent of effects", !Sound.SoundOn && Sound.VoiceOn && !Sound.StreetOn);
             Sound.StreetOn = true;
             Check("street ambience remains independent", !Sound.SoundOn && Sound.VoiceOn && Sound.StreetOn);
-            foreach (string key in new[] { "tog_voice_on", "tog_voice_off", "tog_street_on", "tog_street_off", "btn_more_audio", "title_audio" })
+            foreach (string key in new[] { "tog_voice_on", "tog_voice_off", "tog_street_on", "tog_street_off", "tog_battery_on", "tog_battery_off", "btn_more_audio", "title_audio" })
                 Check("audio settings artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
         }
 
