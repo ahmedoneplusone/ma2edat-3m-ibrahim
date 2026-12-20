@@ -2996,6 +2996,7 @@ namespace Maeda
             if (c.Done)
             {
                 _fed++;
+                Friends.RecordVisit(c.gaitId);
                 if (_coaching) { EndCoach(); GuideFlash("done", 1.8f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
@@ -3682,8 +3683,18 @@ namespace Maeda
         const float PanelTitleY = 83f;     // centre of the panel's green header
         const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
 
+        Texture2D _friendTex;
+        Sprite _friendSprite;
+        void ClearFriendPortrait()
+        {
+            if (_friendSprite != null) Kill(_friendSprite);
+            if (_friendTex != null) Kill(_friendTex);
+            _friendSprite = null; _friendTex = null;
+        }
+
         Transform OpenPanel()
         {
+            ClearFriendPortrait();
             if (_panel != null) Kill(_panel.gameObject);
             _panel = new GameObject("panel").transform;
             _panel.SetParent(_overlayRoot, false);
@@ -3699,6 +3710,7 @@ namespace Maeda
 
         void ClosePanel()
         {
+            ClearFriendPortrait();
             if (_panel != null) Kill(_panel.gameObject);
             _panel = null;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
@@ -3920,8 +3932,39 @@ namespace Maeda
             FitCenter(Spr(p, "Text/intro_rush", OPanelItem), W / 2f, 209f, 340f);
             PanelButton(p, "Text/btn_rush", W / 2f, 244f,
                 () => { ClosePanel(); StartLevel(Save.Unlocked, PlayVariant.Rush); });
-            PanelButton(p, "Text/btn_upgrade_wait", W / 2f, 304f,
+            PanelButton(p, "Text/btn_friends", W / 2f + 78f, 304f, () => ShowFriends(0));
+            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 304f,
                 () => { ClosePanel(); _layer = Layer.Map; });
+            Pop(p);
+        }
+
+        void ShowFriends(int id)
+        {
+            id = (id % Friends.Count + Friends.Count) % Friends.Count;
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), W / 2f, 122f, 330f);
+            _friendTex = GaitFigure.Render(id, 0f);
+            if (_friendTex != null)
+            {
+                _friendSprite = Sprite.Create(_friendTex, new Rect(0f, 0f, _friendTex.width, _friendTex.height), new Vector2(.5f, .5f), 100f);
+                var portrait = Spr(p, null, OPanelItem);
+                portrait.sprite = _friendSprite;
+                Fit(portrait, W / 2f - 140f, 190f, 85f, 108f);
+            }
+            int visits = Friends.Visits(id);
+            for (int story = 0; story < 3; story++)
+            {
+                string label = Friends.StoryOpen(visits, story) ? "friend_story_" + id + "_" + story : "friend_locked_" + story;
+                FitCenter(Spr(p, "Text/" + label, OPanelItem), W / 2f + 45f, 158f + story * 34f, 250f);
+            }
+            FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem), W / 2f + 45f, 264f, 130f);
+            FitCenter(Spr(p, "Text/friend_visits", OPanelItem), W / 2f - 100f, 270f, 68f);
+            Number(p, visits.ToString(), W / 2f - 145f, 270f, OPanelItem, 20f);
+            int current = id;
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFriends(current - 1));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFriends(current + 1));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => ShowModes());
             Pop(p);
         }
 
@@ -4041,11 +4084,8 @@ namespace Maeda
             AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", 0.8f); ShowTasks(); }, null, 1, 4f);
             var recipeBook = Center(Spr(_mapRoot, "Text/btn_book", OStation + 4), 262f, 32f, 38f);
             AddHit(Layer.Map, recipeBook, () => ShowBook(0), null, 1, 3f);
-            if (Save.Unlocked >= 2)
-            {
-                var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
-                AddHit(Layer.Map, modes, ShowModes, null, 1, 3f);
-            }
+            var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
+            AddHit(Layer.Map, modes, ShowModes, null, 1, 3f);
             if (Extras.AnyClaimable)
             {
                 var dot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 5), 172f + WidthOf(tasksBtn) / 2f - 6f, 16f, 16f);
@@ -5115,10 +5155,19 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "friends")
+                {
+                    ShowMap();
+                    ShowFriends(0);
+                    bool first = _panel != null && _friendSprite != null && _layer == Layer.Panel;
+                    ShowFriends(1);
+                    if (first && _panel != null && _friendSprite != null && _layer == Layer.Panel) Debug.Log("[Maeda] friends flow passed");
+                    return false;
+                }
                 if (flow == "book")
                 {
                     ShowMap();

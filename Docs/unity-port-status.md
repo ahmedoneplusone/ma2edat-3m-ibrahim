@@ -14,6 +14,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Tapping the question mark on an order opens a paused recipe view with its ingredients, sauces and specialty step. The map recipe book unlocks dishes as the player progresses and tracks mastery. Optional first-order coaching pauses the clock and customer patience while showing the next action.
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning.
+- Customer visit milestones and their journal stories, with cloud-synced progress.
 - Daily gifts, tasks and achievements, save syncing and inactive rewarded-ad hooks.
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
@@ -23,7 +24,7 @@ A change listed here is not a claim that it has passed phone testing. Check the 
 - Verify both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Verify guided lessons and the recipe book on devices, including its layout, artwork, unlock order and saved mastery.
 - Match all upgrade prices and the egg and falafel upgrade paths, capacities and timing to the web game while migrating existing Unity purchases safely. Verify all timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
-- Port the web game’s customer friendship stories and visit progress, weekly challenges and rewards, and weather effects; compare their saved state and presentation.
+- Verify customer friendship stories and visit progress; port weekly challenges, rewards and weather effects, then compare their saved state and presentation.
 - Complete a screen-by-screen, animation, sound and gameplay comparison against the web game, including every specialty and occasion.
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
 - Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.

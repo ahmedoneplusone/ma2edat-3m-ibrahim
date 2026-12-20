@@ -101,6 +101,24 @@ namespace Maeda
         }
     }
 
+    /// <summary>Customer visits and story milestones mirror the web game's local journal.</summary>
+    public static class Friends
+    {
+        public const int Count = 14;
+        public static readonly int[] Milestones = { 1, 3, 7 };
+        public static int Visits(int id) => id >= 0 && id < Count ? Mathf.Max(0, PlayerPrefs.GetInt("maeda.friend." + id, 0)) : 0;
+        public static int Rank(int visits) => visits >= 7 ? 3 : visits >= 3 ? 2 : visits >= 1 ? 1 : 0;
+        public static bool StoryOpen(int visits, int story) => story >= 0 && story < Milestones.Length && visits >= Milestones[story];
+        public static void RecordVisit(int id)
+        {
+            if (id < 0 || id >= Count) return;
+            string key = "maeda.friend." + id;
+            PlayerPrefs.SetInt(key, Mathf.Min(999999, Visits(id) + 1));
+            CloudSave.Touch();
+            PlayerPrefs.Save();
+        }
+    }
+
     /// <summary>Ordered, player-facing ingredients for an order, including its featured-dish step.</summary>
     public static class Recipes
     {
@@ -149,6 +167,7 @@ namespace Maeda
             string pref = "maeda.mastery." + key;
             PlayerPrefs.SetInt(pref, Mathf.Min(999999, PlayerPrefs.GetInt(pref, 0) + 1));
             CloudSave.Touch();
+            PlayerPrefs.Save();
         }
 
         public static List<string> Steps(Item item)

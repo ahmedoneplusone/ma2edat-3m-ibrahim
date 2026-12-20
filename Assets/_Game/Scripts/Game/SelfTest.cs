@@ -352,6 +352,19 @@ namespace Maeda
 
         static void CheckRecipes()
         {
+            Check("friendship milestones match web visits", Friends.Rank(0) == 0 && Friends.Rank(1) == 1
+                && Friends.Rank(3) == 2 && Friends.Rank(7) == 3 && !Friends.StoryOpen(2, 1) && Friends.StoryOpen(3, 1));
+            PlayerPrefs.SetInt("maeda.friend.0", 0);
+            Friends.RecordVisit(0); Friends.RecordVisit(0);
+            Check("customer visits persist and sync", Friends.Visits(0) == 2
+                && CloudSave._keys.TryGetValue("maeda.friend.0", out var friendRule) && friendRule == CloudSave.Rule.Max);
+            for (int id = 0; id < Friends.Count; id++)
+            {
+                Check("customer journal art " + id, Resources.Load<Sprite>("Art/Text/friend_name_" + id) != null
+                    && Resources.Load<Sprite>("Art/Text/friend_bio_" + id) != null);
+                for (int story = 0; story < 3; story++)
+                    Check("customer story art " + id + ":" + story, Resources.Load<Sprite>("Art/Text/friend_story_" + id + "_" + story) != null);
+            }
             Check("recipe book opens with ful and fries", string.Join(",", Recipes.Book(1)) == "foul,fries");
             Check("recipe book unlocks tea and tomato", string.Join(",", Recipes.Book(3)) == "foul,fries,tea,foulT");
             Check("recipe book adds each specialty once", Recipes.Book(56).Count == 25 && Recipes.Book(56).Contains("special:sahlab"));
