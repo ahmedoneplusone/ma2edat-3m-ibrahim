@@ -22,7 +22,8 @@ permissions:
 
 concurrency:
   group: unity-parity-settings-validation-${{ github.ref }}
-  cancel-in-progress: true
+  # Let an in-flight simulator finish when another parity fix is pushed.
+  cancel-in-progress: false
 
 jobs:
   compile:
