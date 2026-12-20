@@ -3836,6 +3836,8 @@ namespace Maeda
             var p = OpenPanel();
             Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
             PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
+            PanelButton(p, "Text/btn_pause_book", W / 2f + 78f, 220f, () => ShowBook(0, true));
+            PanelButton(p, "Text/btn_help", W / 2f - 78f, 220f, () => ShowHelp(true));
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => Go(ShowMap));
             Pop(p);
@@ -3992,15 +3994,30 @@ namespace Maeda
             Pop(p);
         }
 
-        void ShowBook(int index)
+        void ShowBook(int index, bool fromPause = false)
         {
             var entries = Recipes.Book(Save.Unlocked);
+            if (fromPause)
+            {
+                foreach (var customer in _slots)
+                {
+                    if (customer == null || customer.leaving) continue;
+                    for (int i = 0; i < customer.items.Count; i++)
+                    {
+                        if (customer.served[i]) continue;
+                        string currentCode = customer.items[i].BookCode();
+                        if (currentCode != null && !entries.Contains(currentCode)) entries.Insert(0, currentCode);
+                    }
+                }
+            }
             index = (index % entries.Count + entries.Count) % entries.Count;
             string code = entries[index];
             Item item = Recipes.BookItem(code);
             var p = OpenPanel();
             FitCenter(Spr(p, "Text/title_book", OPanelItem), W / 2f, PanelTitleY, 300f);
-            FitCenter(Spr(p, "Text/book_" + Recipes.BookName(code), OPanelItem), W / 2f, 121f, 300f);
+            string name = Recipes.BookName(code);
+            if (Resources.Load<Sprite>("Art/Text/book_" + name) == null) name = Recipes.BaseKey(item);
+            FitCenter(Spr(p, "Text/book_" + name, OPanelItem), W / 2f, 121f, 300f);
             Fit(Spr(p, item.OrderSprite(), OPanelItem), W / 2f, 165f, 115f, 75f);
             bool hasTahini = (item.top & Topping.Tahini) != 0, hasShatta = (item.top & Topping.Shatta) != 0;
             if (hasTahini) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), W / 2f - 76f, hasShatta ? 151f : 165f, 24f, 32f);
@@ -4022,9 +4039,9 @@ namespace Maeda
             Block(p, W / 2f - 50f, 285f, 100f, 5f, Hex(0x876b47), OPanelItem);
             Block(p, W / 2f - 50f, 285f, 100f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
             int current = index;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { ClosePanel(); _layer = Layer.Map; });
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1, fromPause));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1, fromPause));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
             Pop(p);
         }
 
@@ -4771,8 +4788,24 @@ namespace Maeda
                 Fx.Pop(vib.transform, 0.08f);
             });
             // the privacy policy, as the stores ask: a link inside the app
-            PanelButton(p, "Text/btn_privacy", W / 2f, 252f, () => Application.OpenURL(PrivacyUrl));
+            PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 252f, () => Application.OpenURL(PrivacyUrl));
+            PanelButton(p, "Text/btn_help", W / 2f - 78f, 252f, () => ShowHelp(false));
             PanelButton(p, "Text/btn_ok", W / 2f, 292f, () => { ClosePanel(); _layer = Layer.Map; });
+            Pop(p);
+        }
+
+        void ShowHelp(bool fromPause)
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_help", OPanelItem), W / 2f, PanelTitleY, 300f);
+            string[] icons = { "Web/basket", "Web/friestwo", "Web/pot", "Web/kettle", "Web/greens", "Web/plate" };
+            for (int row = 0; row < icons.Length; row++)
+            {
+                float y = 124f + 25f * row;
+                Fit(Spr(p, icons[row], OPanelItem), W / 2f + 165f, y, 28f, 23f);
+                Fit(Spr(p, "Text/help_" + row, OPanelItem), W / 2f - 5f, y, 300f, 17f);
+            }
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else ShowSettings(); });
             Pop(p);
         }
 
@@ -5179,10 +5212,20 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "help")
+                {
+                    Pause();
+                    ShowBook(0, true);
+                    bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
+                    ShowHelp(true);
+                    if (bookPaused && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
+                        Debug.Log("[Maeda] help flow passed");
+                    return false;
+                }
                 if (flow == "friends")
                 {
                     ShowMap();

@@ -340,6 +340,16 @@ namespace Maeda
             return key;
         }
 
+        public string BookCode()
+        {
+            if (kind == Kind.Half) return SandwichKey();
+            if (kind == Kind.Tea) return "tea";
+            if (kind == Kind.Special) return "special:" + special;
+            if (kind == Kind.Dish && dish == DishKind.Foul) return "bowl";
+            if (kind == Kind.Dish && dish == DishKind.Eggs) return "egg";
+            return null;
+        }
+
         public string HalfSprite()
         {
             string key = SandwichKey();

@@ -11,7 +11,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Equipment improvements for the kettle, egg pot, falafel, fries, ful pot and vegetable trays follow the web game’s prices, capacities and timings. Previous extra-plate purchases carry over to kettle capacity; paid legacy egg and falafel benefits are retained, including an older pan that was faster than the web game.
 - A 24-star cart expansion adds a fourth plate and reserve kettle, with a toggle to return to the three-plate layout. The reserve can boil ahead and refills the main kettle when it is empty.
 - Endless shifts and one-minute rush challenges have separate scoring, saved bests and result screens. They still need gameplay and balance testing.
-- Tapping the question mark on an order opens a paused recipe view with its ingredients, sauces and specialty step. The map recipe book unlocks dishes as the player progresses and tracks mastery. Optional first-order coaching pauses the clock and customer patience while showing the next action.
+- Tapping the question mark on an order opens a paused recipe view with its ingredients, sauces and specialty step. The map recipe book unlocks dishes as the player progresses and tracks mastery. Optional first-order coaching pauses the clock and customer patience while showing the next action. General how-to-play tips and the recipe book can be opened during a paused shift.
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Customer visit milestones and their journal stories, with cloud-synced progress.
@@ -22,7 +22,7 @@ A change listed here is not a claim that it has passed phone testing. Check the 
 ## Remaining work
 
 - Verify both challenge modes, the cart expansion and reserve kettle on actual phone screens.
-- Verify guided lessons and the recipe book on devices, including its layout, artwork, unlock order and saved mastery.
+- Verify guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Verify customer friendship stories and visit progress. Port the web game’s weekly challenges, star-unlocked and challenge-unlocked cart finishes, and weather effects; compare their saved state and presentation.
 - Verify order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
