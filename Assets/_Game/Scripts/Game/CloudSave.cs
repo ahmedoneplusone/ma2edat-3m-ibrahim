@@ -21,6 +21,7 @@ namespace Maeda
         public enum Rule { Max, Latest }
 
         internal static readonly Dictionary<string, Rule> _keys = new Dictionary<string, Rule>();
+        const string EnabledKey = "maeda.cloud.enabled";
         const string StampKey = "maeda.cloud.stamp";     // unix seconds of the last local change
         const string CloudKey = "maeda_progress_v1";
 
@@ -121,34 +122,72 @@ namespace Maeda
 
         // ---------------------------------------------------------------- flow
 
-        static bool _dirty;
+        static bool _dirty, _backendStarted;
         static float _nextPush;
+
+        /// <summary>Old installs retain their prior automatic sync; new installs default to local-only play.</summary>
+        internal static void InitialisePreference()
+        {
+            if (PlayerPrefs.HasKey(EnabledKey)) return;
+            PlayerPrefs.SetInt(EnabledKey, PlayerPrefs.HasKey(StampKey) ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static bool Enabled
+        {
+            get => PlayerPrefs.GetInt(EnabledKey, PlayerPrefs.HasKey(StampKey) ? 1 : 0) == 1;
+            set
+            {
+                InitialisePreference();
+                bool wasEnabled = Enabled;
+                PlayerPrefs.SetInt(EnabledKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+                if (!value || wasEnabled) return;
+                RegisterAll();
+                if (!_backendStarted) StartBackend();
+                else Backend.Pull(Receive);
+                _dirty = true;
+            }
+        }
 
         /// <summary>Raised when progress arrived from the cloud (the map should redraw).</summary>
         public static event Action Changed;
 
-        /// <summary>At start-up: sign in where needed and fetch the cloud snapshot.</summary>
+        static void Receive(string json)
+        {
+            if (!Enabled) return; // Ignore a callback that arrived after the player switched sync off.
+            if (Merge(json)) Changed?.Invoke();
+            _dirty = true;
+        }
+
+        static void StartBackend()
+        {
+            if (_backendStarted) return;
+            _backendStarted = true;
+            Backend.Init(Receive);
+        }
+
+        /// <summary>At start-up, fetch a cloud snapshot only when the player enabled sync.</summary>
         public static void Start()
         {
             RegisterAll();
-            Backend.Init(json =>
-            {
-                if (Merge(json)) Changed?.Invoke();
-                _dirty = true;          // make sure the cloud has our merged copy
-            });
+            InitialisePreference();
+            if (Enabled) StartBackend();
         }
 
-        /// <summary>Every frame: pushes at most every 20 s while changes wait, and pulls changes from other devices.</summary>
+        /// <summary>Pushes at most every 20 seconds and pulls changes from other devices while enabled.</summary>
         public static void Tick()
         {
-            if (Backend.ChangedElsewhere())
-                Backend.Pull(json => { if (Merge(json)) Changed?.Invoke(); });
+            if (!Enabled) return;
+            if (!_backendStarted) StartBackend();
+            if (Backend.ChangedElsewhere()) Backend.Pull(Receive);
             if (_dirty && Time.unscaledTime >= _nextPush) Push();
         }
 
-        /// <summary>Sends the progress now (also called when the app goes to the background).</summary>
+        /// <summary>Sends the progress now when sync is enabled, including on backgrounding.</summary>
         public static void Push()
         {
+            if (!Enabled) return;
             _dirty = false;
             _nextPush = Time.unscaledTime + 20f;
             Backend.Push(Pack());

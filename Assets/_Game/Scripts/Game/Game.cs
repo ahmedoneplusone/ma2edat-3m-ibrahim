@@ -4924,7 +4924,7 @@ namespace Maeda
             // the privacy policy, as the stores ask: a link inside the app
             PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
             PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(fromPause, true));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); ShowMap(); } });
             Pop(p);
         }
 
@@ -4960,7 +4960,24 @@ namespace Maeda
                 battery.sprite = Art(FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off");
                 Sound.Play("button", .8f); Fx.Pop(battery.transform, .08f);
             });
+            PanelButton(p, "Text/btn_cloud_settings", W / 2f + 150f, 248f, () => ShowCloudSettings(fromPause));
             PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowSettings(fromPause));
+            Pop(p);
+        }
+
+        void ShowCloudSettings(bool fromPause)
+        {
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_cloud", OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/cloud_note", OPanelItem), W / 2f, 140f, 320f);
+            var cloud = Center(Spr(p, CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off", OPanelItem), W / 2f, 200f, 42f);
+            AddHit(Layer.Panel, cloud, () =>
+            {
+                CloudSave.Enabled = !CloudSave.Enabled;
+                cloud.sprite = Art(CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off");
+                Sound.Play("button", .8f); Fx.Pop(cloud.transform, .08f);
+            });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowAudioSettings(fromPause));
             Pop(p);
         }
 
@@ -5284,7 +5301,7 @@ namespace Maeda
             if (_ready) return;
             _ready = true;
             Diagnostics.Start();
-            CloudSave.Changed += () => { if (_mode == Mode.Map && _mapRoot != null && _mapRoot.gameObject.activeSelf) ShowMap(); };
+            CloudSave.Changed += () => { if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) ShowMap(); };
             CloudSave.Start();
             _hood = LevelDef.HoodOf(Save.Unlocked);        // the map opens on the neighbourhood being played
             Extras.TaskCompleted += TaskToast;
@@ -5447,6 +5464,7 @@ namespace Maeda
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
                     ShowSettings(true);
                     ShowAudioSettings(true);
+                    ShowCloudSettings(true);
                     bool settingsPaused = _mode == Mode.Paused && _panel != null;
                     _shiftStarted = true;
                     float beforeLeave = _timeLeft;

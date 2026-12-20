@@ -24,7 +24,7 @@ namespace Maeda
         static List<string> Keys()
         {
             CloudSave.RegisterAll();
-            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery" };
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled" };
             return k;
         }
 
@@ -64,6 +64,7 @@ namespace Maeda
                 CheckRecipes();
                 Wipe(keys); CheckWeekly(); Weekly.TodayOverride = null;
                 Wipe(keys); CheckAudioChannels();
+                Wipe(keys); CheckCloudPreference();
                 Wipe(keys); CheckUpgrades(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckUpgradeCloud(); Upgrades.NowOverride = null;
                 Wipe(keys); CheckExpansion();
@@ -314,6 +315,21 @@ namespace Maeda
             Check("cloud preserves paid legacy egg and falafel benefits", Upgrades.BoilBatch == 4
                 && Mathf.Approximately(Upgrades.BoilTime, 2.5f) && Upgrades.TaameyaHold == 4
                 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.1f));
+        }
+
+        static void CheckCloudPreference()
+        {
+            PlayerPrefs.DeleteKey("maeda.cloud.enabled"); PlayerPrefs.DeleteKey("maeda.cloud.stamp");
+            CloudSave.InitialisePreference();
+            Check("new installs start with cloud sync off", !CloudSave.Enabled && PlayerPrefs.HasKey("maeda.cloud.enabled"));
+            PlayerPrefs.DeleteKey("maeda.cloud.enabled"); PlayerPrefs.SetString("maeda.cloud.stamp", "123");
+            CloudSave.InitialisePreference();
+            Check("existing cloud users retain sync", CloudSave.Enabled);
+            PlayerPrefs.SetInt("maeda.cloud.enabled", 0);
+            CloudSave.InitialisePreference();
+            Check("explicit cloud preference is preserved", !CloudSave.Enabled);
+            foreach (string key in new[] { "btn_cloud_settings", "tog_cloud_on", "tog_cloud_off", "title_cloud", "cloud_note" })
+                Check("cloud settings artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
         }
 
         static void CheckAudioChannels()
