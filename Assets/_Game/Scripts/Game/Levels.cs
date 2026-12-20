@@ -309,11 +309,13 @@ namespace Maeda
     public static class ShiftEconomy
     {
         public static int Unbanked(int total, int alreadyBanked) => Mathf.Max(0, total - alreadyBanked);
+        public static int Tip(float patienceRatio, bool generousRegular)
+            => Mathf.CeilToInt(Mathf.Clamp01(patienceRatio) * 5f) + (generousRegular ? 3 : 0);
         // The web game pays when the customer's whole ticket is complete: food, tip, fast service and combo.
         public static int Payout(int paid, float patienceRatio, bool fastEligible, bool generousRegular, int combo)
         {
             float ratio = Mathf.Clamp01(patienceRatio);
-            int tip = Mathf.CeilToInt(ratio * 5f) + (generousRegular ? 3 : 0);
+            int tip = Tip(ratio, generousRegular);
             int fast = fastEligible && ratio > .87f ? 3 : 0;
             return Mathf.Max(0, paid) + tip + fast + (Mathf.Clamp(combo, 1, 5) - 1) * 2;
         }

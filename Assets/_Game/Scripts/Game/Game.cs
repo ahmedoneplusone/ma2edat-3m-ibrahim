@@ -199,7 +199,7 @@ namespace Maeda
             foreach (char ch in text)
             {
                 string path = latin && ch != '+' && ch != 'x'
-                    ? (ch == '/' ? "Text/latin_slash" : ch == ':' ? "Text/latin_colon"
+                    ? (ch == '/' ? "Text/latin_slash" : ch == ':' ? "Text/latin_colon" : ch == '.' ? "Text/latin_dot"
                         : (ch >= '0' && ch <= '9') ? "Text/latin_" + ch : null)
                     : ch == '/' ? "Text/sign_slash" : ch == ':' ? "Text/sign_colon" : ch == 'x' ? "Text/sign_times"
                     : ch == '+' ? "Text/signw_plus" : (ch >= '0' && ch <= '9') ? (white ? "Text/digitw_" : "Text/digit_") + ch : null;
@@ -344,6 +344,7 @@ namespace Maeda
             }
             if (held < .52f) return;
             _heldPlate.content = null;
+            _wasted++;
             CancelPlateHold();
             Sound.Play("trash");
             Haptics.Play(Haptics.Kind.Light);
@@ -2273,6 +2274,7 @@ namespace Maeda
                     if (!_coaching) c.t += dt;
                     if (c.t >= c.burnTime)
                     {
+                        _wasted += c.inPot;
                         c.state = CookState.Burnt; c.inPot = 0;
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
@@ -2429,6 +2431,7 @@ namespace Maeda
             var p = Selected;
             if (p == null || p.content == null) { Kick(_bin); return; }
             p.content = null;
+            _wasted++;
             Sound.Play("trash");
             Fx.Pop(_bin.transform, 0.12f);
             RefreshKitchen();
@@ -2459,7 +2462,7 @@ namespace Maeda
             public WaitBar patienceBar;
             public List<Item> items;
             public bool[] served;
-            public float patience, patienceMax, x, targetX, leaveT;
+            public float patience, patienceMax, x, targetX, leaveT, waiting;
             public bool leaving, happy;
             public float arrivedAt;
             public string voice;
@@ -3104,9 +3107,11 @@ namespace Maeda
         {
             c.meal = delivered;
             Recipes.Record(delivered);
+            if (!c.gift) RecordSale(delivered);
             if (c.Done)
             {
                 _fed++;
+                _serviceTime += c.waiting;
                 Friends.RecordVisit(c.gaitId);
                 if (_coaching) { EndCoach(); GuideFlash("done", 1.8f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
@@ -3117,6 +3122,7 @@ namespace Maeda
                     float ratio = c.patienceMax > 0f ? c.patience / c.patienceMax : 0f;
                     bool fastEligible = _level > 1 || _variant != PlayVariant.Story;
                     if (fastEligible && ratio > .87f) _perfect++;
+                    _tips += ShiftEconomy.Tip(ratio, c.gaitId == 11);
                     int earned = ShiftEconomy.Payout(c.paid, ratio, fastEligible, c.gaitId == 11, _streak);
                     _coins += earned;
                     FloatCoins(earned, c.x + 30f, 140f);
@@ -3125,6 +3131,14 @@ namespace Maeda
             }
             else { c.patience = Mathf.Min(c.patienceMax, c.patience + 3f); BuildTicket(c); Emote(c, "heart", 0.9f); }
             RefreshHud();
+        }
+
+        void RecordSale(Item delivered)
+        {
+            if (delivered == null) return;
+            foreach (var entry in _sales)
+                if (entry.item.Same(delivered)) { entry.count++; return; }
+            _sales.Add(new SaleEntry { item = delivered.Clone(), count = 1 });
         }
 
         // back-to-back serves: each happy customer within ComboGap of the last one grows the streak
@@ -3226,6 +3240,7 @@ namespace Maeda
                 c.body.transform.localPosition = D(c.x + shake, CustomerFeet);
                 UpdateEmote(c);
                 FaceTick(c);
+                if (_shiftStarted && !_coaching) c.waiting += dt;
                 if (_shiftStarted && !_coaching && c.patienceMax > 0f)
                 {
                     c.patience -= dt;
@@ -3333,7 +3348,10 @@ namespace Maeda
         }
         float _timeLeft;
         bool _shiftStarted;
-        int _fed, _angry, _coins, _bankedCoins, _perfect;
+        sealed class SaleEntry { public Item item; public int count; }
+        readonly List<SaleEntry> _sales = new List<SaleEntry>();
+        int _fed, _angry, _coins, _bankedCoins, _perfect, _wasted, _tips;
+        float _serviceTime;
         int _weeklyCreditedWeek, _weeklyCredited;
         bool _dailyFastBonus, _weeklyPrizeEarned;
         bool _extraUsed;
@@ -3353,7 +3371,7 @@ namespace Maeda
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
             _clock = 0f; _streetClock = 0f;
@@ -3593,6 +3611,7 @@ namespace Maeda
             Sound.Street(false);
             var p = OpenPanel();
             FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
+            AddReceiptButton(p);
             for (int i = 0; i < 3; i++)
             {
                 Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem + 1),
@@ -4004,6 +4023,7 @@ namespace Maeda
         {
             var p = OpenPanel();
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
+            AddReceiptButton(p);
             Sound.Play("win", 0.9f, 0f);
             Haptics.Play(Haptics.Kind.Success);
             Later(1.1f, () => Sound.Uncle("madad_win", "madad_long"));
@@ -4085,6 +4105,7 @@ namespace Maeda
         {
             var p = OpenPanel();
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
+            AddReceiptButton(p);
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
@@ -4100,6 +4121,58 @@ namespace Maeda
             }
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowMap));
+            Pop(p);
+        }
+
+        void AddReceiptButton(Transform panel)
+        {
+            var button = Center(Spr(panel, "Text/btn_receipt", OPanelItem + 2), W / 2f - 145f, 150f, 30f);
+            AddHit(Layer.Panel, button, ShowReceipt, null, 2, 4f);
+        }
+
+        void ShowReceipt()
+        {
+            if (_panel == null || (_mode != Mode.Won && _mode != Mode.Lost)) return;
+            var result = _panel;
+            var resultBody = _panelBody;
+            var resultHits = _hits.FindAll(hit => hit.layer == Layer.Panel);
+            _hits.RemoveAll(hit => hit.layer == Layer.Panel);
+            result.gameObject.SetActive(false);
+            _panel = null;
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_receipt", OPanelItem), W / 2f, PanelTitleY, 300f);
+            SaleEntry best = null;
+            foreach (var entry in _sales) if (best == null || entry.count > best.count) best = entry;
+            if (best == null) FitCenter(Spr(p, "Text/receipt_empty", OPanelItem), W / 2f, 139f, 300f);
+            else
+            {
+                FitCenter(Spr(p, "Text/receipt_top", OPanelItem), W / 2f + 110f, 126f, 115f);
+                Fit(Spr(p, best.item.OrderSprite(), OPanelItem), W / 2f + 35f, 142f, 90f, 52f);
+                string code = best.item.BookCode();
+                string name = code == null ? (best.item.kind == Kind.Bread ? "recipe_bread" : "recipe_cheese") : "book_" + Recipes.BookName(code);
+                if (Resources.Load<Sprite>("Art/Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
+                FitCenter(Spr(p, "Text/" + name, OPanelItem), W / 2f - 85f, 133f, 140f);
+                Number(p, best.count.ToString(), W / 2f - 85f, 155f, OPanelItem, 18f);
+                if ((best.item.top & Topping.Tahini) != 0) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), W / 2f + 90f, 135f, 17f, 24f);
+                if ((best.item.top & Topping.Shatta) != 0) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), W / 2f + 90f, 155f, 17f, 24f);
+            }
+            string average = _fed > 0 ? (_serviceTime / _fed).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : null;
+            string[] values = { _fed.ToString(), average, _wasted.ToString(), _tips.ToString(), _perfect.ToString(), _coins.ToString() };
+            for (int row = 0; row < values.Length; row++)
+            {
+                float y = 178f + row * 20f;
+                FitCenter(Spr(p, "Text/receipt_row_" + row, OPanelItem), W / 2f + 64f, y, 180f);
+                if (values[row] == null) FitCenter(Spr(p, "Text/receipt_none", OPanelItem), W / 2f - 108f, y, 30f);
+                else Number(p, values[row], W / 2f - 108f, y, OPanelItem, 18f);
+            }
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () =>
+            {
+                ClosePanel();
+                if (result == null) return;
+                _panel = result; _panelBody = resultBody; _layer = Layer.Panel;
+                result.gameObject.SetActive(true);
+                _hits.AddRange(resultHits);
+            });
             Pop(p);
         }
 
@@ -5486,10 +5559,28 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "receipt")
+                {
+                    _mode = Mode.Won;
+                    _fed = 2; _coins = 23; _tips = 5; _serviceTime = 17f; _wasted = 1; _perfect = 1;
+                    _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
+                    ShowWin(2);
+                    var result = _panel;
+                    ShowReceipt();
+                    bool opened = result != null && !result.gameObject.activeSelf && _panel != result;
+                    Hit back = null;
+                    var point = new Vector2(W * U / 2f, (H - 315f) * U);
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) back = hit;
+                    back?.tap();
+                    bool restored = _panel == result && result != null && result.gameObject.activeSelf;
+                    ShowReceipt();
+                    if (opened && restored && _panel != result) Debug.Log("[Maeda] receipt flow passed");
+                    return false;
+                }
                 if (flow == "weather")
                 {
                     StreetWeather.Set(8, 0);

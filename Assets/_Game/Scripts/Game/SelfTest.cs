@@ -522,6 +522,11 @@ namespace Maeda
             Check("fast daily reward survives cloud sync", CloudSave._keys.ContainsKey("maeda.daily.fast")
                 && Resources.Load<Sprite>("Art/Text/fast_daily_bonus") != null);
             Extras.TodayOverride = null;
+            Check("receipt tips match web patience rules", ShiftEconomy.Tip(1f, false) == 5
+                && ShiftEconomy.Tip(.5f, true) == 6 && ShiftEconomy.Tip(0f, false) == 0);
+            foreach (string key in new[] { "btn_receipt", "title_receipt", "receipt_top", "receipt_empty", "receipt_none", "latin_dot",
+                "receipt_row_0", "receipt_row_1", "receipt_row_2", "receipt_row_3", "receipt_row_4", "receipt_row_5" })
+                Check("shift receipt artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
             Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17
