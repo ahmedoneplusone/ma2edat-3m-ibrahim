@@ -366,6 +366,15 @@ namespace Maeda
             Check("battery preference is stored", FrameRate.Battery);
             Check("volume slider maps and clamps touch positions", Game.VolumeAt(0f, 20f, 100f) == 0
                 && Game.VolumeAt(70f, 20f, 100f) == 50 && Game.VolumeAt(200f, 20f, 100f) == 100);
+            Check("web sliders run right-to-left", Game.SliderValueAt(20f, 20f, 100f, true) == 100
+                && Game.SliderValueAt(120f, 20f, 100f, true) == 0 && Game.SliderValueAt(70f, 20f, 100f, true) == 50
+                && Game.SliderValueAt(70f, 20f, 0f, true) == 0);
+            Check("slider fill stays inside its track", Mathf.Approximately(Game.SliderFillStart(20f, 100f, 100, true), 20f)
+                && Mathf.Approximately(Game.SliderFillStart(20f, 100f, 50, true), 70f)
+                && Mathf.Approximately(Game.SliderFillStart(20f, 100f, 0, true), 120f)
+                && Mathf.Approximately(Game.SliderFillStart(20f, 100f, 50, false), 20f));
+            foreach (var part in new[] { "home-base", "home-labels", "home-actions", "pause-base", "pause-labels", "pause-actions", "switch-on", "switch-off" })
+                Check("web settings art " + part, Resources.Load<Sprite>("Art/Web/settings-" + part) != null);
             Check("audio channels start at full volume", Sound.Volume(Sound.Channel.Music) == 100 && Sound.Volume(Sound.Channel.Voice) == 100);
             Sound.SetVolume(Sound.Channel.Voice, 42, false);
             Sound.SetVolume(Sound.Channel.Street, 120, false);

@@ -246,6 +246,8 @@ namespace Maeda
             public Transform panel;
             public SpriteRenderer fill, knob;
             public float left, y, width;
+            public float knobSize = 20f;
+            public bool reversed;
             public int value = -1;
         }
         VolumeSlider _dragVolume;
@@ -267,6 +269,14 @@ namespace Maeda
 
         internal static int VolumeAt(float x, float left, float width)
             => width <= 0f ? 0 : Mathf.RoundToInt(Mathf.Clamp01((x - left) / width) * 100f);
+        internal static int SliderValueAt(float x, float left, float width, bool reversed)
+        {
+            if (width <= 0f) return 0;
+            int value = VolumeAt(x, left, width);
+            return reversed ? 100 - value : value;
+        }
+        internal static float SliderFillStart(float left, float width, int value, bool reversed)
+            => reversed ? left + width * (1f - Mathf.Clamp01(value / 100f)) : left;
 
         void TickVolumeDrag()
         {
@@ -286,7 +296,7 @@ namespace Maeda
                 screen = mouse.position.ReadValue();
             }
             var world = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
-            int value = VolumeAt(world.x / U, _dragVolume.left, _dragVolume.width);
+            int value = SliderValueAt(world.x / U, _dragVolume.left, _dragVolume.width, _dragVolume.reversed);
             if (value == _dragVolume.value) return;
             _dragVolume.value = value;
             _volumeChanged = true;
@@ -297,9 +307,11 @@ namespace Maeda
         static void DrawVolume(VolumeSlider slider)
         {
             float width = slider.width * slider.value / 100f;
+            float start = SliderFillStart(slider.left, slider.width, slider.value, slider.reversed);
             slider.fill.transform.localScale = new Vector3(width * U, 6f * U, 1f);
-            slider.fill.transform.localPosition = D(slider.left + width / 2f, slider.y);
-            Center(slider.knob, slider.left + width, slider.y, 20f);
+            // The fill sprite is anchored at its left edge, not its centre.
+            slider.fill.transform.localPosition = D(start, slider.y);
+            Center(slider.knob, slider.reversed ? start : start + width, slider.y, slider.knobSize);
         }
 
         PrepPlate _heldPlate;
@@ -4021,18 +4033,9 @@ namespace Maeda
         void Pause()
         {
             _mode = Mode.Paused;
+            Sound.Play("button", .7f);
             Sound.Street(false);
-            var p = OpenPanel();
-            Center(Spr(p, "Text/title_pause", OPanelItem), W / 2f, PanelTitleY, 44f);
-            var gear = Center(Spr(p, "Text/round_btn", OPanelItem), W / 2f + 170f, PanelTitleY, 34f);
-            Center(Spr(p, "Fx/gear", OPanelItem + 1), W / 2f + 170f, PanelTitleY, 21f);
-            AddHit(Layer.Panel, gear, () => ShowSettings(true), null, 1, 4f);
-            PanelButton(p, "Text/btn_resume", W / 2f, 176f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
-            PanelButton(p, "Text/btn_pause_book", W / 2f + 78f, 220f, () => ShowBook(0, true));
-            PanelButton(p, "Text/btn_help", W / 2f - 78f, 220f, () => ShowHelp(true));
-            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 262f, () => RequestLeave(true));
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 262f, () => RequestLeave(false));
-            Pop(p);
+            ShowSettings(true);
         }
 
         void RequestLeave(bool retry)
@@ -4306,7 +4309,7 @@ namespace Maeda
             Pop(p);
         }
 
-        void ShowBook(int index, bool fromPause = false)
+        void ShowBook(int index, bool fromPause = false, bool fromSettings = false)
         {
             var entries = Recipes.Book(Save.Unlocked);
             if (fromPause)
@@ -4351,9 +4354,14 @@ namespace Maeda
             Block(p, W / 2f - 50f, 285f, 100f, 5f, Hex(0x876b47), OPanelItem);
             Block(p, W / 2f - 50f, 285f, 100f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
             int current = index;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1, fromPause));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1, fromPause));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { if (fromPause) Pause(); else { ClosePanel(); _layer = Layer.Map; } });
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1, fromPause, fromSettings));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1, fromPause, fromSettings));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () =>
+            {
+                if (fromSettings) ShowSettings(fromPause);
+                else if (fromPause) Pause();
+                else { ClosePanel(); _layer = Layer.Map; }
+            });
             Pop(p);
         }
 
@@ -5313,42 +5321,95 @@ namespace Maeda
 
         void ShowSettings(bool fromPause = false)
         {
-            var p = OpenPanel();
-            Center(Spr(p, "Text/title_settings", OPanelItem), W / 2f, PanelTitleY, 42f);
-            var music = Spr(p, Sound.MusicOn ? "Text/tog_music_on" : "Text/tog_music_off", OPanelItem);
-            Center(music, W / 2f, 132f, 42f);
-            AddHit(Layer.Panel, music, () =>
+            ClosePanel();
+            _panel = new GameObject("web settings").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var panel = _panel;
+            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            string mode = fromPause ? "pause" : "home";
+            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-" + mode + "-" + name, order), 422f, 195f, 554f, 390f);
+            ScreenArt("base", OPanel); ScreenArt("labels", OPanel + 1); ScreenArt("actions", OPanel + 2);
+            float dy = fromPause ? -12.5625f : 0f;
+            float[] xs = { 453f, 230f, 453f, 230f, 453f, 230f, 453f };
+            float[] ys = { 108f, 108f, 165f, 165f, 227f, 227f, 268f };
+            bool Value(int index)
             {
-                Sound.MusicOn = !Sound.MusicOn;
-                music.sprite = Art(Sound.MusicOn ? "Text/tog_music_on" : "Text/tog_music_off");
-                Sound.Play("button", 0.8f);
-                Fx.Pop(music.transform, 0.08f);
-            });
-            var sound = Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem);
-            Center(sound, W / 2f, 174f, 42f);
-            AddHit(Layer.Panel, sound, () =>
+                switch (index)
+                {
+                    case 0: return Sound.VoiceOn;
+                    case 1: return Sound.StreetOn;
+                    case 2: return Sound.MusicOn;
+                    case 3: return Sound.SoundOn;
+                    case 4: return FrameRate.Battery;
+                    case 5: return Haptics.On;
+                    default: return CloudSave.Enabled;
+                }
+            }
+            void Toggle(int index)
             {
-                Sound.SoundOn = !Sound.SoundOn;
-                sound.sprite = Art(Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off");
-                Sound.Play("button", 0.8f);
-                Fx.Pop(sound.transform, 0.08f);
-            });
-            PanelButton(p, "Text/btn_more_audio", W / 2f + 150f, 174f, () => ShowAudioSettings(fromPause));
-            var vib = Spr(p, Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off", OPanelItem);
-            Center(vib, W / 2f, 216f, 42f);
-            AddHit(Layer.Panel, vib, () =>
+                switch (index)
+                {
+                    case 0: Sound.VoiceOn = !Sound.VoiceOn; break;
+                    case 1: Sound.StreetOn = !Sound.StreetOn; break;
+                    case 2: Sound.MusicOn = !Sound.MusicOn; break;
+                    case 3: Sound.SoundOn = !Sound.SoundOn; break;
+                    case 4: FrameRate.Battery = !FrameRate.Battery; break;
+                    case 5: Haptics.On = !Haptics.On; Haptics.Play(Haptics.Kind.Light); break;
+                    case 6: CloudSave.Enabled = !CloudSave.Enabled; break;
+                }
+            }
+            for (int i = 0; i < xs.Length; i++)
             {
-                Haptics.On = !Haptics.On;
-                vib.sprite = Art(Haptics.On ? "Text/tog_vib_on" : "Text/tog_vib_off");
-                Sound.Play("button", 0.8f);
-                Haptics.Play(Haptics.Kind.Medium);
-                Fx.Pop(vib.transform, 0.08f);
-            });
-            // the privacy policy, as the stores ask: a link inside the app
-            PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
-            PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(fromPause, true));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); if (_homeActive) ShowHome(); else ShowMap(); } });
-            Pop(p);
+                int index = i; float x = xs[i], y = ys[i] + dy;
+                var sw = Stretch(Spr(panel, Value(i) ? "Web/settings-switch-on" : "Web/settings-switch-off", OPanel + 3), x, y, 50f, 30f);
+                float rowLeft = x > 300f ? 431f : 208f;
+                AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
+                {
+                    Toggle(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
+                    Sound.Play("button", .7f);
+                }, null, 2);
+            }
+            var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
+            for (int i = 0; i < channels.Length; i++)
+            {
+                float left = i % 2 == 0 ? 448f : 225f, y = (i < 2 ? 136f : 193f) + dy, width = 171f;
+                var channel = channels[i];
+                Block(panel, left, y - 3f, width, 6f, Hex(0xc2ad94), OPanel + 2);
+                var slider = new VolumeSlider { channel = channel, panel = panel, left = left, y = y, width = width,
+                    value = Sound.Volume(channel), reversed = true, knobSize = 14f };
+                slider.fill = Block(panel, left, y - 3f, 1f, 6f, Hex(0x097867), OPanel + 3);
+                slider.knob = Spr(panel, null, OPanel + 4);
+                slider.knob.sprite = RoundedSprite(14f, 14f, 7f, Hex(0x097867), Hex(0x097867), null, 0f, Hex(0x097867), 0f);
+                DrawVolume(slider);
+                AddHit(Layer.Panel, left - 9f, y - 10f, width + 18f, 20f, () => BeginVolumeDrag(slider), null, 3);
+            }
+            void Resume()
+            {
+                Sound.Play("button", .8f);
+                ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+            }
+            AddHit(Layer.Panel, 646f, fromPause ? 19f : 31f, 53f, 53f, () =>
+            {
+                if (fromPause) Resume();
+                else { Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); }
+            }, null, 4);
+            if (fromPause)
+            {
+                AddHit(Layer.Panel, 180f, 286f, 48f, 58f, () => RequestLeave(false), null, 3);
+                AddHit(Layer.Panel, 239f, 286f, 48f, 58f, () => RequestLeave(true), null, 3);
+                AddHit(Layer.Panel, 298f, 286f, 140f, 58f, () => ShowBook(0, true, true), null, 3);
+                AddHit(Layer.Panel, 450f, 275f, 154f, 80f, () => ShowHelp(true, true), null, 3);
+                AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Resume, null, 3);
+            }
+            else
+            {
+                AddHit(Layer.Panel, 258f, 286f, 142f, 58f, () => ShowBook(0, false, true), null, 3);
+                AddHit(Layer.Panel, 410f, 286f, 176f, 58f, () => ShowHelp(false, true), null, 3);
+            }
+            var privacy = Center(Spr(panel, "Text/btn_privacy", OPanelItem), 78f, 352f, 28f);
+            AddHit(Layer.Panel, privacy, () => Application.OpenURL(PrivacyUrl), null, 2, 4f);
+            var cloudInfo = Center(Spr(panel, "Text/btn_cloud_settings", OPanelItem), 767f, 352f, 28f);
+            AddHit(Layer.Panel, cloudInfo, () => ShowCloudSettings(fromPause), null, 2, 4f);
         }
 
         void ShowAudioSettings(bool fromPause)
@@ -5844,7 +5905,7 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop" && flow != "settings") return;
             int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0, oldJourneyUnlocked = 0;
             bool hadHomeSeen = false, hadJourneyUnlocked = false;
             string homeSeenKey = null;
@@ -5881,6 +5942,65 @@ namespace Maeda
                     return false;
                 }
                 if (_mode != Mode.Playing) return true;
+                if (flow == "settings")
+                {
+                    var keys = new[] { "maeda.music", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.vibration" };
+                    var saved = new Dictionary<string, (bool exists, int value)>();
+                    foreach (string key in keys) saved[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key, 0));
+                    bool passed = false;
+                    try
+                    {
+                        bool voiceBefore = Sound.VoiceOn, streetBefore = Sound.StreetOn;
+                        Pause();
+                        if (_mode != Mode.Paused || _panel == null || _panel.name != "web settings") return false;
+                        Hit At(float x, float y)
+                        {
+                            var point = new Vector2(x * U, (H - y) * U); Hit best = null;
+                            foreach (var hit in _hits)
+                                if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point) && (best == null || hit.priority > best.priority)) best = hit;
+                            return best;
+                        }
+                        var voice = At(530f, 95f);
+                        if (voice == null) return false;
+                        voice.tap(); if (Sound.VoiceOn == voiceBefore) return false;
+                        voice.tap(); if (Sound.VoiceOn != voiceBefore) return false;
+                        var street = At(320f, 95f);
+                        if (street == null) return false;
+                        street.tap(); if (Sound.StreetOn == streetBefore) return false;
+                        street.tap(); if (Sound.StreetOn != streetBefore) return false;
+                        var sliderHit = At(500f, 123f);
+                        if (sliderHit == null || sliderHit.priority != 3) return false;
+                        var settingsPanel = _panel; var book = At(360f, 315f);
+                        if (book == null) return false;
+                        book.tap(); if (_panel == settingsPanel) return false;
+                        var back = At(422f, 315f);
+                        if (back == null) return false;
+                        back.tap(); if (_panel == null || _panel.name != "web settings") return false;
+                        settingsPanel = _panel; var help = At(525f, 315f);
+                        if (help == null) return false;
+                        help.tap(); if (_panel == settingsPanel) return false;
+                        back = At(422f, 310f);
+                        if (back == null) return false;
+                        back.tap(); if (_panel == null || _panel.name != "web settings") return false;
+                        var resume = At(640f, 315f);
+                        if (resume == null) return false;
+                        resume.tap();
+                        if (_mode != Mode.Playing || _layer != Layer.Play) return false;
+                        ShowHome(); ShowSettings();
+                        var close = At(672f, 57f);
+                        if (close == null) return false;
+                        close.tap();
+                        passed = _panel == null && _mode == Mode.Map && _homeActive;
+                    }
+                    finally
+                    {
+                        foreach (var pair in saved)
+                            if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
+                        PlayerPrefs.Save();
+                    }
+                    if (passed) { ShowHome(); ShowSettings(); Debug.Log("[Maeda] settings flow passed"); }
+                    return false;
+                }
                 if (flow == "shop")
                 {
                     var keys = new List<string> { "maeda.coins", "maeda.unlocked",

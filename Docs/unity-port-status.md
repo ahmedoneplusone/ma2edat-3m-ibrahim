@@ -15,7 +15,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - The end-of-shift receipt shows sales, service time, waste, tips and earnings. Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Animated seasonal street weather uses the web game’s rain, haze and drifting leaves. Customer visit milestones and their journal stories have cloud-synced progress. The web’s weekly challenge rotation unlocks cart finishes; existing cart artwork is recolored using the web’s own filters and matching fringe and lamps.
-- Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, independent voice and street-ambience switches and channel volume sliders, a battery-saving mode, optional cloud syncing and inactive rewarded-ad hooks.
+- Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, and the web-style settings/pause screen with independent channel switches, right-to-left volume sliders, battery saving and optional cloud syncing. Rewarded-ad hooks remain inactive.
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 
@@ -26,7 +26,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Validate the new seven-neighborhood journey and eight-day route on phones, including locked levels, saved stars and the link to the existing map’s tasks, achievements and recipe book. Its artwork and round day buttons follow the web route; locked days use a smaller, legible lock icon.
 - Validate the web-style two-tab upgrade shop and its day-one availability, including insufficient funds, offline timers, time skips, expansion and the link to the port’s cosmetic market. The expansion and time-skip sheets now follow the web layout.
 - Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
-- Verify guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
+- Verify the settings and pause screen, all four volume sliders, guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and the cart-finish fringe and lamps.
 - Verify the shift receipt, order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
