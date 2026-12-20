@@ -1846,8 +1846,9 @@ namespace Maeda
             // 4.2 s at rank 0, and cooked food waits 15 s before it burns, or 21 s from day 4 on.
             _fries.cookTime = Upgrades.FriesTime;
             _boil.cookTime = Upgrades.BoilTime;
-            float burn = _def.n >= 4 ? 21f : 15f;
-            _boil.burnTime = 0f; _taameya.burnTime = burn; _fries.burnTime = burn;
+            _boil.burnTime = 0f;
+            _taameya.burnTime = Upgrades.BurnTime(_def.n, Upgrades.Level("up_falafel"));
+            _fries.burnTime = Upgrades.BurnTime(_def.n, Upgrades.Level("up_fpan"));
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
@@ -2207,6 +2208,7 @@ namespace Maeda
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
                         _burnt++;
+                        _streak = 0;
                         var burnLevel = _def;
                         Later(0.3f, () =>
                         {
@@ -2377,7 +2379,7 @@ namespace Maeda
 
         class Customer
         {
-            public int slot, gaitId;
+            public int slot, gaitId, paid;
             public Texture2D gaitTex;
             public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
             public Item meal;
@@ -2813,7 +2815,7 @@ namespace Maeda
                 Extras.Report("bread", 1);
             }
             else c.served[i] = true;
-            _coins += price;
+            c.paid += price;
             if (it.kind == Kind.Half)
             {
                 if ((it.fills & Fill.Taameya) != 0) Extras.Report("taameya", 1);
@@ -2827,7 +2829,6 @@ namespace Maeda
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
             Sound.Play("serve", 0.8f);
             Haptics.Play(Haptics.Kind.Light);
-            if (price > 0) FloatCoins(price, c.x + 30f, 140f);
             p.content = null;
             bool wasSelected = _plates.IndexOf(p) == _selected;
             AfterServe(c, c.items[i]);
@@ -2887,7 +2888,7 @@ namespace Maeda
             var c = OldestWanting(o => o.kind == Kind.Cheese, out int i);
             if (c == null) { Kick(_cheese); return; }
             c.items[i].cheese--;
-            _coins += 3;
+            if (!c.gift) c.paid += 3;
             var fly = Spr(_playRoot, "Dishes/cheese", OBubble);
             var cp0 = K(190f, 340f);
             Center(fly, cp0.x, cp0.y, 34f);
@@ -2896,7 +2897,6 @@ namespace Maeda
             Sound.Play("place", 0.7f);
             Sound.Play("serve", 0.6f);
             Haptics.Play(Haptics.Kind.Light);
-            FloatCoins(3, c.x + 30f, 140f);
             if (c.items[i].cheese <= 0) c.served[i] = true;
             Extras.Report("cheese", 1);
             AfterServe(c, c.items[i]);
@@ -2918,8 +2918,7 @@ namespace Maeda
                 Fit(fly, 635f, 367f, 48f, 31f);
                 Fx.Fly(fly, _playRoot.TransformPoint(D(customer.x - 20f, 200f)), .38f, .7f, .6f);
                 int price = customer.gift ? 0 : customer.items[index].Price();
-                _coins += price;
-                if (price > 0) FloatCoins(price, customer.x + 30f, 140f);
+                customer.paid += price;
                 customer.served[index] = true;
                 Extras.Report("tea", 1);
                 Sound.Play("serve", .8f);
@@ -2955,7 +2954,7 @@ namespace Maeda
             var c = OldestWanting(o => o.kind == Kind.Tea, out int i);
             if (c == null) return false;
             c.items[i].tea--;
-            _coins += 2;
+            if (!c.gift) c.paid += 4;
             var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
             var tp0 = K(TeaX, TeaY);
             Center(fly, tp0.x, tp0.y, 30f);
@@ -2963,7 +2962,6 @@ namespace Maeda
             Sound.Play("scoop", 0.6f);
             Sound.Play("serve", 0.6f);
             Haptics.Play(Haptics.Kind.Light);
-            FloatCoins(2, c.x + 30f, 140f);
             if (c.items[i].tea <= 0) c.served[i] = true;
             Extras.Report("tea", 1);
             AfterServe(c, c.items[i]);
@@ -3000,37 +2998,38 @@ namespace Maeda
                 if (_coaching) { EndCoach(); GuideFlash("done", 1.8f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
-                int tip = c.gift ? 0 : c.patienceMax > 0f ? Mathf.RoundToInt(3f * c.patience / c.patienceMax) : 2;
-                _coins += tip;
-                if (tip > 0) FloatCoins(tip, c.x - 30f, 110f, true);
-                if (!c.gift) Combo(c);
+                if (!c.gift)
+                {
+                    Combo(c);
+                    float ratio = c.patienceMax > 0f ? c.patience / c.patienceMax : 0f;
+                    int earned = ShiftEconomy.Payout(c.paid, ratio, _level > 1 || _variant != PlayVariant.Story, c.gaitId == 11, _streak);
+                    _coins += earned;
+                    FloatCoins(earned, c.x + 30f, 140f);
+                }
                 Leave(c, true);
             }
-            else { BuildTicket(c); Emote(c, "heart", 0.9f); }
+            else { c.patience = Mathf.Min(c.patienceMax, c.patience + 3f); BuildTicket(c); Emote(c, "heart", 0.9f); }
             RefreshHud();
         }
 
         // back-to-back serves: each happy customer within ComboGap of the last one grows the streak
-        const float ComboGap = 7f;
+        const float ComboGap = 5.5f;
         int _streak;
         float _lastServe = -99f;
 
         void Combo(Customer c)
         {
-            _streak = _clock - _lastServe <= ComboGap ? _streak + 1 : 1;
+            _streak = _clock - _lastServe <= ComboGap ? Mathf.Min(5, _streak + 1) : 1;
             _lastServe = _clock;
             if (_streak >= 2) Extras.Report("combo", _streak);
             if (_streak < 2) return;
             int n = Mathf.Min(_streak, 5);
-            int bonus = Mathf.Min(_streak - 1, 4);
-            _coins += bonus;
             var g = new GameObject("combo").transform;
             g.SetParent(_playRoot, false);
             var badge = Center(Spr(g, "Text/combo_" + n, OBubble + 6), 380f, 150f, 40f + n * 4f);
             badge.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-7f, 7f));
             Fx.SpringIn(g, 0.35f, 0.3f);
             Later(0.55f, () => { if (g != null) Fx.FloatAway(g, 0.35f, 0.7f); });
-            Later(0.25f, () => FloatCoins(bonus, 380f, 190f, true));
             Sound.Play("combo_" + n, 0.75f, 0.01f);
             Haptics.Play(n >= 4 ? Haptics.Kind.Success : Haptics.Kind.Light);
             if (n >= 4) Fx.Confetti(_playRoot, _playRoot.TransformPoint(D(380f, 150f)), 18 + n * 4, OBubble + 5);
@@ -3217,7 +3216,7 @@ namespace Maeda
         }
         float _timeLeft;
         bool _shiftStarted;
-        int _fed, _angry, _coins;
+        int _fed, _angry, _coins, _bankedCoins;
         bool _extraUsed;
         float _endAt = -1f;
 
@@ -3235,7 +3234,7 @@ namespace Maeda
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
             _clock = 0f;
@@ -3445,8 +3444,7 @@ namespace Maeda
         {
             int stars = _fed == _def.total && _burnt == 0 ? 3 : _fed >= _def.total - 1 ? 2 : 1;
             Save.Stars(_level, stars);
-            Save.Coins += _coins;
-            Extras.Report("coins", _coins);
+            BankCoins();
             if (stars == 3) Extras.Report("stars3", 1);
             if (_angry == 0) Extras.Report("noangry", 1);
             Extras.CheckAchievements();
@@ -3458,9 +3456,8 @@ namespace Maeda
         void FinishVariant()
         {
             int stars = GameModes.Stars(_variant, _fed);
-            Save.Coins += _coins;
+            BankCoins();
             Save.RecordBest(_variant, _fed);
-            Extras.Report("coins", _coins);
             Extras.CheckAchievements();
             _mode = stars > 0 ? Mode.Won : Mode.Lost;
             Sound.Street(false);
@@ -3485,8 +3482,19 @@ namespace Maeda
             Pop(p);
         }
 
+        void BankCoins()
+        {
+            int additional = ShiftEconomy.Unbanked(_coins, _bankedCoins);
+            if (additional == 0) return;
+            Save.Coins += additional;
+            _bankedCoins += additional;
+            Extras.Report("coins", additional);
+        }
+
         void Lose()
         {
+            BankCoins();
+            Extras.CheckAchievements();
             _mode = Mode.Lost;
             Sound.Street(false);
             ShowLose();
@@ -5212,8 +5220,12 @@ namespace Maeda
                 if (Selected?.content == null || Selected.content.fills != 0) return false;
                 TapFeature();
                 if (Selected?.content == null || Selected.content.kind != Kind.Special) return false;
-                int before = _fed;
-                if (Serve(Selected) && _fed == before + 1) Debug.Log("[Maeda] feature flow passed");
+                int before = _fed, coinsBefore = _coins;
+                featured.patience = featured.patienceMax;
+                _streak = 0; _lastServe = -99f;
+                int expected = ShiftEconomy.Payout(featured.items[0].Price(), 1f, true, featured.gaitId == 11, 1);
+                if (Serve(Selected) && _fed == before + 1 && _coins - coinsBefore == expected)
+                    Debug.Log("[Maeda] feature flow passed");
                 return false;
             });
         }

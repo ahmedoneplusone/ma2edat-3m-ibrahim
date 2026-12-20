@@ -423,6 +423,15 @@ namespace Maeda
             }
             foreach (string key in new[] { "btn_book", "btn_book_prev", "btn_book_next", "btn_book_close", "title_book", "mastery_0", "mastery_1", "mastery_2", "mastery_3" })
                 Check("book interface " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+            Check("upgrades extend the web burn window", Mathf.Approximately(Upgrades.BurnTime(1, 0), 15f)
+                && Mathf.Approximately(Upgrades.BurnTime(9, 1), 31f) && Mathf.Approximately(Upgrades.BurnTime(9, 3), 41f));
+            Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
+                && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
+            Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17
+                && ShiftEconomy.Payout(9, 1f, false, false, 1) == 14 && ShiftEconomy.Payout(9, .5f, true, false, 1) == 12);
+            Check("regular tip and combo cap", ShiftEconomy.Payout(9, 1f, true, true, 9) == 28);
+            Check("banking resumed shifts only credits new earnings", ShiftEconomy.Unbanked(30, 18) == 12
+                && ShiftEconomy.Unbanked(18, 18) == 0 && ShiftEconomy.Unbanked(10, 18) == 0);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,tomato,lettuce,tahini,shatta");

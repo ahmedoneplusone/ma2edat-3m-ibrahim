@@ -246,6 +246,19 @@ namespace Maeda
         }
     }
 
+    public static class ShiftEconomy
+    {
+        public static int Unbanked(int total, int alreadyBanked) => Mathf.Max(0, total - alreadyBanked);
+        // The web game pays when the customer's whole ticket is complete: food, tip, fast service and combo.
+        public static int Payout(int paid, float patienceRatio, bool fastEligible, bool generousRegular, int combo)
+        {
+            float ratio = Mathf.Clamp01(patienceRatio);
+            int tip = Mathf.CeilToInt(ratio * 5f) + (generousRegular ? 3 : 0);
+            int fast = fastEligible && ratio > .87f ? 3 : 0;
+            return Mathf.Max(0, paid) + tip + fast + (Mathf.Clamp(combo, 1, 5) - 1) * 2;
+        }
+    }
+
     /// <summary>One line of an order, or what sits on a prep plate: a base and its contents.</summary>
     public class Item
     {
@@ -286,16 +299,20 @@ namespace Maeda
             kind = kind, fills = fills, dish = dish, eggs = eggs, top = top, bread = bread, tea = tea, cheese = cheese, special = special,
         };
 
+        /// <summary>Value of one served item, matching the web shift's recipe pricing.</summary>
         public int Price()
         {
+            int bits = (int)top, toppings = 0;
+            while (bits > 0) { toppings++; bits &= bits - 1; }
             switch (kind)
             {
-                case Kind.Half: return 3 + Fill.Count(fills);
-                case Kind.Dish: return dish == DishKind.Eggs ? 2 * eggs : 4 + (top != Topping.None ? 1 : 0);
-                case Kind.Bread: return bread;
-                case Kind.Tea: return 2 * tea;
-                case Kind.Cheese: return 3 * cheese;
-                case Kind.Special: return 6;
+                case Kind.Half: return (fills == (Fill.Foul | Fill.Fries) ? 14 : 9) + 2 * toppings;
+                case Kind.Dish: return 9 + 2 * toppings;
+                case Kind.Tea: return 4 * Mathf.Max(1, tea);
+                case Kind.Special: return 9;
+                // These multi-portion legacy order types do not occur in the web menu.
+                case Kind.Bread: return Mathf.Max(1, bread);
+                case Kind.Cheese: return 3 * Mathf.Max(1, cheese);
                 default: return 0;
             }
         }
