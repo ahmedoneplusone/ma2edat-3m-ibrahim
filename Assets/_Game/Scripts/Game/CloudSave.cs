@@ -45,6 +45,7 @@ namespace Maeda
                 Track("maeda." + d.key + ".until", Rule.Latest);
                 Track("maeda." + d.key + ".target", Rule.Latest);
             }
+            foreach (var key in Recipes.MasteryKeys) Track("maeda.mastery." + key, Rule.Max);
             Extras.TrackCloud();
         }
 

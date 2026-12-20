@@ -310,13 +310,14 @@ jobs:
           if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
             sips -r 270 "Logs/Sim/shot-recipe.png" >/dev/null
           fi
-          for FLOW in feature reserve coach; do
+          for FLOW in feature reserve coach book; do
             EXPANDED=0
             if [ "$FLOW" = reserve ]; then EXPANDED=1; fi
             SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_LEVEL=25 SIMCTL_CHILD_MAEDA_FLOW="$FLOW" SIMCTL_CHILD_MAEDA_EXPANDED="$EXPANDED" \
             xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
               > "Logs/Sim/launch-flow-$FLOW.log" 2>&1
             sleep 40
+            if [ "$FLOW" = book ]; then xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-book.png"; fi
           done
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
@@ -348,7 +349,7 @@ jobs:
               echo '::error::The customer recipe panel did not open in the simulator.'
               exit 1
             fi
-            for FLOW in feature reserve coach; do
+            for FLOW in feature reserve coach book; do
               if ! grep -q "$FLOW flow passed" Logs/Sim/maeda.log; then
                 echo "::error::The $FLOW gameplay flow did not complete in the simulator."
                 exit 1

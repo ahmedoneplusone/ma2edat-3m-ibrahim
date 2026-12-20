@@ -352,6 +352,23 @@ namespace Maeda
 
         static void CheckRecipes()
         {
+            Check("recipe book opens with ful and fries", string.Join(",", Recipes.Book(1)) == "foul,fries");
+            Check("recipe book unlocks tea and tomato", string.Join(",", Recipes.Book(3)) == "foul,fries,tea,foulT");
+            Check("recipe book adds each specialty once", Recipes.Book(56).Count == 25 && Recipes.Book(56).Contains("special:sahlab"));
+            Check("mastery thresholds", Recipes.Rank(4) == 0 && Recipes.Rank(5) == 1 && Recipes.Rank(20) == 2 && Recipes.Rank(50) == 3 && Recipes.Target(5) == 20);
+            Check("dressed recipe shares base mastery", Recipes.BaseKey(LevelDef.Code("falafelAH")) == "falafel");
+            Recipes.Record(LevelDef.Code("falafelAH"));
+            Recipes.Record(LevelDef.Code("falafel"));
+            Check("dressed and plain dishes build the same mastery", Recipes.Count("falafel") == 2);
+            Check("mastery progress is included in cloud saves", CloudSave._keys.TryGetValue("maeda.mastery.falafel", out var masteryRule) && masteryRule == CloudSave.Rule.Max);
+            foreach (string code in Recipes.Book(56))
+            {
+                var item = Recipes.BookItem(code);
+                Check("book art " + code, Resources.Load<Sprite>("Art/Text/book_" + Recipes.BookName(code)) != null
+                    && Resources.Load<Sprite>("Art/" + item.OrderSprite()) != null);
+            }
+            foreach (string key in new[] { "btn_book", "btn_book_prev", "btn_book_next", "btn_book_close", "title_book", "mastery_0", "mastery_1", "mastery_2", "mastery_3" })
+                Check("book interface " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,tomato,lettuce,tahini,shatta");

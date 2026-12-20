@@ -2992,6 +2992,7 @@ namespace Maeda
         void AfterServe(Customer c, Item delivered)
         {
             c.meal = delivered;
+            Recipes.Record(delivered);
             if (c.Done)
             {
                 _fed++;
@@ -3924,6 +3925,42 @@ namespace Maeda
             Pop(p);
         }
 
+        void ShowBook(int index)
+        {
+            var entries = Recipes.Book(Save.Unlocked);
+            index = (index % entries.Count + entries.Count) % entries.Count;
+            string code = entries[index];
+            Item item = Recipes.BookItem(code);
+            var p = OpenPanel();
+            FitCenter(Spr(p, "Text/title_book", OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/book_" + Recipes.BookName(code), OPanelItem), W / 2f, 121f, 300f);
+            Fit(Spr(p, item.OrderSprite(), OPanelItem), W / 2f, 165f, 115f, 75f);
+            bool hasTahini = (item.top & Topping.Tahini) != 0, hasShatta = (item.top & Topping.Shatta) != 0;
+            if (hasTahini) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), W / 2f - 76f, hasShatta ? 151f : 165f, 24f, 32f);
+            if (hasShatta) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), W / 2f - 76f, hasTahini ? 181f : 165f, 24f, 32f);
+            var steps = Recipes.Steps(item);
+            float gap = Mathf.Min(55f, 320f / Mathf.Max(1, steps.Count));
+            for (int i = 0; i < steps.Count; i++)
+            {
+                string step = steps[i];
+                float x = W / 2f + (steps.Count - 1 - 2f * i) * gap / 2f;
+                Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, 222f, 39f, 39f);
+                Fit(Spr(p, "Text/recipe_" + (step.StartsWith("special:") ? "feature" : step), OPanelItem + 2),
+                    x, 249f, gap - 2f, 13f);
+            }
+            string key = Recipes.BaseKey(item);
+            int count = Recipes.Count(key), rank = Recipes.Rank(count);
+            FitCenter(Spr(p, "Text/mastery_" + rank, OPanelItem), W / 2f, 275f, 92f);
+            Number(p, Mathf.Min(count, Recipes.Target(count)) + "/" + Recipes.Target(count), W / 2f + 90f, 275f, OPanelItem, 20f);
+            Block(p, W / 2f - 50f, 285f, 100f, 5f, Hex(0x876b47), OPanelItem);
+            Block(p, W / 2f - 50f, 285f, 100f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
+            int current = index;
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { ClosePanel(); _layer = Layer.Map; });
+            Pop(p);
+        }
+
         void ShowMap()
         {
             _shopRevision++;
@@ -4002,6 +4039,8 @@ namespace Maeda
             }
             var tasksBtn = Center(Spr(_mapRoot, "Text/btn_tasks", OStation + 4), 172f, 32f, 40f);
             AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", 0.8f); ShowTasks(); }, null, 1, 4f);
+            var recipeBook = Center(Spr(_mapRoot, "Text/btn_book", OStation + 4), 262f, 32f, 38f);
+            AddHit(Layer.Map, recipeBook, () => ShowBook(0), null, 1, 3f);
             if (Save.Unlocked >= 2)
             {
                 var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
@@ -5076,10 +5115,19 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "book")
+                {
+                    ShowMap();
+                    ShowBook(0);
+                    bool first = _panel != null && _layer == Layer.Panel;
+                    ShowBook(1);
+                    if (first && _panel != null && _layer == Layer.Panel) Debug.Log("[Maeda] book flow passed");
+                    return false;
+                }
                 if (flow == "coach")
                 {
                     BeginCoach();

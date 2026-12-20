@@ -104,6 +104,53 @@ namespace Maeda
     /// <summary>Ordered, player-facing ingredients for an order, including its featured-dish step.</summary>
     public static class Recipes
     {
+        // Same unlock order as the web recipe book, including each rotating specialty once.
+        static readonly string[] BookCodes = { "foul", "fries", "tea", "foulT", "egg", "mix", "foulEgg", "bowl", "falafel", "foulA", "friesH", "falafelAH", "foulL", "falafelAL", "foulLT" };
+        static readonly int[] BookDays = { 1, 1, 2, 3, 4, 5, 6, 7, 9, 11, 14, 16, 19, 21, 22 };
+        public static List<string> Book(int day)
+        {
+            var result = new List<string>();
+            day = Mathf.Clamp(day, 1, LevelDef.Total);
+            for (int i = 0; i < BookCodes.Length; i++) if (BookDays[i] <= day) result.Add(BookCodes[i]);
+            for (int d = 25; d <= day; d++)
+            {
+                var special = Specials.AtDay(d);
+                if (special != null && !result.Contains("special:" + special)) result.Add("special:" + special);
+            }
+            return result;
+        }
+        public static Item BookItem(string code) => code.StartsWith("special:") ? Item.Featured(code.Substring(8)) : LevelDef.Code(code);
+        public static string BookName(string code) => code.StartsWith("special:") ? code.Substring(8) : code;
+        public static string BaseKey(Item item)
+        {
+            if (item == null) return null;
+            if (item.kind == Kind.Special) return item.special;
+            if (item.kind == Kind.Tea) return "tea";
+            if (item.kind == Kind.Dish) return item.dish == DishKind.Foul ? "bowl" : item.dish == DishKind.Eggs ? "egg" : null;
+            if (item.kind != Kind.Half) return null;
+            switch (item.fills)
+            {
+                case Fill.Foul: return "foul";
+                case Fill.Fries: return "fries";
+                case Fill.Taameya: return "falafel";
+                case Fill.Foul | Fill.Fries: return "mix";
+                case Fill.Foul | Fill.Egg: return "foulEgg";
+                default: return null;
+            }
+        }
+        public static readonly string[] MasteryKeys = { "foul", "fries", "tea", "egg", "mix", "foulEgg", "bowl", "falafel", "aubergine", "cheese", "pickles", "mint", "oilbeans", "shakshuka", "stuffed", "moussaka", "alex", "sahlab" };
+        public static int Count(string key) => PlayerPrefs.GetInt("maeda.mastery." + key, 0);
+        public static int Rank(int count) => count >= 50 ? 3 : count >= 20 ? 2 : count >= 5 ? 1 : 0;
+        public static int Target(int count) => count >= 20 ? 50 : count >= 5 ? 20 : 5;
+        public static void Record(Item item)
+        {
+            string key = BaseKey(item);
+            if (key == null) return;
+            string pref = "maeda.mastery." + key;
+            PlayerPrefs.SetInt(pref, Mathf.Min(999999, PlayerPrefs.GetInt(pref, 0) + 1));
+            CloudSave.Touch();
+        }
+
         public static List<string> Steps(Item item)
         {
             var steps = new List<string>();
