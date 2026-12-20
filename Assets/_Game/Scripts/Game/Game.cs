@@ -679,6 +679,7 @@ namespace Maeda
             StreetTraffic.Build(_playRoot, OWall + 4);
             // the two carriers and the street cat, the rest of what traffic() and streetCat() put in #street
             StreetActors.Build(_playRoot, OWall + 4);
+            StreetWeather.Build(_playRoot, OWall + 8);
 
             // the host, feet just above the band. There is no standing customer row: in the web every customer is a
             // live canvas that walks in, so a painted row here would stand in front of the real ones.
@@ -3305,6 +3306,7 @@ namespace Maeda
             PlaceStreet();
             StreetTraffic.Restart();
             StreetActors.Restart();
+            StreetWeather.Set(_level, DateTime.Now.Month - 1);
             Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(true);      // the web draws the kettle on every day
@@ -3414,6 +3416,7 @@ namespace Maeda
             _clock += dt;
             StreetTraffic.Advance(_clock);
             StreetActors.Advance(_clock);
+            StreetWeather.Advance(_clock);
             if (_endAt < 0)
             {
                 if (_shiftStarted)
@@ -5368,10 +5371,24 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "weather")
+                {
+                    StreetWeather.Set(8, 0);
+                    var rainStart = StreetWeather.Probe;
+                    StreetWeather.Advance(.5f);
+                    bool rain = StreetWeather.CurrentKind == "rain" && StreetWeather.Visible && StreetWeather.Probe != rainStart;
+                    StreetWeather.Set(4, 2);
+                    var leafStart = StreetWeather.Probe;
+                    StreetWeather.Advance(1f);
+                    bool spring = StreetWeather.CurrentKind == "spring" && StreetWeather.Visible && StreetWeather.Probe != leafStart;
+                    StreetWeather.Set(8, 0);
+                    if (rain && spring && StreetWeather.CurrentKind == "rain") Debug.Log("[Maeda] weather flow passed");
+                    return false;
+                }
                 if (flow == "weekly")
                 {
                     int previous = Weekly.Finish;

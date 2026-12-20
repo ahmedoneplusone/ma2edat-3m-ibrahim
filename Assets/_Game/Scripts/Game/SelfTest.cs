@@ -335,6 +335,13 @@ namespace Maeda
         static void CheckWeekly()
         {
             Weekly.TodayOverride = new DateTime(2025, 1, 4); // Saturday: first week in the web game's rotation.
+            Check("street weather follows web day and season rules", StreetWeather.Kind(1, 2) == "clear"
+                && StreetWeather.Kind(8, 0) == "rain" && StreetWeather.Kind(11, 2) == "rain"
+                && StreetWeather.Kind(5, 0) == "mist" && StreetWeather.Kind(6, 0) == "breeze"
+                && StreetWeather.Kind(4, 2) == "spring" && StreetWeather.Kind(4, 6) == "summer"
+                && StreetWeather.Kind(7, 0) == "clear");
+            foreach (string key in new[] { "rain-0", "rain-1", "rain-2", "haze-mist", "haze-summer", "leaf-spring", "leaf-gold", "leaf-green", "ripple" })
+                Check("street weather artwork " + key, Resources.Load<Sprite>("Art/Web/weather-" + key) != null);
             Check("weekly rotation begins on Saturday", Weekly.Week == 0 && Weekly.Challenge == 0 && Weekly.Progress == 0);
             Check("weekly progress accumulates", !Weekly.Record(34) && Weekly.Progress == 34 && !Weekly.Prize(0));
             Check("weekly goal awards its own finish", Weekly.Record(1) && Weekly.Progress == 35 && Weekly.Prize(0)
