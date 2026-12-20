@@ -4879,24 +4879,25 @@ namespace Maeda
 
         void ShowExpansion()
         {
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/title_expansion", OPanelItem), W / 2f, PanelTitleY, 310f);
-            for (int i = 0; i < 4; i++) Fit(Spr(p, "Web/plate", OPanelItem), W / 2f - 116f + i * 55f, 145f, 49f, 32f);
-            Fit(Spr(p, "Web/kettle", OPanelItem), W / 2f + 120f, 145f, 48f, 43f);
-            FitCenter(Spr(p, "Text/expansion_note", OPanelItem), W / 2f, 201f, 350f);
-            if (Save.CanExpand)
+            ClosePanel();
+            _panel = new GameObject("web cart expansion").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var panel = _panel;
+            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            bool open = Save.CanExpand;
+            void ArtAtScreen(string name, int order) => Stretch(Spr(panel, "Web/expansion-" + name, order), 422f, 195f, 584f, 390f);
+            ArtAtScreen(open ? "open-base" : "locked-base", OPanel);
+            AddHit(Layer.Panel, 664f, 50f, 50f, 70f, () => { Sound.Play("button", .8f); ShowShop(); }, null, 3);
+            if (open)
             {
-                PanelButton(p, Save.Expanded ? "Text/btn_shrink_cart" : "Text/btn_expand_cart", W / 2f + 78f, 270f,
-                    () => { Save.SetExpanded(!Save.Expanded); ClosePanel(); _layer = Layer.Map; ShowShop(); });
-                PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 270f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
+                ArtAtScreen(Save.Expanded ? "button-shrink" : "button-open", OPanel + 2);
+                AddHit(Layer.Panel, 315f, 252f, 214f, 58f, () =>
+                {
+                    if (Save.SetExpanded(!Save.Expanded)) { Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success); }
+                    ShowExpansion();
+                }, null, 2);
             }
-            else
-            {
-                FitCenter(Spr(p, "Text/expansion_locked", OPanelItem), W / 2f, 236f, 320f);
-                Number(p, $"{Save.TotalStars}/24", W / 2f, 261f, OPanelItem + 1, 24f);
-                PanelButton(p, "Text/btn_ok", W / 2f, 300f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
-            }
-            Pop(p);
+            else ArtAtScreen("left-" + Mathf.Clamp(24 - Save.TotalStars, 1, 24), OPanel + 2);
         }
 
         Transform _shopHint;
@@ -5857,6 +5858,8 @@ namespace Maeda
                 {
                     var keys = new List<string> { "maeda.coins", "maeda.unlocked",
                         "maeda.up_boil", "maeda.up_boil.target", "maeda.up_eggplate", "maeda.up_eggplate.target" };
+                    keys.Add("maeda.expanded");
+                    for (int day = 1; day <= LevelDef.Total; day++) keys.Add("maeda.stars." + day);
                     foreach (var upgrade in Upgrades.All)
                     {
                         keys.Add("maeda." + upgrade.key); keys.Add("maeda." + upgrade.key + ".target");
@@ -5871,6 +5874,8 @@ namespace Maeda
                     try
                     {
                         PlayerPrefs.SetInt("maeda.unlocked", 1); PlayerPrefs.SetInt("maeda.coins", 1000);
+                        PlayerPrefs.SetInt("maeda.expanded", 0);
+                        for (int day = 1; day <= LevelDef.Total; day++) PlayerPrefs.SetInt("maeda.stars." + day, 0);
                         PlayerPrefs.SetInt("maeda.up_egg", 0); PlayerPrefs.SetInt("maeda.up_egg.target", 0); PlayerPrefs.SetInt("maeda.up_egg.until", 0);
                         PlayerPrefs.SetInt("maeda.up_fpan", 0); PlayerPrefs.SetInt("maeda.up_fpan.target", 0); PlayerPrefs.SetInt("maeda.up_fpan.until", 0);
                         PlayerPrefs.SetInt("maeda.up_boil", 0); PlayerPrefs.SetInt("maeda.up_boil.target", 0);
@@ -5916,8 +5921,25 @@ namespace Maeda
                         var expansion = At(278f, 132f); shopPanel = _panel;
                         if (expansion == null) return false;
                         expansion.tap();
-                        if (_panel == shopPanel) return false;
-                        ShowShop();
+                        if (_panel == shopPanel || Save.CanExpand) return false;
+                        var expansionClose = At(690f, 85f);
+                        if (expansionClose == null) return false;
+                        expansionClose.tap();
+                        for (int day = 1; day <= 8; day++) PlayerPrefs.SetInt("maeda.stars." + day, 3);
+                        expansion = At(278f, 132f);
+                        if (expansion == null) return false;
+                        expansion.tap();
+                        var toggle = At(422f, 280f);
+                        if (toggle == null || !Save.CanExpand) return false;
+                        toggle.tap();
+                        if (!Save.Expanded) return false;
+                        toggle = At(422f, 280f);
+                        if (toggle == null) return false;
+                        toggle.tap();
+                        if (Save.Expanded) return false;
+                        expansionClose = At(690f, 85f);
+                        if (expansionClose == null) return false;
+                        expansionClose.tap();
                         var close = At(685f, 45f);
                         if (close == null) return false;
                         close.tap();

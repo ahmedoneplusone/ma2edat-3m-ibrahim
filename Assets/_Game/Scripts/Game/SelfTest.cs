@@ -254,6 +254,10 @@ namespace Maeda
                     Check("web shop description " + gear + " " + rank, Resources.Load<Sprite>("Art/Web/shop-desc-" + gear + "-" + rank) != null);
             }
             Check("web shop insufficient-coins hint", Resources.Load<Sprite>("Art/Text/shop_need_coins") != null);
+            foreach (var name in new[] { "locked-base", "open-base", "button-open", "button-shrink" })
+                Check("web expansion art " + name, Resources.Load<Sprite>("Art/Web/expansion-" + name) != null);
+            for (int left = 1; left <= 24; left++)
+                Check("web expansion remaining stars " + left, Resources.Load<Sprite>("Art/Web/expansion-left-" + left) != null);
         }
 
         static void CheckSpecials()
