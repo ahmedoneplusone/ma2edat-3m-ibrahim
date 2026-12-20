@@ -140,6 +140,9 @@ namespace Maeda
             Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 4 && !Upgrades.Pending(kettle));
             Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 455);
             Check("skip cost follows remaining time", Upgrades.SkipCost(kettle) == 29);
+            _upgradeNow -= 100;
+            Check("clock rewind keeps the full skip cost", Upgrades.SkipCost(kettle) == 39);
+            _upgradeNow += 100;
             Save.Coins = 10;
             Check("skip cannot spend unavailable coins", !Upgrades.Buy(kettle) && Upgrades.Pending(kettle) && Save.Coins == 10);
             Save.Coins = 455;
@@ -258,6 +261,18 @@ namespace Maeda
                 Check("web expansion art " + name, Resources.Load<Sprite>("Art/Web/expansion-" + name) != null);
             for (int left = 1; left <= 24; left++)
                 Check("web expansion remaining stars " + left, Resources.Load<Sprite>("Art/Web/expansion-left-" + left) != null);
+            Check("web skip background", Resources.Load<Sprite>("Art/Web/skip-base") != null);
+            foreach (var gear in new[] { "fries", "tea", "foul", "egg", "falafel", "greens" })
+                Check("web skip label " + gear, Resources.Load<Sprite>("Art/Web/skip-label-" + gear) != null);
+            for (int cost = 0; cost <= 29; cost++)
+                Check("web skip price " + cost, Resources.Load<Sprite>("Art/Web/skip-row-" + cost) != null);
+            Check("skip controls never overlap at free, single-digit or double-digit prices",
+                Game.SkipButtonSplit(0) > 393.3f && Game.SkipButtonSplit(0) < 409.3f
+                && Game.SkipButtonSplit(8) > 382f && Game.SkipButtonSplit(8) < 397.3f
+                && Game.SkipButtonSplit(29) > 379.3f && Game.SkipButtonSplit(29) < 392f
+                && Game.SkipButtonSplit(39) > 399f && Game.SkipButtonSplit(39) < 414f);
+            Check("skip never charges more than the displayed quote", Game.SkipQuoteValid(8, 8)
+                && Game.SkipQuoteValid(8, 7) && !Game.SkipQuoteValid(8, 9));
         }
 
         static void CheckSpecials()

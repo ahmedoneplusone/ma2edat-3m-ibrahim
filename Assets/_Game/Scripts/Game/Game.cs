@@ -5008,52 +5008,79 @@ namespace Maeda
             }
         }
 
+        static readonly float[] SkipTimerX = { 377.66f, 374.66f, 371.45f, 373.34f, 382.04f, 360.84f };
+        // The web buttons shift as the price text changes; keep the touch boundary in their visible gap.
+        internal static float SkipButtonSplit(int cost) => cost <= 0 ? 401f : cost < 10 ? 389f : cost <= 29 ? 385f : 406f;
+        internal static bool SkipQuoteValid(int shown, int actual) => actual <= shown;
+
         void ShowUpgradeSkip(Upgrades.Def def)
         {
             if (!Upgrades.Pending(def) || Upgrades.Remaining(def) == 0)
             { Upgrades.Complete(def); ShowShop(); return; }
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/upgrade_skip_title", OPanelItem), W / 2f, PanelTitleY, 310f);
-            FitCenter(Spr(p, "Text/upgrade_skip_note", OPanelItem), W / 2f, 150f, 350f);
-            var timerText = new GameObject("upgrade remaining").transform; timerText.SetParent(p, false);
-            var costText = new GameObject("upgrade cost").transform; costText.SetParent(p, false);
-            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f + 22f, 222f, 22f);
-            var confirm = Center(Spr(p, "Text/btn_upgrade_skip", OPanelItem), W / 2f + 78f, 268f);
-            AddHit(Layer.Panel, confirm, () =>
-            {
-                if (Upgrades.Buy(def))
+            int index = Array.IndexOf(ShopKeys, def.key);
+            if (index < 0) { ShowShop(); return; }
+            ClosePanel();
+            _panel = new GameObject("web upgrade time skip").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var panel = _panel;
+            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/skip-" + name, order), 422f, 195f, 584f, 390f);
+            ScreenArt("base", OPanel); ScreenArt("label-" + ShopArtKeys[index], OPanel + 1);
+            var row = Stretch(Spr(panel, "Web/skip-row-0", OPanel + 2), 422f, 195f, 584f, 390f);
+            var highCost = new GameObject("large skip cost").transform; highCost.SetParent(panel, false);
+            Center(Spr(highCost, "Text/btn_upgrade_wait", OPanel + 2), 338f, 248f, 40f);
+            Center(Spr(highCost, "Text/btn_upgrade_skip", OPanel + 2), 475f, 248f, 40f);
+            Center(Spr(highCost, "UI/icon_coin", OPanel + 3), 430f, 281f, 17f);
+            var costDigits = new GameObject("large skip price").transform; costDigits.SetParent(highCost, false);
+            highCost.gameObject.SetActive(false);
+            var timer = new GameObject("skip timer").transform; timer.SetParent(panel, false);
+            AddHit(Layer.Panel, 642f, 83f, 52f, 52f, () => { Sound.Play("button", .8f); ShowShop(); }, null, 4);
+            int quotedCost = Upgrades.SkipCost(def), shown = -1;
+            float split = SkipButtonSplit(quotedCost);
+            _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
+                rect = () => new UnityEngine.Rect(270f * U, (H - 276f) * U, (split - 270f) * U, 54f * U),
+                tap = () => { Sound.Play("button", .8f); ShowShop(); } });
+            _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
+                rect = () => new UnityEngine.Rect(split * U, (H - 276f) * U, (573f - split) * U, 54f * U),
+                tap = () =>
                 {
-                    Sound.Play("unlock", .9f); Haptics.Play(Haptics.Kind.Success);
-                    ClosePanel(); _layer = Layer.Map; ShowShop();
+                    if (!SkipQuoteValid(quotedCost, Upgrades.SkipCost(def)))
+                    { Sound.Play("wrong", .5f); Paint(Upgrades.Remaining(def)); return; }
+                    if (Upgrades.Buy(def)) { Sound.Play("unlock", .9f); Haptics.Play(Haptics.Kind.Success); ShowShop(); }
+                    else { Sound.Play("wrong", .5f); ShopNotice(null); }
+                } });
+            void Paint(int left)
+            {
+                shown = left; Clear(timer);
+                var digits = Number(timer, $"{left / 60}:{left % 60:00}", SkipTimerX[index], 165f, OPanel + 2, 21f);
+                foreach (var glyph in digits.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
+                int cost = Upgrades.SkipCost(def);
+                quotedCost = cost; split = SkipButtonSplit(cost);
+                row.enabled = cost <= 29; highCost.gameObject.SetActive(cost > 29);
+                if (cost <= 29) row.sprite = Art("Web/skip-row-" + cost);
+                else
+                {
+                    Clear(costDigits);
+                    float size = cost >= 100000 ? 12f : cost >= 10000 ? 15f : 19f;
+                    var amount = Number(costDigits, cost.ToString(), 490f, 281f, OPanel + 3, size);
+                    foreach (var glyph in amount.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
                 }
-                else Kick(confirm);
-            }, null, 0, 2f);
-            PanelButton(p, "Text/btn_upgrade_wait", W / 2f - 78f, 268f, () => { ClosePanel(); _layer = Layer.Map; ShowShop(); });
-            int shown = -1;
+            }
+            Paint(Upgrades.Remaining(def));
             Fx.Run(dt =>
             {
-                if (_panel != p) return false;
+                if (panel == null || _panel != panel) return false;
                 int left = Upgrades.Remaining(def);
                 if (!Upgrades.Pending(def) || left == 0)
                 {
                     if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
-                    ClosePanel(); _layer = Layer.Map; ShowShop(); return false;
+                    ShowShop(); return false;
                 }
-                if (left != shown)
-                {
-                    shown = left;
-                    Clear(timerText); Clear(costText);
-                    Number(timerText, $"{left / 60}:{left % 60:00}", W / 2f, 195f, OPanelItem + 1, 28f);
-                    int cost = Upgrades.SkipCost(def);
-                    Number(costText, cost.ToString(), W / 2f - 8f, 222f, OPanelItem + 1, 24f);
-                    confirm.color = Save.Coins >= cost ? Color.white : new Color(.6f, .6f, .6f, 1f);
-                }
+                if (left != shown) Paint(left);
                 return true;
             });
-            Pop(p);
         }
 
-        /// <summary>Centres a sprite and shrinks it to fit a width.</summary>
         static SpriteRenderer FitCenter(SpriteRenderer sr, float cx, float cy, float maxW)
         {
             Center(sr, cx, cy);
@@ -5905,10 +5932,17 @@ namespace Maeda
                         if (rush == null) return false;
                         rush.tap();
                         if (_panel == shopPanel) return false;
-                        var wait = At(W / 2f - 78f, 268f);
+                        var wait = At(338f, 248f);
                         if (wait == null) return false;
                         wait.tap();
                         if (_panel == null || !Upgrades.Pending(egg)) return false;
+                        rush = At(587f, 299f);
+                        if (rush == null) return false;
+                        rush.tap();
+                        var confirmSkip = At(475f, 248f);
+                        if (confirmSkip == null) return false;
+                        confirmSkip.tap();
+                        if (Upgrades.Pending(egg) || Upgrades.Level("up_egg") != 2 || Save.Coins != 767) return false;
                         var firstTab = At(560f, 132f);
                         if (firstTab == null) return false;
                         firstTab.tap();
