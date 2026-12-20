@@ -4553,7 +4553,7 @@ namespace Maeda
                     else
                         AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f, () => JourneyLocked(pin), null, 2);
                 }
-                var back = Center(Spr(_panel, "Text/btn_map", OPanel + 5), 156f, 122f, 26f);
+                var back = Stretch(Spr(_panel, "Web/journey-back", OPanel + 5), 159f, 124f, 72f, 42f);
                 AddHit(Layer.Panel, back, () => { Sound.Play("button", .8f); ShowJourney(false); }, null, 4, 4f);
             }
         }

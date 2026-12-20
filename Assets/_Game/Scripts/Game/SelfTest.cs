@@ -411,7 +411,7 @@ namespace Maeda
                 && Game.JourneyState(0, 9) == "past" && Game.JourneyState(1, 8) == "future"
                 && Game.JourneyState(1, 9) == "current");
             Check("journey locked days", Game.JourneyDayOpen(1, 0, 9) && !Game.JourneyDayOpen(1, 1, 9));
-            foreach (string name in new[] { "frame", "close", "path-overview", "path-days", "day-green", "day-blue", "day-locked" })
+            foreach (string name in new[] { "frame", "close", "back", "path-overview", "path-days", "day-green", "day-blue", "day-locked" })
                 Check("journey art " + name, Resources.Load<Sprite>("Art/Web/journey-" + name) != null);
             for (int i = 0; i < 7; i++)
             {
