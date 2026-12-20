@@ -2384,7 +2384,7 @@ namespace Maeda
             public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
             public Item meal;
             public SpriteRenderer body, bubble;
-            public Hit recipeHit;
+            public Hit recipeHit, ticketHit;
             public Transform ticket;
             public float ticketTop = 66.3f;
             public WaitBar patienceBar;
@@ -2653,6 +2653,7 @@ namespace Maeda
         void BuildTicket(Customer c)
         {
             if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
+            if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
             Clear(c.ticket);
             float x = TicketX[c.slot];
             int want = 0;
@@ -2666,6 +2667,9 @@ namespace Maeda
             var bubble = Spr(c.ticket, null, OTicket);
             bubble.sprite = BubbleSprite();
             Center(bubble, bx + BubbleOffX, BubbleBottom - BubbleH / 2f + BubbleOffY, BubbleTexH);
+            AddHit(Layer.Play, bubble, () => TapCustomer(c), () => !c.leaving && c.x >= c.targetX - 1f, 2, 1f);
+            c.ticketHit = _hits[_hits.Count - 1];
+            c.ticketHit.startsShift = false;
             var recipeBadge = Fit(Spr(c.ticket, "Text/recipe_badge", OTicketItem + 2), bx - BubbleW / 2f - 5f,
                 BubbleBottom - 17f, 20f, 20f);
             AddHit(Layer.Play, recipeBadge, () => ShowRecipe(c),
@@ -2782,34 +2786,72 @@ namespace Maeda
             }
         }
 
+        static int WantedIndex(Customer customer, Func<Item, bool> wants)
+        {
+            if (customer == null || customer.leaving || customer.x < customer.targetX - 1f) return -1;
+            for (int i = 0; i < customer.items.Count; i++)
+                if (!customer.served[i] && wants(customer.items[i])) return i;
+            return -1;
+        }
+
         Customer OldestWanting(Func<Item, bool> wants, out int index)
         {
             Customer best = null; index = -1;
             foreach (var c in _slots)
             {
-                if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
-                for (int i = 0; i < c.items.Count; i++)
-                {
-                    if (c.served[i] || !wants(c.items[i])) continue;
-                    if (best == null || c.arrivedAt < best.arrivedAt) { best = c; index = i; }
-                    break;
-                }
+                int candidate = WantedIndex(c, wants);
+                if (candidate < 0) continue;
+                // Charity orders take priority; otherwise serve the customer with least patience, as on the web.
+                if (best == null || (c.gift && !best.gift) || (c.gift == best.gift && c.patience < best.patience))
+                { best = c; index = candidate; }
             }
             return best;
         }
 
-        bool Serve(PrepPlate p)
+        void TapCustomer(Customer customer)
+        {
+            if (_mode != Mode.Playing || customer == null || customer.leaving || customer.x < customer.targetX - 1f) return;
+            int remaining = 0, tea = -1;
+            for (int i = 0; i < customer.items.Count; i++)
+            {
+                if (customer.served[i]) continue;
+                remaining++;
+                if (customer.items[i].kind == Kind.Tea) tea = i;
+            }
+            if (remaining == 1 && tea >= 0 && _heat <= 0f && _cups > 0 && ServeTea(customer))
+            {
+                _shiftStarted = true;
+                _cups--;
+                RefreshSupplies();
+                return;
+            }
+            // Start with the selected plate, then cycle through the others like the web's plateOrder.
+            for (int offset = 0; offset < _plates.Count; offset++)
+            {
+                int plateIndex = (_selected + offset) % _plates.Count;
+                var plate = _plates[plateIndex];
+                if (!plate.open || plate.content == null) continue;
+                var content = plate.content;
+                if (WantedIndex(customer, item => item.Same(content)) < 0) continue;
+                if (Serve(plate, customer)) { _shiftStarted = true; return; }
+            }
+            ShowRecipe(customer);
+        }
+
+        bool Serve(PrepPlate p, Customer target = null)
         {
             var it = p.content;
-            // A plain loaf on a plate is the web's 'loaf': it answers a bread order one loaf at a time. This is the
-            // only way bread reaches a customer now that the cutting board is gone.
+            // A plain loaf on a plate is the web's 'loaf': it answers a bread order one loaf at a time.
             bool loaf = it.kind == Kind.Half && it.fills == 0;
-            var c = OldestWanting(o => loaf ? o.kind == Kind.Bread : o.Same(it), out int i);
-            if (c == null) return false;
+            Func<Item, bool> wants = o => loaf ? o.kind == Kind.Bread : o.Same(it);
+            int i = -1;
+            var c = target == null ? OldestWanting(wants, out i) : target;
+            if (target != null) i = WantedIndex(target, wants);
+            if (c == null || i < 0) return false;
             int price = c.gift ? 0 : it.Price();
             if (loaf)
             {
-                price = 1;
+                price = c.gift ? 0 : 1;
                 c.items[i].bread--;
                 if (c.items[i].bread <= 0) c.served[i] = true;
                 Extras.Report("bread", 1);
@@ -2949,10 +2991,12 @@ namespace Maeda
         }
 
         /// <summary>A glass of tea for the first customer waiting for one: it flies from the kettle.</summary>
-        bool ServeTea()
+        bool ServeTea(Customer target = null)
         {
-            var c = OldestWanting(o => o.kind == Kind.Tea, out int i);
-            if (c == null) return false;
+            int i = -1;
+            var c = target == null ? OldestWanting(o => o.kind == Kind.Tea, out i) : target;
+            if (target != null) i = WantedIndex(target, o => o.kind == Kind.Tea);
+            if (c == null || i < 0) return false;
             c.items[i].tea--;
             if (!c.gift) c.paid += 4;
             var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
@@ -3047,6 +3091,7 @@ namespace Maeda
             c.leaveT = 0f;
             _slots[c.slot] = null;
             if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
+            if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
             Kill(c.ticket.gameObject);
             if (happy)
             {
@@ -3185,6 +3230,7 @@ namespace Maeda
             {
                 if (_slots[s] == null) continue;
                 if (_slots[s].recipeHit != null) _hits.Remove(_slots[s].recipeHit);
+                if (_slots[s].ticketHit != null) _hits.Remove(_slots[s].ticketHit);
                 ReleaseFigure(_slots[s]);
                 Kill(_slots[s].ticket.gameObject);
                 _slots[s] = null;
@@ -5212,10 +5258,34 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority") return;
             Fx.Run(dt =>
             {
                 if (_mode != Mode.Playing) return true;
+                if (flow == "priority")
+                {
+                    if (_slots[0] == null || _slots[1] == null || _slots[2] == null) return true;
+                    var first = _slots[0]; var other = _slots[1]; var gift = _slots[2];
+                    foreach (var guest in new[] { first, other, gift })
+                    {
+                        guest.x = guest.targetX;
+                        guest.items = new List<Item> { Item.Half(Fill.Foul) };
+                        guest.served = new bool[1];
+                        guest.gift = false;
+                        guest.patienceMax = 20f;
+                    }
+                    first.patience = 10f; other.patience = 1f;
+                    gift.gift = true; gift.patience = gift.patienceMax = 0f;
+                    _selected = 0;
+                    Selected.content = Item.Half(Fill.Foul);
+                    TapCustomer(first);
+                    bool specific = first.leaving && !other.leaving && !gift.leaving;
+                    Selected.content = Item.Half(Fill.Foul);
+                    bool autoServed = Serve(Selected);
+                    if (specific && autoServed && gift.leaving && !other.leaving)
+                        Debug.Log("[Maeda] priority flow passed");
+                    return false;
+                }
                 if (flow == "help")
                 {
                     Pause();
@@ -5283,7 +5353,8 @@ namespace Maeda
                 featured.patience = featured.patienceMax;
                 _streak = 0; _lastServe = -99f;
                 int expected = ShiftEconomy.Payout(featured.items[0].Price(), 1f, true, featured.gaitId == 11, 1);
-                bool correctPayout = Serve(Selected) && _fed == before + 1 && _coins - coinsBefore == expected;
+                TapCustomer(featured);
+                bool correctPayout = _fed == before + 1 && _coins - coinsBefore == expected;
                 int walletBefore = Save.Coins, shiftEarned = _coins - _bankedCoins;
                 BankCoins();
                 int walletAfter = Save.Coins;
