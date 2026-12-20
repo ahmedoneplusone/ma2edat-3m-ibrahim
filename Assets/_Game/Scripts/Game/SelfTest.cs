@@ -461,6 +461,13 @@ namespace Maeda
         {
             Check("first charity visitor", LevelDef.Get(8).VisitorAt(1) == Visitor.Gift);
             Check("first driver visitor", LevelDef.Get(10).VisitorAt(1) == Visitor.Driver);
+            Check("endless keeps ordinary charity visitor", LevelDef.ForVariant(8, PlayVariant.Endless).VisitorAt(1) == Visitor.Gift);
+            Check("endless keeps ordinary driver", LevelDef.ForVariant(10, PlayVariant.Endless).VisitorAt(1) == Visitor.Driver);
+            Check("timed rush has no visitor", LevelDef.ForVariant(8, PlayVariant.Rush).VisitorAt(1) == Visitor.None);
+            Check("late opening days match web visitor availability", !LevelDef.MayHaveRandomVisitor(22)
+                && LevelDef.MayHaveRandomVisitor(23) && LevelDef.MayHaveRandomVisitor(24));
+            var endlessFestival = LevelDef.ForVariant(32, PlayVariant.Endless);
+            Check("endless removes festival repeats", endlessFestival.occasion == Occasion.None && endlessFestival.VisitorAt(3) == Visitor.None);
             foreach (int day in new[] { 32, 48 })
             {
                 var level = LevelDef.Get(day);

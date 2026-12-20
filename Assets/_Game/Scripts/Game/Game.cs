@@ -3395,8 +3395,7 @@ namespace Maeda
             _variant = variant;
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
             _hood = LevelDef.HoodOf(_level);
-            _def = LevelDef.Get(_level);
-            if (_variant != PlayVariant.Story) { _def.occasion = Occasion.None; _def.visitor = Visitor.None; }
+            _def = LevelDef.ForVariant(_level, _variant);
             _expanded = Save.Expanded;
             _coaching = false;
             _coachSkip.gameObject.SetActive(false);

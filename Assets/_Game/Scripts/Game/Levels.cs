@@ -505,10 +505,26 @@ namespace Maeda
             switch (n)
             {
                 case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 9: case 11:
-                case 13: case 14: case 16: case 17: case 19: case 20: case 21: case 22: case 23: case 24:
+                case 13: case 14: case 16: case 17: case 19: case 20: case 21: case 22:
                     return true;
                 default: return false;
             }
+        }
+
+        internal static bool MayHaveRandomVisitor(int n) => n > 10 && !TeachesNewThing(n);
+        static Visitor OrdinaryVisitorFor(int n)
+            => n == 8 ? Visitor.Gift : n == 10 ? Visitor.Driver
+                : MayHaveRandomVisitor(n) ? (Visitor)Random.Range(0, 3) : Visitor.None;
+
+        // Endless suppresses festivals but retains ordinary visitors; the timed rush suppresses both.
+        public static LevelDef ForVariant(int n, PlayVariant variant)
+        {
+            var d = Get(n);
+            if (variant == PlayVariant.Story) return d;
+            if (variant == PlayVariant.Rush) d.visitor = Visitor.None;
+            else if (d.occasion != Occasion.None) d.visitor = OrdinaryVisitorFor(d.n);
+            d.occasion = Occasion.None;
+            return d;
         }
 
         public Visitor VisitorAt(int arrival)
@@ -531,9 +547,7 @@ namespace Maeda
             d.featured = Specials.AtDay(n);
             d.occasion = OccasionFor(n);
             d.visitor = d.occasion == Occasion.Charity ? Visitor.Gift
-                : d.occasion != Occasion.None ? Visitor.None
-                : n == 8 ? Visitor.Gift : n == 10 ? Visitor.Driver
-                : n > 10 && !TeachesNewThing(n) ? (Visitor)Random.Range(0, 3) : Visitor.None;
+                : d.occasion != Occasion.None ? Visitor.None : OrdinaryVisitorFor(n);
             d.total = 5 + Mathf.Min(28, n) / 2;
             d.goal = d.total - (n < 4 ? 1 : 2);
             d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);
