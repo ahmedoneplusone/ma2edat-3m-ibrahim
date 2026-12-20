@@ -61,6 +61,7 @@ namespace Maeda
                 CheckSpecials();
                 CheckOccasions();
                 CheckModes();
+                CheckJourney();
                 CheckRecipes();
                 Wipe(keys); CheckWeekly(); Weekly.TodayOverride = null;
                 Wipe(keys); CheckAudioChannels();
@@ -400,6 +401,26 @@ namespace Maeda
             Check("web cart finish lamps", Resources.Load<Sprite>("Art/Web/cart-finish-lamp") != null);
             foreach (string label in new[] { "title_weekly", "btn_weekly", "btn_finish_preview", "btn_finish_apply", "weekly_prize_earned" })
                 Check("weekly UI art " + label, Resources.Load<Sprite>("Art/Text/" + label) != null);
+        }
+
+        static void CheckJourney()
+        {
+            Check("journey day boundaries", Game.JourneyDay(0, 0) == 1 && Game.JourneyDay(6, 7) == 56
+                && Game.JourneyDay(1, 0) == 9);
+            Check("journey district progress", Game.JourneyState(0, 1) == "current"
+                && Game.JourneyState(0, 9) == "past" && Game.JourneyState(1, 8) == "future"
+                && Game.JourneyState(1, 9) == "current");
+            Check("journey locked days", Game.JourneyDayOpen(1, 0, 9) && !Game.JourneyDayOpen(1, 1, 9));
+            foreach (string name in new[] { "frame", "close", "path-overview", "path-days" })
+                Check("journey art " + name, Resources.Load<Sprite>("Art/Web/journey-" + name) != null);
+            for (int i = 0; i < 7; i++)
+            {
+                Check("journey district art " + i, Resources.Load<Sprite>("Art/Web/journey-route-" + i) != null
+                    && Resources.Load<Sprite>("Art/Web/journey-title-" + (i + 1)) != null);
+                foreach (string state in new[] { "future", "current", "past" })
+                    Check("journey stop " + i + " " + state, Resources.Load<Sprite>("Art/Web/journey-stop-" + i + "-" + state) != null);
+            }
+            Check("journey overview title", Resources.Load<Sprite>("Art/Web/journey-title-0") != null);
         }
 
         static void CheckExpansion()

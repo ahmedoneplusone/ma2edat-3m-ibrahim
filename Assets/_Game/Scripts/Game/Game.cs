@@ -4391,7 +4391,7 @@ namespace Maeda
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
             Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
             AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
-            AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = false; Go(ShowMap); }), null, 2);
+            AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); }), null, 2);
             AddHit(Layer.Map, 698f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = true; Go(ShowShop); }), null, 2);
             AddHit(Layer.Map, 362f, 11f, 120f, 36f, () => HomeAction(ShowModes), null, 2);
             AddHit(Layer.Map, 694f, 11f, 116f, 36f, () => HomeAction(() => ShowFinish(Weekly.Finish, true)), null, 2);
@@ -4477,6 +4477,75 @@ namespace Maeda
                 }
                 return true;
             });
+        }
+
+        int _journeyHood;
+        bool _journeyZoom;
+        internal static int JourneyDay(int hood, int slot) => hood * LevelDef.Count + slot + 1;
+        internal static string JourneyState(int hood, int unlocked)
+        {
+            int first = JourneyDay(hood, 0);
+            return first > unlocked ? "future" : unlocked < first + LevelDef.Count ? "current" : "past";
+        }
+        internal static bool JourneyDayOpen(int hood, int slot, int unlocked) => JourneyDay(hood, slot) <= unlocked;
+
+        // The web journey has an overview of seven districts and an eight-day route per district.
+        // Images are captured from the original web CSS and artwork; progress remains live Unity state.
+        void ShowJourney(bool zoom)
+        {
+            _journeyZoom = zoom;
+            _journeyHood = Mathf.Clamp(_journeyHood, 0, 6);
+            ClosePanel();
+            _panel = new GameObject("journey").transform;
+            _panel.SetParent(_overlayRoot, false);
+            _panelBody = _panel;
+            _layer = Layer.Panel;
+            Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 187f, 714f, 330f);
+            Stretch(Spr(_panel, "Web/journey-route-" + _journeyHood, OPanel + 1), 422f, 210.5f, 658f, 235f);
+            Stretch(Spr(_panel, zoom ? "Web/journey-path-days" : "Web/journey-path-overview", OPanel + 2), 422f, 210.5f, 658f, 235f);
+            Stretch(Spr(_panel, "Web/journey-title-" + (zoom ? _journeyHood + 1 : 0), OPanel + 5), 422f, 187f, 714f, 330f);
+            Stretch(Spr(_panel, "Web/journey-close", OPanel + 6), 422f, 187f, 714f, 330f);
+            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () => { Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map; }, null, 5);
+            if (!zoom)
+            {
+                float[] xs = { 107f, 186f, 284f, 376f, 468f, 560f, 646f };
+                float[] ys = { 187f, 110f, 195f, 110f, 195f, 110f, 187f };
+                float[] widths = { 91f, 103f, 91f, 91f, 91f, 91f, 91f };
+                for (int i = 0; i < 7; i++)
+                {
+                    int hood = i;
+                    string state = JourneyState(i, Save.Unlocked);
+                    Stretch(Spr(_panel, "Web/journey-stop-" + i + "-" + state, OPanel + 3), xs[i] + widths[i] / 2f, ys[i] + 55.5f, widths[i], 111f);
+                    AddHit(Layer.Panel, xs[i], ys[i], widths[i], 100f, () => { _journeyHood = hood; Sound.Play("button", .8f); ShowJourney(true); }, null, 2);
+                }
+                // The port's extra tools remain available from the established map screen.
+                var tools = Center(Spr(_panel, "Text/btn_map", OPanelItem), 58f, 350f, 32f);
+                AddHit(Layer.Panel, tools, () => { ClosePanel(); _layer = Layer.Map; Go(ShowMap); }, null, 3, 4f);
+            }
+            else
+            {
+                float[] xs = { 159.2f, 238f, 323.4f, 402.3f, 481.1f, 553.4f, 625.7f, 697.9f };
+                float[] ys = { 255f, 184.8f, 255f, 166.1f, 250.4f, 163.8f, 248f, 166.1f };
+                for (int i = 0; i < LevelDef.Count; i++)
+                {
+                    int day = JourneyDay(_journeyHood, i);
+                    bool open = JourneyDayOpen(_journeyHood, i, Save.Unlocked);
+                    string art = !open ? "Text/lvl_locked" : day == Save.Unlocked ? "Text/lvl_next" : "Text/lvl_open";
+                    Center(Spr(_panel, art, OPanel + 3), xs[i], ys[i], 57f);
+                    if (open)
+                    {
+                        Number(_panel, day.ToString(), xs[i], ys[i] - 3f, OPanel + 4, 24f);
+                        int stars = Save.StarsOf(day);
+                        for (int j = 0; j < 3; j++)
+                            Center(Spr(_panel, j < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 4), xs[i] + (j - 1) * 13f, ys[i] + 23f, 14f);
+                        AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f,
+                            () => { Sound.Play("button", .8f); ClosePanel(); Go(() => StartLevel(day)); }, null, 2);
+                    }
+                }
+                var back = Center(Spr(_panel, "Text/btn_map", OPanel + 5), 156f, 122f, 26f);
+                AddHit(Layer.Panel, back, () => { Sound.Play("button", .8f); ShowJourney(false); }, null, 4, 4f);
+            }
         }
 
         void ShowMap()
@@ -5727,8 +5796,8 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home") return;
-            int homePhase = 0, oldHomeSeen = 0;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey") return;
+            int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0;
             bool hadHomeSeen = false;
             string homeSeenKey = null;
             Fx.Run(dt =>
@@ -5741,7 +5810,48 @@ namespace Maeda
                     Debug.Log("[Maeda] home flow passed");
                     return false;
                 }
+                if (flow == "journey" && journeyPhase == 1)
+                {
+                    if (_homeActive || (_mode != Mode.Intro && _mode != Mode.Playing)) return true;
+                    if (hadHomeSeen) PlayerPrefs.SetInt(homeSeenKey, oldHomeSeen); else PlayerPrefs.DeleteKey(homeSeenKey);
+                    ShowHome(); _journeyHood = 0; ShowJourney(true);
+                    Debug.Log("[Maeda] journey flow passed");
+                    return false;
+                }
                 if (_mode != Mode.Playing) return true;
+                if (flow == "journey")
+                {
+                    ShowHome();
+                    var homePoint = new Vector2(427f * U, (H - 300f) * U);
+                    Hit levels = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Map && hit.active() && hit.rect().Contains(homePoint)) { levels = hit; break; }
+                    if (levels == null) return false;
+                    levels.tap();
+                    if (_panel == null || _journeyZoom) return false;
+                    var hoodPoint = new Vector2(153f * U, (H - 232f) * U);
+                    Hit hood = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(hoodPoint)) { hood = hit; break; }
+                    if (hood == null) return false;
+                    hood.tap();
+                    if (!_journeyZoom || _journeyHood != 0) return false;
+                    var backPoint = new Vector2(156f * U, (H - 122f) * U);
+                    Hit back = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(backPoint) && (back == null || hit.priority > back.priority)) back = hit;
+                    if (back == null) return false;
+                    back.tap();
+                    if (_journeyZoom) return false;
+                    ShowJourney(true);
+                    var dayPoint = new Vector2(159.2f * U, (H - 255f) * U);
+                    Hit day = null;
+                    foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(dayPoint)) { day = hit; break; }
+                    if (day == null) return false;
+                    homeSeenKey = "maeda.hood.seen.0";
+                    hadHomeSeen = PlayerPrefs.HasKey(homeSeenKey); oldHomeSeen = PlayerPrefs.GetInt(homeSeenKey, 0);
+                    PlayerPrefs.SetInt(homeSeenKey, 1);
+                    journeyPhase = 1;
+                    day.tap();
+                    return true;
+                }
                 if (flow == "home")
                 {
                     ShowHome();
