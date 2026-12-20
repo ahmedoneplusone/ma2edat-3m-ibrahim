@@ -4,7 +4,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 
 ## Implemented or under validation
 
-- Core kitchen, customers, sauces and the 56-day level structure.
+- The original web home screen and navigation, core kitchen, customers, sauces and the 56-day level structure.
 - All seven neighborhood names are represented in the map and day HUD; screen layouts still need visual review.
 - Rotating specialty dishes and drinks from day 25, with their original game artwork and recipe tips.
 - Charity customers and special occasion rules, including rushes, bus crowds, Ramadan and workshop orders.
@@ -23,7 +23,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 
 ## Remaining work
 
-- Verify both challenge modes, the cart expansion and reserve kettle on actual phone screens.
+- Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Verify guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and the cart-finish fringe and lamps.

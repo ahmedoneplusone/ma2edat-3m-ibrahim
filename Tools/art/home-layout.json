@@ -1,0 +1,74 @@
+{
+  "rays": {
+    "x": 0,
+    "y": 0,
+    "width": 844,
+    "height": 390
+  },
+  "table": {
+    "x": 0,
+    "y": 276,
+    "width": 844,
+    "height": 114
+  },
+  "hero": {
+    "x": 0,
+    "y": 3,
+    "width": 413,
+    "height": 387
+  },
+  "brand": {
+    "x": 358,
+    "y": 32,
+    "width": 438,
+    "height": 240
+  },
+  "pot": {
+    "x": 0,
+    "y": 182,
+    "width": 190,
+    "height": 208
+  },
+  "basket": {
+    "x": 102,
+    "y": 241,
+    "width": 193,
+    "height": 149
+  },
+  "tea": {
+    "x": 726,
+    "y": 256,
+    "width": 118,
+    "height": 134
+  },
+  "play": {
+    "x": 466,
+    "y": 249,
+    "width": 225,
+    "height": 123
+  },
+  "levels": {
+    "x": 380,
+    "y": 255,
+    "width": 94,
+    "height": 102
+  },
+  "shop": {
+    "x": 682,
+    "y": 255,
+    "width": 94,
+    "height": 102
+  },
+  "journal": {
+    "x": 346,
+    "y": 0,
+    "width": 152,
+    "height": 71
+  },
+  "decorate": {
+    "x": 678,
+    "y": 0,
+    "width": 149,
+    "height": 71
+  }
+}

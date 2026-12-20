@@ -3370,11 +3370,13 @@ namespace Maeda
         float _serviceTime;
         int _weeklyCreditedWeek, _weeklyCredited;
         bool _dailyFastBonus, _weeklyPrizeEarned;
+        bool _homeActive, _marketFromHome;
         bool _extraUsed;
         float _endAt = -1f;
 
         void StartLevel(int n, PlayVariant variant = PlayVariant.Story)
         {
+            _homeActive = false;
             _variant = variant;
             _level = Mathf.Clamp(n, 1, LevelDef.Total);
             _hood = LevelDef.HoodOf(_level);
@@ -3974,7 +3976,7 @@ namespace Maeda
             Pop(p);
             // Screenshot harness: this panel waits for a tap, and the simulator cannot be tapped from CI, so every
             // frame stopped here and never showed play. Autoplay presses the start button itself.
-            if (AutoPlay) Later(1.0f, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; });
+            if (AutoPlay) Later(1.0f, () => { if (_mode == Mode.Intro && _panel == p) { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; } });
         }
 
         /// <summary>Springs everything on a panel in except the dim layer behind it.</summary>
@@ -4023,7 +4025,7 @@ namespace Maeda
             void LeaveShift()
             {
                 if (retry) { var mode = _variant; ClosePanel(); StartLevel(_level, mode); }
-                else Go(ShowMap);
+                else Go(ShowHome);
             }
             if (!_shiftStarted) { LeaveShift(); return; }
             var p = OpenPanel();
@@ -4226,7 +4228,7 @@ namespace Maeda
             Pop(p);
         }
 
-        void ShowFinish(int index)
+        void ShowFinish(int index, bool fromHome = false)
         {
             index = (index % 9 + 9) % 9;
             var p = OpenPanel();
@@ -4243,7 +4245,7 @@ namespace Maeda
             if (Weekly.CanWear(index))
             {
                 if (Weekly.Finish == index) FitCenter(Spr(p, "Text/finish_selected", OPanelItem), W / 2f, 252f, 220f);
-                else PanelButton(p, "Text/btn_finish_apply", W / 2f, 252f, () => { Weekly.Wear(index); ShowFinish(index); });
+                else PanelButton(p, "Text/btn_finish_apply", W / 2f, 252f, () => { Weekly.Wear(index); if (fromHome) ShowHome(); else ShowFinish(index); });
             }
             else
             {
@@ -4251,9 +4253,9 @@ namespace Maeda
                 FitCenter(Spr(p, "Text/" + note, OPanelItem), W / 2f, 252f, 230f);
             }
             int current = index;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFinish(current - 1));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFinish(current + 1));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, ShowWeekly);
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFinish(current - 1, fromHome));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFinish(current + 1, fromHome));
+            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly(); });
             Pop(p);
         }
 
@@ -4338,8 +4340,148 @@ namespace Maeda
             Pop(p);
         }
 
+        SpriteRenderer HomeImage(string name, float x, float y, float w, float h, int order)
+            => Stretch(Spr(_mapRoot, "Web/home-" + name, order), x + w / 2f, y + h / 2f, w, h);
+
+        void ShowHome()
+        {
+            _homeActive = true;
+            _shopRevision++;
+            ClosePanel();
+            ClearCustomers();
+            _mode = Mode.Map; _layer = Layer.Map;
+            Sound.StopVoices(); Sound.Street(false); Sound.Music("menu");
+            _playRoot.gameObject.SetActive(false); _hudRoot.gameObject.SetActive(false);
+            _mapRoot.gameObject.SetActive(true);
+            Clear(_mapRoot); _hits.RemoveAll(hit => hit.layer == Layer.Map);
+            SetBleed("Web/street", "Web/wood");
+            Stretch(Spr(_mapRoot, "Web/street", OWall), W / 2f, H / 2f, W, H);
+            HomeImage("rays", 0f, 0f, 844f, 390f, OWall + 1);
+            HomeImage("table", 0f, 276f, 844f, 114f, OWall + 2);
+
+            // Source home art is captured from the web with its own shadows, preserving the original character.
+            var heroRoot = new GameObject("home hero").transform;
+            heroRoot.SetParent(_mapRoot, false);
+            heroRoot.localPosition = D(206.5f, 390f);
+            var hero = Spr(heroRoot, "Web/home-hero", OWall + 4);
+            if (hero.sprite != null)
+            {
+                var bounds = hero.sprite.bounds;
+                hero.transform.localScale = new Vector3(413f * U / bounds.size.x, 387f * U / bounds.size.y, 1f);
+                hero.transform.localPosition = new Vector3(0f, 193.5f * U, 0f) - Vector3.Scale(bounds.center, hero.transform.localScale);
+            }
+            HomeImage("pot", 0f, 182f, 190f, 208f, OWall + 5);
+            HomeImage("basket", 102f, 241f, 193f, 149f, OWall + 6);
+            HomeImage("tea", 726f, 256f, 118f, 134f, OWall + 6);
+            var brand = HomeImage("brand", 358f, 32f, 438f, 240f, OWall + 7);
+            Fx.SpringIn(brand.transform, .55f, .35f);
+            var play = HomeImage("play", 466f, 249f, 225f, 123f, OStation + 4);
+            HomeImage("levels", 380f, 255f, 94f, 102f, OStation + 4);
+            HomeImage("shop", 682f, 255f, 94f, 102f, OStation + 4);
+            HomeImage("journal", 346f, 0f, 152f, 71f, OStation + 4);
+            HomeImage("decorate", 678f, 0f, 149f, 71f, OStation + 4);
+            var dayLabel = Fit(Spr(_mapRoot, "Text/home_day", OStation + 5), 610f, 324f, 48f, 17f);
+            var dayNumber = Number(_mapRoot, Save.Unlocked.ToString(), 580f, 324f, OStation + 5, 20f);
+
+            var gear = Center(Spr(_mapRoot, "Text/round_btn", OStation + 5), 70.6f, 37.4f, 46.8f);
+            Center(Spr(_mapRoot, "Fx/gear", OStation + 6), 70.6f, 37.4f, 26f);
+            AddHit(Layer.Map, gear, ShowSettingsFromHome, null, 2, 3f);
+            // The web overlaps the coin counter and decoration button; the counter sits in the open space here.
+            Center(Spr(_mapRoot, "Text/chip", OStation + 4), 584f, 31f, 30f);
+            Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
+            Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
+            AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
+            AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = false; Go(ShowMap); }), null, 2);
+            AddHit(Layer.Map, 698f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = true; Go(ShowShop); }), null, 2);
+            AddHit(Layer.Map, 362f, 11f, 120f, 36f, () => HomeAction(ShowModes), null, 2);
+            AddHit(Layer.Map, 694f, 11f, 116f, 36f, () => HomeAction(() => ShowFinish(Weekly.Finish, true)), null, 2);
+            AnimateHome(heroRoot, play, dayLabel, dayNumber);
+        }
+
+        void HomeAction(Action action) { Sound.Play("button", .8f); action(); }
+        void ShowSettingsFromHome() => HomeAction(() => ShowSettings());
+
+        void AnimateHome(Transform heroRoot, SpriteRenderer play, SpriteRenderer dayLabel, Transform dayNumber)
+        {
+            var sparks = new List<SpriteRenderer>();
+            var sparkScales = new List<Vector3>();
+            float[] fx = { .07f, .88f, .34f, .93f, .12f }, fy = { .30f, .23f, .85f, .57f, .48f };
+            float[] delay = { 0f, 1.45f, .8f, 2f, .55f };
+            for (int group = 0; group < 2; group++)
+            {
+                float x = group == 0 ? 8.44f : 374.75f, y = group == 0 ? 19.5f : 48.75f;
+                float w = group == 0 ? 388.2f : 405.1f, h = group == 0 ? 354.9f : 198.9f;
+                for (int i = 0; i < 5; i++)
+                {
+                    float sw = i == 4 ? 11.7f : 23.4f, sh = i == 4 ? 15.6f : 27.3f;
+                    var spark = Stretch(Spr(_mapRoot, "Web/home-spark", OStation + 2), x + fx[i] * w + sw / 2f, y + fy[i] * h + sh / 2f, sw, sh);
+                    sparks.Add(spark); sparkScales.Add(spark.transform.localScale);
+                }
+            }
+            var steam = new List<SpriteRenderer>();
+            var steamRects = new List<Vector4>();
+            for (int group = 0; group < 2; group++)
+            {
+                float x = group == 0 ? -21.1f : 742.7f, y = group == 0 ? 198.1f : 272.2f;
+                float w = group == 0 ? 194.1f : 109.7f, h = group == 0 ? 179.4f : 105.3f;
+                float boxX = x + .26f * w, boxY = y - .12f * h, boxW = .44f * w, boxH = .4f * h;
+                float[] positions = { .15f, .4f, .72f };
+                for (int i = 0; i < 3; i++)
+                {
+                    float sw = .13f * boxW, sh = .88f * boxH;
+                    steam.Add(Spr(_mapRoot, "Web/home-steam", OWall + 7));
+                    steamRects.Add(new Vector4(boxX + positions[i] * boxW + sw / 2f, boxY + boxH - sh / 2f, sw, sh));
+                }
+            }
+            Vector3 playScale = play.transform.localScale;
+            Vector3 labelScale = dayLabel.transform.localScale, labelPosition = dayLabel.transform.localPosition;
+            Vector3 dayPivot = D(578.5f, 310.5f);
+            float time = 0f;
+            Fx.Run(dt =>
+            {
+                if (!_homeActive || heroRoot == null || play == null) return false;
+                time += dt;
+                float breathe = .5f - .5f * Mathf.Cos(2f * Mathf.PI * time / 3.2f);
+                heroRoot.localScale = new Vector3(1f, 1f - .019f * breathe, 1f);
+                heroRoot.localRotation = Quaternion.Euler(0f, 0f, -.55f * breathe);
+                float invite = .5f - .5f * Mathf.Cos(2f * Mathf.PI * time / 2.5f);
+                float pulse = 1f + .035f * invite;
+                play.transform.localScale = playScale * pulse;
+                if (dayLabel != null)
+                {
+                    dayLabel.transform.localScale = labelScale * pulse;
+                    dayLabel.transform.localPosition = dayPivot + (labelPosition - dayPivot) * pulse;
+                }
+                if (dayNumber != null)
+                {
+                    dayNumber.localScale = Vector3.one * pulse;
+                    dayNumber.localPosition = dayPivot * (1f - pulse);
+                }
+                for (int i = 0; i < sparks.Count; i++)
+                {
+                    if (sparks[i] == null) continue;
+                    float phase = Mathf.Repeat(time + delay[i % 5], 2.4f) / 2.4f;
+                    float shine = phase < .22f ? phase / .22f : phase < .45f ? 1f - (phase - .22f) / .23f : 0f;
+                    sparks[i].transform.localScale = sparkScales[i] * Mathf.Max(.001f, shine);
+                    sparks[i].transform.localRotation = Quaternion.Euler(0f, 0f, -90f * shine);
+                }
+                for (int i = 0; i < steam.Count; i++)
+                {
+                    if (steam[i] == null) continue;
+                    var rect = steamRects[i];
+                    float offset = i % 3 == 0 ? .7f : i % 3 == 2 ? 1.4f : 0f;
+                    float phase = Mathf.Repeat(time + offset, 2.1f) / 2.1f;
+                    float scale = 1f + .7f * phase;
+                    Stretch(steam[i], rect.x + rect.z * .6f * phase, rect.y + rect.w * Mathf.Lerp(.55f, -.55f, phase), rect.z * scale, rect.w * scale);
+                    var c = steam[i].color; c.a = .8f * (phase < .3f ? phase / .3f : (1f - phase) / .7f); steam[i].color = c;
+                }
+                return true;
+            });
+        }
+
         void ShowMap()
         {
+            _homeActive = false;
             _shopRevision++;
             ClosePanel();
             ClearCustomers();
@@ -4393,6 +4535,9 @@ namespace Maeda
                 var pv = Center(Spr(_mapRoot, "Text/hood_next", OStation + 7), 784f, 72f, 34f);
                 AddHit(Layer.Map, pv, () => { Sound.Play("whoosh", 0.6f); _hood--; ShowMap(); }, null, 1, 6f);
             }
+            var homeBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 82f, 40f);
+            Center(Spr(_mapRoot, "Web/home-icon", OStation + 5), 36f, 82f, 23f);
+            AddHit(Layer.Map, homeBg, () => Go(ShowHome), null, 1, 4f);
             // settings
             var gearBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 806f, 30f, 40f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
@@ -4400,7 +4545,7 @@ namespace Maeda
             if (Save.Unlocked >= 3)
             {
                 var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
-                AddHit(Layer.Map, shopBtn, () => { Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
+                AddHit(Layer.Map, shopBtn, () => { _marketFromHome = false; Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
                 // coins in the same cream pill as the market's, left of the market button
                 Center(Spr(_mapRoot, "Text/chip", OStation + 3), 566f, 32f, 30f);
                 Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 604f, 32f, 18f);
@@ -4477,7 +4622,7 @@ namespace Maeda
         void MarketHeader(bool looks)
         {
             var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
-            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
+            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); if (_marketFromHome) Go(ShowHome); else Go(ShowMap); }, null, 1, 4f);
             if (!looks)
             {
                 var expansion = Center(Spr(_mapRoot, "Text/btn_expand_menu", OStation + 4), 225f, 34f, 38f);
@@ -4647,6 +4792,7 @@ namespace Maeda
 
         void ShowShop()
         {
+            _homeActive = false;
             Upgrades.CompleteAll();
             ClosePanel();
             _mode = Mode.Map;
@@ -4902,7 +5048,7 @@ namespace Maeda
                     if (Random.value < 0.7f) Sound.Uncle("ya_waly", "bilhana");
                     Later(0.7f, () => { if (_panel == p) ShowGift(); });
                 });
-            else PanelButton(p, "Text/btn_ok", W / 2f, 270f, () => { ClosePanel(); _layer = Layer.Map; ShowMap(); });
+            else PanelButton(p, "Text/btn_ok", W / 2f, 270f, () => { ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); });
             Pop(p);
         }
 
@@ -5084,7 +5230,7 @@ namespace Maeda
             // the privacy policy, as the stores ask: a link inside the app
             PanelButton(p, "Text/btn_privacy", W / 2f + 78f, 263f, () => Application.OpenURL(PrivacyUrl));
             PanelButton(p, "Text/btn_help", W / 2f - 78f, 263f, () => ShowHelp(fromPause, true));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); ShowMap(); } });
+            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromPause) Pause(); else { ClosePanel(); if (_homeActive) ShowHome(); else ShowMap(); } });
             Pop(p);
         }
 
@@ -5483,7 +5629,7 @@ namespace Maeda
             if (_ready) return;
             _ready = true;
             Diagnostics.Start();
-            CloudSave.Changed += () => { if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) ShowMap(); };
+            CloudSave.Changed += () => { if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) { if (_homeActive) ShowHome(); else ShowMap(); } };
             CloudSave.Start();
             _hood = LevelDef.HoodOf(Save.Unlocked);        // the map opens on the neighbourhood being played
             Extras.TaskCompleted += TaskToast;
@@ -5519,7 +5665,7 @@ namespace Maeda
             BuildHud();
             ResetKitchen();
             FitCamera();
-            ShowMap();
+            ShowHome();
             // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
             // frame has to show why rather than silently sitting on the boot state.
             if (AutoPlay)
@@ -5581,10 +5727,42 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home") return;
+            int homePhase = 0, oldHomeSeen = 0;
+            bool hadHomeSeen = false;
+            string homeSeenKey = null;
             Fx.Run(dt =>
             {
+                if (flow == "home" && homePhase == 1)
+                {
+                    if (_homeActive || (_mode != Mode.Intro && _mode != Mode.Playing)) return true;
+                    if (hadHomeSeen) PlayerPrefs.SetInt(homeSeenKey, oldHomeSeen); else PlayerPrefs.DeleteKey(homeSeenKey);
+                    ShowHome();
+                    Debug.Log("[Maeda] home flow passed");
+                    return false;
+                }
                 if (_mode != Mode.Playing) return true;
+                if (flow == "home")
+                {
+                    ShowHome();
+                    var points = new[] { new Vector2(580f, 300f), new Vector2(427f, 300f), new Vector2(730f, 300f),
+                        new Vector2(422f, 28f), new Vector2(750f, 28f), new Vector2(71f, 37f) };
+                    Hit playHit = null;
+                    foreach (var point in points)
+                    {
+                        var world = new Vector2(point.x * U, (H - point.y) * U);
+                        Hit match = null;
+                        foreach (var hit in _hits) if (hit.layer == Layer.Map && hit.active() && hit.rect().Contains(world)) { match = hit; break; }
+                        if (match == null) return false;
+                        if (playHit == null) playHit = match;
+                    }
+                    homeSeenKey = "maeda.hood.seen." + LevelDef.HoodOf(Save.Unlocked);
+                    hadHomeSeen = PlayerPrefs.HasKey(homeSeenKey); oldHomeSeen = PlayerPrefs.GetInt(homeSeenKey, 0);
+                    PlayerPrefs.SetInt(homeSeenKey, 1);
+                    homePhase = 1;
+                    playHit.tap();
+                    return true;
+                }
                 if (flow == "receipt")
                 {
                     _mode = Mode.Won;
