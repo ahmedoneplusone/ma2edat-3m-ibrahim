@@ -187,6 +187,7 @@ def main():
     save("intro_rush", text_img("قدّم أكبر عدد في دقيقة واحدة", BODY, 13, INK))
     save("mode_served", text_img("خدمت", BODY, 15, INK))
     save("mode_best", text_img("رقمك", BODY, 15, INK))
+    save("fast_daily_bonus", text_img("مكافأة الطلبات السريعة +٣٠", BODY, 12, INK))
     save("title_recipe", text_img("مكونات الطلب", DISPLAY, 25, CREAM))
     button("recipe_badge", "?", w=24, h=24, fill=TEAL, size=14)
     for key, label in {"bread":"عيش", "foul":"فول", "fries":"بطاطس", "egg":"بيض",

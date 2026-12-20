@@ -15,7 +15,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
 - Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Customer visit milestones and their journal stories, with cloud-synced progress.
-- Daily gifts, tasks and achievements, save syncing and inactive rewarded-ad hooks.
+- Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, save syncing and inactive rewarded-ad hooks.
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 
@@ -25,6 +25,6 @@ A change listed here is not a claim that it has passed phone testing. Check the 
 - Verify guided lessons and the recipe book on devices, including its layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
 - Verify customer friendship stories and visit progress. Port the web game’s weekly challenges, star-unlocked and challenge-unlocked cart finishes, and weather effects; compare their saved state and presentation.
-- Verify order payouts, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
+- Verify order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
 - Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.

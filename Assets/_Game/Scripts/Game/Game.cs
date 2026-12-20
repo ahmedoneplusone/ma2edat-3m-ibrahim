@@ -3002,7 +3002,9 @@ namespace Maeda
                 {
                     Combo(c);
                     float ratio = c.patienceMax > 0f ? c.patience / c.patienceMax : 0f;
-                    int earned = ShiftEconomy.Payout(c.paid, ratio, _level > 1 || _variant != PlayVariant.Story, c.gaitId == 11, _streak);
+                    bool fastEligible = _level > 1 || _variant != PlayVariant.Story;
+                    if (fastEligible && ratio > .87f) _perfect++;
+                    int earned = ShiftEconomy.Payout(c.paid, ratio, fastEligible, c.gaitId == 11, _streak);
                     _coins += earned;
                     FloatCoins(earned, c.x + 30f, 140f);
                 }
@@ -3216,7 +3218,8 @@ namespace Maeda
         }
         float _timeLeft;
         bool _shiftStarted;
-        int _fed, _angry, _coins, _bankedCoins;
+        int _fed, _angry, _coins, _bankedCoins, _perfect;
+        bool _dailyFastBonus;
         bool _extraUsed;
         float _endAt = -1f;
 
@@ -3234,7 +3237,7 @@ namespace Maeda
             Sound.StopVoices();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _dailyFastBonus = false; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _shiftStarted = false;
             _clock = 0f;
@@ -3443,6 +3446,7 @@ namespace Maeda
         void Win()
         {
             int stars = _fed == _def.total && _burnt == 0 ? 3 : _fed >= _def.total - 1 ? 2 : 1;
+            AwardFastDaily();
             Save.Stars(_level, stars);
             BankCoins();
             if (stars == 3) Extras.Report("stars3", 1);
@@ -3456,6 +3460,7 @@ namespace Maeda
         void FinishVariant()
         {
             int stars = GameModes.Stars(_variant, _fed);
+            AwardFastDaily();
             BankCoins();
             Save.RecordBest(_variant, _fed);
             Extras.CheckAchievements();
@@ -3468,6 +3473,7 @@ namespace Maeda
                 Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem + 1),
                     W / 2f + (1 - i) * 47f, 140f, i == 1 ? 42f : 35f);
             }
+            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 168f, 240f);
             FitCenter(Spr(p, "Text/mode_served", OPanelItem), W / 2f + 64f, 190f, 90f);
             Number(p, _fed.ToString(), W / 2f - 16f, 190f, OPanelItem + 1, 25f);
             FitCenter(Spr(p, "Text/mode_best", OPanelItem), W / 2f + 64f, 222f, 90f);
@@ -3482,6 +3488,13 @@ namespace Maeda
             Pop(p);
         }
 
+        void AwardFastDaily()
+        {
+            if (!Extras.ClaimFastDaily(_perfect)) return;
+            _dailyFastBonus = true;
+            _coins += 30;
+        }
+
         void BankCoins()
         {
             int additional = ShiftEconomy.Unbanked(_coins, _bankedCoins);
@@ -3493,6 +3506,7 @@ namespace Maeda
 
         void Lose()
         {
+            AwardFastDaily();
             BankCoins();
             Extras.CheckAchievements();
             _mode = Mode.Lost;
@@ -3866,6 +3880,7 @@ namespace Maeda
                 if (shown == full.Count) Fx.Confetti(p, new Vector3(W * U / 2f, H * U / 2f + 0.4f, 0f), 46, OPanelItem + 3);
                 return shown < full.Count;
             });
+            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 175f, 240f);
             // coins earned: number and coin as one pair; beside it, double them for watching a short video
             Transform coinRow = null;
             int earned = _coins;
@@ -3914,6 +3929,7 @@ namespace Maeda
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => Sound.Uncle("maalesh"));
             Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
+            if (_dailyFastBonus) FitCenter(Spr(p, "Text/fast_daily_bonus", OPanelItem), W / 2f, 225f, 240f);
             if (!_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady)
             {
                 // a minute more for watching a short video (rewarded ad), once per level
@@ -5224,8 +5240,15 @@ namespace Maeda
                 featured.patience = featured.patienceMax;
                 _streak = 0; _lastServe = -99f;
                 int expected = ShiftEconomy.Payout(featured.items[0].Price(), 1f, true, featured.gaitId == 11, 1);
-                if (Serve(Selected) && _fed == before + 1 && _coins - coinsBefore == expected)
-                    Debug.Log("[Maeda] feature flow passed");
+                bool correctPayout = Serve(Selected) && _fed == before + 1 && _coins - coinsBefore == expected;
+                int walletBefore = Save.Coins, shiftEarned = _coins - _bankedCoins;
+                BankCoins();
+                int walletAfter = Save.Coins;
+                BankCoins();
+                bool creditedOnce = walletAfter == walletBefore + shiftEarned && Save.Coins == walletAfter;
+                Save.Coins = walletBefore;
+                _bankedCoins = 0;
+                if (correctPayout && creditedOnce) Debug.Log("[Maeda] feature flow passed");
                 return false;
             });
         }

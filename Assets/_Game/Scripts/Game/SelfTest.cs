@@ -425,6 +425,15 @@ namespace Maeda
                 Check("book interface " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("upgrades extend the web burn window", Mathf.Approximately(Upgrades.BurnTime(1, 0), 15f)
                 && Mathf.Approximately(Upgrades.BurnTime(9, 1), 31f) && Mathf.Approximately(Upgrades.BurnTime(9, 3), 41f));
+            Extras.TodayOverride = 0; // 2026-01-01 was Thursday, so the goal is two fast orders.
+            PlayerPrefs.DeleteKey("maeda.daily.fast");
+            Check("fast daily goal matches the weekday", Extras.FastGoal == 2 && !Extras.ClaimFastDaily(1));
+            Check("fast daily reward is once per day", Extras.ClaimFastDaily(2) && !Extras.ClaimFastDaily(2));
+            Extras.TodayOverride = 1;
+            Check("fast daily resets the next day", Extras.FastGoal == 3 && Extras.ClaimFastDaily(3));
+            Check("fast daily reward survives cloud sync", CloudSave._keys.ContainsKey("maeda.daily.fast")
+                && Resources.Load<Sprite>("Art/Text/fast_daily_bonus") != null);
+            Extras.TodayOverride = null;
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
             Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17

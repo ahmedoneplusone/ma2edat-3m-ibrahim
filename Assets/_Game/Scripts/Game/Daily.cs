@@ -19,6 +19,18 @@ namespace Maeda
         internal static int? TodayOverride;
         public static int Today => TodayOverride ?? (int)(DateTime.Now.Date - Epoch).TotalDays;
 
+        // Web daily challenge: 2–5 fast customers in one shift, once per local calendar day.
+        public static int FastGoal => 2 + (int)Epoch.AddDays(Today).DayOfWeek % 4;
+        public static bool FastDailyClaimed => PlayerPrefs.GetInt("maeda.daily.fast", int.MinValue) == Today;
+        public static bool ClaimFastDaily(int fastServes)
+        {
+            if (FastDailyClaimed || fastServes < FastGoal) return false;
+            PlayerPrefs.SetInt("maeda.daily.fast", Today);
+            CloudSave.Touch();
+            PlayerPrefs.Save();
+            return true;
+        }
+
         static int Streak => PlayerPrefs.GetInt("maeda.daily.streak", 0);
         static int LastClaim => PlayerPrefs.GetInt("maeda.daily.last", -999);
 
@@ -154,6 +166,7 @@ namespace Maeda
 
         static partial void TrackDaily()
         {
+            CloudSave.Track("maeda.daily.fast", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.daily.streak", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.daily.last", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.task.day", CloudSave.Rule.Latest);
