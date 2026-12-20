@@ -156,21 +156,48 @@ namespace Maeda
             Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
             for (int rank = 0; rank < fries.prices.Length; rank++)
                 Check("fries upgrade description " + rank, Resources.Load<Sprite>("Art/Text/up_fpan_desc_" + rank) != null);
-            var boil = Array.Find(Upgrades.All, d => d.key == "up_boil");
-            var eggPlate = Array.Find(Upgrades.All, d => d.key == "up_eggplate");
+            var egg = Array.Find(Upgrades.All, d => d.key == "up_egg");
             Save.Coins = 1000;
-            Check("eggs begin at two", Upgrades.BoilBatch + Upgrades.EggHold - 2 == 2 && Mathf.Approximately(Upgrades.BoilTime, 4.2f));
-            Check("egg pot upgrade adds an egg", Upgrades.Buy(boil) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 3);
-            Check("egg pot upgrade speeds boiling", BuyAndWait(boil) && Mathf.Approximately(Upgrades.BoilTime, 2.5f));
-            Check("egg capacity upgrades combine", Upgrades.Buy(eggPlate) && Upgrades.BoilBatch + Upgrades.EggHold - 2 == 4);
-            var falafel = Array.Find(Upgrades.All, d => d.key == "up_tplate");
-            Check("falafel begins at two portions", Upgrades.TaameyaHold == 2);
-            Check("falafel can cook three portions", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 3);
-            Check("falafel can cook four portions", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4);
+            Check("eggs begin at two", Upgrades.BoilBatch == 2 && Mathf.Approximately(Upgrades.BoilTime, 4.2f));
+            Check("egg upgrade gives three and is faster", Upgrades.Buy(egg) && Upgrades.BoilBatch == 3 && Mathf.Approximately(Upgrades.BoilTime, 3.9f));
+            Check("second egg upgrade gives four", BuyAndWait(egg) && Upgrades.BoilBatch == 4 && Mathf.Approximately(Upgrades.BoilTime, 3.6f));
+            Check("final egg upgrade boils faster", BuyAndWait(egg) && Upgrades.BoilBatch == 4 && Mathf.Approximately(Upgrades.BoilTime, 2.5f) && Save.Coins == 455);
+            var falafel = Array.Find(Upgrades.All, d => d.key == "up_falafel");
+            Save.Coins = 1000;
+            Check("falafel begins at two portions", Upgrades.TaameyaHold == 2 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 4.2f));
+            Check("falafel upgrade gives three and is faster", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 3 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 3.9f));
+            Check("second falafel upgrade gives four", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 3.6f));
+            Check("final falafel upgrade cooks faster", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.5f) && Save.Coins == 455);
             Check("four falafel portions have cooking and ready artwork", Resources.Load<Sprite>("Art/Web/batch_falafelc4") != null
                 && Resources.Load<Sprite>("Art/Web/batch_falafelr4") != null);
-            Check("egg and falafel upgrade descriptions exist", Resources.Load<Sprite>("Art/Text/up_boil_desc_1") != null
-                && Resources.Load<Sprite>("Art/Text/up_tplate_desc_1") != null);
+            foreach (var key in new[] { "up_egg", "up_falafel" })
+            {
+                Check("upgrade title " + key, Resources.Load<Sprite>("Art/Text/" + key + "_title") != null);
+                for (int rank = 0; rank < 3; rank++) Check("upgrade description " + key + " " + rank, Resources.Load<Sprite>("Art/Text/" + key + "_desc_" + rank) != null);
+            }
+            PlayerPrefs.SetInt("maeda.up_egg", 0);
+            PlayerPrefs.SetInt("maeda.up_boil", 1);
+            Save.Coins = 200;
+            Check("migrated egg pot buys only the next web upgrade", Upgrades.BoilBatch == 3 && Upgrades.Buy(egg)
+                && Upgrades.Pending(egg) && Save.Coins == 40);
+            _upgradeNow += 90;
+            Check("migrated egg pot completes its next upgrade", Upgrades.Complete(egg) && Upgrades.BoilBatch == 4);
+            PlayerPrefs.SetInt("maeda.up_egg", 0);
+            PlayerPrefs.SetInt("maeda.up_eggplate", 1);
+            Check("legacy egg capacity is preserved", Upgrades.BoilBatch == 4);
+            PlayerPrefs.SetInt("maeda.up_boil.target", 2);
+            Check("paid legacy egg timer keeps its speed", Upgrades.BoilBatch == 4 && Mathf.Approximately(Upgrades.BoilTime, 2.5f));
+            PlayerPrefs.SetInt("maeda.up_falafel", 0);
+            PlayerPrefs.SetInt("maeda.up_tplate", 2);
+            Check("legacy falafel portions are preserved", Upgrades.TaameyaHold == 4);
+            PlayerPrefs.SetInt("maeda.up_tpan.target", 2);
+            Check("paid legacy fast pan remains as fast", Upgrades.TaameyaHold == 4 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.1f));
+            foreach (string legacy in new[] { "up_boil", "up_eggplate", "up_tpan", "up_tplate" })
+            {
+                PlayerPrefs.DeleteKey("maeda." + legacy);
+                PlayerPrefs.DeleteKey("maeda." + legacy + ".target");
+                PlayerPrefs.DeleteKey("maeda." + legacy + ".until");
+            }
             var foul = Array.Find(Upgrades.All, d => d.key == "up_foul");
             Save.Coins = 1000;
             Check("foul starts at five portions", Upgrades.FoulCapacity == 5 && Mathf.Approximately(Upgrades.FoulRefillTime, 2.5f));
@@ -186,13 +213,13 @@ namespace Maeda
             Check("vegetable trays hold four", Upgrades.Buy(greens) && Upgrades.GreensCapacity == 4);
             Check("vegetable trays hold five", BuyAndWait(greens) && Upgrades.GreensCapacity == 5);
             Check("vegetable trays refill faster", BuyAndWait(greens) && Mathf.Approximately(Upgrades.GreensRefillTime, 1f));
-            var falafelSpeed = Array.Find(Upgrades.All, d => d.key == "up_tpan");
+            PlayerPrefs.SetInt("maeda.up_falafel", 0);
             Save.Coins = 500;
-            Check("falafel speed first upgrade", Upgrades.Buy(falafelSpeed) && Save.Coins == 400);
-            Check("falafel speed timer starts", Upgrades.Buy(falafelSpeed) && Upgrades.Pending(falafelSpeed) && Save.Coins == 200);
+            Check("falafel speed first upgrade", Upgrades.Buy(falafel) && Save.Coins == 435);
+            Check("falafel speed timer starts", Upgrades.Buy(falafel) && Upgrades.Pending(falafel) && Save.Coins == 275);
             _upgradeNow += 75;
-            Check("last fifteen seconds can be skipped for free", Upgrades.SkipCost(falafelSpeed) == 0
-                && Upgrades.Buy(falafelSpeed) && !Upgrades.Pending(falafelSpeed) && Save.Coins == 200);
+            Check("last fifteen seconds can be skipped for free", Upgrades.SkipCost(falafel) == 0
+                && Upgrades.Buy(falafel) && !Upgrades.Pending(falafel) && Save.Coins == 275);
             Check("upgrade timer labels exist", Resources.Load<Sprite>("Art/Text/upgrade_building") != null
                 && Resources.Load<Sprite>("Art/Text/upgrade_skip") != null
                 && Resources.Load<Sprite>("Art/Text/upgrade_skip_title") != null
@@ -209,8 +236,8 @@ namespace Maeda
             {
                 var level = LevelDef.Get(def.openAt);
                 bool stationOpen = def.key == "up_plates" ? level.tea
-                    : def.key == "up_boil" || def.key == "up_eggplate" ? level.eggs
-                    : def.key == "up_tpan" || def.key == "up_tplate" ? level.taameya
+                    : def.key == "up_egg" ? level.eggs
+                    : def.key == "up_falafel" ? level.taameya
                     : def.key == "up_fpan" ? level.fries
                     : def.key == "up_foul" || (def.key == "up_greens" && level.n >= 3);
                 Check("upgrade unlocks with station " + def.key, stationOpen);
@@ -270,6 +297,19 @@ namespace Maeda
             CloudSave.Merge(finished);
             Check("cloud completion clears stale pending state", !Upgrades.Pending(pot)
                 && PlayerPrefs.GetInt("maeda.up_foul.target", -1) == 0 && PlayerPrefs.GetInt("maeda.up_foul.until", -1) == 0);
+            PlayerPrefs.SetInt("maeda.up_boil", 1);
+            PlayerPrefs.SetInt("maeda.up_boil.target", 2);
+            PlayerPrefs.SetInt("maeda.up_tpan", 2);
+            CloudSave.Touch();
+            string legacy = CloudSave.Pack();
+            PlayerPrefs.DeleteKey("maeda.up_boil");
+            PlayerPrefs.DeleteKey("maeda.up_boil.target");
+            PlayerPrefs.DeleteKey("maeda.up_tpan");
+            PlayerPrefs.SetString("maeda.cloud.stamp", "0");
+            CloudSave.Merge(legacy);
+            Check("cloud preserves paid legacy egg and falafel benefits", Upgrades.BoilBatch == 4
+                && Mathf.Approximately(Upgrades.BoilTime, 2.5f) && Upgrades.TaameyaHold == 4
+                && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.1f));
         }
 
         static void CheckExpansion()

@@ -1839,7 +1839,7 @@ namespace Maeda
             {
                 c.state = CookState.Idle; c.t = 0f; c.inPot = 0;
             }
-            _boil.batch = Upgrades.BoilBatch + Upgrades.EggHold - 2;
+            _boil.batch = Upgrades.BoilBatch;
             _taameya.cookTime = Upgrades.TaameyaTime(4.2f); _taameya.batch = Upgrades.TaameyaHold;
             _fries.batch = Upgrades.FriesBatch;
             // The web's own cook and burn numbers (src/equipment.ts and src/game.ts): fries 3.5 s, egg and falafel

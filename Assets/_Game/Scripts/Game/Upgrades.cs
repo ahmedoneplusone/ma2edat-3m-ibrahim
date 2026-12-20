@@ -6,7 +6,7 @@ namespace Maeda
     /// <summary>
     /// The market's upgrades, bought with the coins earned at the cart. Each one shows up in the market once the
     /// thing it improves has been met in a level, so nothing is sold before the player knows what it is for.
-    /// Prices are first guesses: a full run of the 24 levels earns roughly 900-1200 coins.
+    /// Prices, upgrade ranks and build times match the web game; old paid Unity benefits remain available.
     /// </summary>
     public static class Upgrades
     {
@@ -23,16 +23,31 @@ namespace Maeda
         {
             // Keep the old save key: previous buyers of the ineffective extra-plate upgrade get this benefit.
             new Def { key = "up_plates", prices = new[] { 65, 160, 320 }, openAt = 2, icon = "Web/kettle", iconScale = 0.8f },
-            new Def { key = "up_boil", prices = new[] { 120, 200 }, openAt = 4, icon = "Stations/boil_pot_ready3", iconScale = 0.9f },
-            new Def { key = "up_eggplate", prices = new[] { 80 }, openAt = 4, icon = "Stations/hold_plate_egg_3", iconScale = 1f },
-            new Def { key = "up_tpan", prices = new[] { 100, 200 }, openAt = 9, icon = "Stations/fry_pan_taameya_cooking", iconScale = 0.72f },
-            new Def { key = "up_tplate", prices = new[] { 80, 160 }, openAt = 9, icon = "Stations/hold_plate_taameya_3", iconScale = 1f },
-            new Def { key = "up_fpan", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Stations/fry_pan_fries_cooking", iconScale = 0.72f },
+            new Def { key = "up_egg", prices = new[] { 65, 160, 320 }, openAt = 4, icon = "Web/eggready", iconScale = 0.9f },
+            new Def { key = "up_falafel", prices = new[] { 65, 160, 320 }, openAt = 9, icon = "Web/falafelone", iconScale = 0.72f },
+            new Def { key = "up_fpan", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/friestwo", iconScale = 0.72f },
             new Def { key = "up_foul", prices = new[] { 65, 160, 320 }, openAt = 1, icon = "Web/pot", iconScale = 0.8f },
             new Def { key = "up_greens", prices = new[] { 65, 160, 320 }, openAt = 3, icon = "Web/tomatoes", iconScale = 0.8f },
         };
 
-        public static int Level(string key) => PlayerPrefs.GetInt("maeda." + key, 0);
+        // Older Unity builds sold pot capacity and speed separately. Include purchased and pending legacy
+        // upgrades in the new rank so no paid benefit is lost, including after an old cloud save is merged.
+        static int Legacy(string key) => Mathf.Max(PlayerPrefs.GetInt("maeda." + key, 0), PlayerPrefs.GetInt("maeda." + key + ".target", 0));
+        public static int Level(string key)
+        {
+            int level = PlayerPrefs.GetInt("maeda." + key, 0);
+            if (key == "up_egg")
+            {
+                int pot = Legacy("up_boil"), plate = Legacy("up_eggplate");
+                level = Mathf.Max(level, pot >= 2 ? 3 : (pot > 0 ? 1 : 0) + (plate > 0 ? 1 : 0));
+            }
+            if (key == "up_falafel")
+            {
+                int speed = Legacy("up_tpan"), portions = Legacy("up_tplate");
+                level = Mathf.Max(level, speed > 0 ? 3 : Mathf.Clamp(portions, 0, 2));
+            }
+            return Mathf.Clamp(level, 0, 3);
+        }
 
         // Seconds since 2020 fit in PlayerPrefs' signed int for decades, and continue while the game is offline.
         const long Epoch = 1577836800L;
@@ -105,11 +120,16 @@ namespace Maeda
         // what the kitchen reads
         public static int TeaBatch => 2 + Mathf.Clamp(Level("up_plates"), 0, 2);
         public static float TeaTime => Level("up_plates") >= 3 ? 1.8f : 3f;
-        public static int BoilBatch => Level("up_boil") > 0 ? 3 : 2;
-        public static float BoilTime => Level("up_boil") >= 2 ? 2.5f : 4.2f;
-        public static int EggHold => Level("up_eggplate") > 0 ? 3 : 2;
-        public static float TaameyaTime(float baseTime) => baseTime * (Level("up_tpan") == 0 ? 1f : Level("up_tpan") == 1 ? 0.75f : 0.5f);
-        public static int TaameyaHold => 2 + Mathf.Clamp(Level("up_tplate"), 0, 2);
+        public static int BoilBatch => 2 + Mathf.Min(2, Level("up_egg"));
+        public static float BoilTime => new[] { 4.2f, 3.9f, 3.6f, 2.5f }[Level("up_egg")];
+        public static float TaameyaTime(float baseTime)
+        {
+            float current = new[] { 4.2f, 3.9f, 3.6f, 2.5f }[Level("up_falafel")] * baseTime / 4.2f;
+            int legacySpeed = Legacy("up_tpan");
+            // A formerly purchased half-time pan remains at least as fast as before.
+            return legacySpeed >= 2 ? Mathf.Min(current, baseTime * .5f) : current;
+        }
+        public static int TaameyaHold => 2 + Mathf.Min(2, Level("up_falafel"));
         public static int FriesBatch => 2 + Mathf.Min(2, Mathf.Max(0, Level("up_fpan")));
         public static float FriesTime => new[] { 3.5f, 3.2f, 3f, 1.85f }[Mathf.Clamp(Level("up_fpan"), 0, 3)];
         public static int FoulCapacity => 5 + Mathf.Min(2, Mathf.Max(0, Level("up_foul")));
