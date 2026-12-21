@@ -2432,6 +2432,14 @@ namespace Maeda
             return targets;
         }
 
+        internal static int NextBreadSelection(bool[] open, bool[] bread)
+        {
+            if (open == null || bread == null || open.Length != bread.Length) return -1;
+            for (int i = 0; i < open.Length; i++) if (open[i] && bread[i]) return i;
+            for (int i = 0; i < open.Length; i++) if (open[i]) return i;
+            return -1;
+        }
+
         void TapBasket()
         {
             // The web's bread station: a press puts a loaf on the first free plates, and only one if a loaf is already
@@ -2980,13 +2988,15 @@ namespace Maeda
             Sound.Play("serve", 0.8f);
             Haptics.Play(Haptics.Kind.Light);
             p.content = null;
-            bool wasSelected = _plates.IndexOf(p) == _selected;
-            AfterServe(c, c.items[i]);
-            if (wasSelected)
+            var open = new bool[_plates.Count]; var bread = new bool[_plates.Count];
+            for (int k = 0; k < _plates.Count; k++)
             {
-                for (int k = 0; k < _plates.Count; k++)
-                    if (_plates[k].open && _plates[k].content != null && !_plates[k].matched) { _selected = k; break; }
+                open[k] = _plates[k].open;
+                var food = _plates[k].content;
+                bread[k] = food != null && food.kind == Kind.Half && food.fills == 0;
             }
+            _selected = NextBreadSelection(open, bread);
+            AfterServe(c, c.items[i]);
             RefreshKitchen();
             return true;
         }

@@ -618,6 +618,10 @@ namespace Maeda
                 && string.Join(",", Game.BreadTargets(new[] { true, false, true }, false, 2)) == "2,0"
                 && string.Join(",", Game.BreadTargets(new[] { true, true, false }, true, 0)) == "0"
                 && Game.BreadTargets(new[] { false, false, false }, false, 1).Count == 0);
+            Check("serving selects waiting bread before the first open plate",
+                Game.NextBreadSelection(new[] { true, true, true }, new[] { false, false, true }) == 2
+                && Game.NextBreadSelection(new[] { true, true, false }, new[] { false, false, true }) == 0
+                && Game.NextBreadSelection(new[] { false, false }, new[] { false, false }) == -1);
             foreach (string key in new[] { "refill", "wait_fill" })
                 Check("supply coaching artwork " + key, Resources.Load<Sprite>("Art/Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
