@@ -4405,7 +4405,11 @@ namespace Maeda
                 float y = 178f + row * 20f;
                 FitCenter(Spr(p, "Text/receipt_row_" + row, OPanelItem), W / 2f + 64f, y, 180f);
                 if (values[row] == null) FitCenter(Spr(p, "Text/receipt_none", OPanelItem), W / 2f - 108f, y, 30f);
-                else Number(p, values[row], W / 2f - 108f, y, OPanelItem, 18f);
+                else
+                {
+                    Number(p, values[row], W / 2f - 108f, y, OPanelItem, 18f);
+                    if (row == 1) FitCenter(Spr(p, "Text/receipt_seconds", OPanelItem), W / 2f - 134f, y, 12f);
+                }
             }
             PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () =>
             {
