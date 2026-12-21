@@ -611,6 +611,7 @@ namespace Maeda
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
                 Check("how-to-play artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("web how-to-play sheet", Resources.Load<Sprite>("Art/Web/help-sheet") != null);
+            Check("separate web plate serve control", Resources.Load<Sprite>("Art/Web/serve-check") != null);
             Check("coaching follows supply state", Game.SupplyGuide(2, 0f, "foul") == "foul"
                 && Game.SupplyGuide(0, 0f, "tomato") == "refill"
                 && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");

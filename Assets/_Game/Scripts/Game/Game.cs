@@ -602,7 +602,7 @@ namespace Maeda
         class PrepPlate
         {
             public float x;
-            public SpriteRenderer plate, food;
+            public SpriteRenderer plate, food, serve;
             public Item content;              // null = empty
             public bool open, matched, wasMatched;
         }
@@ -946,6 +946,9 @@ namespace Maeda
                 AddHit(Layer.Play, p.plate, () => TapPlate(index), () => _plates[index].open, 2, 6f);
                 _hits[_hits.Count - 1].plateIndex = index;
                 _plates.Add(p);
+                p.serve = Spr(_kit, "Web/serve-check", OFood + 3);
+                p.serve.gameObject.SetActive(false);
+                AddHit(Layer.Play, p.serve, () => ServePlate(index), () => p.open && p.matched, 3, 2f);
             }
             _discardHint = Spr(_playRoot, "Text/hold_discard", OBubble + 3);
             _discardHint.gameObject.SetActive(false);
@@ -2021,6 +2024,9 @@ namespace Maeda
                 var p = _plates[i];
                 if (p.matched && !p.wasMatched) { Fx.Pop(p.plate.transform, 0.1f, 0.3f); Sound.Play("tap", 0.4f); }
                 p.wasMatched = p.matched;
+                p.serve.gameObject.SetActive(p.open && p.matched);
+                if (p.open && p.matched)
+                    Center(p.serve, p.x + (_expanded ? 40f : 51f), 217f, 45f);
                 // The web has one plate picture. Selection is the cyan ring drawn behind it (.plate.selected:after)
                 // and a match is a glow on the same picture (.plate.matched > img), never a different plate. The
                 // port swapped in four prep_plate_* pictures here, which also threw away the web's plate that
@@ -2483,11 +2489,16 @@ namespace Maeda
         void TapPlate(int index)
         {
             var p = _plates[index];
-            if (p.matched && Serve(p)) return;
             if (_selected != index) Sound.Play("tap", 0.7f);
             _selected = index;
             RefreshKitchen();
             Fx.Pop(p.plate.transform, 0.05f, 0.18f);
+        }
+
+        void ServePlate(int index)
+        {
+            var plate = _plates[index];
+            if (plate.open && plate.matched && plate.content != null) Serve(plate);
         }
 
         // ---------------------------------------------------------------- customers and their papers
@@ -6290,11 +6301,16 @@ namespace Maeda
                     gift.gift = true; gift.patience = gift.patienceMax = 0f;
                     _selected = 0;
                     Selected.content = Item.Half(Fill.Foul);
+                    RefreshKitchen();
+                    TapPlate(0);
+                    bool selectedOnly = Selected.content != null && !first.leaving && !other.leaving && !gift.leaving;
                     TapCustomer(first);
                     bool specific = first.leaving && !other.leaving && !gift.leaving;
                     Selected.content = Item.Half(Fill.Foul);
-                    bool autoServed = Serve(Selected);
-                    if (specific && autoServed && gift.leaving && !other.leaving)
+                    RefreshKitchen();
+                    ServePlate(_selected);
+                    bool autoServed = gift.leaving;
+                    if (selectedOnly && specific && autoServed && !other.leaving)
                         Debug.Log("[Maeda] priority flow passed");
                     return false;
                 }

@@ -1,0 +1,8 @@
+// Capture the web game's separate green plate-serve control.
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const {chromium}=require(process.argv[2]||'/workspace/game/node_modules/playwright');
+(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});let p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:3});
+await p.goto(process.argv[3]||'http://127.0.0.1:3174/',{waitUntil:'networkidle'});await p.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
+await p.locator('[data-act=play]').first().click();let skip=p.locator('[data-act=skipLesson]');if(await skip.count())await skip.click();await p.locator('[data-act="use:bread"]').click();await p.locator('[data-act="use:foul"]').click();let button=p.locator('.sendMeal:not([hidden])').first();await button.waitFor({state:'visible'});
+await p.addStyleTag({content:'html,body,#stage,#view,#overlay{background:transparent!important} #stage *{visibility:hidden!important} #stage .cap,#stage .cap *{visibility:visible!important}'});await button.evaluate(e=>e.classList.add('cap'));
+let r=await button.boundingBox(),dir=path.resolve('Assets/_Game/Resources/Art/Web'),file=path.join(dir,'serve-check.png');await p.screenshot({path:file,omitBackground:true,clip:{x:Math.floor(r.x)-3,y:Math.floor(r.y)-3,width:Math.ceil(r.width)+8,height:Math.ceil(r.height)+8}});if(!fs.existsSync(file+'.meta')){let meta=fs.readFileSync(path.join(dir,'home-play.png.meta'),'utf8');fs.writeFileSync(file+'.meta',meta.replace(/guid: [0-9a-f]+/,'guid: '+crypto.randomUUID().replaceAll('-','')))}await b.close()})().catch(e=>{console.error(e.message);process.exit(1)});
