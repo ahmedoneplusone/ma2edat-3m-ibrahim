@@ -76,15 +76,20 @@ namespace Maeda
             get { for (int i = 0; i < Loaded.Length; i++) if (!Loaded[i]) return false; return true; }
         }
 
+        internal static bool WarmupPending { get; private set; } = true;
+
         public static IEnumerator WarmUp()
         {
             // Let Unity present the home screen before doing any of the synchronous texture readbacks.
             yield return null;
             for (int i = 0; i < Loaded.Length; i++)
             {
-                LoadOne(i);
+                try { LoadOne(i); }
+                catch (System.Exception error) { Debug.LogException(error); break; }
                 yield return null;
             }
+            // A failed readback must not leave the shift permanently waiting for customers.
+            WarmupPending = false;
         }
 
         static void Load()
