@@ -20,7 +20,7 @@ namespace Maeda
         public static bool MusicOn
         {
             get => PlayerPrefs.GetInt("maeda.music", 1) == 1;
-            set { PlayerPrefs.SetInt("maeda.music", value ? 1 : 0); PlayerPrefs.Save(); if (_i != null) _i.ApplyVolumes(); }
+            set { PlayerPrefs.SetInt("maeda.music", value ? 1 : 0); PlayerPrefs.Save(); if (_i != null) { _i.UpdateMusicTransport(); _i.ApplyVolumes(); } }
         }
 
         public static bool SoundOn
@@ -78,7 +78,7 @@ namespace Maeda
         }
         static float Gain(Channel channel) => Volume(channel) / 100f;
 
-        const float MusicVol = 0.42f, StreetVol = 0.5f;
+        const float MusicVol = .23f, StreetVol = .31f;
 
         static Sound I
         {
@@ -109,6 +109,7 @@ namespace Maeda
         readonly List<AudioSource> _voices = new List<AudioSource>();
         readonly Dictionary<AudioSource, float> _voiceBase = new Dictionary<AudioSource, float>();
         float _voiceUntil = -9f;
+        public static bool VoiceActive => _i != null && Time.unscaledTime < _i._voiceUntil;
 
         /// <summary>Cuts every voice line short. Called when the screen changes, so nobody talks into the next screen.</summary>
         public static void StopVoices() { if (_i != null) _i.CutVoices(); }
@@ -161,8 +162,8 @@ namespace Maeda
         void ApplyVolumes()
         {
             _music.volume = MusicOn ? MusicVol * _fade * _duck * Gain(Channel.Music) : 0f;
-            _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) * Gain(Channel.Music) : 0f;
-            _street.volume = StreetOn && _street.isPlaying ? StreetVol * Gain(Channel.Street) : 0f;
+            _musicB.volume = MusicOn && _fade < 1f ? MusicVol * (1f - _fade) * _duck * Gain(Channel.Music) : 0f;
+            _street.volume = StreetOn && _street.isPlaying ? (VoiceActive ? .055f : StreetVol) * Gain(Channel.Street) : 0f;
             foreach (var source in _pool) source.volume = Gain(Channel.Effects);
             foreach (var source in _voices)
                 if (_voiceBase.TryGetValue(source, out float volume)) source.volume = volume * Gain(Channel.Voice);
@@ -174,19 +175,42 @@ namespace Maeda
             foreach (var source in _loops.Values) source.volume = 0f;
         }
 
-        /// <summary>"menu" or "play"; the old track fades out over half a second.</summary>
+        int _theme;
+        bool _inStreet;
+        internal static int NextTheme(int current) => current == 1 ? 2 : 1;
+        internal static bool InStreet => _i != null && _i._inStreet;
+        internal static string CurrentMusic => _i == null ? null : _i._musicName;
+
+        /// <summary>Alternate the two approved web tracks for shifts; the web home screen has no music.</summary>
         public static void Music(string name) => I.PlayMusic(name);
 
         void PlayMusic(string name)
         {
-            if (_musicName == name || !Application.isPlaying) return;
+            if (!Application.isPlaying) return;
+            if (name == "menu")
+            {
+                _music.Stop(); _musicB.Stop(); _musicName = null; _fade = 1f;
+                return;
+            }
+            if (name == "play") { _theme = NextTheme(_theme); name = "bayati" + _theme; }
+            if (_musicName == name) return;
+            var clip = Clip("Music/" + name);
+            if (clip == null) return;
             _musicName = name;
             (_music, _musicB) = (_musicB, _music);
-            _music.clip = Clip("Music/" + name);
+            _music.clip = clip;
             _music.time = 0f;
             _fade = 0f;
             _music.Play();
+            UpdateMusicTransport();
             ApplyVolumes();
+        }
+
+        void UpdateMusicTransport()
+        {
+            if (_music.clip == null) return;
+            if (_inStreet && MusicOn) { if (!_music.isPlaying) _music.UnPause(); }
+            else { _music.Pause(); _musicB.Pause(); }
         }
 
         public static void Street(bool on) => I.SetStreet(on);
@@ -201,6 +225,8 @@ namespace Maeda
         void SetStreet(bool on)
         {
             if (!Application.isPlaying) return;
+            _inStreet = on;
+            UpdateMusicTransport();
             string want = Hood == 2 ? "Ambience/street_ataba" : Hood == 1 ? "Ambience/street_zeinab" : "Ambience/street";
             if (on && _street.isPlaying && _streetClip != want) _street.Stop();
             if (on && !_street.isPlaying)
@@ -230,8 +256,7 @@ namespace Maeda
             var sound = I; float now = Time.unscaledTime;
             if (!FootstepDue(sound._lastFootstep, now)) return;
             sound._lastFootstep = now; sound._shoe = (sound._shoe + 1) % 3;
-            float volume = .105f * (now < sound._voiceUntil ? .48f : 1f);
-            sound.PlayOne("Sfx/step" + sound._shoe, volume, 0f);
+            sound.PlayOne("Sfx/step" + sound._shoe, .105f, 0f);
         }
 
         /// <summary>A voice line: kind is man, woman, oldman, oldwoman, kid or cook; mood is order, happy or angry.</summary>
@@ -337,7 +362,7 @@ namespace Maeda
             if (src == null) src = _pool[0];
             src.pitch = pitch * (1f + Random.Range(-jitter, jitter));
             src.volume = Gain(Channel.Effects);
-            src.PlayOneShot(clip, volume);
+            src.PlayOneShot(clip, volume * (now < _voiceUntil ? .48f : 1f));
         }
 
         // ---------------------------------------------------------------- cooking loops
@@ -362,8 +387,8 @@ namespace Maeda
                 src = Source(true);
                 src.clip = c;
                 src.volume = 0f;
-                src.time = Random.Range(0f, c.length);      // two pans never sizzle in step
-                src.pitch = Random.Range(0.96f, 1.04f);
+                src.time = 0f;
+                src.pitch = 1f;
                 src.Play();
                 _loops[key] = src;
             }
@@ -385,7 +410,7 @@ namespace Maeda
         void Update()
         {
             TickLoops();
-            float duckTo = Time.unscaledTime < _duckUntil ? 0.45f : 1f;
+            float duckTo = Time.unscaledTime < _duckUntil ? .065f / MusicVol : 1f;
             if (!Mathf.Approximately(_duck, duckTo))
             {
                 _duck = Mathf.MoveTowards(_duck, duckTo, Time.unscaledDeltaTime * 3f);
@@ -395,9 +420,11 @@ namespace Maeda
             {
                 _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime * 2f);
                 _music.volume = MusicOn ? MusicVol * _fade * _duck * Gain(Channel.Music) : 0f;
-                _musicB.volume = MusicOn ? MusicVol * (1f - _fade) * Gain(Channel.Music) : 0f;
+                _musicB.volume = MusicOn ? MusicVol * (1f - _fade) * _duck * Gain(Channel.Music) : 0f;
                 if (_fade >= 1f) _musicB.Stop();
             }
+            float streetTarget = StreetOn && _street.isPlaying ? (VoiceActive ? .055f : StreetVol) * Gain(Channel.Street) : 0f;
+            _street.volume = Mathf.MoveTowards(_street.volume, streetTarget, Time.unscaledDeltaTime * 2f);
         }
     }
 }

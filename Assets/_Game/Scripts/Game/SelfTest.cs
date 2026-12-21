@@ -365,6 +365,21 @@ namespace Maeda
         {
             Check("footsteps share the web cadence", Sound.FootstepDue(-1f, 0f)
                 && !Sound.FootstepDue(0f, .4f) && Sound.FootstepDue(0f, .41f));
+            Check("approved web music alternates between shifts", Sound.NextTheme(0) == 1
+                && Sound.NextTheme(1) == 2 && Sound.NextTheme(2) == 1);
+            foreach (string name in new[] { "bayati1", "bayati2" })
+            {
+                var track = Resources.Load<AudioClip>("Audio/Music/" + name);
+                Check("approved music track " + name, track != null && track.length > 60f);
+            }
+            Check("one frying loop ducks under speech and stops on pause",
+                Mathf.Approximately(Game.FryLoopLevel(true, true, true, false), .22f)
+                && Mathf.Approximately(Game.FryLoopLevel(true, false, true, true), .065f)
+                && Game.FryLoopLevel(false, true, true, false) == 0f
+                && Game.FryLoopLevel(true, false, false, false) == 0f);
+            Check("burn warning ticks once at four seconds remaining",
+                Game.CrossesBurnWarning(16.9f, 17.1f, 21f) && !Game.CrossesBurnWarning(17.1f, 17.2f, 21f)
+                && !Game.CrossesBurnWarning(20.9f, 21f, 21f));
             foreach (string name in new[] { "step0", "step1", "step2", "scoop", "serve", "place", "burnt", "button", "coin",
                 "ready", "lose", "win", "unlock", "trash", "wrong", "tick", "cut", "combo_3", "fry_loop", "boil", "kettle", "oil",
                 "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass" })

@@ -2188,25 +2188,20 @@ namespace Maeda
         }
 
         /// <summary>
-        /// The pans sizzle and the pot bubbles for as long as they cook: loud while cooking, and a ready pan keeps
-        /// frying louder and louder until it burns (a warning you can hear). Silent outside play.
+        /// The web uses one quiet sizzle for either frying pan, ducked while somebody speaks.
         /// </summary>
+        internal static float FryLoopLevel(bool playing, bool friesCooking, bool falafelCooking, bool voice)
+            => playing && (friesCooking || falafelCooking) ? (voice ? .065f : .22f) : 0f;
+        internal static bool CrossesBurnWarning(float before, float after, float limit)
+            => limit > 4f && before < limit - 4f && after >= limit - 4f && after < limit;
+
         void CookingSounds()
         {
             if (_boil == null) return;
-            foreach (var c in new[] { _boil, _taameya, _fries })
-            {
-                float level = 0f;
-                bool boil = c.name == "boil";
-                if (_mode == Mode.Playing && c.unlocked)
-                {
-                    if (c.state == CookState.Cooking) level = boil ? 0.5f : 0.55f;
-                    else if (c.state == CookState.Ready)
-                        level = boil ? 0.3f : 0.4f + (c.burnTime > 0f ? 0.35f * Mathf.Clamp01(c.t / c.burnTime) : 0f);
-                }
-                Sound.Loop("cook_" + c.name, boil ? "boil_loop" : "fry_loop", level);
-            }
-            Sound.Loop("cook_reserve", "boil_loop", _mode == Mode.Playing && _expanded && _reserve.Remaining > 0f ? .35f : 0f);
+            float level = FryLoopLevel(_mode == Mode.Playing,
+                _fries.unlocked && _fries.state == CookState.Cooking,
+                _taameya.unlocked && _taameya.state == CookState.Cooking, Sound.VoiceActive);
+            Sound.Loop("cook_frying", "fry_loop", level);
         }
 
         void RefreshReserve()
@@ -2314,7 +2309,9 @@ namespace Maeda
                 }
                 else if (c.state == CookState.Ready && c.burnTime > 0f)
                 {
+                    float before = c.t;
                     if (!_coaching) c.t += dt;
+                    if (CrossesBurnWarning(before, c.t, c.burnTime)) Sound.Play("tick", .3f, 0f);
                     if (c.t >= c.burnTime)
                     {
                         _wasted += c.inPot;
@@ -6057,7 +6054,8 @@ namespace Maeda
                     {
                         bool voiceBefore = Sound.VoiceOn, streetBefore = Sound.StreetOn;
                         Pause();
-                        if (_mode != Mode.Paused || _panel == null || _panel.name != "web settings") return false;
+                        if (_mode != Mode.Paused || _panel == null || _panel.name != "web settings" || Sound.InStreet
+                            || (Sound.CurrentMusic != "bayati1" && Sound.CurrentMusic != "bayati2")) return false;
                         Hit At(float x, float y)
                         {
                             var point = new Vector2(x * U, (H - y) * U); Hit best = null;
@@ -6090,7 +6088,7 @@ namespace Maeda
                         var resume = At(640f, 315f);
                         if (resume == null) return false;
                         resume.tap();
-                        if (_mode != Mode.Playing || _layer != Layer.Play) return false;
+                        if (_mode != Mode.Playing || _layer != Layer.Play || !Sound.InStreet) return false;
                         ShowHome(); ShowSettings();
                         var close = At(672f, 57f);
                         if (close == null) return false;
