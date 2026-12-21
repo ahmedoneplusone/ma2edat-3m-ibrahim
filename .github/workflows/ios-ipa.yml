@@ -134,7 +134,7 @@ jobs:
               text=p.read_text(errors='replace')
               lines=text.splitlines()
               print(f'::notice::Read {len(lines)} log lines from {p.name}')
-              matches=[x for x in lines if re.search(r'(x86_64|arm64|ARCHS|iphoneos|iphonesimulator)',x,re.I)]
-              for line in matches[:20]:
+              matches=[x for x in lines if re.search(r'(?:^Ld | -arch |ARCHS|BUILD_DIR|CONFIGURATION_BUILD_DIR|TARGET_BUILD_DIR| -o .*\.app/)',x,re.I)]
+              for line in matches[-30:]:
                   print('::notice::'+line[:1600].replace('%','%25'))
           PYLOG
