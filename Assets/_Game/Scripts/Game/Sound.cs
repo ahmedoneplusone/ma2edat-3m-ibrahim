@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -109,6 +110,8 @@ namespace Maeda
         // changes and so that two people never talk at once.
         readonly List<AudioSource> _voices = new List<AudioSource>();
         readonly Dictionary<AudioSource, float> _voiceBase = new Dictionary<AudioSource, float>();
+        readonly Dictionary<AudioSource, int> _voiceGeneration = new Dictionary<AudioSource, int>();
+        AudioSource _activeVoice;
         float _voiceUntil = -9f;
         object _voiceOwner;
         public static bool VoiceActive => _i != null && Time.unscaledTime < _i._voiceUntil;
@@ -118,12 +121,22 @@ namespace Maeda
 
         void CutVoices()
         {
-            foreach (var s in _voices) s.Stop();
+            StopVoiceSources();
             _voiceUntil = -9f;
             _voiceOwner = null;
             _lastUncle = -9f;
             _lastBurnWarning = -9f;
             _duckUntil = -9f;
+        }
+
+        void StopVoiceSources()
+        {
+            foreach (var source in _voices)
+            {
+                source.Stop();
+                _voiceGeneration[source] = _voiceGeneration.TryGetValue(source, out int generation) ? generation + 1 : 1;
+            }
+            _activeVoice = null;
         }
 
         /// <summary>Plays one voice line, unless somebody is still talking. Returns false when it was skipped.</summary>
@@ -135,6 +148,8 @@ namespace Maeda
             AudioSource src = null;
             foreach (var s in _voices) if (!s.isPlaying) { src = s; break; }
             if (src == null) { src = _voices[0]; src.Stop(); }
+            _voiceGeneration[src] = _voiceGeneration.TryGetValue(src, out int generation) ? generation + 1 : 1;
+            _activeVoice = src;
             src.clip = clip;
             src.pitch = pitch;
             _voiceBase[src] = volume;
@@ -279,11 +294,27 @@ namespace Maeda
             => active && current != null && ReferenceEquals(current, requested);
         internal static bool CustomerVoiceActive(object owner)
             => _i != null && VoiceOwnedBy(_i._voiceOwner, owner, Time.unscaledTime < _i._voiceUntil);
+        internal static float VoiceFadeGain(float elapsed) => Mathf.Clamp01(1f - elapsed / .085f);
+
+        IEnumerator FadeCustomerLine(AudioSource source, int generation, float startingVolume)
+        {
+            float elapsed = 0f;
+            while (elapsed < .085f && source != null && _voiceGeneration.TryGetValue(source, out int current) && current == generation)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                source.volume = startingVolume * VoiceFadeGain(elapsed);
+                yield return null;
+            }
+            if (source != null && _voiceGeneration.TryGetValue(source, out int last) && last == generation) source.Stop();
+        }
 
         public static void FinishCustomerVoice(object owner)
         {
             if (_i == null || !VoiceOwnedBy(_i._voiceOwner, owner, Time.unscaledTime < _i._voiceUntil)) return;
-            foreach (var source in _i._voices) source.Stop();
+            var source = _i._activeVoice;
+            if (source != null && _i._voiceGeneration.TryGetValue(source, out int generation))
+                _i.StartCoroutine(_i.FadeCustomerLine(source, generation, source.volume));
+            _i._activeVoice = null;
             _i._voiceOwner = null;
             _i._voiceUntil = -9f;
             _i._duckUntil = -9f;
@@ -358,7 +389,7 @@ namespace Maeda
                 var clip = takes[Random.Range(0, takes.Count)];
                 if (urgent)
                 {
-                    foreach (var source in _voices) source.Stop();
+                    StopVoiceSources();
                     _voiceUntil = -9f;
                     _voiceOwner = null;
                 }

@@ -28,7 +28,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Validate the web-style two-tab upgrade shop and its day-one availability, including insufficient funds, offline timers, time skips, expansion and the link to the port’s cosmetic market. The expansion and time-skip sheets now follow the web layout.
 - Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
 - Verify the settings and pause screen, all four volume sliders, guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
-- Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices.
+- Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices. The iOS iCloud entitlement is currently disabled in `IosCloudCapability`; cross-device syncing requires an appropriately configured Apple app identifier and signed build, and is not yet verified.
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and the cart-finish fringe and lamps.
 - Verify the shift receipt, order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
