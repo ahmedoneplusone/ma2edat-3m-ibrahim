@@ -1,0 +1,91 @@
+name: Unity iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unity-ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Unity game and artwork
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Verify artwork
+        run: python3 Tools/art/verify_pngs.py Assets/_Game/Resources/Art
+      - name: Cache imported assets
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ runner.os }}-
+      - name: Export iPhone Xcode project from Unity
+        continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Maeda.EditorTools.BuildTools.IosCommandLine
+          manualExit: true
+          allowDirtyBuild: true
+          cacheUnityInstallationOnMac: true
+      - name: Compile for iPhone without signing
+        run: |
+          set -euo pipefail
+          cd Builds/iOS/Xcode
+          test -d Unity-iPhone.xcodeproj
+          sh prepare_on_mac.sh
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build > build.log 2>&1 || { grep -E 'error:|fatal' build.log | head -60 || true; tail -80 build.log; exit 1; }
+          tail -10 build.log
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$(find Builds/iOS/Xcode/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
+          lipo -verify_arch arm64 "$APP/$EXECUTABLE"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Ma2edat3mIbrahim-unsigned.ipa Payload
+          unzip -tq Ma2edat3mIbrahim-unsigned.ipa
+          shasum -a 256 Ma2edat3mIbrahim-unsigned.ipa | tee Ma2edat3mIbrahim-unsigned.ipa.sha256
+      - name: Keep build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-iOS-unsigned-${{ github.run_id }}
+          path: |
+            Ma2edat3mIbrahim-unsigned.ipa
+            Ma2edat3mIbrahim-unsigned.ipa.sha256
+          retention-days: 14
+      - name: Publish download to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="unity-ios-${GITHUB_RUN_ID}"
+          gh release create "$TAG" Ma2edat3mIbrahim-unsigned.ipa Ma2edat3mIbrahim-unsigned.ipa.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Unity iOS test build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned iPhone test build from unity/parity commit ${GITHUB_SHA}. Requires signing or sideloading before installation. The Unity port is still under testing."
+      - name: Keep Xcode log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-ios-xcode-log-${{ github.run_id }}
+          path: Builds/iOS/Xcode/build.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -60,6 +60,8 @@ namespace Maeda.EditorTools
         public static string IOS()
         {
             ProjectSetup.ApplyProjectSettings();
+            // Simulator validation changes this setting in its own build; the IPA must target real iPhones.
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.iOS)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             EditorUserBuildSettings.development = false;
