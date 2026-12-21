@@ -4,12 +4,16 @@ on:
     inputs:
       run_id:
         description: Simulator run ID
-        required: true
+        required: false
+      ipa_run_id:
+        description: Optional IPA run ID
+        required: false
 permissions:
   actions: read
   contents: read
 jobs:
   inspect:
+    if: inputs.run_id != ''
     runs-on: ubuntu-latest
     steps:
       - name: Find simulator artifact
@@ -50,4 +54,33 @@ jobs:
           chunks=[data[i:i+n] for i in range(0,len(data),n)]
           if len(chunks)>45: print('::error::Screenshot too large');raise SystemExit(1)
           for i,chunk in enumerate(chunks):print(f'::notice title=thumb{i:02d}::{chunk}')
+          PY
+
+  inspect_ipa:
+    if: inputs.ipa_run_id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: Unity-iOS-unsigned-${{ inputs.ipa_run_id }}
+          run-id: ${{ inputs.ipa_run_id }}
+          github-token: ${{ github.token }}
+          path: ipa
+      - name: Verify iPhone display name and icon
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import plistlib, zipfile
+          ipa=next(Path('ipa').glob('*.ipa'))
+          with zipfile.ZipFile(ipa) as z:
+              plists=[n for n in z.namelist() if n.startswith('Payload/') and n.endswith('.app/Info.plist') and n.count('/')==2]
+              if len(plists)!=1: raise ValueError('Expected one app Info.plist')
+              info=plistlib.loads(z.read(plists[0])); name=info.get('CFBundleDisplayName')
+              icons=info.get('CFBundleIcons',{}); platform=info.get('CFBundleSupportedPlatforms')
+              if name!='عربية عم إبراهيم': raise ValueError('Incorrect home-screen app name: '+str(name))
+              if not icons: raise ValueError('No iPhone icon declaration in Info.plist')
+              print('::notice::Verified Arabic display name: '+name)
+              print('::notice::Icon declaration: '+str(icons)[:700].replace('%','%25'))
+              print('::notice::Supported platforms: '+str(platform))
           PY
