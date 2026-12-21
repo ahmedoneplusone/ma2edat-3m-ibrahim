@@ -18,6 +18,9 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, and the web-style settings/pause screen with independent channel switches, right-to-left volume sliders, battery saving and optional cloud syncing. Rewarded-ad hooks remain inactive.
 - The web game’s recorded footsteps, Cairo ambience and core cooking and interface effects, plus the two user-selected music tracks, are imported for Unity. Walking customers share a quiet, rotating and rate-limited footstep channel. Music and ambience alternate between shifts, pause with the game and are ducked under speech; the final mix still needs listening tests on an iPhone. Credits are in `sound-credits.md`.
 
+- The original iOS icon and Arabic display name are restored. The prototype neighborhood entrance is skipped, the cart-finish sheet and story results/receipt use web-derived layouts, and first-visit lesson cards use the web's actual day-specific instructions. These changes need physical-device visual and accessibility checks.
+- Customer atlases warm up across menu frames, and the compositor reuses clip and scanline buffers. Walking redraws target 20 Hz and speaking/eating 30 Hz; this is not a claim of 60 fps. Measure frame times and interaction latency on real iPhones before claiming smoothness or parity.
+
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 
 Legacy LFS artwork has explicit checkout rules and a PNG signature check in both Unity jobs. Validate the latest run before assuming those assets import correctly.

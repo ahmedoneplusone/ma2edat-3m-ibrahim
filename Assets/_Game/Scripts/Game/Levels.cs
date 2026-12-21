@@ -747,6 +747,17 @@ namespace Maeda
             return list;
         }
 
+        /// <summary>Preview a waiting order without advancing the shift's menu.</summary>
+        public Item PreviewOrder(int arrival)
+        {
+            if (_menu == null) { _menu = Menu(); _menuAt = 0; }
+            var visitor = VisitorAt(arrival);
+            if (visitor == Visitor.Gift) return Item.Half(Fill.Foul);
+            if (visitor == Visitor.Driver) return Item.Half(Fill.Fries);
+            int index = Mathf.Clamp(arrival, 0, _menu.Count - 1);
+            return _menu[index].Count > 0 ? _menu[index][0].Clone() : null;
+        }
+
         /// <summary>Return independent copies so serving a drink never mutates the menu.</summary>
         public List<Item> RandomOrder()
         {

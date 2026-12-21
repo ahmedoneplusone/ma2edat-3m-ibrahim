@@ -4146,41 +4146,60 @@ namespace Maeda
             AddHit(Layer.Panel, b, () => { Sound.Play("button", 0.8f); Fx.Pop(b.transform, -0.08f, 0.12f); tap(); }, null, 0, 2f);
         }
 
+        void RememberLesson()
+        {
+            if (_variant != PlayVariant.Story) return;
+            PlayerPrefs.SetInt("maeda.lesson." + _level, 1);
+            PlayerPrefs.Save();
+        }
+
+        void StartAfterIntro(bool guided, bool remember)
+        {
+            if (remember) RememberLesson();
+            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing;
+            Sound.Street(true);
+            if (guided) BeginCoach();
+            else Sound.Uncle("yalla", "ya_waly");
+        }
+
         void ShowIntro()
         {
             _mode = Mode.Intro;
-            var p = OpenPanel();
-            // «المرحلة الأولى» ... «المرحلة الرابعة والعشرون» on the green header, the level in words
-            var title = Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush"
-                : _variant == PlayVariant.Endless ? "Text/title_endless" : "Text/level_title_" + LevelDef.Local(_level), OPanelItem);
-            if (title.sprite != null)
+            string frame = "Web/lesson-" + _level;
+            bool lesson = _variant == PlayVariant.Story && PlayerPrefs.GetInt("maeda.lesson." + _level, 0) == 0
+                && Resources.Load<Sprite>("Art/" + frame) != null;
+            if (!lesson) { StartAfterIntro(false, false); return; }
+
+            ClosePanel();
+            _panel = new GameObject("web lesson").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
+            Sound.Street(false);
+            int slot = _level == 8 || _level == 10 ? 1 : 0;
+            var item = _def.PreviewOrder(slot);
+            var steps = Recipes.Steps(item);
+            float gap = Mathf.Min(72f, 430f / Mathf.Max(1, steps.Count));
+            for (int i = 0; i < steps.Count; i++)
             {
-                Center(title, W / 2f, PanelTitleY + 3f, 40f);
-                if (WidthOf(title) > 330f) Center(title, W / 2f, PanelTitleY + 3f, 40f * 330f / WidthOf(title));
+                string step = steps[i];
+                float x = 422f + (steps.Count - 1 - 2f * i) * gap / 2f;
+                Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, 183f, gap - 10f, 42f);
+                string label = step.StartsWith("special:") ? "book_" + step.Substring(8) : "recipe_" + step;
+                Fit(Spr(p, "Text/" + label, OPanelItem + 2), x, 213f, gap - 4f, 16f);
+                if (i + 1 < steps.Count) Fit(Spr(p, "Web/book-arrow", OPanelItem + 2), x - gap / 2f, 194f, 10f, 19f);
             }
-            bool newSpecial = _def.featured != null && Specials.AtDay(_level - 1) != _def.featured;
-            bool canCoach = _variant == PlayVariant.Story && (GuideKeys(_level) != null || newSpecial);
-            var hint = Spr(p, _variant == PlayVariant.Rush ? "Text/intro_rush"
-                : _variant == PlayVariant.Endless ? "Text/intro_endless"
-                : newSpecial ? "Text/intro_special_" + _def.featured : "Text/hint_" + _level, OPanelItem);
-            if (hint.sprite != null)
+            AddHit(Layer.Panel, 275f, 230f, 170f, 60f, () =>
             {
-                float hw = hint.sprite.bounds.size.x / U, hh = hint.sprite.bounds.size.y / U;
-                Center(hint, W / 2f, 172f, hw > 340f ? hh * 340f / hw : 0f);
-            }
-            if (_def.occasion != Occasion.None)
-                FitCenter(Spr(p, "Text/occasion_" + _def.occasion.ToString().ToLowerInvariant(), OPanelItem), W / 2f, canCoach ? 205f : 217f, 330f);
-            if (_variant == PlayVariant.Story && _level == 12) Center(Spr(p, "Text/new_plate_note", OPanelItem), W / 2f, 222f);
-            if (canCoach)
-                PanelButton(p, "Text/btn_coach", W / 2f, 240f,
-                    () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; BeginCoach(); });
-            float buttonsY = canCoach ? 294f : 268f;
-            PanelButton(p, "Text/btn_start", W / 2f + 78f, buttonsY, () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Uncle("yalla", "ya_waly"); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, buttonsY, () => Go(ShowJourneyFromGame));
-            Pop(p);
-            // Screenshot harness: this panel waits for a tap, and the simulator cannot be tapped from CI, so every
-            // frame stopped here and never showed play. Autoplay presses the start button itself.
-            if (AutoPlay) Later(1.0f, () => { if (_mode == Mode.Intro && _panel == p) { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; } });
+                Sound.Play("button", .8f); StartAfterIntro(true, false);
+            }, null, 3);
+            AddHit(Layer.Panel, 452f, 230f, 115f, 60f, () =>
+            {
+                Sound.Play("button", .8f); StartAfterIntro(false, true);
+            }, null, 3);
+            // The simulator cannot tap; start it without marking the lesson as seen.
+            if (AutoPlay) Later(1f, () => { if (_mode == Mode.Intro && _panel == p) StartAfterIntro(false, false); });
         }
 
         /// <summary>Springs everything on a panel in except the dim layer behind it.</summary>
@@ -5846,6 +5865,7 @@ namespace Maeda
 
         void EndCoach()
         {
+            if (_coaching) RememberLesson();
             _coaching = false;
             _hintIdle = 0f;
             if (_coachSkip != null) _coachSkip.gameObject.SetActive(false);
@@ -6251,7 +6271,7 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop" && flow != "settings") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop" && flow != "settings" && flow != "lesson") return;
             int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0, oldJourneyUnlocked = 0;
             bool hadHomeSeen = false, hadJourneyUnlocked = false;
             string homeSeenKey = null;
@@ -6290,6 +6310,27 @@ namespace Maeda
                     return false;
                 }
                 if (_mode != Mode.Playing) return true;
+                if (flow == "lesson")
+                {
+                    const string key = "maeda.lesson.1";
+                    bool existed = PlayerPrefs.HasKey(key); int old = PlayerPrefs.GetInt(key, 0);
+                    try
+                    {
+                        PlayerPrefs.DeleteKey(key); StartLevel(1);
+                        bool first = _mode == Mode.Intro && _panel != null && _panel.name == "web lesson";
+                        var point = new Vector2(510f * U, (H - 260f) * U); Hit skip = null;
+                        foreach (var hit in _hits)
+                            if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) { skip = hit; break; }
+                        if (skip == null) return false;
+                        skip.tap();
+                        bool remembered = _mode == Mode.Playing && PlayerPrefs.GetInt(key, 0) == 1;
+                        StartLevel(1);
+                        bool notRepeated = _mode == Mode.Playing && _panel == null;
+                        if (first && remembered && notRepeated) Debug.Log("[Maeda] lesson flow passed");
+                    }
+                    finally { if (existed) PlayerPrefs.SetInt(key, old); else PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
+                    return false;
+                }
                 if (flow == "settings")
                 {
                     var keys = new[] { "maeda.music", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.vibration" };

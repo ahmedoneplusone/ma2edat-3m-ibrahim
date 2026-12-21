@@ -756,6 +756,15 @@ namespace Maeda
                 Check("web home artwork " + path, Resources.Load<Sprite>("Art/Web/home-" + path) != null);
             Check("web home day label", Resources.Load<Sprite>("Art/Text/home_day") != null);
             Check("web shift receipt artwork", Resources.Load<Sprite>("Art/Web/receipt-frame") != null);
+            foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
+                Check("web lesson artwork " + day, Resources.Load<Sprite>("Art/Web/lesson-" + day) != null);
+            Check("non-lesson day has no lesson card", Resources.Load<Sprite>("Art/Web/lesson-12") == null);
+            var previewLevel = LevelDef.Get(2);
+            var preview = previewLevel.PreviewOrder(0);
+            var firstOrder = previewLevel.RandomOrder();
+            Check("lesson preview does not consume first order", preview != null && firstOrder.Count > 0 && preview.Same(firstOrder[0]));
+            var charityPreview = LevelDef.Get(8).PreviewOrder(1);
+            Check("charity lesson shows the free ful sandwich", charityPreview != null && charityPreview.Same(Item.Half(Fill.Foul)));
             foreach (string name in new[] { "perfect", "good", "final", "lose", "star-empty", "star-full", "smile", "coin" })
                 Check("web result artwork " + name, Resources.Load<Sprite>("Art/Web/result-" + name) != null);
             foreach (string key in new[] { "frame", "street", "apply" })
