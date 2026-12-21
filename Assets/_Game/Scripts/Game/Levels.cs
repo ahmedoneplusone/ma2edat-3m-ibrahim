@@ -199,6 +199,17 @@ namespace Maeda
         }
         public static Item BookItem(string code) => code.StartsWith("special:") ? Item.Featured(code.Substring(8)) : LevelDef.Code(code);
         public static string BookName(string code) => code.StartsWith("special:") ? code.Substring(8) : code;
+        public static string BookNote(Item item)
+        {
+            if (item == null) return "bread";
+            if (item.kind == Kind.Special) return item.special;
+            if (item.kind == Kind.Tea) return "tea";
+            if (item.kind == Kind.Dish && item.dish == DishKind.Foul) return "bowl";
+            if ((item.kind == Kind.Dish && item.dish == DishKind.Eggs)
+                || (item.kind == Kind.Half && (item.fills & Fill.Egg) != 0)) return "egg";
+            if (item.kind == Kind.Half && (item.fills & (Fill.Fries | Fill.Taameya)) != 0) return "fried";
+            return "bread";
+        }
         public static string BaseKey(Item item)
         {
             if (item == null) return null;

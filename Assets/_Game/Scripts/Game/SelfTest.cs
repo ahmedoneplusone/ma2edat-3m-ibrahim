@@ -610,6 +610,14 @@ namespace Maeda
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
                 && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
+            Check("recipe book selects the web preparation tips", Recipes.BookNote(LevelDef.Code("foul")) == "bread"
+                && Recipes.BookNote(LevelDef.Code("mix")) == "fried" && Recipes.BookNote(LevelDef.Code("foulEgg")) == "egg"
+                && Recipes.BookNote(LevelDef.Code("bowl")) == "bowl" && Recipes.BookNote(Item.Teas(1)) == "tea"
+                && Recipes.BookNote(Item.Featured("mint")) == "mint");
+            foreach (string key in new[] { "frame", "arrow", "rank-0", "rank-1", "rank-2", "rank-3", "note-bread", "note-fried", "note-egg", "note-tea", "note-bowl", "note-mint", "name-falafelAHLT" })
+                Check("web recipe book artwork " + key, Resources.Load<Sprite>("Art/Web/book-" + key) != null);
+            foreach (string special in Specials.Keys)
+                Check("specialty recipe book note " + special, Resources.Load<Sprite>("Art/Web/book-note-" + special) != null);
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,lettuce,tomato,tahini,shatta");
             Check("featured tea recipe", string.Join(",", Recipes.Steps(Item.Featured("mint"))) == "tea,special:mint");

@@ -4328,41 +4328,48 @@ namespace Maeda
             index = (index % entries.Count + entries.Count) % entries.Count;
             string code = entries[index];
             Item item = Recipes.BookItem(code);
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/title_book", OPanelItem), W / 2f, PanelTitleY, 300f);
-            string name = Recipes.BookName(code);
-            if (Resources.Load<Sprite>("Art/Text/book_" + name) == null) name = Recipes.BaseKey(item);
-            FitCenter(Spr(p, "Text/book_" + name, OPanelItem), W / 2f, 121f, 300f);
-            Fit(Spr(p, item.OrderSprite(), OPanelItem), W / 2f, 165f, 115f, 75f);
-            bool hasTahini = (item.top & Topping.Tahini) != 0, hasShatta = (item.top & Topping.Shatta) != 0;
-            if (hasTahini) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), W / 2f - 76f, hasShatta ? 151f : 165f, 24f, 32f);
-            if (hasShatta) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), W / 2f - 76f, hasTahini ? 181f : 165f, 24f, 32f);
+            ClosePanel();
+            _panel = new GameObject("web book").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 195f, 594f, 390f);
+            ScreenArt("frame", OPanel);
+            string name = Recipes.BookName(code), webName = "Web/book-name-" + name;
+            if (Resources.Load<Sprite>("Art/" + webName) != null) Fit(Spr(p, webName, OPanelItem), 422f, 145f, 480f, 18f);
+            else
+            {
+                if (Resources.Load<Sprite>("Art/Text/book_" + name) == null) name = Recipes.BaseKey(item);
+                Fit(Spr(p, "Text/book_" + name, OPanelItem), 422f, 146f, 470f, 18f);
+            }
+            Fit(Spr(p, "Web/book-note-" + Recipes.BookNote(item), OPanelItem), 422f, 234f, 480f, 19f);
             var steps = Recipes.Steps(item);
-            float gap = Mathf.Min(55f, 320f / Mathf.Max(1, steps.Count));
+            float gap = Mathf.Min(72f, 430f / Mathf.Max(1, steps.Count));
             for (int i = 0; i < steps.Count; i++)
             {
                 string step = steps[i];
-                float x = W / 2f + (steps.Count - 1 - 2f * i) * gap / 2f;
-                Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, 222f, 39f, 39f);
-                Fit(Spr(p, "Text/recipe_" + (step.StartsWith("special:") ? "feature" : step), OPanelItem + 2),
-                    x, 249f, gap - 2f, 13f);
+                float x = 422f + (steps.Count - 1 - 2f * i) * gap / 2f;
+                Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, 184f, gap - 12f, 42f);
+                string label = step.StartsWith("special:") ? "book_" + step.Substring(8) : "recipe_" + step;
+                Fit(Spr(p, "Text/" + label, OPanelItem + 2), x, 214f, gap - 3f, 22f);
+                if (i + 1 < steps.Count) Fit(Spr(p, "Web/book-arrow", OPanelItem + 2), x - gap / 2f, 195f, 10f, 19f);
             }
             string key = Recipes.BaseKey(item);
             int count = Recipes.Count(key), rank = Recipes.Rank(count);
-            FitCenter(Spr(p, "Text/mastery_" + rank, OPanelItem), W / 2f, 275f, 92f);
-            Number(p, Recipes.Progress(count), W / 2f + 90f, 275f, OPanelItem, 20f);
-            Block(p, W / 2f - 50f, 285f, 100f, 5f, Hex(0x876b47), OPanelItem);
-            Block(p, W / 2f - 50f, 285f, 100f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
+            Center(Spr(p, "Web/book-rank-" + rank, OPanelItem), 530f, 113f, rank == 3 ? 36f : 23f);
+            Block(p, 315f, 109f, 172f, 7f, Hex(0xd4d9df), OPanelItem);
+            Block(p, 316f, 110f, 170f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
+            Number(p, Recipes.Progress(count), 295f, 112f, OPanelItem + 1, 16f);
+            Number(p, (index + 1) + "/" + entries.Count, 430f, 282f, OPanelItem + 1, 18f);
             int current = index;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowBook(current - 1, fromPause, fromSettings));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowBook(current + 1, fromPause, fromSettings));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () =>
+            AddHit(Layer.Panel, 282f, 252f, 124f, 59f, () => ShowBook(current - 1, fromPause, fromSettings), null, 3);
+            AddHit(Layer.Panel, 454f, 252f, 108f, 59f, () => ShowBook(current + 1, fromPause, fromSettings), null, 3);
+            AddHit(Layer.Panel, 665f, 48f, 60f, 60f, () =>
             {
                 if (fromSettings) ShowSettings(fromPause);
                 else if (fromPause) Pause();
                 else { ClosePanel(); _layer = Layer.Map; }
-            });
-            Pop(p);
+            }, null, 3);
         }
 
         SpriteRenderer HomeImage(string name, float x, float y, float w, float h, int order)
@@ -5973,7 +5980,7 @@ namespace Maeda
                         var settingsPanel = _panel; var book = At(360f, 315f);
                         if (book == null) return false;
                         book.tap(); if (_panel == settingsPanel) return false;
-                        var back = At(422f, 315f);
+                        var back = At(695f, 76f);
                         if (back == null) return false;
                         back.tap(); if (_panel == null || _panel.name != "web settings") return false;
                         settingsPanel = _panel; var help = At(525f, 315f);
@@ -6292,9 +6299,25 @@ namespace Maeda
                 {
                     ShowMap();
                     ShowBook(0);
-                    bool first = _panel != null && _layer == Layer.Panel;
-                    ShowBook(1);
-                    if (first && _panel != null && _layer == Layer.Panel) Debug.Log("[Maeda] book flow passed");
+                    bool first = _panel != null && _panel.name == "web book" && _layer == Layer.Panel;
+                    Hit BookHit(float x, float y)
+                    {
+                        var point = new Vector2(x * U, (H - y) * U); Hit best = null;
+                        foreach (var hit in _hits)
+                            if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point) && (best == null || hit.priority > best.priority)) best = hit;
+                        return best;
+                    }
+                    var panel = _panel; var next = BookHit(505f, 280f);
+                    if (next == null) return false;
+                    next.tap(); bool paged = _panel != panel && _panel.name == "web book";
+                    var close = BookHit(695f, 76f);
+                    if (close == null) return false;
+                    close.tap();
+                    if (first && paged && _panel == null && _layer == Layer.Map)
+                    {
+                        ShowBook(0); // Leave the validated book open for the simulator screenshot.
+                        Debug.Log("[Maeda] book flow passed");
+                    }
                     return false;
                 }
                 if (flow == "coach")
