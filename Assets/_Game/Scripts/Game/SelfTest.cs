@@ -373,6 +373,10 @@ namespace Maeda
         {
             Check("footsteps share the web cadence", Sound.FootstepDue(-1f, 0f)
                 && !Sound.FootstepDue(0f, .4f) && Sound.FootstepDue(0f, .41f));
+            var voiceOwner = new object(); var anotherCustomer = new object();
+            Check("only the speaking customer can interrupt their own line",
+                Sound.VoiceOwnedBy(voiceOwner, voiceOwner, true) && !Sound.VoiceOwnedBy(voiceOwner, anotherCustomer, true)
+                && !Sound.VoiceOwnedBy(null, voiceOwner, true) && !Sound.VoiceOwnedBy(voiceOwner, voiceOwner, false));
             Check("approved web music alternates between shifts", Sound.NextTheme(0) == 1
                 && Sound.NextTheme(1) == 2 && Sound.NextTheme(2) == 1);
             Check("Cairo ambience alternates between shifts", Sound.NextStreet(0) == 1 && Sound.NextStreet(1) == 0);

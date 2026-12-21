@@ -2785,7 +2785,7 @@ namespace Maeda
                 tr.localPosition = home + new Vector3(0f, 0.9f * (1f - Fx.EaseOutBack(k)), 0f);
                 return k < 1f;
             });
-            Talk(c, Sound.Voice(c.voice, "order"));
+            Talk(c, Sound.Voice(c.voice, "order", c));
             Emote(c, "dots", 1.6f);
             if (Random.value < 0.5f) LaterInShift(0.75f, () =>
             {
@@ -3231,6 +3231,8 @@ namespace Maeda
 
         void AfterServe(Customer c, Item delivered)
         {
+            Sound.FinishCustomerVoice(c);
+            c.talkUntil = 0f;
             c.meal = delivered;
             Recipes.Record(delivered);
             if (!c.gift) RecordSale(delivered);
@@ -3319,8 +3321,10 @@ namespace Maeda
             }
             else
             {
+                Sound.FinishCustomerVoice(c);
+                c.talkUntil = 0f;
                 c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
-                Talk(c, Sound.Voice(c.voice, "angry"));
+                Talk(c, Sound.Voice(c.voice, "angry", c));
                 Sound.Play("huff", 0.6f);
                 Haptics.Play(Haptics.Kind.Fail);
                 LaterInShift(0.5f, () => Sound.Uncle("maalesh"));
@@ -3392,7 +3396,7 @@ namespace Maeda
                 if (c.happy && c.leaveT >= mealTime && !c.spoke)
                 {
                     c.spoke = true;
-                    Talk(c, Sound.Voice(c.voice, "happy"));
+                    Talk(c, Sound.Voice(c.voice, "happy", c));
                 }
                 float react = Mathf.Max(0, c.leaveT - mealTime);
                 float walk = Mathf.Max(0, react - .93f);
@@ -6436,6 +6440,21 @@ namespace Maeda
                     }
                     first.patience = 10f; other.patience = 1f;
                     gift.gift = true; gift.patience = gift.patienceMax = 0f;
+                    bool voicePreference = Sound.VoiceOn, voiceOwnership;
+                    try
+                    {
+                        Sound.VoiceOn = true; StopSpeech();
+                        bool startedVoice = Sound.Voice(first.voice, "order", first) > 0f && Sound.CustomerVoiceActive(first);
+                        Sound.FinishCustomerVoice(other);
+                        bool otherPreserved = Sound.CustomerVoiceActive(first);
+                        Sound.FinishCustomerVoice(first);
+                        bool ownStopped = !Sound.CustomerVoiceActive(first) && !Sound.VoiceActive;
+                        Sound.Uncle("hader");
+                        bool uncleStarted = Sound.VoiceActive;
+                        Sound.FinishCustomerVoice(first);
+                        voiceOwnership = startedVoice && otherPreserved && ownStopped && uncleStarted && Sound.VoiceActive;
+                    }
+                    finally { StopSpeech(); Sound.VoiceOn = voicePreference; }
                     first.talkUntil = Time.time + 10f;
                     Pause();
                     bool pauseSilencedSpeech = first.talkUntil == 0f;
@@ -6481,7 +6500,7 @@ namespace Maeda
                     RefreshKitchen();
                     ServePlate(_selected);
                     bool autoServed = gift.leaving;
-                    if (pauseSilencedSpeech && pauseResumed && recipeOpened && recipeClosed && twoItems && twoClosed && giftGuide && giftClosed
+                    if (voiceOwnership && pauseSilencedSpeech && pauseResumed && recipeOpened && recipeClosed && twoItems && twoClosed && giftGuide && giftClosed
                         && selectedOnly && specific && autoServed && !other.leaving)
                         Debug.Log("[Maeda] priority flow passed");
                     return false;

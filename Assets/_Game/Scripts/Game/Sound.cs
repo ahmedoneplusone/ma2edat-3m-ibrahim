@@ -110,6 +110,7 @@ namespace Maeda
         readonly List<AudioSource> _voices = new List<AudioSource>();
         readonly Dictionary<AudioSource, float> _voiceBase = new Dictionary<AudioSource, float>();
         float _voiceUntil = -9f;
+        object _voiceOwner;
         public static bool VoiceActive => _i != null && Time.unscaledTime < _i._voiceUntil;
 
         /// <summary>Cuts every voice line short. Called when the screen changes, so nobody talks into the next screen.</summary>
@@ -119,6 +120,7 @@ namespace Maeda
         {
             foreach (var s in _voices) s.Stop();
             _voiceUntil = -9f;
+            _voiceOwner = null;
             _lastUncle = -9f;
             _lastBurnWarning = -9f;
             _duckUntil = -9f;
@@ -271,12 +273,26 @@ namespace Maeda
         /// <summary>
         /// Returns the duration actually played. Silent or interrupted requests get no speech animation.
         /// </summary>
-        public static float Voice(string kind, string mood) => I.PlayVoice(kind, mood);
+        public static float Voice(string kind, string mood, object owner = null) => I.PlayVoice(kind, mood, owner);
+
+        internal static bool VoiceOwnedBy(object current, object requested, bool active)
+            => active && current != null && ReferenceEquals(current, requested);
+        internal static bool CustomerVoiceActive(object owner)
+            => _i != null && VoiceOwnedBy(_i._voiceOwner, owner, Time.unscaledTime < _i._voiceUntil);
+
+        public static void FinishCustomerVoice(object owner)
+        {
+            if (_i == null || !VoiceOwnedBy(_i._voiceOwner, owner, Time.unscaledTime < _i._voiceUntil)) return;
+            foreach (var source in _i._voices) source.Stop();
+            _i._voiceOwner = null;
+            _i._voiceUntil = -9f;
+            _i._duckUntil = -9f;
+        }
 
         Dictionary<string, List<AudioClip>> _people;
         readonly Dictionary<string, int> _lastTake = new Dictionary<string, int>();
 
-        float PlayVoice(string kind, string mood)
+        float PlayVoice(string kind, string mood, object owner)
         {
             if (!VoiceOn || !Application.isPlaying || Time.unscaledTime < _voiceUntil) return 0;
             if (_people == null)
@@ -298,6 +314,7 @@ namespace Maeda
                 pick = (pick + 1) % takes.Count;
             var clip = takes[pick];
             if (!PlayVoiceClip(clip, .95f, 1)) return 0;
+            _voiceOwner = owner;
             _lastTake[pool] = pick;
             _duckUntil = Time.unscaledTime + clip.length;
             return clip.length;
@@ -343,9 +360,11 @@ namespace Maeda
                 {
                     foreach (var source in _voices) source.Stop();
                     _voiceUntil = -9f;
+                    _voiceOwner = null;
                 }
                 if (PlayVoiceClip(clip, 1f, 1f))
                 {
+                    _voiceOwner = null;
                     _lastUncle = Time.unscaledTime;
                     if (urgent) _lastBurnWarning = _lastUncle;
                     _duckUntil = _lastUncle + clip.length;      // music steps back while he talks
