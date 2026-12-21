@@ -4235,6 +4235,12 @@ namespace Maeda
 
         void ShowWin(int stars)
         {
+            if (Ads.RewardedReady) { ShowWinLegacy(stars); return; }
+            ShowWebResult(true, stars);
+        }
+
+        void ShowWinLegacy(int stars)
+        {
             StopSpeech();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
@@ -4337,6 +4343,12 @@ namespace Maeda
 
         void ShowLose()
         {
+            if (Ads.RewardedReady) { ShowLoseLegacy(); return; }
+            ShowWebResult(false, 0);
+        }
+
+        void ShowLoseLegacy()
+        {
             StopSpeech();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
@@ -4362,6 +4374,87 @@ namespace Maeda
             PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f, () => { ClosePanel(); StartLevel(_level); });
             PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowJourneyFromGame));
             Pop(p);
+        }
+
+        void ShowWebResult(bool won, int stars)
+        {
+            StopSpeech(); ClosePanel();
+            _panel = new GameObject("web result").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            string frame = !won ? "lose" : _level == LevelDef.Total ? "final" : stars == 3 ? "perfect" : "good";
+            Stretch(Spr(p, "Web/result-" + frame, OPanel), 425f, 195f, 650f, 390f);
+            Sound.Play(won ? "win" : "lose", .9f, 0f);
+            Sound.Street(false);
+            if (won) { Haptics.Play(Haptics.Kind.Success); CookPose("cheer"); }
+            Later(won ? 1.1f : .9f, () =>
+            {
+                if (_panel != p || _mode != (won ? Mode.Won : Mode.Lost)) return;
+                if (won) Sound.Uncle("madad_win", "madad_long"); else Sound.Uncle("maalesh");
+            });
+
+            float centre = won ? 466.8f : 422f;
+            var full = new List<SpriteRenderer>();
+            for (int i = 0; i < 3; i++)
+            {
+                float x = centre + (1 - i) * 63.6f, size = i == 1 ? 82f : 70f;
+                Fit(Spr(p, "Web/result-star-empty", OPanelItem), x, 132f, size, size);
+                if (won && i < stars)
+                {
+                    var star = Fit(Spr(p, "Web/result-star-full", OPanelItem + 1), x, 132f, size, size);
+                    star.gameObject.SetActive(false); full.Add(star);
+                }
+            }
+            if (full.Count > 0)
+            {
+                float wait = .45f; int shown = 0;
+                Fx.Run(dt =>
+                {
+                    if (p == null) return false;
+                    wait -= dt; if (wait > 0f) return true;
+                    var star = full[shown]; if (star == null) return false;
+                    star.gameObject.SetActive(true); Fx.SpringIn(star.transform, .3f, .2f);
+                    Sound.Play("star_" + shown, .8f, 0f);
+                    Fx.Puffs(p, star.transform.position, new Color(1f, .85f, .3f, .9f), 5, .08f, .3f, .5f, OPanelItem + 2, .25f);
+                    shown++; wait = .32f;
+                    if (shown == full.Count) Fx.Confetti(p, new Vector3(W * U / 2f, H * U / 2f + .4f, 0f), 46, OPanelItem + 3);
+                    return shown < full.Count;
+                });
+            }
+            Fit(Spr(p, "Web/result-smile", OPanelItem), centre - 76f, 191f, 31f, 31f);
+            var score = Number(p, _fed + "/" + (won ? _def.total : _def.goal), centre - 30f, 191f, OPanelItem, 23f);
+            Fit(Spr(p, "Web/result-coin", OPanelItem), centre + 30f, 191f, 31f, 31f);
+            var coins = Number(p, "+" + _coins, centre + 72f, 191f, OPanelItem, 23f);
+            foreach (var digit in score.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0x7b350e);
+            foreach (var digit in coins.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0x7b350e);
+
+            bool giftWaiting = false;
+            foreach (var customer in _slots) if (customer != null && customer.gift) { giftWaiting = true; break; }
+            bool opensHood = won && _level % LevelDef.Count == 0 && _level < LevelDef.Total;
+            string tip = _weeklyPrizeEarned ? "Text/weekly_prize_earned" : _dailyFastBonus ? "Text/fast_daily_bonus"
+                : opensHood ? "Text/hood_unlocked_" + LevelDef.HoodOf(_level + 1)
+                : "Text/result_tip_" + (won ? SuccessTip(stars, _fed, _def.total, _burnt)
+                    : FailureTip(giftWaiting, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _timeLeft <= 0f));
+            Fit(Spr(p, tip, OPanelItem), centre, 223f, 330f, 19f);
+
+            float receiptX = won ? 597f : 552f;
+            AddHit(Layer.Panel, receiptX, 76f, 74f, 34f, ShowReceipt, null, 3);
+            AddHit(Layer.Panel, won ? 320f : 314f, 247f, 62f, 58f,
+                () => { Sound.Play("button", .8f); Go(ShowHome); }, null, 3);
+            if (won)
+            {
+                AddHit(Layer.Panel, 386f, 247f, 62f, 58f,
+                    () => { Sound.Play("button", .8f); ClosePanel(); StartLevel(_level); }, null, 3);
+                AddHit(Layer.Panel, 454f, 247f, 158f, 58f, () =>
+                {
+                    Sound.Play("button", .8f);
+                    if (_level < LevelDef.Total) Go(() => { ClosePanel(); StartLevel(_level + 1); });
+                    else Go(ShowJourneyFromGame);
+                }, null, 3);
+            }
+            else AddHit(Layer.Panel, 382f, 247f, 150f, 58f,
+                () => { Sound.Play("button", .8f); ClosePanel(); StartLevel(_level); }, null, 3);
         }
 
         void AddReceiptButton(Transform panel)
@@ -6179,7 +6272,7 @@ namespace Maeda
                     if (hadJourneyUnlocked) PlayerPrefs.SetInt("maeda.unlocked", oldJourneyUnlocked); else PlayerPrefs.DeleteKey("maeda.unlocked");
                     _mode = Mode.Won;
                     ShowWin(1);
-                    var resultPoint = new Vector2((W / 2f - 78f) * U, (H - 280f) * U);
+                    var resultPoint = new Vector2(350f * U, (H - 276f) * U);
                     Hit resultMap = null;
                     foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resultPoint)) { resultMap = hit; break; }
                     if (resultMap == null) return false;
@@ -6189,7 +6282,9 @@ namespace Maeda
                 }
                 if (flow == "journey" && journeyPhase == 2)
                 {
-                    if (!_homeActive || _fading || _panel == null) return true;
+                    if (!_homeActive || _fading) return true;
+                    if (_panel != null || _layer != Layer.Map) return false;
+                    ShowJourney(false);
                     if (_journeyZoom || _layer != Layer.Panel) return false;
                     Debug.Log("[Maeda] journey flow passed");
                     return false;
@@ -6449,8 +6544,9 @@ namespace Maeda
                     _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
                     ShowWin(2);
                     var result = _panel;
-                    bool successAdvice = result != null && Array.Exists(result.GetComponentsInChildren<SpriteRenderer>(),
-                        sprite => sprite.sprite == Art("Text/result_tip_serve_all"));
+                    bool successAdvice = result != null && result.name == "web result"
+                        && Array.Exists(result.GetComponentsInChildren<SpriteRenderer>(), sprite => sprite.sprite == Art("Text/result_tip_serve_all"))
+                        && Array.Exists(result.GetComponentsInChildren<SpriteRenderer>(), sprite => sprite.sprite == Art("Web/result-good"));
                     ShowReceipt();
                     bool opened = result != null && !result.gameObject.activeSelf && _panel != result && _panel.name == "web receipt";
                     bool layered = false;
