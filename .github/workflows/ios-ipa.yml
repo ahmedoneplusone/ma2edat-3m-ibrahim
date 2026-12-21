@@ -107,8 +107,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           lines=Path('job.log').read_text(errors='replace').splitlines()
-          errors=[x for x in lines if 'error CS' in x or 'Compiler Error' in x or 'license' in x.lower() and 'error' in x.lower()]
-          if not errors: errors=[x for x in lines if '##[error]' in x or 'error:' in x.lower()]
-          for line in errors[:9]: print('::notice title=compiler::'+line[-3000:].replace('%','%25'))
+          errors=[x for x in lines if any(word in x.lower() for word in ('exception','failure','failed','fatal','denied','error cs','no space','error:','license','activation'))]
+          errors=[x for x in errors if 'echo ' not in x and 'warning:' not in x.lower()]
+          for line in errors[-9:]: print('::notice title=compiler::'+line[-3000:].replace('%','%25'))
           print('::notice::Compiler log checked: '+str(len(lines))+' lines, '+str(len(errors))+' relevant errors')
           PY
