@@ -11,6 +11,9 @@ namespace Maeda.EditorTools
         [MenuItem("Maeda/Debug/Self Tests", priority = 62)]
         public static void Run()
         {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
+            if (icon == null || icon.width != 1024 || icon.height != 1024 || AppName.Display != "عربية عم إبراهيم")
+                throw new InvalidOperationException("The original home-screen icon or Arabic app name is missing.");
             foreach (string path in new[] { "Assets/_Game/Resources/Audio/Music/bayati1.ogg", "Assets/_Game/Resources/Audio/Music/bayati2.ogg",
                 "Assets/_Game/Resources/Audio/Ambience/khan.ogg", "Assets/_Game/Resources/Audio/Ambience/garden.ogg" })
             {

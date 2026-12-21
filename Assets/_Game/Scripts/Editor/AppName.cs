@@ -16,11 +16,8 @@ namespace Maeda.EditorTools
     /// </summary>
     public class AppName : IPostGenerateGradleAndroidProject
     {
-        /// <summary>
-        /// Provisional name while the port runs: the Unity build installs beside the Capacitor one on the same phone, so
-        /// the two icons have to read differently on the home screen. Whichever app ships takes the real name back.
-        /// </summary>
-        public const string Display = "مائدة Unity";
+        /// <summary>The same Arabic home-screen name as the original game.</summary>
+        public const string Display = "عربية عم إبراهيم";
 
         public int callbackOrder => 100;
 

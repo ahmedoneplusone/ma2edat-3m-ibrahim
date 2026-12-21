@@ -2614,9 +2614,11 @@ namespace Maeda
             public bool Done { get { foreach (bool s in served) if (!s) return false; return true; } }
         }
 
-        // how often a standing customer is recomposed. The web redraws every frame; at the measured paint cost
-        // Unity cannot, so this is the rate that keeps the sway and the blink alive inside the frame budget.
-        const float PaintInterval = 1f / 12f;
+        // The software compositor is expensive: spend the higher redraw rate on walking, speech and meals,
+        // while idle breathing continues with a smooth transform and a lower-cost face redraw.
+        const float IdlePaintInterval = 1f / 12f;
+        const float WalkPaintInterval = 1f / 20f;
+        const float ActionPaintInterval = 1f / 30f;
         // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
         // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
         // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
@@ -2730,8 +2732,7 @@ namespace Maeda
             try
             {
                 // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
-                // 0.93. Unity repaints at PaintInterval instead, so the cost stays a measured number rather than a
-                // guess, and each customer owns its texture so a repaint allocates nothing.
+                // 0.93. Active movement and speech get more frequent redraws; each customer owns its texture.
                 var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
                 float speech = Time.time < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
                 var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
@@ -3414,7 +3415,7 @@ namespace Maeda
                     if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
                     if (Time.time >= c.gaitNextPaint || c.x >= c.targetX)
                     {
-                        c.gaitNextPaint = Time.time + PaintInterval;
+                        c.gaitNextPaint = Time.time + WalkPaintInterval;
                         PaintCustomer(c, c.yaw);
                     }
                     FaceTick(c);
@@ -3426,7 +3427,7 @@ namespace Maeda
                 c.phase += dt * 2.2f;
                 c.gaitClock += dt;
                 c.gaitStep = c.yaw = 0f;
-                if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + PaintInterval; PaintCustomer(c); }
+                if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + (Time.time < c.talkUntil ? ActionPaintInterval : IdlePaintInterval); PaintCustomer(c); }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;
@@ -3464,7 +3465,7 @@ namespace Maeda
                 if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
                 if (Time.time >= c.gaitNextPaint)
                 {
-                    c.gaitNextPaint = Time.time + PaintInterval;
+                    c.gaitNextPaint = Time.time + (c.leaveT < mealTime || Time.time < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
                     PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy);
                 }
                 if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
@@ -3601,14 +3602,9 @@ namespace Maeda
             _hintIdle = 0f;
             _guideFlashUntil = 0f;
             Guide("");
-            string seen = "maeda.hood.seen." + _def.hood;
-            if (LevelDef.Local(_level) == 1 && PlayerPrefs.GetInt(seen, 0) == 0 && Application.isPlaying)
-            {
-                PlayerPrefs.SetInt(seen, 1);
-                PlayerPrefs.Save();
-                Entrance(_def.hood, ShowIntro);
-            }
-            else ShowIntro();
+            // The legacy neighborhood entrance used unrelated prototype artwork and flashed over the new kitchen.
+            // Go directly to the level introduction, which retains the optional tutorial and start controls.
+            ShowIntro();
         }
 
         /// <summary>
@@ -4096,7 +4092,7 @@ namespace Maeda
         {
             EndVolumeDrag();
             ClearFriendPortrait();
-            if (_panel != null) Kill(_panel.gameObject);
+            if (_panel != null) { _panel.gameObject.SetActive(false); Kill(_panel.gameObject); }
             _panel = new GameObject("panel").transform;
             _panel.SetParent(_overlayRoot, false);
             var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.62f), OOverlay);
@@ -4113,7 +4109,7 @@ namespace Maeda
         {
             EndVolumeDrag();
             ClearFriendPortrait();
-            if (_panel != null) Kill(_panel.gameObject);
+            if (_panel != null) { _panel.gameObject.SetActive(false); Kill(_panel.gameObject); }
             _panel = null;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
         }
@@ -4459,32 +4455,50 @@ namespace Maeda
         void ShowFinish(int index, bool fromHome = false)
         {
             index = (index % 9 + 9) % 9;
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/finish_name_" + index, OPanelItem), W / 2f, PanelTitleY, 300f);
-            Fit(Spr(p, "Web/host", OPanelItem), W / 2f, 148f, 105f, 105f);
-            if (index > 0) Fit(Spr(p, "Web/cart-fringe-" + index, OPanelItem + 2), W / 2f, 119f, 330f, 13f);
+            ClosePanel();
+            var p = new GameObject("cart finishes").transform;
+            p.SetParent(_overlayRoot, false); _panel = _panelBody = p; _layer = Layer.Panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(p, "Web/decorate-frame", OPanel), 422f, 195f, 594f, 390f);
+            Stretch(Spr(p, "Web/decorate-street", OPanel + 1), 422f, 132.5f, 508f, 121f);
+            Fit(Spr(p, "Web/host", OPanel + 2), 422f, 136f, 115f, 101f);
+            Stretch(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanel + 3), 422f, 174f, 508f, 38f);
+            if (index > 0) Stretch(Spr(p, "Web/cart-fringe-" + index, OPanel + 4), 422f, 78f, 508f, 12f);
             if (index >= 2)
             {
-                Fit(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), W / 2f - 158f, 138f, 10f, 30f);
-                Fit(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), W / 2f + 158f, 138f, 10f, 30f);
+                Fit(Spr(p, "Web/cart-finish-lamp", OPanel + 4), 175f, 102f, 12f, 39f);
+                Fit(Spr(p, "Web/cart-finish-lamp", OPanel + 4), 669f, 102f, 12f, 39f);
             }
-            Fit(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 1), W / 2f, 194f, 330f, 45f);
-            Fit(Spr(p, "Text/band_motto", OPanelItem + 2), W / 2f, 194f, 100f, 17f);
+            float[] xs = { 595.7f, 510.9f, 422f, 333.1f, 248.3f, 559.5f, 474.7f, 386.2f, 291.1f };
+            for (int i = 0; i < 9; i++)
+            {
+                int choice = i;
+                bool allowed = Weekly.CanWear(i), selected = i == index;
+                string state = selected ? (allowed ? "selected" : "selected-locked") : (allowed ? "open" : "locked");
+                float cy = i < 5 ? 220f : 258.6f;
+                Fit(Spr(p, "Web/decorate-button-" + i + "-" + state, OPanelItem), xs[i], cy, 98f, 47f);
+                AddHit(Layer.Panel, xs[i] - 42f, cy - 20f, 84f, 40f, () => ShowFinish(choice, fromHome), null, 2);
+            }
             if (Weekly.CanWear(index))
             {
-                if (Weekly.Finish == index) FitCenter(Spr(p, "Text/finish_selected", OPanelItem), W / 2f, 252f, 220f);
-                else PanelButton(p, "Text/btn_finish_apply", W / 2f, 252f, () => { Weekly.Wear(index); if (fromHome) ShowHome(); else ShowFinish(index); });
+                if (Weekly.Finish == index) Fit(Spr(p, "Text/finish_selected", OPanelItem), 355f, 308f, 145f, 20f);
+                Fit(Spr(p, "Web/decorate-apply", OPanelItem), 472f, 309f, 110f, 54f);
+                AddHit(Layer.Panel, 414f, 281f, 116f, 58f, () =>
+                {
+                    Sound.Play("button", .8f);
+                    if (Weekly.Wear(index)) { if (fromHome) ShowHome(); else ShowFinish(index); }
+                }, null, 3);
             }
             else
             {
                 string note = index >= 5 ? "finish_locked_prize" : "finish_need_" + (index == 2 ? 6 : index == 3 ? 18 : 40);
-                FitCenter(Spr(p, "Text/" + note, OPanelItem), W / 2f, 252f, 230f);
+                Fit(Spr(p, "Text/" + note, OPanelItem), 422f, 307f, 230f, 20f);
             }
-            int current = index;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFinish(current - 1, fromHome));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFinish(current + 1, fromHome));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => { if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly(); });
-            Pop(p);
+            AddHit(Layer.Panel, 660f, 18f, 60f, 57f, () =>
+            {
+                Sound.Play("button", .8f);
+                if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
+            }, null, 3);
         }
 
         void ShowFriends(int id)
@@ -6484,7 +6498,20 @@ namespace Maeda
                     ShowWeekly();
                     bool weeklyOpen = _panel != null && _layer == Layer.Panel;
                     ShowFinish(1);
-                    if (applied && artwork && lamps && weeklyOpen && _panel != null && _layer == Layer.Panel)
+                    var finishPoint = new Vector2(248.3f * U, (H - 220f) * U);
+                    Hit finishChoice = null;
+                    foreach (var hit in _hits)
+                        if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(finishPoint)) { finishChoice = hit; break; }
+                    bool designGrid = finishChoice != null && _panel != null && _layer == Layer.Panel;
+                    if (designGrid)
+                    {
+                        finishChoice.tap();
+                        bool selectedArt = false;
+                        foreach (Transform child in _panel)
+                            if (child.name == "Web/decorate-button-4-selected-locked" || child.name == "Web/decorate-button-4-selected") selectedArt = true;
+                        designGrid = selectedArt;
+                    }
+                    if (applied && artwork && lamps && weeklyOpen && designGrid)
                         Debug.Log("[Maeda] weekly flow passed");
                     return false;
                 }

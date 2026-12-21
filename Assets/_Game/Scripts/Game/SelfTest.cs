@@ -727,6 +727,12 @@ namespace Maeda
             foreach (string path in new[] { "rays", "table", "hero", "brand", "pot", "basket", "tea", "play", "levels", "shop", "journal", "decorate", "spark", "steam", "icon" })
                 Check("web home artwork " + path, Resources.Load<Sprite>("Art/Web/home-" + path) != null);
             Check("web home day label", Resources.Load<Sprite>("Art/Text/home_day") != null);
+            foreach (string key in new[] { "frame", "street", "apply" })
+                Check("cart design artwork " + key, Resources.Load<Sprite>("Art/Web/decorate-" + key) != null);
+            for (int i = 0; i < 9; i++)
+                foreach (string state in new[] { "open", "locked", "selected", "selected-locked" })
+                    Check("cart design button " + i + " " + state,
+                        Resources.Load<Sprite>("Art/Web/decorate-button-" + i + "-" + state) != null);
             foreach (string path in new[] { "Text/btn_privacy", "UI/icon_heart", "Fx/emote_heart", "Fx/emote_angry",
                 "Looks/deco_lantern", "Looks/deco_flowers", "Characters/AmIbrahim/Outfits/red/am_ibrahim_stand" })
                 Check("legacy LFS artwork " + path, Resources.Load<Sprite>("Art/" + path) != null);
