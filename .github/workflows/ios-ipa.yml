@@ -155,3 +155,17 @@ jobs:
               for line in matches[-30:]:
                   print('::notice::'+line[:1600].replace('%','%25'))
           PYLOG
+
+  lipo_probe:
+    if: inputs.inspect_run != ''
+    runs-on: macos-15
+    steps:
+      - name: Verify architecture check syntax
+        shell: bash
+        run: |
+          set -u
+          echo 'int main(void) { return 0; }' > probe.c
+          clang -arch arm64 probe.c -o probe
+          echo "::notice::architectures $(lipo -archs probe)"
+          lipo -verify_arch arm64 probe; echo "::notice::arch-first status $?"
+          lipo probe -verify_arch arm64; echo "::notice::file-first status $?"
