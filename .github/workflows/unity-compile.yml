@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: unity-parity-settings-validation-${{ github.ref }}
+  group: unity-parity-gameplay-validation-${{ github.ref }}
   # Let an in-flight simulator finish when another parity fix is pushed.
   cancel-in-progress: false
 
