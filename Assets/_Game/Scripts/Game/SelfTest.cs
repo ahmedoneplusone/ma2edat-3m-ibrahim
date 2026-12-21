@@ -52,6 +52,14 @@ namespace Maeda
                 var sandwich = Game.TakePortion(Fill.Egg, Item.Half(Fill.Foul), true, false, ref left);
                 Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
                 Check("egg needs a plate or ful", Game.TakePortion(Fill.Egg, Item.Half(0), true, false, ref left) == null && left == 2);
+                Check("do not stack eggs or serve falafel without bread", Game.TakePortion(Fill.Egg, eggs, true, true, ref left) == null
+                    && Game.TakePortion(Fill.Taameya, null, true, true, ref left) == null && left == 2);
+                Check("mixes and ful with egg need a matching order",
+                    !Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Fries, false, false)
+                    && Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Fries, true, false)
+                    && !Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Egg, false, false)
+                    && Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Egg, false, true)
+                    && Game.CombinationRequested(Item.Half(0), Fill.Fries, false, false));
                 Check("cannot mix falafel with fries", Game.TakePortion(Fill.Fries, Item.Half(Fill.Taameya), true, true, ref left) == null && left == 2);
                 Check("cannot mix ful with falafel", !Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul));
                 Check("finish mixed fillings before toppings", !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Fries)

@@ -2126,17 +2126,34 @@ namespace Maeda
             if (cur == null)
             {
                 if (fill == Fill.Egg && eggDish) next = Item.MakeDish(DishKind.Eggs, 1);
-                if (fill == Fill.Taameya && dishes) next = Item.MakeDish(DishKind.Taameya);
             }
             else if (CanAddFilling(cur, fill))
             {
                 next = cur.Clone();
                 next.fills |= fill;
             }
-            else if (fill == Fill.Egg && cur.kind == Kind.Dish && cur.dish == DishKind.Eggs && cur.eggs < 4)
-                next = Item.MakeDish(DishKind.Eggs, cur.eggs + 1);
             if (next != null) left--;
             return next;
+        }
+
+        internal static bool CombinationRequested(Item current, int added, bool wantsMix, bool wantsFoulEgg)
+        {
+            if (current == null || current.kind != Kind.Half || current.fills == 0) return true;
+            if ((current.fills == Fill.Foul && added == Fill.Fries) || (current.fills == Fill.Fries && added == Fill.Foul))
+                return wantsMix;
+            if (current.fills == Fill.Foul && added == Fill.Egg) return wantsFoulEgg;
+            return true;
+        }
+
+        bool WaitingForFilling(int fills)
+        {
+            foreach (var customer in _slots)
+            {
+                if (customer == null || customer.leaving) continue;
+                for (int i = 0; i < customer.items.Count; i++)
+                    if (!customer.served[i] && customer.items[i].kind == Kind.Half && customer.items[i].fills == fills) return true;
+            }
+            return false;
         }
 
         void UpdateGlows()
@@ -2358,11 +2375,14 @@ namespace Maeda
                 return;
             }
             var p = Selected;
-            if (p != null && CanAddFilling(p.content, Fill.Foul))
+            if (p != null && CanAddFilling(p.content, Fill.Foul)
+                && CombinationRequested(p.content, Fill.Foul, WaitingForFilling(Fill.Foul | Fill.Fries), false))
             {
                 p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
-            if (p != null && p.content == null && _def.dishes)
+            bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
+                || Specials.Base(_def.featured) == "bowl";
+            if (p != null && p.content == null && _def.dishes && bowlRequested)
             {
                 p.content = Item.MakeDish(DishKind.Foul); _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
@@ -2407,6 +2427,9 @@ namespace Maeda
                     break;
                 case CookState.Ready:
                     var plate = Selected;
+                    if (plate != null && !CombinationRequested(plate.content, c.fill,
+                        WaitingForFilling(Fill.Foul | Fill.Fries), WaitingForFilling(Fill.Foul | Fill.Egg)))
+                    { Kick(c.pot); return; }
                     var next = plate == null ? null : TakePortion(c.fill, plate.content, _def.eggDish, _def.dishes, ref c.inPot);
                     if (next == null) { Kick(c.pot); return; }
                     plate.content = next;
@@ -6552,9 +6575,22 @@ namespace Maeda
                     TapBasket();
                     bool breadSelection = _selected == 1 && _plates[1].content != null && _plates[1].content.fills == 0
                         && _plates[2].content != null && _plates[2].content.fills == 0;
+                    _selected = 0; _fries.state = CookState.Ready; _fries.inPot = 2;
+                    TapCooker(_fries);
+                    bool rejectedMix = _plates[0].content.fills == Fill.Foul && _fries.inPot == 2;
+                    student.items = new List<Item> { Item.Half(Fill.Foul | Fill.Fries) }; student.served = new bool[1];
+                    TapCooker(_fries);
+                    bool acceptedMix = _plates[0].content.fills == (Fill.Foul | Fill.Fries) && _fries.inPot == 1;
+                    _plates[0].content = Item.Half(Fill.Foul); _boil.state = CookState.Ready; _boil.inPot = 2;
+                    TapCooker(_boil);
+                    bool rejectedEgg = _plates[0].content.fills == Fill.Foul && _boil.inPot == 2;
+                    student.items = new List<Item> { Item.Half(Fill.Foul | Fill.Egg) }; student.served = new bool[1];
+                    TapCooker(_boil);
+                    bool acceptedEgg = _plates[0].content.fills == (Fill.Foul | Fill.Egg) && _boil.inPot == 1;
                     EndCoach();
                     Step(.25f);
-                    if (frozen && isolatedTimer && refillHint && waitingHint && breadSelection && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
+                    if (frozen && isolatedTimer && refillHint && waitingHint && breadSelection && rejectedMix && acceptedMix
+                        && rejectedEgg && acceptedEgg && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
                     return false;
                 }
                 if (flow == "reserve")
