@@ -62,6 +62,17 @@ namespace Maeda
             public int[] Min, Max;
         }
         readonly List<Clip> _clips = new List<Clip>();
+        // Drawing is synchronous, so transformed points and scanline crossings can be reused between shapes.
+        readonly Stack<Clip> _clipPool = new Stack<Clip>();
+        readonly List<float> _crossings = new List<float>(8);
+        readonly List<int> _directions = new List<int>(8);
+        Vector2[] _points = Array.Empty<Vector2>();
+
+        Vector2[] Points(int count)
+        {
+            if (_points.Length < count) Array.Resize(ref _points, Mathf.NextPowerOfTwo(count));
+            return _points;
+        }
 
         public GaitCanvas(int width, int height)
         {
@@ -138,7 +149,11 @@ namespace Maeda
             if (_marks.Count > 0)
             {
                 int n = _marks.Pop();
-                if (_clips.Count > n) _clips.RemoveRange(n, _clips.Count - n);
+                if (_clips.Count > n)
+                {
+                    for (int i = n; i < _clips.Count; i++) _clipPool.Push(_clips[i]);
+                    _clips.RemoveRange(n, _clips.Count - n);
+                }
             }
         }
 
@@ -146,15 +161,16 @@ namespace Maeda
         public void ClipPolygon(IList<Vector2> local)
         {
             if (local == null || local.Count < 3) return;
-            var pts = new Vector2[local.Count];
-            for (int i = 0; i < local.Count; i++) pts[i] = _m.Map(local[i].x, local[i].y);
-            var clip = new Clip { Min = new int[Height], Max = new int[Height] };
-            var xs = new List<float>(8);
+            int count = local.Count;
+            var pts = Points(count);
+            for (int i = 0; i < count; i++) pts[i] = _m.Map(local[i].x, local[i].y);
+            var clip = _clipPool.Count > 0 ? _clipPool.Pop() : new Clip { Min = new int[Height], Max = new int[Height] };
+            var xs = _crossings;
             for (int y = 0; y < Height; y++)
             {
                 float sy = y + 0.5f;
                 xs.Clear();
-                for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+                for (int i = 0, j = count - 1; i < count; j = i++)
                 {
                     float ay = pts[j].y, by = pts[i].y;
                     if ((ay > sy) == (by > sy)) continue;
@@ -172,7 +188,7 @@ namespace Maeda
 
         public void Clear()
         {
-            for (int i = 0; i < _px.Length; i++) _px[i] = new Color32(0, 0, 0, 0);
+            Array.Clear(_px, 0, _px.Length);
         }
 
         bool InClip(int x, int y)
@@ -224,7 +240,8 @@ namespace Maeda
         void FillPolygon(IList<Vector2> local, Color32 col, Gradient paint)
         {
             if (local == null || local.Count < 3) return;
-            var pts = new Vector2[local.Count];
+            int count = local.Count;
+            var pts = Points(count);
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             for (int i = 0; i < local.Count; i++)
             {
@@ -236,14 +253,14 @@ namespace Maeda
             int y0 = Mathf.Max(0, Mathf.FloorToInt(minY)), y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(maxY));
             Affine inv;
             bool invertible = _m.Inverse(out inv);
-            var xs = new List<float>(8);
-            var dirs = new List<int>(8);
+            var xs = _crossings;
+            var dirs = _directions;
             for (int y = y0; y <= y1; y++)
             {
                 float sy = y + 0.5f;
                 xs.Clear();
                 dirs.Clear();
-                for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+                for (int i = 0, j = count - 1; i < count; j = i++)
                 {
                     float ay = pts[j].y, by = pts[i].y;
                     if ((ay > sy) == (by > sy)) continue;

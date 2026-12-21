@@ -69,6 +69,7 @@ namespace Maeda
                     && Game.TakePortion(Fill.Fries, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Fries) && left == 1);
                 CheckAds();
                 CheckOrders();
+                CheckCustomerCanvas();
                 CheckSpecials();
                 CheckOccasions();
                 CheckModes();
@@ -720,6 +721,33 @@ namespace Maeda
                     && Resources.Load<Sprite>("Art/Text/recipe_" + step) != null);
             Check("recipe help panel art", Resources.Load<Sprite>("Art/Text/title_recipe") != null
                 && Resources.Load<Sprite>("Art/Text/recipe_feature") != null && Resources.Load<Sprite>("Art/Text/recipe_badge") != null);
+        }
+
+        static void CheckCustomerCanvas()
+        {
+            var canvas = new GaitCanvas(16, 16);
+            List<Vector2> Box(float left, float top, float right, float bottom) => new List<Vector2>
+            {
+                new Vector2(left, top), new Vector2(right, top), new Vector2(right, bottom), new Vector2(left, bottom)
+            };
+            var all = Box(0, 0, 16, 16); var outer = Box(2, 2, 14, 14);
+            var inner = Box(5, 5, 11, 11); var corner = Box(2, 2, 4, 4);
+            var red = new Color32(230, 20, 10, 255); var green = new Color32(10, 220, 20, 255);
+            Texture2D Render()
+            {
+                canvas.Clear(); canvas.Save(); canvas.ClipPolygon(outer);
+                canvas.Save(); canvas.ClipPolygon(inner); canvas.FillPolygon(all, red); canvas.Restore();
+                canvas.FillPolygon(corner, green); canvas.Restore();
+                return canvas.ToTexture(16, 16);
+            }
+            var first = Render(); var pixels = first.GetPixels32();
+            var second = Render(); var again = second.GetPixels32();
+            bool same = pixels.Length == again.Length;
+            for (int i = 0; same && i < pixels.Length; i++) same = pixels[i].Equals(again[i]);
+            Color32 centre = first.GetPixel(8, 7), topCorner = first.GetPixel(3, 12), outside = first.GetPixel(0, 15);
+            Check("customer compositor preserves nested clips and pooled redraws", same && centre.r == red.r
+                && centre.g == red.g && topCorner.g == green.g && topCorner.r == green.r && outside.a == 0);
+            UnityEngine.Object.DestroyImmediate(first); UnityEngine.Object.DestroyImmediate(second);
         }
 
         static void CheckOrders()
