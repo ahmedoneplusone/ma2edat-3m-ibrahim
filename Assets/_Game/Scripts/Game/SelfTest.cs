@@ -363,6 +363,15 @@ namespace Maeda
 
         static void CheckAudioChannels()
         {
+            Check("footsteps share the web cadence", Sound.FootstepDue(-1f, 0f)
+                && !Sound.FootstepDue(0f, .4f) && Sound.FootstepDue(0f, .41f));
+            foreach (string name in new[] { "step0", "step1", "step2", "scoop", "serve", "place", "burnt", "button", "coin",
+                "ready", "lose", "win", "unlock", "trash", "wrong", "tick", "cut", "combo_3", "fry_loop", "boil", "kettle", "oil",
+                "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass" })
+            {
+                var clip = Resources.Load<AudioClip>("Audio/Sfx/" + name);
+                Check("imported web sound " + name, clip != null && clip.length > 0f);
+            }
             Check("battery mode caps animation rate", FrameRate.TargetFor(true, false, 120f, true) == 30
                 && FrameRate.TargetFor(true, false, 120f, false) == 120 && FrameRate.TargetFor(true, true, 120f, false) == 60);
             PlayerPrefs.SetInt("maeda.battery", 1);

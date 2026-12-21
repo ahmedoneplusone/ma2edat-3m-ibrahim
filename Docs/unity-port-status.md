@@ -16,6 +16,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - The end-of-shift receipt shows sales, service time, waste, tips and earnings. Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Animated seasonal street weather uses the web game’s rain, haze and drifting leaves. Customer visit milestones and their journal stories have cloud-synced progress. The web’s weekly challenge rotation unlocks cart finishes; existing cart artwork is recolored using the web’s own filters and matching fringe and lamps.
 - Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, and the web-style settings/pause screen with independent channel switches, right-to-left volume sliders, battery saving and optional cloud syncing. Rewarded-ad hooks remain inactive.
+- The web game’s recorded footsteps and core cooking and interface effects are imported for Unity. Walking customers share a quiet, rotating and rate-limited footstep channel; the final mix still needs listening tests on an iPhone.
 
 A change listed here is not a claim that it has passed phone testing. Check the latest Unity compile/self-test and iOS simulator run for the branch head, and review the frames on actual small screens before release.
 

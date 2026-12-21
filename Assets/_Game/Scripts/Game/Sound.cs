@@ -219,6 +219,21 @@ namespace Maeda
         /// <summary>An effect. Pitch varies a little so repeats don't sound mechanical.</summary>
         public static void Play(string name, float volume = 1f, float pitchJitter = 0.06f) => I.PlayOne("Sfx/" + name, volume, pitchJitter);
 
+        float _lastFootstep = -9f;
+        int _shoe;
+        internal static bool FootstepDue(float last, float now) => now - last >= .405f;
+
+        /// <summary>One quiet recorded footstep, shared and rate-limited across all walking customers.</summary>
+        public static void Footstep()
+        {
+            if (!SoundOn || !Application.isPlaying) return;
+            var sound = I; float now = Time.unscaledTime;
+            if (!FootstepDue(sound._lastFootstep, now)) return;
+            sound._lastFootstep = now; sound._shoe = (sound._shoe + 1) % 3;
+            float volume = .105f * (now < sound._voiceUntil ? .48f : 1f);
+            sound.PlayOne("Sfx/step" + sound._shoe, volume, 0f);
+        }
+
         /// <summary>A voice line: kind is man, woman, oldman, oldwoman, kid or cook; mood is order, happy or angry.</summary>
         /// <summary>
         /// Returns the duration actually played. Silent or interrupted requests get no speech animation.

@@ -1900,14 +1900,14 @@ namespace Maeda
                 tray.timer = Upgrades.GreensRefillTime;
                 tray.bar.Set(0, Teal);
                 RefreshTray(tray);
-                Sound.Play("scoop");
+                Sound.Play("cut", .47f, 0f);
                 return;
             }
             var p = Selected;
             if (p?.content == null || !p.content.Dress(tray.topping)) { Kick(tray.art); return; }
             tray.left--;
             RefreshTray(tray);
-            Sound.Play("place");
+            Sound.Play(tray.topping == Topping.Lettuce ? "leaf" : "slice", .47f, 0f);
             Changed(p);
         }
 
@@ -2387,7 +2387,7 @@ namespace Maeda
             var p = Selected;
             if (p?.content != null && p.content.Dress(top))
             {
-                Sound.Play("scoop", .8f);
+                Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "scoop", .47f, 0f);
                 Changed(p);
                 return;
             }
@@ -2404,7 +2404,7 @@ namespace Maeda
             {
                 case CookState.Idle:
                     c.state = CookState.Cooking; c.t = 0f; c.inPot = c.batch; c.fxT = 0f;
-                    Sound.Play(c.name == "boil" ? "boil" : "fry", 0.7f);
+                    Sound.Play(c.name == "boil" ? "boil" : "oil", c.name == "boil" ? .47f : .63f, 0f);
                     Fx.Pop(c.pot.transform, 0.08f);
                     break;
                 case CookState.Ready:
@@ -2413,7 +2413,7 @@ namespace Maeda
                     if (next == null) { Kick(c.pot); return; }
                     plate.content = next;
                     if (c.inPot == 0) { c.state = CookState.Idle; c.t = 0f; }
-                    Sound.Play("place", 0.8f);
+                    Sound.Play(c.fill == Fill.Egg ? "place" : "crisp", .47f, 0f);
                     Changed(plate);
                     Fx.Pop(c.pot.transform, 0.08f);
                     return;
@@ -2463,7 +2463,8 @@ namespace Maeda
             if (targets.Count == 0) { Kick(_basket); return; }
             foreach (int index in targets) _plates[index].content = Item.Half(0);
             _selected = targets[0];
-            Sound.Play("bread");
+            Sound.Play("cut", .34f, 0f);
+            LaterInShift(.055f, () => Sound.Play("breadSnap", .62f, 0f));
             Fx.Pop(_basket.transform, 0.06f);
             RefreshKitchen();
         }
@@ -2523,6 +2524,7 @@ namespace Maeda
             public float arrivedAt;
             public string voice;
             public float phase, scale = CustomerScale;
+            public int lastFoot = -1;
             public bool gift, driver;
             public bool spoke;
             public SpriteRenderer blink, talk;
@@ -2601,7 +2603,6 @@ namespace Maeda
             BuildTicket(c);
             c.ticket.gameObject.SetActive(false);   // the paper drops in when they reach the counter
             _slots[slot] = c;
-            Sound.Play("steps", 0.6f);
             RefreshKitchen();
         }
 
@@ -3148,7 +3149,7 @@ namespace Maeda
             if (_cups == 0)
             {
                 _heat = Upgrades.TeaTime; _teaBar.Set(0, Teal); RefreshSupplies();
-                Sound.Play("boil", .7f);
+                Sound.Play("kettle", .38f, 0f);
                 return;
             }
             if (ServeTea()) { _cups--; RefreshSupplies(); return; }
@@ -3168,8 +3169,8 @@ namespace Maeda
             var tp0 = K(TeaX, TeaY);
             Center(fly, tp0.x, tp0.y, 30f);
             Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
-            Sound.Play("scoop", 0.6f);
-            Sound.Play("serve", 0.6f);
+            Sound.Play("pour", .47f, 0f);
+            LaterInShift(.29f, () => Sound.Play("glass", .58f, 0f));
             Haptics.Play(Haptics.Kind.Light);
             if (c.items[i].tea <= 0) c.served[i] = true;
             Extras.Report("tea", 1);
@@ -3276,6 +3277,7 @@ namespace Maeda
             if (!happy) c.meal = null;
             if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
             c.leaveT = 0f;
+            c.lastFoot = -1;
             _slots[c.slot] = null;
             if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
             if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
@@ -3322,6 +3324,8 @@ namespace Maeda
                     c.gaitClock += dt;
                     c.gaitStep = c.gaitClock / 0.475f;
                     c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
+                    int foot = Mathf.FloorToInt(c.gaitStep);
+                    if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
                     if (Time.time >= c.gaitNextPaint || c.x >= c.targetX)
                     {
                         c.gaitNextPaint = Time.time + PaintInterval;
@@ -3370,6 +3374,8 @@ namespace Maeda
                 float walk = Mathf.Max(0, react - .93f);
                 c.yaw = Mathf.SmoothStep(0, 1, walk / .54f);
                 c.gaitStep = walk / .475f;
+                int foot = Mathf.FloorToInt(c.gaitStep);
+                if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
                 if (Time.time >= c.gaitNextPaint)
                 {
                     c.gaitNextPaint = Time.time + PaintInterval;
@@ -3553,7 +3559,7 @@ namespace Maeda
 
             float t = 0f, startX = W + 40f, endX = 230f;
             float puff = 0f;
-            Sound.Play("steps", 0.7f);
+            Sound.Footstep();
             Fx.Run(dt =>
             {
                 if (finished || cartRoot == null) return false;
