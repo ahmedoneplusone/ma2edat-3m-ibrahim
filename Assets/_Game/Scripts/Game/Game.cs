@@ -2319,6 +2319,7 @@ namespace Maeda
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
                         _burnt++;
+                        _lastBurnFill = c.fill;
                         _streak = 0;
                         var burnLevel = _def;
                         Later(0.3f, () =>
@@ -3269,6 +3270,9 @@ namespace Maeda
 
         void Leave(Customer c, bool happy)
         {
+            if (!happy && _cups == 0)
+                for (int i = 0; i < c.items.Count; i++)
+                    if (!c.served[i] && c.items[i].kind == Kind.Tea) { _missedTea++; break; }
             c.leaving = true;
             c.happy = happy;
             if (!happy) c.meal = null;
@@ -3457,7 +3461,7 @@ namespace Maeda
         bool _shiftStarted;
         sealed class SaleEntry { public Item item; public int count; }
         readonly List<SaleEntry> _sales = new List<SaleEntry>();
-        int _fed, _angry, _coins, _bankedCoins, _perfect, _wasted, _tips, _audioWave;
+        int _fed, _angry, _coins, _bankedCoins, _perfect, _wasted, _tips, _audioWave, _lastBurnFill, _missedTea;
         float _serviceTime;
         int _weeklyCreditedWeek, _weeklyCredited;
         bool _dailyFastBonus, _weeklyPrizeEarned;
@@ -3480,7 +3484,7 @@ namespace Maeda
             StopSpeech();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
             _audioWave = 1;
             _shiftStarted = false;
@@ -4229,6 +4233,15 @@ namespace Maeda
             Pop(p);
         }
 
+        internal static string FailureTip(bool giftWaiting, int lastBurnFill, int missedTea, int teaRank, bool timedOut)
+        {
+            if (giftWaiting) return "gift";
+            if (lastBurnFill == Fill.Fries) return "burn_fries";
+            if (lastBurnFill == Fill.Taameya) return "burn_falafel";
+            if (missedTea > 0 && teaRank < 3) return "tea";
+            return timedOut ? "timeout" : "lost";
+        }
+
         void ShowLose()
         {
             StopSpeech();
@@ -4237,9 +4250,14 @@ namespace Maeda
             AddReceiptButton(p);
             Sound.Play("lose", 0.9f, 0f);
             Later(0.9f, () => { if (_mode == Mode.Lost && _panel == p) Sound.Uncle("maalesh"); });
-            Center(Spr(p, "Text/lose_note", OPanelItem), W / 2f, 140f);
+            bool giftWaiting = false;
+            foreach (var customer in _slots) if (customer != null && customer.gift) { giftWaiting = true; break; }
+            string tip = FailureTip(giftWaiting, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _timeLeft <= 0f);
+            bool canExtend = !_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady;
+            Fit(Spr(p, "Text/result_tip_" + tip, OPanelItem), W / 2f, canExtend ? 149f : 187f,
+                canExtend ? 240f : 340f, canExtend ? 28f : 44f);
             if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 225f, 240f);
-            if (!_extraUsed && _angry <= _def.total - _def.goal && Ads.RewardedReady)
+            if (canExtend)
             {
                 // a minute more for watching a short video (rewarded ad), once per level
                 RewardButton(p, "Text/btn_extra", W / 2f, 196f, Ads.ExtraMinute, () =>
@@ -6296,6 +6314,13 @@ namespace Maeda
                 }
                 if (flow == "receipt")
                 {
+                    _mode = Mode.Lost; _lastBurnFill = Fill.Fries;
+                    bool giftWaiting = Array.Exists(_slots, customer => customer != null && customer.gift);
+                    ShowLose();
+                    string expectedTip = "Text/result_tip_" + (giftWaiting ? "gift" : "burn_fries");
+                    bool adviceShown = _panel != null && Array.Exists(_panel.GetComponentsInChildren<SpriteRenderer>(),
+                        sprite => sprite.sprite == Art(expectedTip));
+                    ClosePanel(); _lastBurnFill = 0;
                     _mode = Mode.Won;
                     _fed = 2; _coins = 23; _tips = 5; _serviceTime = 17f; _wasted = 1; _perfect = 1;
                     _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
@@ -6312,7 +6337,7 @@ namespace Maeda
                     back?.tap();
                     bool restored = _panel == result && result != null && result.gameObject.activeSelf;
                     ShowReceipt();
-                    if (opened && restored && layered && _panel != result) Debug.Log("[Maeda] receipt flow passed");
+                    if (adviceShown && opened && restored && layered && _panel != result) Debug.Log("[Maeda] receipt flow passed");
                     return false;
                 }
                 if (flow == "weather")

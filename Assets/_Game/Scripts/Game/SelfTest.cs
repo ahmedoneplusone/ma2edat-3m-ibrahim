@@ -629,6 +629,14 @@ namespace Maeda
                 Check("shift receipt artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
+            Check("failure advice follows the web priority", Game.FailureTip(true, Fill.Fries, 1, 0, true) == "gift"
+                && Game.FailureTip(false, Fill.Fries, 1, 0, true) == "burn_fries"
+                && Game.FailureTip(false, Fill.Taameya, 0, 0, false) == "burn_falafel"
+                && Game.FailureTip(false, 0, 1, 2, true) == "tea"
+                && Game.FailureTip(false, 0, 1, 3, true) == "timeout"
+                && Game.FailureTip(false, 0, 0, 0, false) == "lost");
+            foreach (string tip in new[] { "gift", "burn_fries", "burn_falafel", "tea", "timeout", "lost" })
+                Check("failure advice artwork " + tip, Resources.Load<Sprite>("Art/Text/result_tip_" + tip) != null);
             Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17
                 && ShiftEconomy.Payout(9, 1f, false, false, 1) == 14 && ShiftEconomy.Payout(9, .5f, true, false, 1) == 12);
             Check("regular tip and combo cap", ShiftEconomy.Payout(9, 1f, true, true, 9) == 28);
