@@ -618,6 +618,9 @@ namespace Maeda
             Check("coaching follows supply state", Game.SupplyGuide(2, 0f, "foul") == "foul"
                 && Game.SupplyGuide(0, 0f, "tomato") == "refill"
                 && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");
+            Check("tutorial advances only the demonstrated timer", Game.CoachTimerRuns(false, "", "fries")
+                && !Game.CoachTimerRuns(true, "", "fries") && Game.CoachTimerRuns(true, "tea", "tea")
+                && !Game.CoachTimerRuns(true, "tea", "fries"));
             Check("coaching favors the most complete compatible sandwich",
                 Game.HintProgress(LevelDef.Code("foulT"), LevelDef.Code("foulLT")) > Game.HintProgress(Item.Half(0), LevelDef.Code("foulLT"))
                 && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1
