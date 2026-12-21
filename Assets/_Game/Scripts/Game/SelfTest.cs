@@ -746,7 +746,14 @@ namespace Maeda
             Check("two sauces in either order", plate.Dress(Topping.Shatta) && plate.Dress(Topping.Tahini)
                 && combined.Same(plate) && !plate.Dress(Topping.Tahini));
             Check("vegetables are distinct", !LevelDef.Code("foulT").Same(LevelDef.Code("foulL")));
+            var plainFoul = LevelDef.Code("foul"); var suggested = Game.WithTopping(plainFoul, Topping.Lettuce);
+            Check("suggesting a topping does not modify the original sandwich", suggested != null
+                && suggested.Same(LevelDef.Code("foulL")) && plainFoul.Same(LevelDef.Code("foul"))
+                && Game.WithTopping(suggested, Topping.Lettuce) == null
+                && Game.WithTopping(Item.MakeDish(DishKind.Foul), Topping.Tomato) == null);
             Check("no garnish on empty bread", !Item.Half(0).Dress(Topping.Tomato));
+            Check("sandwich sauces do not alter a ful bowl", !Item.MakeDish(DishKind.Foul).Dress(Topping.Tahini)
+                && !Item.MakeDish(DishKind.Foul).Dress(Topping.Shatta));
             int stock = 2;
             var mix = Game.TakePortion(Fill.Fries, LevelDef.Code("foulT"), true, true, ref stock);
             Check("finish mixed sandwich before adding tomatoes", mix == null && stock == 2);

@@ -1904,7 +1904,11 @@ namespace Maeda
                 return;
             }
             var p = Selected;
-            if (p?.content == null || !p.content.Dress(tray.topping)) { Kick(tray.art); return; }
+            if (p?.content == null || !p.content.Dress(tray.topping))
+            {
+                if (!SuggestTopping(tray.topping)) Kick(tray.art);
+                return;
+            }
             tray.left--;
             RefreshTray(tray);
             Sound.Play(tray.topping == Topping.Lettuce ? "leaf" : "slice", .47f, 0f);
@@ -2409,11 +2413,64 @@ namespace Maeda
                 Changed(p);
                 return;
             }
-            if (p != null && p.content != null && p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul && p.content.top == Topping.None)
+            if (top == Topping.Zeit && p != null && p.content != null && p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul && p.content.top == Topping.None)
             {
                 p.content.top = top; Sound.Play("scoop", 0.8f); Changed(p); return;
             }
-            Kick(p?.plate);
+            if (!SuggestTopping(top)) Kick(p?.plate);
+        }
+
+        internal static Item WithTopping(Item item, Topping topping)
+        {
+            if (item == null) return null;
+            var candidate = item.Clone();
+            return candidate.Dress(topping) ? candidate : null;
+        }
+
+        int _suggestionEpoch;
+        bool SuggestTopping(Topping topping)
+        {
+            foreach (var plate in _plates)
+            {
+                if (!plate.open || plate == Selected || plate.content == null) continue;
+                var candidate = WithTopping(plate.content, topping);
+                if (candidate == null || OldestWanting(item => item.Same(candidate), out _) == null) continue;
+                int epoch = ++_suggestionEpoch;
+                RefreshKitchen(); // Reset any earlier pulse before using this plate's normal transform as the base.
+                var content = plate.content; var snapshot = content.Clone(); var target = plate.food.transform;
+                Vector3 basePosition = target.localPosition, baseScale = target.localScale;
+                var halo = Spr(_kit, null, OPlate - 2);
+                halo.sprite = RingSprite(); halo.color = new Color(.2f, 1f, 1f, .9f);
+                Center(halo, plate.x, PlateCy, 2f * (RingAy + RingGlowEdge));
+                if (_expanded)
+                {
+                    var scale = halo.transform.localScale; scale.x *= 105.8f / PlateBoxW; halo.transform.localScale = scale;
+                }
+                float elapsed = 0f;
+                GuideFlash("pick", 1.7f);
+                Sound.Play("wrong", .24f, 0f);
+                Fx.Run(dt =>
+                {
+                    if (epoch != _suggestionEpoch || target == null || plate.content != content || !content.Same(snapshot))
+                    {
+                        if (halo != null) Kill(halo.gameObject);
+                        return false;
+                    }
+                    if (_mode != Mode.Playing || plate == Selected || !plate.open || (elapsed += dt) >= 1.68f)
+                    {
+                        target.localPosition = basePosition; target.localScale = baseScale;
+                        if (halo != null) Kill(halo.gameObject);
+                        return false;
+                    }
+                    float pulse = .5f - .5f * Mathf.Cos(elapsed * 2f * Mathf.PI / .56f);
+                    if (halo != null) halo.color = new Color(.2f, 1f, 1f, .5f + .4f * pulse);
+                    target.localPosition = basePosition + new Vector3(0f, 4.7f * U * pulse, 0f);
+                    target.localScale = baseScale * (1f + .09f * pulse);
+                    return true;
+                });
+                return true;
+            }
+            return false;
         }
 
         void TapCooker(Cooker c)
@@ -2513,6 +2570,7 @@ namespace Maeda
         void TapPlate(int index)
         {
             var p = _plates[index];
+            if (_guideFlash == "pick") _guideFlashUntil = 0f;
             if (_selected != index) Sound.Play("tap", 0.7f);
             _selected = index;
             RefreshKitchen();
@@ -6606,10 +6664,20 @@ namespace Maeda
                     student.items = new List<Item> { Item.Half(Fill.Foul | Fill.Egg) }; student.served = new bool[1];
                     TapCooker(_boil);
                     bool acceptedEgg = _plates[0].content.fills == (Fill.Foul | Fill.Egg) && _boil.inPot == 1;
+                    _plates[0].content = Item.MakeDish(DishKind.Foul);
+                    PutTopping(Topping.Tahini); PutTopping(Topping.Shatta);
+                    bool bowlUnchanged = _plates[0].content.kind == Kind.Dish && _plates[0].content.top == Topping.None;
+                    student.items = new List<Item> { LevelDef.Code("foulL") }; student.served = new bool[1];
+                    _plates[1].content = Item.Half(Fill.Foul); RefreshKitchen();
+                    int lettuceBefore = _lettuce.left, suggestionBefore = _suggestionEpoch;
+                    TapTray(_lettuce);
+                    bool suggestedOnly = _selected == 0 && _lettuce.left == lettuceBefore && _suggestionEpoch == suggestionBefore + 1
+                        && _plates[1].content.Same(LevelDef.Code("foul"));
                     EndCoach();
                     Step(.25f);
                     if (frozen && isolatedTimer && refillHint && waitingHint && breadSelection && rejectedMix && acceptedMix
-                        && rejectedEgg && acceptedEgg && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
+                        && rejectedEgg && acceptedEgg && bowlUnchanged && suggestedOnly && _timeLeft < timeBefore && !_coaching)
+                        Debug.Log("[Maeda] coach flow passed");
                     return false;
                 }
                 if (flow == "reserve")
