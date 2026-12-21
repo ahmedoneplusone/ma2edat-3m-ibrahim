@@ -6336,6 +6336,24 @@ namespace Maeda
                         if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resumePoint)) resumeRecipe = hit;
                     resumeRecipe?.tap();
                     bool recipeClosed = _mode == Mode.Playing && _panel == null;
+                    first.items = new List<Item> { Item.Half(Fill.Foul), Item.Teas(1) }; first.served = new bool[2];
+                    ShowRecipe(first);
+                    bool twoItems = _panel != null && Array.Exists(_panel.GetComponentsInChildren<SpriteRenderer>(),
+                        sprite => sprite.sprite == Art("Web/order-help-2"));
+                    resumeRecipe = null; resumePoint = new Vector2(682f * U, (H - 60f) * U);
+                    foreach (var hit in _hits)
+                        if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resumePoint)) resumeRecipe = hit;
+                    resumeRecipe?.tap();
+                    bool twoClosed = _mode == Mode.Playing && _panel == null;
+                    first.items = new List<Item> { Item.Half(Fill.Foul) }; first.served = new bool[1];
+                    ShowRecipe(gift);
+                    bool giftGuide = _panel != null && Array.Exists(_panel.GetComponentsInChildren<SpriteRenderer>(),
+                        sprite => sprite.sprite == Art("Web/order-help-gift-1"));
+                    resumeRecipe = null; resumePoint = new Vector2(422f * U, (H - 249f) * U);
+                    foreach (var hit in _hits)
+                        if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resumePoint)) resumeRecipe = hit;
+                    resumeRecipe?.tap();
+                    bool giftClosed = _mode == Mode.Playing && _panel == null;
                     _selected = 0;
                     Selected.content = Item.Half(Fill.Foul);
                     RefreshKitchen();
@@ -6347,7 +6365,8 @@ namespace Maeda
                     RefreshKitchen();
                     ServePlate(_selected);
                     bool autoServed = gift.leaving;
-                    if (recipeOpened && recipeClosed && selectedOnly && specific && autoServed && !other.leaving)
+                    if (recipeOpened && recipeClosed && twoItems && twoClosed && giftGuide && giftClosed
+                        && selectedOnly && specific && autoServed && !other.leaving)
                         Debug.Log("[Maeda] priority flow passed");
                     return false;
                 }
