@@ -611,6 +611,9 @@ namespace Maeda
             Check("coaching follows supply state", Game.SupplyGuide(2, 0f, "foul") == "foul"
                 && Game.SupplyGuide(0, 0f, "tomato") == "refill"
                 && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");
+            Check("coaching favors the most complete compatible sandwich",
+                Game.HintProgress(LevelDef.Code("foulT"), LevelDef.Code("foulLT")) > Game.HintProgress(Item.Half(0), LevelDef.Code("foulLT"))
+                && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1);
             foreach (string key in new[] { "refill", "wait_fill" })
                 Check("supply coaching artwork " + key, Resources.Load<Sprite>("Art/Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");

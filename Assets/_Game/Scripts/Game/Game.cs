@@ -2082,6 +2082,10 @@ namespace Maeda
             return false;
         }
 
+        // Prefer the compatible plate that already has the most of the requested recipe, as the web coach does.
+        internal static int HintProgress(Item item, Item want)
+            => IsPrefix(item, want) ? Recipes.Steps(item).Count : -1;
+
         bool Wanted(Item after)
         {
             if (after == null) return false;
@@ -5662,13 +5666,13 @@ namespace Maeda
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
             if (want.kind == Kind.Bread) { _hintKey = "bread"; return Top(_basket, 10f); }
             // a plate already on its way to this item
-            PrepPlate best = null;
-            foreach (var pl in _plates)
+            PrepPlate best = null; int bestProgress = -1;
+            for (int offset = 0; offset < _plates.Count; offset++)
             {
+                var pl = _plates[(_selected + offset + _plates.Count) % _plates.Count];
                 if (!pl.open || pl.content == null) continue;
-                var it = pl.content;
-                if (!IsPrefix(it, want)) continue;
-                if (best == null || pl == Selected) best = pl;
+                int progress = HintProgress(pl.content, want);
+                if (progress > bestProgress) { best = pl; bestProgress = progress; }
             }
             if (best == null)
             {
