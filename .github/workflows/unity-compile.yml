@@ -20,16 +20,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: unity-parity-gameplay-validation-${{ github.ref }}
-  # Let an in-flight simulator finish when another parity fix is pushed.
-  cancel-in-progress: false
-
 jobs:
   compile:
     # Linux on purpose: this job only compiles and runs the self tests, which need no graphics device, and Linux
     # minutes bill at a tenth of macOS ones. macOS is kept for the simulator job, which needs Xcode.
     runs-on: ubuntu-latest
+    concurrency:
+      group: unity-parity-compile-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 90
     steps:
       - name: Get the project
@@ -121,6 +119,10 @@ jobs:
     # silent C# break costs more than the check. Put [frame] in the commit message, or run the workflow by hand.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[frame]')
     runs-on: macos-15
+    concurrency:
+      # Compile can start immediately while an earlier simulator finishes.
+      group: unity-parity-gameplay-validation-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - name: Get the project
