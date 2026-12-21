@@ -1,172 +1,53 @@
-name: Unity iOS IPA (unsigned)
-
+name: Inspect Unity simulator evidence
 on:
   workflow_dispatch:
     inputs:
-      inspect_run:
-        description: Optional failed run ID to inspect
-        required: false
-        type: string
-
+      run_id:
+        description: Simulator run ID
+        required: true
 permissions:
-  contents: write
   actions: read
-
-concurrency:
-  group: unity-ios-ipa
-  cancel-in-progress: false
-
+  contents: read
 jobs:
-  ipa:
-    if: inputs.inspect_run == ''
-    runs-on: macos-15
-    timeout-minutes: 120
-    steps:
-      - name: Checkout Unity game and artwork
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-      - name: Verify artwork
-        run: python3 Tools/art/verify_pngs.py Assets/_Game/Resources/Art
-      - name: Cache imported assets
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-${{ runner.os }}-
-      - name: Export iPhone Xcode project from Unity
-        continue-on-error: true
-        uses: game-ci/unity-builder@v6
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.BuildTools.IosCommandLine
-          manualExit: true
-          allowDirtyBuild: true
-          cacheUnityInstallationOnMac: true
-      - name: Compile for iPhone without signing
-        run: |
-          set -euo pipefail
-          cd Builds/iOS/Xcode
-          test -d Unity-iPhone.xcodeproj
-          sh prepare_on_mac.sh
-          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            build > build.log 2>&1 || { grep -E 'error:|fatal' build.log | head -60 || true; tail -80 build.log; exit 1; }
-          tail -10 build.log
-      - name: Package and verify unsigned IPA
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          trap 'echo "::error::IPA packaging failed at line $LINENO: $BASH_COMMAND"' ERR
-          PRODUCTS="Builds/iOS/Xcode/build/Build/Products"
-          echo "Xcode products:"
-          ls -la "$PRODUCTS" || true
-          APP="$(python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); apps=sorted(x for x in p.glob("*iphoneos/*.app") if x.is_dir()); print(apps[0] if apps else "")' "$PRODUCTS")"
-          if [ -z "$APP" ]; then
-            echo "::error::No iPhone app was found in Xcode products."
-            exit 1
-          fi
-          echo "App bundle: $APP"
-          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
-          echo "Executable: $EXECUTABLE"
-          lipo -info "$APP/$EXECUTABLE"
-          lipo "$APP/$EXECUTABLE" -verify_arch arm64
-          mkdir -p Payload
-          ditto "$APP" "Payload/$(basename "$APP")"
-          ditto -c -k --sequesterRsrc --keepParent Payload Ma2edat3mIbrahim-unsigned.ipa
-          unzip -tq Ma2edat3mIbrahim-unsigned.ipa
-          shasum -a 256 Ma2edat3mIbrahim-unsigned.ipa | tee Ma2edat3mIbrahim-unsigned.ipa.sha256
-      - name: Keep build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Unity-iOS-unsigned-${{ github.run_id }}
-          path: |
-            Ma2edat3mIbrahim-unsigned.ipa
-            Ma2edat3mIbrahim-unsigned.ipa.sha256
-          retention-days: 14
-      - name: Publish download to GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="unity-ios-${GITHUB_RUN_ID}"
-          gh release create "$TAG" Ma2edat3mIbrahim-unsigned.ipa Ma2edat3mIbrahim-unsigned.ipa.sha256 \
-            --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Unity iOS test build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unsigned iPhone test build from unity/parity commit ${GITHUB_SHA}. Requires signing or sideloading before installation. The Unity port is still under testing."
-      - name: Keep Xcode log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unity-ios-xcode-log-${{ github.run_id }}
-          path: Builds/iOS/Xcode/build.log
-          if-no-files-found: ignore
-          retention-days: 7
-
   inspect:
-    if: inputs.inspect_run != ''
     runs-on: ubuntu-latest
     steps:
-      - name: Download failed build log
-        uses: actions/download-artifact@v4
-        with:
-          name: unity-ios-xcode-log-${{ inputs.inspect_run }}
-          run-id: ${{ inputs.inspect_run }}
-          github-token: ${{ github.token }}
-          path: diagnosis
-      - name: Inspect failed packaging output
+      - name: Find simulator artifact
+        id: find
         env:
           GH_TOKEN: ${{ github.token }}
-          INSPECT_RUN: ${{ inputs.inspect_run }}
-        shell: bash
+          RUN_ID: ${{ inputs.run_id }}
         run: |
-          JOB=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${INSPECT_RUN}/jobs" --jq '.jobs[] | select(.name == "ipa") | .id' | head -1)
-          gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/${JOB}/logs" > job.log
-          python3 - <<'PYLOG'
+          number=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" --jq .run_number)
+          echo "name=sim-frames-${number}" >> "$GITHUB_OUTPUT"
+      - name: Download simulator evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.find.outputs.name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Report measured animation and cart screen
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
           from pathlib import Path
-          lines=Path('job.log').read_text(errors='replace').splitlines()
-          active=False
-          for line in lines:
-              if '##[group]Run set -Eeuo pipefail' in line: active=True
-              if active and ('lipo' in line or 'architecture' in line.lower() or 'Executable:' in line or 'App bundle:' in line or '##[error]' in line):
-                  print('::notice::'+line[:1000].replace('%','%25'))
-          PYLOG
-      - name: Report device build architectures
-        shell: bash
-        run: |
-          python3 - <<'PYLOG'
-          from pathlib import Path
-          import re
-          paths=list(Path('diagnosis').rglob('*'))
-          files=[p for p in paths if p.is_file()]
-          if not files:
-              print('::error::No Xcode build log found')
-              raise SystemExit(1)
-          for p in files:
-              text=p.read_text(errors='replace')
-              lines=text.splitlines()
-              print(f'::notice::Read {len(lines)} log lines from {p.name}')
-              matches=[x for x in lines if re.search(r'(?:^Ld | -arch |ARCHS|BUILD_DIR|CONFIGURATION_BUILD_DIR|TARGET_BUILD_DIR| -o .*\.app/)',x,re.I)]
-              for line in matches[-30:]:
-                  print('::notice::'+line[:1600].replace('%','%25'))
-          PYLOG
-
-  lipo_probe:
-    if: inputs.inspect_run != ''
-    runs-on: macos-15
-    steps:
-      - name: Verify architecture check syntax
-        shell: bash
-        run: |
-          set +e
-          set -u
-          echo 'int main(void) { return 0; }' > probe.c
-          clang -arch arm64 probe.c -o probe
-          echo "::notice::architectures $(lipo -archs probe)"
-          lipo -verify_arch arm64 probe; echo "::notice::arch-first status $?"
-          lipo probe -verify_arch arm64; echo "::notice::file-first status $?"
+          from PIL import Image
+          import base64, io
+          logs=list(Path('evidence').rglob('maeda.log'))
+          if logs:
+              lines=logs[0].read_text(errors='replace').splitlines()
+              for line in lines:
+                  if 'gait: painted id' in line or 'weekly flow passed' in line:
+                      print('::notice title=simlog::'+line.replace('%','%25'))
+          else: print('::warning::No simulator app log found')
+          pics=list(Path('evidence').rglob('shot-weekly.png'))
+          if not pics:
+              print('::error::No cart-design simulator screenshot found');raise SystemExit(1)
+          im=Image.open(pics[0]).convert('RGB'); im.thumbnail((600,300))
+          out=io.BytesIO(); im.save(out,format='JPEG',quality=55,optimize=True)
+          data=base64.b64encode(out.getvalue()).decode('ascii'); n=2000
+          chunks=[data[i:i+n] for i in range(0,len(data),n)]
+          if len(chunks)>45: print('::error::Screenshot too large');raise SystemExit(1)
+          for i,chunk in enumerate(chunks):print(f'::notice title=thumb{i:02d}::{chunk}')
+          PY
