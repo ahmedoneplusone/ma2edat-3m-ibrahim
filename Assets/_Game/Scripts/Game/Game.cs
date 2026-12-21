@@ -2673,6 +2673,7 @@ namespace Maeda
             c.body = Spr(_playRoot, null, OCustomer + slot);
             c.yaw = 1;
             PaintCustomer(c, 1);
+            c.gaitNextPaint = Time.time + WalkPaintInterval;
             PaintEveryGait();
             c.nextBlink = Time.time + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * CustomerScale;
@@ -3397,8 +3398,28 @@ namespace Maeda
             RefreshKitchen();
         }
 
+        // One full software-composited portrait per tick keeps two or three simultaneous customers from
+        // blocking the same frame. Overdue customers gain priority, so an idle customer cannot starve.
+        internal static float PaintUrgency(float now, float deadline, bool active)
+            => now - deadline + (active ? .04f : 0f);
+
         void TickCustomers(float dt)
         {
+            float now = Time.time, best = float.NegativeInfinity;
+            Customer paint = null;
+            void Consider(Customer candidate, bool active, bool arriving = false)
+            {
+                if (candidate == null || (!arriving && now < candidate.gaitNextPaint)) return;
+                float urgency = PaintUrgency(now, candidate.gaitNextPaint, active);
+                if (paint == null || urgency > best) { paint = candidate; best = urgency; }
+            }
+            foreach (var guest in _slots)
+                if (guest != null)
+                    Consider(guest, guest.x < guest.targetX || now < guest.talkUntil,
+                        guest.x < guest.targetX && guest.x + 520f * dt >= guest.targetX);
+            foreach (var guest in _leaving)
+                Consider(guest, (guest.happy && guest.meal != null && guest.leaveT < 2.07f) || now < guest.talkUntil);
+            bool painted = false;
             for (int s = 0; s < _slots.Length; s++)
             {
                 var c = _slots[s];
@@ -3413,11 +3434,12 @@ namespace Maeda
                     c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
                     int foot = Mathf.FloorToInt(c.gaitStep);
                     if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                    if (Time.time >= c.gaitNextPaint || c.x >= c.targetX)
+                    if (!painted && c == paint)
                     {
-                        c.gaitNextPaint = Time.time + WalkPaintInterval;
-                        PaintCustomer(c, c.yaw);
+                        c.gaitNextPaint = now + WalkPaintInterval;
+                        PaintCustomer(c, c.yaw); painted = true;
                     }
+                    else if (c.x >= c.targetX) c.gaitNextPaint = Mathf.Min(c.gaitNextPaint, now);
                     FaceTick(c);
                     c.body.transform.localPosition = D(c.x, CustomerFeet);
                     if (c.x >= c.targetX) Arrived(c);
@@ -3427,7 +3449,11 @@ namespace Maeda
                 c.phase += dt * 2.2f;
                 c.gaitClock += dt;
                 c.gaitStep = c.yaw = 0f;
-                if (Time.time >= c.gaitNextPaint) { c.gaitNextPaint = Time.time + (Time.time < c.talkUntil ? ActionPaintInterval : IdlePaintInterval); PaintCustomer(c); }
+                if (!painted && c == paint)
+                {
+                    c.gaitNextPaint = now + (now < c.talkUntil ? ActionPaintInterval : IdlePaintInterval);
+                    PaintCustomer(c); painted = true;
+                }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;
@@ -3463,10 +3489,10 @@ namespace Maeda
                 c.gaitStep = walk / .475f;
                 int foot = Mathf.FloorToInt(c.gaitStep);
                 if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                if (Time.time >= c.gaitNextPaint)
+                if (!painted && c == paint)
                 {
-                    c.gaitNextPaint = Time.time + (c.leaveT < mealTime || Time.time < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
-                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy);
+                    c.gaitNextPaint = now + (c.leaveT < mealTime || now < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
+                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy); painted = true;
                 }
                 if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
                 c.x += 520f * dt * c.yaw;

@@ -70,6 +70,9 @@ namespace Maeda
                 CheckAds();
                 CheckOrders();
                 CheckCustomerCanvas();
+                Check("active customer drawing is prioritised but overdue idle drawings catch up",
+                    Game.PaintUrgency(10f, 10f, true) > Game.PaintUrgency(10f, 10f, false)
+                    && Game.PaintUrgency(10f, 9.9f, false) > Game.PaintUrgency(10f, 10f, true));
                 CheckSpecials();
                 CheckOccasions();
                 CheckModes();
@@ -757,7 +760,20 @@ namespace Maeda
             Check("web home day label", Resources.Load<Sprite>("Art/Text/home_day") != null);
             Check("web shift receipt artwork", Resources.Load<Sprite>("Art/Web/receipt-frame") != null);
             foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
+            {
                 Check("web lesson artwork " + day, Resources.Load<Sprite>("Art/Web/lesson-" + day) != null);
+                var example = LevelDef.Get(day).PreviewOrder(day == 8 || day == 10 ? 1 : 0);
+                var steps = Recipes.Steps(example);
+                bool illustrated = steps.Count > 0;
+                foreach (string step in steps)
+                {
+                    string art = Recipes.Art(step);
+                    string label = step.StartsWith("special:") ? "book_" + step.Substring(8) : "recipe_" + step;
+                    if (art == null || Resources.Load<Sprite>("Art/" + art) == null
+                        || Resources.Load<Sprite>("Art/Text/" + label) == null) illustrated = false;
+                }
+                Check("lesson recipe has complete artwork " + day, illustrated);
+            }
             Check("non-lesson day has no lesson card", Resources.Load<Sprite>("Art/Web/lesson-12") == null);
             var previewLevel = LevelDef.Get(2);
             var preview = previewLevel.PreviewOrder(0);
