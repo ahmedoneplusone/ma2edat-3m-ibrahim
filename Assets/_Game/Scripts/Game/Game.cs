@@ -2860,26 +2860,46 @@ namespace Maeda
             _mode = Mode.Paused;
             Sound.StopVoices();
             Sound.Street(false);
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/title_recipe", OPanelItem), W / 2f, PanelTitleY, 300f);
-            for (int row = 0; row < items.Count && row < 2; row++)
+            ClosePanel();
+            _panel = new GameObject("web order help").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            int rows = Mathf.Min(items.Count, 2);
+            string frame = "Web/order-help-" + (customer.gift ? "gift-" : "") + rows;
+            Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
+            for (int row = 0; row < rows; row++)
             {
-                var steps = Recipes.Steps(items[row]);
-                if (steps.Count == 0) continue;
-                float y = items.Count == 1 ? 177f : 140f + row * 69f;
-                float gap = Mathf.Min(58f, 320f / steps.Count);
+                var item = items[row];
+                float labelY = rows == 1 ? 144f : 97f + row * 93.5f;
+                float imageY = rows == 1 ? 176f : 129f + row * 93.5f;
+                string code = item.BookCode(), name = code == null ? null : Recipes.BookName(code);
+                string label;
+                if (item.kind == Kind.Tea) label = "Web/order-note-" + (_heat > 0 ? "tea_wait" : _cups > 0 ? "tea_ready" : "tea_empty");
+                else if (item.kind == Kind.Special) label = "Web/book-note-" + item.special;
+                else if (item.kind == Kind.Dish && item.dish == DishKind.Eggs) label = "Web/order-note-egg";
+                else if (item.kind == Kind.Dish && item.dish == DishKind.Foul) label = "Web/order-note-bowl";
+                else if (name != null && Resources.Load<Sprite>("Art/Web/book-name-" + name) != null) label = "Web/book-name-" + name;
+                else label = "Text/book_" + (name ?? Recipes.BaseKey(item) ?? "foul");
+                Fit(Spr(p, label, OPanelItem + 1), 422f, labelY, 470f, 19f);
+                var steps = Recipes.Steps(item);
+                float gap = Mathf.Min(72f, 430f / Mathf.Max(1, steps.Count));
                 for (int i = 0; i < steps.Count; i++)
                 {
                     string step = steps[i];
-                    float x = W / 2f + (steps.Count - 1 - 2f * i) * gap / 2f;
-                    Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, y - 7f, 42f, 42f);
-                    Fit(Spr(p, "Text/recipe_" + (step.StartsWith("special:") ? "feature" : step), OPanelItem + 2),
-                        x, y + 22f, gap - 2f, 14f);
+                    float x = 422f + (steps.Count - 1 - 2f * i) * gap / 2f;
+                    Fit(Spr(p, Recipes.Art(step), OPanelItem + 1), x, imageY, gap - 12f, 42f);
+                    string stepLabel = step.StartsWith("special:") ? "book_" + step.Substring(8) : "recipe_" + step;
+                    Fit(Spr(p, "Text/" + stepLabel, OPanelItem + 2), x, imageY + 29f, gap - 3f, 22f);
+                    if (i + 1 < steps.Count) Fit(Spr(p, "Web/book-arrow", OPanelItem + 2), x - gap / 2f, imageY + 11f, 10f, 19f);
                 }
             }
-            PanelButton(p, "Text/btn_resume", W / 2f, 285f,
-                () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true); });
-            Pop(p);
+            void ResumeRecipe()
+            {
+                ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+            }
+            AddHit(Layer.Panel, 655f, rows == 1 ? 79f : 32f, 60f, 60f, ResumeRecipe, null, 3);
+            AddHit(Layer.Panel, 368f, rows == 1 ? 220f : 267f, 108f, 58f, ResumeRecipe, null, 3);
         }
 
         /// <summary>Scales a sprite to sit inside a design box without distorting it, centred on (cx, cy).</summary>
@@ -6299,6 +6319,13 @@ namespace Maeda
                     }
                     first.patience = 10f; other.patience = 1f;
                     gift.gift = true; gift.patience = gift.patienceMax = 0f;
+                    ShowRecipe(first);
+                    bool recipeOpened = _mode == Mode.Paused && _panel != null && _panel.name == "web order help";
+                    Hit resumeRecipe = null; var resumePoint = new Vector2(422f * U, (H - 249f) * U);
+                    foreach (var hit in _hits)
+                        if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resumePoint)) resumeRecipe = hit;
+                    resumeRecipe?.tap();
+                    bool recipeClosed = _mode == Mode.Playing && _panel == null;
                     _selected = 0;
                     Selected.content = Item.Half(Fill.Foul);
                     RefreshKitchen();
@@ -6310,7 +6337,7 @@ namespace Maeda
                     RefreshKitchen();
                     ServePlate(_selected);
                     bool autoServed = gift.leaving;
-                    if (selectedOnly && specific && autoServed && !other.leaving)
+                    if (recipeOpened && recipeClosed && selectedOnly && specific && autoServed && !other.leaving)
                         Debug.Log("[Maeda] priority flow passed");
                     return false;
                 }
