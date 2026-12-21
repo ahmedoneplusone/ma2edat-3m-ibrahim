@@ -623,7 +623,7 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _bin, _basket, _cook, _wall, _kettle, _burner, _cheese, _cartBand;
+        SpriteRenderer _bin, _basket, _cook, _ladleFront, _wall, _kettle, _burner, _cheese, _cartBand;
         SpriteRenderer _cartFringe, _cartLampLeft, _cartLampRight;
         SpriteRenderer _feature, _featureArt, _featureLabel;
         SpriteRenderer _coachSkip;
@@ -800,7 +800,7 @@ namespace Maeda
             // .cookHost.ladleFront is the same picture again, clipped to polygon(21% 42%, ... 30.5% 49%) so only the
             // ladle and the hand holding it draw in front of the pot. Web/host_ladle is that art with the clip baked
             // in, drawn at the same box and above the station layer.
-            Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 94.516f, 203.453f, 189.047f, 266.25f);
+            _ladleFront = Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 94.516f, 203.453f, 189.047f, 266.25f);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -3584,6 +3584,16 @@ namespace Maeda
             Step(Mathf.Min(Time.deltaTime, 0.1f));
         }
 
+        void LateUpdate()
+        {
+            // The clipped foreground hand is the same illustration as the host. Copy the final animated transform
+            // after breathing, leaning and any reaction effects so the two parts never separate over the pot.
+            if (_cook == null || _ladleFront == null) return;
+            _ladleFront.transform.localPosition = _cook.transform.localPosition;
+            _ladleFront.transform.localRotation = _cook.transform.localRotation;
+            _ladleFront.transform.localScale = _cook.transform.localScale;
+        }
+
         void Step(float dt)
         {
             _clock += dt;
@@ -6343,6 +6353,18 @@ namespace Maeda
                 }
                 if (flow == "help")
                 {
+                    var oldPosition = _cook.transform.localPosition;
+                    var oldRotation = _cook.transform.localRotation;
+                    var oldScale = _cook.transform.localScale;
+                    _cook.transform.localPosition += new Vector3(.03f, .02f, 0f);
+                    _cook.transform.localRotation = Quaternion.Euler(0f, 0f, 4f);
+                    _cook.transform.localScale *= 1.02f;
+                    LateUpdate();
+                    bool ladleAligned = _ladleFront != null && _ladleFront.transform.localPosition == _cook.transform.localPosition
+                        && _ladleFront.transform.localRotation == _cook.transform.localRotation
+                        && _ladleFront.transform.localScale == _cook.transform.localScale;
+                    _cook.transform.localPosition = oldPosition; _cook.transform.localRotation = oldRotation; _cook.transform.localScale = oldScale;
+                    LateUpdate();
                     Pause();
                     ShowBook(0, true);
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
@@ -6357,7 +6379,7 @@ namespace Maeda
                     RequestLeave(true);
                     bool confirmation = _mode == Mode.Paused && _panel != null && Mathf.Approximately(beforeLeave, _timeLeft);
                     ShowHelp(true);
-                    if (bookPaused && volumePaused && settingsPaused && confirmation && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
+                    if (ladleAligned && bookPaused && volumePaused && settingsPaused && confirmation && _mode == Mode.Paused && _panel != null && _layer == Layer.Panel)
                         Debug.Log("[Maeda] help flow passed");
                     return false;
                 }
