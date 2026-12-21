@@ -75,7 +75,7 @@ jobs:
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
           echo "Executable: $EXECUTABLE"
           lipo -info "$APP/$EXECUTABLE"
-          lipo -verify_arch arm64 "$APP/$EXECUTABLE"
+          lipo "$APP/$EXECUTABLE" -verify_arch arm64
           mkdir -p Payload
           ditto "$APP" "Payload/$(basename "$APP")"
           ditto -c -k --sequesterRsrc --keepParent Payload Ma2edat3mIbrahim-unsigned.ipa
@@ -163,6 +163,7 @@ jobs:
       - name: Verify architecture check syntax
         shell: bash
         run: |
+          set +e
           set -u
           echo 'int main(void) { return 0; }' > probe.c
           clang -arch arm64 probe.c -o probe
