@@ -3478,7 +3478,9 @@ namespace Maeda
                 }
             }
             if ((_variant == PlayVariant.Story && _arrived >= _def.total) || _endAt >= 0) return;
-            if (_clock < _nextSpawn) return;
+            // Let menu-time atlas warmup finish before the first arrival; otherwise the first customer can force
+            // several synchronous GPU readbacks into a single gameplay frame.
+            if ((Application.isPlaying && !GaitFigure.Warmed) || _clock < _nextSpawn) return;
             for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
             {
                 if (_slots[s] != null || _clock < _freeAt[s]) continue;
@@ -6092,6 +6094,7 @@ namespace Maeda
             ResetKitchen();
             FitCamera();
             ShowHome();
+            if (Application.isPlaying) StartCoroutine(GaitFigure.WarmUp());
             // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
             // frame has to show why rather than silently sitting on the boot state.
             if (AutoPlay)
@@ -6511,7 +6514,7 @@ namespace Maeda
                             if (child.name == "Web/decorate-button-4-selected-locked" || child.name == "Web/decorate-button-4-selected") selectedArt = true;
                         designGrid = selectedArt;
                     }
-                    if (applied && artwork && lamps && weeklyOpen && designGrid)
+                    if (applied && artwork && lamps && weeklyOpen && designGrid && GaitFigure.Warmed)
                         Debug.Log("[Maeda] weekly flow passed");
                     return false;
                 }

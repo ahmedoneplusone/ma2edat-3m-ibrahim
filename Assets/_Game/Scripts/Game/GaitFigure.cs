@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -53,14 +54,43 @@ namespace Maeda
         static bool Wide(int id) { return id == 2 || id == 3 || id == 7 || id == 11 || id == 12; }
         static float Breadth(int id) { return Wide(id) ? 16f : (id == 1 || id == 4 || id == 5 || id == 10) ? 12f : 14f; }
 
+        // Atlases are read back from the GPU on the main thread. Warm them after the home screen appears, one per
+        // frame, so the first customer does not incur the entire readback during an active shift.
+        static readonly bool[] Loaded = new bool[5];
+        static void LoadOne(int index)
+        {
+            if (Loaded[index]) return;
+            switch (index)
+            {
+                case 0: _front = Load("Web/front", out _frontW, out _frontH); break;
+                case 1: _turn = Load("Web/turn", out _turnW, out _turnH); break;
+                case 2: _joy = Load("Web/satisfied", out _, out _); break;
+                case 3: _anger = Load("Web/annoyed", out _, out _); break;
+                case 4: _profiles = Load("Web/profiles", out _profW, out _profH); break;
+            }
+            Loaded[index] = true;
+        }
+
+        internal static bool Warmed
+        {
+            get { for (int i = 0; i < Loaded.Length; i++) if (!Loaded[i]) return false; return true; }
+        }
+
+        public static IEnumerator WarmUp()
+        {
+            // Let Unity present the home screen before doing any of the synchronous texture readbacks.
+            yield return null;
+            for (int i = 0; i < Loaded.Length; i++)
+            {
+                LoadOne(i);
+                yield return null;
+            }
+        }
+
         static void Load()
         {
-            if (_front != null) return;
-            _front = Load("Web/front", out _frontW, out _frontH);
-            _turn = Load("Web/turn", out _turnW, out _turnH);
-            _joy = Load("Web/satisfied", out _, out _);
-            _anger = Load("Web/annoyed", out _, out _);
-            _profiles = Load("Web/profiles", out _profW, out _profH);
+            // A player can enter a level before warmup finishes; complete the remaining atlases before drawing.
+            for (int i = 0; i < Loaded.Length; i++) LoadOne(i);
         }
 
         static Color32[] Load(string path, out int w, out int h)
