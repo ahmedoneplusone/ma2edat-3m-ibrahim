@@ -8,6 +8,9 @@ on:
       ipa_run_id:
         description: Optional IPA run ID
         required: false
+      compile_run_id:
+        description: Optional failed compile run ID
+        required: false
 permissions:
   actions: read
   contents: read
@@ -81,4 +84,31 @@ jobs:
               print('::notice::Verified Arabic display name: '+name)
               print('::notice::Icon declaration: '+str(icons)[:700].replace('%','%25'))
               print('::notice::Supported platforms: '+str(platform))
+          PY
+
+  inspect_compile:
+    if: inputs.compile_run_id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract Unity compiler errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPILE_RUN: ${{ inputs.compile_run_id }}
+        shell: bash
+        run: |
+          set +e
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${COMPILE_RUN}/jobs" --jq '.jobs[] | select(.name == "compile") | .id' > jobid.txt 2> api-error.txt
+          status=$?
+          if [ "$status" -ne 0 ]; then echo "::error::Could not read job metadata (status $status)"; exit 1; fi
+          JOB=$(head -1 jobid.txt)
+          curl -fsSL --max-time 60 -H "Authorization: Bearer ${GH_TOKEN}" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/jobs/${JOB}/logs" > job.log 2> curl-error.txt
+          status=$?
+          if [ "$status" -ne 0 ]; then echo "::error::Could not download compiler log (curl status $status)"; sed -E 's@https?://[^ ]+@[url]@g' curl-error.txt | head -3 | while IFS= read -r line; do echo "::notice::$line"; done; exit 1; fi
+          python3 - <<'PY'
+          from pathlib import Path
+          lines=Path('job.log').read_text(errors='replace').splitlines()
+          errors=[x for x in lines if 'error CS' in x or 'Compiler Error' in x or 'license' in x.lower() and 'error' in x.lower()]
+          if not errors: errors=[x for x in lines if '##[error]' in x or 'error:' in x.lower()]
+          for line in errors[:9]: print('::notice title=compiler::'+line[-3000:].replace('%','%25'))
+          print('::notice::Compiler log checked: '+str(len(lines))+' lines, '+str(len(errors))+' relevant errors')
           PY
