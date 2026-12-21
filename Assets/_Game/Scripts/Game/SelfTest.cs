@@ -637,6 +637,14 @@ namespace Maeda
                 && Game.FailureTip(false, 0, 0, 0, false) == "lost");
             foreach (string tip in new[] { "gift", "burn_fries", "burn_falafel", "tea", "timeout", "lost" })
                 Check("failure advice artwork " + tip, Resources.Load<Sprite>("Art/Text/result_tip_" + tip) != null);
+            Check("success advice explains the next star", Game.SuccessTip(3, 5, 5, 0) == "perfect"
+                && Game.SuccessTip(2, 5, 5, 1) == "all_burn" && Game.SuccessTip(1, 4, 5, 1) == "no_burn"
+                && Game.SuccessTip(2, 4, 5, 0) == "serve_all");
+            foreach (string tip in new[] { "perfect", "all_burn", "no_burn", "serve_all" })
+                Check("success advice artwork " + tip, Resources.Load<Sprite>("Art/Text/result_tip_" + tip) != null);
+            for (int hood = 1; hood < LevelDef.Hoods; hood++)
+                Check("next neighborhood unlock artwork " + hood, Resources.Load<Sprite>("Art/Text/hood_unlocked_" + hood) != null
+                    && LevelDef.HoodOf(hood * LevelDef.Count + 1) == hood);
             Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17
                 && ShiftEconomy.Payout(9, 1f, false, false, 1) == 14 && ShiftEconomy.Payout(9, .5f, true, false, 1) == 12);
             Check("regular tip and combo cap", ShiftEconomy.Payout(9, 1f, true, true, 9) == 28);

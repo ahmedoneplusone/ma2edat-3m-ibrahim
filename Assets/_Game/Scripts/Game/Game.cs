@@ -4200,17 +4200,17 @@ namespace Maeda
                 if (coinRow != null) Kill(coinRow.gameObject);
                 coinRow = new GameObject("coins").transform;
                 coinRow.SetParent(p, false);
-                var num = Number(coinRow, earned.ToString(), 0f, 206f, OPanelItem, 36f);
+                var num = Number(coinRow, earned.ToString(), 0f, 201f, OPanelItem, 36f);
                 float cw = GroupWidth(num);
                 num.localPosition += new Vector3((cx - 14f) * U, 0f, 0f);
-                Center(Spr(coinRow, "UI/icon_coin", OPanelItem), cx - 14f + cw / 2f + 16f, 206f, 26f);
+                Center(Spr(coinRow, "UI/icon_coin", OPanelItem), cx - 14f + cw / 2f + 16f, 201f, 26f);
             }
             bool canDouble = earned > 0 && Ads.RewardedReady;
             DrawCoins(canDouble ? W / 2f + 82f : W / 2f);
             if (canDouble)
             {
                 SpriteRenderer dbl = null;
-                dbl = RewardButton(p, "Text/btn_double", W / 2f - 52f, 206f, Ads.DoubleCoins, () =>
+                dbl = RewardButton(p, "Text/btn_double", W / 2f - 52f, 201f, Ads.DoubleCoins, () =>
                 {
                     Save.Coins += earned;           // the first share was banked in Win()
                     earned *= 2;
@@ -4219,18 +4219,28 @@ namespace Maeda
                     Fx.SpringIn(coinRow, 0.35f, 0.5f);
                     Sound.Play("combo_4", 0.8f, 0f);
                     Sound.Play("coin", 0.7f);
-                    Fx.Confetti(p, p.TransformPoint(D(W / 2f, 206f)), 24, OPanelItem + 3);
+                    Fx.Confetti(p, p.TransformPoint(D(W / 2f, 201f)), 24, OPanelItem + 3);
                 }, 40f);
             }
-            if (_level % LevelDef.Count == 0 && _level < LevelDef.Total)     // the last level of a neighbourhood opens the next
+            bool opensHood = _level % LevelDef.Count == 0 && _level < LevelDef.Total;
+            if (!opensHood && !canDouble)
+                Fit(Spr(p, "Text/result_tip_" + SuccessTip(stars, _fed, _def.total, _burnt), OPanelItem), W / 2f, 235f, 340f, 20f);
+            if (opensHood)     // the last level of a neighbourhood opens the next
             {
-                var note = Center(Spr(p, _level == LevelDef.Count ? "Text/hood_unlocked" : "Text/hood_unlocked_ataba", OPanelItem), W / 2f, 238f);
+                var note = Fit(Spr(p, "Text/hood_unlocked_" + LevelDef.HoodOf(_level + 1), OPanelItem), W / 2f, 238f, 340f, 23f);
                 Fx.Pop(note.transform, 0.2f, 0.6f);
             }
-            if (_level < LevelDef.Total) PanelButton(p, "Text/btn_next", W / 2f + 78f, 268f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
-            else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 268f, () => { ClosePanel(); StartLevel(_level); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 268f, () => Go(ShowJourneyFromGame));
+            if (_level < LevelDef.Total) PanelButton(p, "Text/btn_next", W / 2f + 78f, 280f, () => Go(() => { ClosePanel(); StartLevel(_level + 1); }));
+            else PanelButton(p, "Text/btn_retry", W / 2f + 78f, 280f, () => { ClosePanel(); StartLevel(_level); });
+            PanelButton(p, "Text/btn_map", W / 2f - 78f, 280f, () => Go(ShowJourneyFromGame));
             Pop(p);
+        }
+
+        internal static string SuccessTip(int stars, int served, int total, int burnt)
+        {
+            if (stars >= 3) return "perfect";
+            if (served >= total) return "all_burn";
+            return burnt > 0 ? "no_burn" : "serve_all";
         }
 
         internal static string FailureTip(bool giftWaiting, int lastBurnFill, int missedTea, int teaRank, bool timedOut)
@@ -6061,7 +6071,7 @@ namespace Maeda
                     if (hadJourneyUnlocked) PlayerPrefs.SetInt("maeda.unlocked", oldJourneyUnlocked); else PlayerPrefs.DeleteKey("maeda.unlocked");
                     _mode = Mode.Won;
                     ShowWin(1);
-                    var resultPoint = new Vector2((W / 2f - 78f) * U, (H - 268f) * U);
+                    var resultPoint = new Vector2((W / 2f - 78f) * U, (H - 280f) * U);
                     Hit resultMap = null;
                     foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resultPoint)) { resultMap = hit; break; }
                     if (resultMap == null) return false;
@@ -6321,11 +6331,18 @@ namespace Maeda
                     bool adviceShown = _panel != null && Array.Exists(_panel.GetComponentsInChildren<SpriteRenderer>(),
                         sprite => sprite.sprite == Art(expectedTip));
                     ClosePanel(); _lastBurnFill = 0;
+                    int savedLevel = _level; _level = 24; _mode = Mode.Won;
+                    ShowWin(2);
+                    bool correctHood = _panel != null && Array.Exists(_panel.GetComponentsInChildren<SpriteRenderer>(),
+                        sprite => sprite.sprite == Art("Text/hood_unlocked_3"));
+                    ClosePanel(); _level = savedLevel;
                     _mode = Mode.Won;
                     _fed = 2; _coins = 23; _tips = 5; _serviceTime = 17f; _wasted = 1; _perfect = 1;
                     _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
                     ShowWin(2);
                     var result = _panel;
+                    bool successAdvice = result != null && Array.Exists(result.GetComponentsInChildren<SpriteRenderer>(),
+                        sprite => sprite.sprite == Art("Text/result_tip_serve_all"));
                     ShowReceipt();
                     bool opened = result != null && !result.gameObject.activeSelf && _panel != result;
                     bool layered = false;
@@ -6337,7 +6354,8 @@ namespace Maeda
                     back?.tap();
                     bool restored = _panel == result && result != null && result.gameObject.activeSelf;
                     ShowReceipt();
-                    if (adviceShown && opened && restored && layered && _panel != result) Debug.Log("[Maeda] receipt flow passed");
+                    if (adviceShown && correctHood && successAdvice && opened && restored && layered && _panel != result)
+                        Debug.Log("[Maeda] receipt flow passed");
                     return false;
                 }
                 if (flow == "weather")
