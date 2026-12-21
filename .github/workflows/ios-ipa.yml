@@ -2,9 +2,15 @@ name: Unity iOS IPA (unsigned)
 
 on:
   workflow_dispatch:
+    inputs:
+      inspect_run:
+        description: Optional failed run ID to inspect
+        required: false
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: unity-ios-ipa
@@ -12,6 +18,7 @@ concurrency:
 
 jobs:
   ipa:
+    if: inputs.inspect_run == ''
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -100,3 +107,34 @@ jobs:
           path: Builds/iOS/Xcode/build.log
           if-no-files-found: ignore
           retention-days: 7
+
+  inspect:
+    if: inputs.inspect_run != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download failed build log
+        uses: actions/download-artifact@v4
+        with:
+          name: unity-ios-xcode-log-${{ inputs.inspect_run }}
+          run-id: ${{ inputs.inspect_run }}
+          github-token: ${{ github.token }}
+          path: diagnosis
+      - name: Report device build architectures
+        shell: bash
+        run: |
+          python3 - <<'PYLOG'
+          from pathlib import Path
+          import re
+          paths=list(Path('diagnosis').rglob('*'))
+          files=[p for p in paths if p.is_file()]
+          if not files:
+              print('::error::No Xcode build log found')
+              raise SystemExit(1)
+          for p in files:
+              text=p.read_text(errors='replace')
+              lines=text.splitlines()
+              print(f'::notice::Read {len(lines)} log lines from {p.name}')
+              matches=[x for x in lines if re.search(r'(x86_64|arm64|ARCHS|iphoneos|iphonesimulator)',x,re.I)]
+              for line in matches[:20]:
+                  print('::notice::'+line[:1600].replace('%','%25'))
+          PYLOG
