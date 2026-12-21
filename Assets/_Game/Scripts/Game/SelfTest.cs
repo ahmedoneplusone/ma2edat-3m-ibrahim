@@ -626,6 +626,9 @@ namespace Maeda
                 Check("specialty recipe book note " + special, Resources.Load<Sprite>("Art/Web/book-note-" + special) != null);
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,lettuce,tomato,tahini,shatta");
+            Check("receipts use layered sauce art with separate bottles", LevelDef.Code("mixH").ReceiptSprite() == "Sandwich/plate_mixH"
+                && LevelDef.Code("falafelAH").ReceiptSprite() == "Sandwich/plate_falafelAH"
+                && LevelDef.Code("foul").ReceiptSprite() == "Sandwich/ticket_foul");
             Check("featured tea recipe", string.Join(",", Recipes.Steps(Item.Featured("mint"))) == "tea,special:mint");
             Check("featured empty plate recipe", string.Join(",", Recipes.Steps(Item.Featured("pickles"))) == "plate,special:pickles");
             Check("featured ful recipe", string.Join(",", Recipes.Steps(Item.Featured("alex"))) == "plate,foul,special:alex");

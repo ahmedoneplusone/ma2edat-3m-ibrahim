@@ -4185,7 +4185,7 @@ namespace Maeda
             else
             {
                 FitCenter(Spr(p, "Text/receipt_top", OPanelItem), W / 2f + 110f, 126f, 115f);
-                Fit(Spr(p, best.item.OrderSprite(), OPanelItem), W / 2f + 35f, 142f, 90f, 52f);
+                Fit(Spr(p, best.item.ReceiptSprite(), OPanelItem), W / 2f + 35f, 142f, 90f, 52f);
                 string code = best.item.BookCode();
                 string name = code == null ? (best.item.kind == Kind.Bread ? "recipe_bread" : "recipe_cheese") : "book_" + Recipes.BookName(code);
                 if (Resources.Load<Sprite>("Art/Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
@@ -6204,13 +6204,16 @@ namespace Maeda
                     var result = _panel;
                     ShowReceipt();
                     bool opened = result != null && !result.gameObject.activeSelf && _panel != result;
+                    bool layered = false;
+                    foreach (var sprite in _panel.GetComponentsInChildren<SpriteRenderer>())
+                        if (sprite.sprite == Art("Sandwich/plate_falafelAH")) layered = true;
                     Hit back = null;
                     var point = new Vector2(W * U / 2f, (H - 315f) * U);
                     foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) back = hit;
                     back?.tap();
                     bool restored = _panel == result && result != null && result.gameObject.activeSelf;
                     ShowReceipt();
-                    if (opened && restored && _panel != result) Debug.Log("[Maeda] receipt flow passed");
+                    if (opened && restored && layered && _panel != result) Debug.Log("[Maeda] receipt flow passed");
                     return false;
                 }
                 if (flow == "weather")

@@ -452,6 +452,11 @@ namespace Maeda
             }
         }
 
+        // The receipt draws sauce bottles separately, just like the live ticket. Use the prepared sandwich artwork
+        // there so that its sauce layers match the food the player actually assembled.
+        public string ReceiptSprite() => kind == Kind.Half && (top & (Topping.Tahini | Topping.Shatta)) != 0
+            ? HalfSprite() : OrderSprite();
+
         /// <summary>prefix "food" for food drawn over a prep plate, "dish" for food on its own small plate (papers).</summary>
         public string DishSprite(string prefix)
         {
