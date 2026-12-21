@@ -755,6 +755,7 @@ namespace Maeda
             foreach (string path in new[] { "rays", "table", "hero", "brand", "pot", "basket", "tea", "play", "levels", "shop", "journal", "decorate", "spark", "steam", "icon" })
                 Check("web home artwork " + path, Resources.Load<Sprite>("Art/Web/home-" + path) != null);
             Check("web home day label", Resources.Load<Sprite>("Art/Text/home_day") != null);
+            Check("web shift receipt artwork", Resources.Load<Sprite>("Art/Web/receipt-frame") != null);
             foreach (string key in new[] { "frame", "street", "apply" })
                 Check("cart design artwork " + key, Resources.Load<Sprite>("Art/Web/decorate-" + key) != null);
             for (int i = 0; i < 9; i++)

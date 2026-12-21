@@ -4378,46 +4378,48 @@ namespace Maeda
             var resultHits = _hits.FindAll(hit => hit.layer == Layer.Panel);
             _hits.RemoveAll(hit => hit.layer == Layer.Panel);
             result.gameObject.SetActive(false);
-            _panel = null;
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/title_receipt", OPanelItem), W / 2f, PanelTitleY, 300f);
+            _panel = new GameObject("web receipt").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(p, "Web/receipt-frame", OPanel), 422f, 195f, 594f, 390f);
             SaleEntry best = null;
             foreach (var entry in _sales) if (best == null || entry.count > best.count) best = entry;
-            if (best == null) FitCenter(Spr(p, "Text/receipt_empty", OPanelItem), W / 2f, 139f, 300f);
+            if (best == null) Fit(Spr(p, "Text/receipt_empty", OPanelItem), 422f, 128f, 320f, 21f);
             else
             {
-                FitCenter(Spr(p, "Text/receipt_top", OPanelItem), W / 2f + 110f, 126f, 115f);
-                Fit(Spr(p, best.item.ReceiptSprite(), OPanelItem), W / 2f + 35f, 142f, 90f, 52f);
+                Fit(Spr(p, best.item.ReceiptSprite(), OPanelItem), 536f, 128f, 90f, 58f);
+                Fit(Spr(p, "Text/receipt_top", OPanelItem), 430f, 127f, 105f, 18f);
                 string code = best.item.BookCode();
                 string name = code == null ? (best.item.kind == Kind.Bread ? "recipe_bread" : "recipe_cheese") : "book_" + Recipes.BookName(code);
                 if (Resources.Load<Sprite>("Art/Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
-                FitCenter(Spr(p, "Text/" + name, OPanelItem), W / 2f - 85f, 133f, 140f);
-                Number(p, best.count.ToString(), W / 2f - 85f, 155f, OPanelItem, 18f);
-                if ((best.item.top & Topping.Tahini) != 0) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), W / 2f + 90f, 135f, 17f, 24f);
-                if ((best.item.top & Topping.Shatta) != 0) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), W / 2f + 90f, 155f, 17f, 24f);
+                Fit(Spr(p, "Text/" + name, OPanelItem), 330f, 127f, 110f, 18f);
+                Number(p, best.count.ToString(), 264f, 127f, OPanelItem, 17f);
+                if ((best.item.top & Topping.Tahini) != 0) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), 584f, 116f, 15f, 22f);
+                if ((best.item.top & Topping.Shatta) != 0) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), 584f, 140f, 15f, 22f);
             }
             string average = _fed > 0 ? (_serviceTime / _fed).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : null;
             string[] values = { _fed.ToString(), average, _wasted.ToString(), _tips.ToString(), _perfect.ToString(), _coins.ToString() };
-            for (int row = 0; row < values.Length; row++)
+            for (int i = 0; i < values.Length; i++)
             {
-                float y = 178f + row * 20f;
-                FitCenter(Spr(p, "Text/receipt_row_" + row, OPanelItem), W / 2f + 64f, y, 180f);
-                if (values[row] == null) FitCenter(Spr(p, "Text/receipt_none", OPanelItem), W / 2f - 108f, y, 30f);
+                float x = i % 2 == 0 ? 442f : 190f, y = 192f + (i / 2) * 40f;
+                if (values[i] == null) Fit(Spr(p, "Text/receipt_none", OPanelItem), x, y, 24f, 16f);
                 else
                 {
-                    Number(p, values[row], W / 2f - 108f, y, OPanelItem, 18f);
-                    if (row == 1) FitCenter(Spr(p, "Text/receipt_seconds", OPanelItem), W / 2f - 134f, y, 12f);
+                    var number = Number(p, values[i], x, y, OPanelItem, 16f);
+                    foreach (var digit in number.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0x007864);
+                    if (i == 1) Fit(Spr(p, "Text/receipt_seconds", OPanelItem), x - 18f, y, 10f, 15f);
                 }
             }
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () =>
+            AddHit(Layer.Panel, 660f, 47f, 60f, 58f, () =>
             {
+                Sound.Play("button", .8f);
                 ClosePanel();
                 if (result == null) return;
                 _panel = result; _panelBody = resultBody; _layer = Layer.Panel;
                 result.gameObject.SetActive(true);
                 _hits.AddRange(resultHits);
-            });
-            Pop(p);
+            }, null, 3);
         }
 
         // ---------------------------------------------------------------- map
@@ -6450,12 +6452,12 @@ namespace Maeda
                     bool successAdvice = result != null && Array.Exists(result.GetComponentsInChildren<SpriteRenderer>(),
                         sprite => sprite.sprite == Art("Text/result_tip_serve_all"));
                     ShowReceipt();
-                    bool opened = result != null && !result.gameObject.activeSelf && _panel != result;
+                    bool opened = result != null && !result.gameObject.activeSelf && _panel != result && _panel.name == "web receipt";
                     bool layered = false;
                     foreach (var sprite in _panel.GetComponentsInChildren<SpriteRenderer>())
                         if (sprite.sprite == Art("Sandwich/plate_falafelAH")) layered = true;
                     Hit back = null;
-                    var point = new Vector2(W * U / 2f, (H - 315f) * U);
+                    var point = new Vector2(690f * U, (H - 76f) * U);
                     foreach (var hit in _hits) if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) back = hit;
                     back?.tap();
                     bool restored = _panel == result && result != null && result.gameObject.activeSelf;
