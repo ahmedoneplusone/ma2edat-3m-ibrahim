@@ -5544,9 +5544,9 @@ namespace Maeda
             Vector2? target = _coaching || _hintIdle > wait ? NextHint() : null;
             string say = Time.time < _guideFlashUntil ? _guideFlash
                 : _hintKey == "discard" && target.HasValue ? "discard"
-                : _coaching && (target.HasValue || _hintKey == "wait") ? _hintKey
-                : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0)
-                  && (target.HasValue || _hintKey == "wait") ? _hintKey : "";
+                : _coaching && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey
+                : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0 || _hintKey == "refill" || _hintKey == "wait_fill")
+                  && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey : "";
             Guide(say);
             if (_hintArrow == null) return;
             _hintArrow.gameObject.SetActive(target.HasValue);
@@ -5697,12 +5697,12 @@ namespace Maeda
             if (want.kind == Kind.Half)
             {
                 int missing = want.fills & ~best.content.fills;
-                if ((missing & Fill.Foul) != 0) { _hintKey = "foul"; return Top(_stations[_foulStation].sr); }
+                if ((missing & Fill.Foul) != 0) return SupplyHint(_stations[_foulStation].sr, _beans, _refill, "foul");
                 foreach (var ck in new[] { _boil, _taameya, _fries })
                     if ((missing & ck.fill) != 0) return CookerHint(ck);
                 var needed = want.top & ~best.content.top;
-                if ((needed & Topping.Tomato) != 0) { _hintKey = "tomato"; return Top(_tomato.art); }
-                if ((needed & Topping.Lettuce) != 0) { _hintKey = "lettuce"; return Top(_lettuce.art); }
+                if ((needed & Topping.Tomato) != 0) return SupplyHint(_tomato.art, _tomato.left, _tomato.timer, "tomato");
+                if ((needed & Topping.Lettuce) != 0) return SupplyHint(_lettuce.art, _lettuce.left, _lettuce.timer, "lettuce");
                 if ((needed & Topping.Tahini) != 0) { _hintKey = "tahini"; return Top(_stations[3].sr); }
                 if ((needed & Topping.Shatta) != 0) { _hintKey = "shatta"; return Top(_stations[4].sr); }
                 return null;
@@ -5714,6 +5714,17 @@ namespace Maeda
             }
             if (want.dish == DishKind.Eggs) return CookerHint(_boil);
             return null;
+        }
+
+        internal static string SupplyGuide(int left, float timer, string ingredient)
+            => timer > 0f ? "wait_fill" : left <= 0 ? "refill" : ingredient;
+
+        Vector2? SupplyHint(SpriteRenderer station, int left, float timer, string ingredient)
+        {
+            _hintKey = SupplyGuide(left, timer, ingredient);
+            if (_hintKey == "wait_fill") return null;
+            var bounds = station.bounds;
+            return new Vector2(bounds.center.x / U, H - bounds.max.y / U + 6f);
         }
 
         Vector2? CookerHint(Cooker ck)
@@ -5730,7 +5741,7 @@ namespace Maeda
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
             switch (d)
             {
-                case DishKind.Foul: _hintKey = "foul"; return Top(_stations[_foulStation].sr);
+                case DishKind.Foul: return SupplyHint(_stations[_foulStation].sr, _beans, _refill, "foul");
                 case DishKind.Taameya: return CookerHint(_taameya);
                 case DishKind.Eggs: return CookerHint(_boil);
                 case DishKind.Eggplant: _hintKey = "eggplant"; return Top(_stations[0].sr);
@@ -6328,9 +6339,13 @@ namespace Maeda
                     float timeBefore = _timeLeft;
                     Step(.25f);
                     bool frozen = Mathf.Approximately(timeBefore, _timeLeft);
+                    var refillPoint = SupplyHint(_stations[_foulStation].sr, 0, 0f, "foul");
+                    bool refillHint = refillPoint.HasValue && _hintKey == "refill";
+                    var waitingPoint = SupplyHint(_stations[_foulStation].sr, 0, 1f, "foul");
+                    bool waitingHint = !waitingPoint.HasValue && _hintKey == "wait_fill";
                     EndCoach();
                     Step(.25f);
-                    if (frozen && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
+                    if (frozen && refillHint && waitingHint && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
                     return false;
                 }
                 if (flow == "reserve")

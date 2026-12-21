@@ -608,6 +608,11 @@ namespace Maeda
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
                 Check("how-to-play artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
             Check("web how-to-play sheet", Resources.Load<Sprite>("Art/Web/help-sheet") != null);
+            Check("coaching follows supply state", Game.SupplyGuide(2, 0f, "foul") == "foul"
+                && Game.SupplyGuide(0, 0f, "tomato") == "refill"
+                && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");
+            foreach (string key in new[] { "refill", "wait_fill" })
+                Check("supply coaching artwork " + key, Resources.Load<Sprite>("Art/Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
                 && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
