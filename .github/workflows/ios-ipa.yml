@@ -52,15 +52,26 @@ jobs:
             build > build.log 2>&1 || { grep -E 'error:|fatal' build.log | head -60 || true; tail -80 build.log; exit 1; }
           tail -10 build.log
       - name: Package and verify unsigned IPA
+        shell: bash
         run: |
-          set -euo pipefail
-          APP="$(find Builds/iOS/Xcode/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
-          test -n "$APP"
+          set -Eeuo pipefail
+          trap 'echo "::error::IPA packaging failed at line $LINENO: $BASH_COMMAND"' ERR
+          PRODUCTS="Builds/iOS/Xcode/build/Build/Products"
+          echo "Xcode products:"
+          ls -la "$PRODUCTS" || true
+          APP="$(python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); apps=sorted(x for x in p.glob("*iphoneos/*.app") if x.is_dir()); print(apps[0] if apps else "")' "$PRODUCTS")"
+          if [ -z "$APP" ]; then
+            echo "::error::No iPhone app was found in Xcode products."
+            exit 1
+          fi
+          echo "App bundle: $APP"
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
+          echo "Executable: $EXECUTABLE"
+          lipo -info "$APP/$EXECUTABLE"
           lipo -verify_arch arm64 "$APP/$EXECUTABLE"
           mkdir -p Payload
-          cp -R "$APP" Payload/
-          zip -qry Ma2edat3mIbrahim-unsigned.ipa Payload
+          ditto "$APP" "Payload/$(basename "$APP")"
+          ditto -c -k --sequesterRsrc --keepParent Payload Ma2edat3mIbrahim-unsigned.ipa
           unzip -tq Ma2edat3mIbrahim-unsigned.ipa
           shasum -a 256 Ma2edat3mIbrahim-unsigned.ipa | tee Ma2edat3mIbrahim-unsigned.ipa.sha256
       - name: Keep build artifact
