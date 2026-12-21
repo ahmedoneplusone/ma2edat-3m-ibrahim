@@ -684,7 +684,7 @@ namespace Maeda
             Check("no garnish on empty bread", !Item.Half(0).Dress(Topping.Tomato));
             int stock = 2;
             var mix = Game.TakePortion(Fill.Fries, LevelDef.Code("foulT"), true, true, ref stock);
-            Check("mixed sandwich keeps its tomatoes", mix != null && mix.Same(LevelDef.Code("mixT")) && stock == 1);
+            Check("finish mixed sandwich before adding tomatoes", mix == null && stock == 2);
             var random = UnityEngine.Random.state;
             try
             {
