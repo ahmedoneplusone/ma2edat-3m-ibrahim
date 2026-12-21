@@ -614,6 +614,10 @@ namespace Maeda
             Check("coaching favors the most complete compatible sandwich",
                 Game.HintProgress(LevelDef.Code("foulT"), LevelDef.Code("foulLT")) > Game.HintProgress(Item.Half(0), LevelDef.Code("foulLT"))
                 && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1);
+            Check("bread targets follow selected plate and wrap", string.Join(",", Game.BreadTargets(new[] { false, true, true }, false, 0)) == "1,2"
+                && string.Join(",", Game.BreadTargets(new[] { true, false, true }, false, 2)) == "2,0"
+                && string.Join(",", Game.BreadTargets(new[] { true, true, false }, true, 0)) == "0"
+                && Game.BreadTargets(new[] { false, false, false }, false, 1).Count == 0);
             foreach (string key in new[] { "refill", "wait_fill" })
                 Check("supply coaching artwork " + key, Resources.Load<Sprite>("Art/Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");

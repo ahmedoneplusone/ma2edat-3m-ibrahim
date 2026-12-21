@@ -2419,6 +2419,19 @@ namespace Maeda
             RefreshCooker(c);
         }
 
+        internal static List<int> BreadTargets(bool[] free, bool waiting, int selected)
+        {
+            var targets = new List<int>();
+            if (free == null || free.Length == 0) return targets;
+            int start = (Mathf.Max(0, selected) % free.Length), want = waiting ? 1 : 2;
+            for (int offset = 0; offset < free.Length && targets.Count < want; offset++)
+            {
+                int index = (start + offset) % free.Length;
+                if (free[index]) targets.Add(index);
+            }
+            return targets;
+        }
+
         void TapBasket()
         {
             // The web's bread station: a press puts a loaf on the first free plates, and only one if a loaf is already
@@ -2426,17 +2439,12 @@ namespace Maeda
             bool waiting = false;
             foreach (var p in _plates)
                 if (p.open && p.content != null && p.content.kind == Kind.Half && p.content.fills == 0) waiting = true;
-            int want = waiting ? 1 : 2, placed = 0;
-            var sel = Selected;
-            if (sel != null && sel.open && sel.content == null) { PutHalfOn(sel); placed++; }
-            for (int i = _plates.Count - 1; i >= 0 && placed < want; i--)
-            {
-                var p = _plates[i];
-                if (!p.open || p.content != null || p == sel) continue;
-                PutHalfOn(p);
-                placed++;
-            }
-            if (placed == 0) { Kick(_basket); return; }
+            var free = new bool[_plates.Count];
+            for (int i = 0; i < _plates.Count; i++) free[i] = _plates[i].open && _plates[i].content == null;
+            var targets = BreadTargets(free, waiting, _selected);
+            if (targets.Count == 0) { Kick(_basket); return; }
+            foreach (int index in targets) _plates[index].content = Item.Half(0);
+            _selected = targets[0];
             Sound.Play("bread");
             Fx.Pop(_basket.transform, 0.06f);
             RefreshKitchen();
@@ -2449,13 +2457,6 @@ namespace Maeda
             if (sel != null && sel.content == null) return sel;
             foreach (var p in _plates) if (p.open && p.content == null) return p;
             return null;
-        }
-
-        void PutHalfOn(PrepPlate target)
-        {
-            target.content = Item.Half(0);
-            var cur = Selected;
-            if (cur == null || cur.content == null || cur.matched || cur == target) _selected = _plates.IndexOf(target);
         }
 
         void TapBin()
@@ -6350,9 +6351,14 @@ namespace Maeda
                     bool refillHint = refillPoint.HasValue && _hintKey == "refill";
                     var waitingPoint = SupplyHint(_stations[_foulStation].sr, 0, 1f, "foul");
                     bool waitingHint = !waitingPoint.HasValue && _hintKey == "wait_fill";
+                    for (int i = 0; i < _plates.Count; i++) _plates[i].content = null;
+                    _selected = 0; _plates[0].content = Item.Half(Fill.Foul);
+                    TapBasket();
+                    bool breadSelection = _selected == 1 && _plates[1].content != null && _plates[1].content.fills == 0
+                        && _plates[2].content != null && _plates[2].content.fills == 0;
                     EndCoach();
                     Step(.25f);
-                    if (frozen && refillHint && waitingHint && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
+                    if (frozen && refillHint && waitingHint && breadSelection && _timeLeft < timeBefore && !_coaching) Debug.Log("[Maeda] coach flow passed");
                     return false;
                 }
                 if (flow == "reserve")
