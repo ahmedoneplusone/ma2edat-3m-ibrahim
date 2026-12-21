@@ -12,7 +12,8 @@ manifest is the layout.
 | `gen_wide.py` | the play screen: cookers, prep plates, stations, the cart, backgrounds, the food on plates. Shared helpers (`P`, `R`, colours) and the layout the export reads (`play2_layout`) live here too |
 | `cast.py` | the customer cast, one 170x330 figure per person |
 | `gen_ui.py`, `gen_text.py` | the UI pieces and the pre-rendered Arabic words (`Text/*`) |
-| `gen_audio.py`, `gen_cook_audio.py` | the music, the street, the effects and the made-up voices (`Resources/Audio`) |
+| `gen_audio.py`, `gen_cook_audio.py` | legacy prototype audio; do not replace the approved recordings with these outputs |
+| `import_web_sfx.py`, `import_web_music.py`, `import_web_ambience.py` | convert the approved web effects, selected music and Cairo ambience into Unity audio; see `Docs/sound-credits.md` |
 | `gen_achievements_ui.py`, `gen_ads_ui.py`, `gen_ataba_ui.py`, `gen_combo.py`, `gen_daily_ui.py`, `gen_faces.py`, `gen_front2.py`, `gen_guide.py`, `gen_icon.py`, `gen_level_titles.py`, `gen_looks.py`, `gen_map.py`, `gen_order_icons.py`, `gen_outfits.py` | one family of pictures each: the panels' cards, the combo badges, the faces, the guide bubbles, the icons, the outfits, the map |
 | `export_unity_art.py` | runs `gen_wide` for the play screen and writes the whole `Assets/Art` tree plus `art-manifest.json` |
 | `get_fonts.sh` | fetches the two Arabic fonts into `fonts/`, once per machine |

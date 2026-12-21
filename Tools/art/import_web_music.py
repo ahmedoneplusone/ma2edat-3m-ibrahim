@@ -8,7 +8,7 @@ import uuid
 source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/workspace/game/public/audio')
 out = Path('Assets/_Game/Resources/Audio/Music')
 out.mkdir(parents=True, exist_ok=True)
-template = subprocess.check_output(['git', 'show', 'HEAD:Assets/_Game/Resources/Audio/Music/play.ogg.meta'], text=True)
+template = subprocess.check_output(['git', 'show', 'HEAD:Assets/_Game/Resources/Audio/Music/bayati1.ogg.meta'], text=True)
 for key in ('bayati1', 'bayati2'):
     src, dst = source / (key + '.m4a'), out / (key + '.ogg')
     if not src.is_file(): raise FileNotFoundError(src)

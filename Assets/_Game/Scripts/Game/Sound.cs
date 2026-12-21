@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Maeda
 {
     /// <summary>
-    /// Music, the street around the cart, effects and voices. Everything lives under Resources/Audio and is made
-    /// by Tools/art/gen_audio.py. Music and sounds can be switched off separately in the settings; the choice is saved.
+    /// Music, street ambience, effects and voices live under Resources/Audio. The approved web recordings and music
+    /// are imported by the audio tools; each channel can be adjusted separately and its setting is saved.
     /// </summary>
     public sealed class Sound : MonoBehaviour
     {
@@ -61,7 +61,7 @@ namespace Maeda
             set
             {
                 MigrateChannels(); PlayerPrefs.SetInt("maeda.street", value ? 1 : 0); PlayerPrefs.Save();
-                if (_i != null) _i.ApplyVolumes();
+                if (_i != null) _i.SetStreet(_i._inStreet);
             }
         }
 
@@ -102,6 +102,7 @@ namespace Maeda
             _street = Source(true);
             for (int k = 0; k < 12; k++) _pool.Add(Source(false));
             for (int k = 0; k < 3; k++) _voices.Add(Source(false));
+            _streetChoice = Random.Range(0, 2);
         }
 
         // Voices get their own sources, apart from the effects pool, so that a line can be stopped when the screen
@@ -178,8 +179,16 @@ namespace Maeda
         int _theme;
         bool _inStreet;
         internal static int NextTheme(int current) => current == 1 ? 2 : 1;
+        internal static int NextStreet(int current) => current == 0 ? 1 : 0;
         internal static bool InStreet => _i != null && _i._inStreet;
         internal static string CurrentMusic => _i == null ? null : _i._musicName;
+
+        public static void StartShift()
+        {
+            var sound = I;
+            sound._streetChoice = NextStreet(sound._streetChoice);
+            sound.PlayMusic("play");
+        }
 
         /// <summary>Alternate the two approved web tracks for shifts; the web home screen has no music.</summary>
         public static void Music(string name) => I.PlayMusic(name);
@@ -215,9 +224,7 @@ namespace Maeda
 
         public static void Street(bool on) => I.SetStreet(on);
 
-        /// <summary>The street of a neighbourhood: 0 الحسين (morning, the gas seller), 1 السيدة زينب (evening), 2 العتبة (night).</summary>
-        public static int Hood;
-
+        int _streetChoice;
         string _streetClip;
         // A shorter neighborhood recording must never be seeked past its end.
         internal static float StreetOffsetLimit(float seconds) => Mathf.Min(30f, Mathf.Max(0f, seconds - .05f));
@@ -227,18 +234,19 @@ namespace Maeda
             if (!Application.isPlaying) return;
             _inStreet = on;
             UpdateMusicTransport();
-            string want = Hood == 2 ? "Ambience/street_ataba" : Hood == 1 ? "Ambience/street_zeinab" : "Ambience/street";
-            if (on && _street.isPlaying && _streetClip != want) _street.Stop();
-            if (on && !_street.isPlaying)
+            string want = _streetChoice == 0 ? "Ambience/khan" : "Ambience/garden";
+            bool audible = on && StreetOn;
+            if (audible && _street.isPlaying && _streetClip != want) _street.Stop();
+            if (audible && !_street.isPlaying)
             {
-                var clip = Clip(want) ?? Clip("Ambience/street");
+                var clip = Clip(want) ?? Clip(_streetChoice == 0 ? "Ambience/garden" : "Ambience/khan");
                 if (clip == null) { _streetClip = null; ApplyVolumes(); return; }
                 _streetClip = want;
                 _street.clip = clip;
                 _street.time = Random.Range(0f, StreetOffsetLimit(clip.length));
                 _street.Play();
             }
-            else if (!on) _street.Stop();
+            else if (!audible) _street.Stop();
             ApplyVolumes();
         }
 

@@ -367,6 +367,12 @@ namespace Maeda
                 && !Sound.FootstepDue(0f, .4f) && Sound.FootstepDue(0f, .41f));
             Check("approved web music alternates between shifts", Sound.NextTheme(0) == 1
                 && Sound.NextTheme(1) == 2 && Sound.NextTheme(2) == 1);
+            Check("Cairo ambience alternates between shifts", Sound.NextStreet(0) == 1 && Sound.NextStreet(1) == 0);
+            foreach (string name in new[] { "khan", "garden" })
+            {
+                var ambience = Resources.Load<AudioClip>("Audio/Ambience/" + name);
+                Check("Cairo street ambience " + name, ambience != null && ambience.length > 20f);
+            }
             foreach (string name in new[] { "bayati1", "bayati2" })
             {
                 var track = Resources.Load<AudioClip>("Audio/Music/" + name);

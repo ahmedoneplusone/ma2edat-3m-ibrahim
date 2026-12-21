@@ -3457,7 +3457,7 @@ namespace Maeda
         bool _shiftStarted;
         sealed class SaleEntry { public Item item; public int count; }
         readonly List<SaleEntry> _sales = new List<SaleEntry>();
-        int _fed, _angry, _coins, _bankedCoins, _perfect, _wasted, _tips;
+        int _fed, _angry, _coins, _bankedCoins, _perfect, _wasted, _tips, _audioWave;
         float _serviceTime;
         int _weeklyCreditedWeek, _weeklyCredited;
         bool _dailyFastBonus, _weeklyPrizeEarned;
@@ -3482,6 +3482,7 @@ namespace Maeda
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
             _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
+            _audioWave = 1;
             _shiftStarted = false;
             _clock = 0f; _streetClock = 0f;
             _nextSpawn = .3f;
@@ -3496,7 +3497,6 @@ namespace Maeda
             StreetTraffic.Restart();
             StreetActors.Restart();
             StreetWeather.Set(_level, DateTime.Now.Month - 1);
-            Sound.Hood = _def.hood;
             HoodLight(_playRoot, ref _playTint, _def.hood, OFood + 1);
             _kettle.gameObject.SetActive(true);      // the web draws the kettle on every day
             _cheese.gameObject.SetActive(_def.cheese);
@@ -3507,7 +3507,7 @@ namespace Maeda
             _pose = "";                 // the outfit may have changed in the market
             CookPose("point");
             ApplyDecos();
-            Sound.Music("play");
+            Sound.StartShift();
             Sound.Street(true);
             _hintIdle = 0f;
             _guideFlashUntil = 0f;
@@ -3626,6 +3626,21 @@ namespace Maeda
                 if (_shiftStarted)
                 {
                     if (!_coaching && _variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    if (_variant == PlayVariant.Rush && !_coaching)
+                    {
+                        int wave = GameModes.Wave(60f - _timeLeft);
+                        if (wave > _audioWave)
+                        {
+                            _audioWave = wave;
+                            Sound.Play("combo_3", .47f, 0f);
+                            if (wave == 3)
+                            {
+                                if (Sound.MusicOn) Sound.Music("play");
+                                Sound.Uncle("kol_elneam");
+                            }
+                            else Sound.Uncle("yalla");
+                        }
+                    }
                     TickKitchen(dt);
                 }
             }
