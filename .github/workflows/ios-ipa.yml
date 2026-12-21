@@ -119,6 +119,23 @@ jobs:
           run-id: ${{ inputs.inspect_run }}
           github-token: ${{ github.token }}
           path: diagnosis
+      - name: Inspect failed packaging output
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSPECT_RUN: ${{ inputs.inspect_run }}
+        shell: bash
+        run: |
+          JOB=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${INSPECT_RUN}/jobs" --jq '.jobs[] | select(.name == "ipa") | .id' | head -1)
+          gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/${JOB}/logs" > job.log
+          python3 - <<'PYLOG'
+          from pathlib import Path
+          lines=Path('job.log').read_text(errors='replace').splitlines()
+          active=False
+          for line in lines:
+              if '##[group]Run set -Eeuo pipefail' in line: active=True
+              if active and ('lipo' in line or 'architecture' in line.lower() or 'Executable:' in line or 'App bundle:' in line or '##[error]' in line):
+                  print('::notice::'+line[:1000].replace('%','%25'))
+          PYLOG
       - name: Report device build architectures
         shell: bash
         run: |
