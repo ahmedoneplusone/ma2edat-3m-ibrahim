@@ -2587,7 +2587,7 @@ namespace Maeda
 
         class Customer
         {
-            public int slot, gaitId, paid;
+            public int slot, gaitId, paid, arrivalId;
             public Texture2D gaitTex;
             public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
             public Item meal;
@@ -2640,6 +2640,7 @@ namespace Maeda
         {
             var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
             int id = _arrived++;
+            c.arrivalId = id;
             var visitor = _def.VisitorAt(id);
             c.gift = visitor == Visitor.Gift;
             c.driver = visitor == Visitor.Driver;
@@ -3301,7 +3302,7 @@ namespace Maeda
                 _fed++;
                 _serviceTime += c.waiting;
                 Friends.RecordVisit(c.gaitId);
-                if (_coaching) { EndCoach(); GuideFlash("done", 1.8f); }
+                if (_coaching && c.arrivalId == LessonTargetArrival(_level)) { EndCoach(); GuideFlash("done", 1.8f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
                 if (!c.gift)
@@ -5983,6 +5984,9 @@ namespace Maeda
             _guideFlashUntil = Time.time + seconds;
         }
 
+        // Charity and driver lessons demonstrate the second arrival; all other first-visit lessons use the first.
+        internal static int LessonTargetArrival(int level) => level == 8 || level == 10 ? 1 : 0;
+
         /// <summary>Design point (centre x, top y) of the next thing to tap, or null.</summary>
         Vector2? NextHint()
         {
@@ -5994,9 +5998,27 @@ namespace Maeda
             Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 48f, PlateTop + 2f);
 
             _hintKey = ""; _coachWaitKey = "";
-            foreach (var pl in _plates) if (pl.open && pl.matched) { _hintKey = "serve"; return PlateTopPt(pl); }
-            var c = OldestWanting(_ => true, out int i);
-            if (c == null) return null;
+            Customer c = null; int i = -1;
+            if (_coaching)
+            {
+                foreach (var guest in _slots)
+                {
+                    if (guest == null || guest.arrivalId != LessonTargetArrival(_level)) continue;
+                    int wanted = WantedIndex(guest, _ => true);
+                    if (wanted >= 0) { c = guest; i = wanted; }
+                    break;
+                }
+                if (c == null) return null;
+                foreach (var pl in _plates)
+                    if (pl.open && pl.matched && pl.content != null && WantedIndex(c, item => item.Same(pl.content)) >= 0)
+                    { _hintKey = "serve"; return PlateTopPt(pl); }
+            }
+            else
+            {
+                foreach (var pl in _plates) if (pl.open && pl.matched) { _hintKey = "serve"; return PlateTopPt(pl); }
+                c = OldestWanting(_ => true, out i);
+                if (c == null) return null;
+            }
             var want = c.items[i];
             if (want.kind == Kind.Special)
             {
@@ -6342,17 +6364,30 @@ namespace Maeda
                     bool existed = PlayerPrefs.HasKey(key); int old = PlayerPrefs.GetInt(key, 0);
                     try
                     {
+                        Hit At(float x, float y)
+                        {
+                            var point = new Vector2(x * U, (H - y) * U);
+                            foreach (var hit in _hits)
+                                if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) return hit;
+                            return null;
+                        }
                         PlayerPrefs.DeleteKey(key); StartLevel(1);
                         bool first = _mode == Mode.Intro && _panel != null && _panel.name == "web lesson";
-                        var point = new Vector2(510f * U, (H - 260f) * U); Hit skip = null;
-                        foreach (var hit in _hits)
-                            if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(point)) { skip = hit; break; }
-                        if (skip == null) return false;
+                        var learn = At(350f, 260f); if (learn == null) return false;
+                        learn.tap();
+                        bool guided = _mode == Mode.Playing && _coaching && _coachSkip.gameObject.activeSelf;
+                        EndCoach();
+                        bool guidedRemembered = PlayerPrefs.GetInt(key, 0) == 1;
+                        PlayerPrefs.DeleteKey(key); StartLevel(1);
+                        var skip = At(510f, 260f); if (skip == null) return false;
                         skip.tap();
                         bool remembered = _mode == Mode.Playing && PlayerPrefs.GetInt(key, 0) == 1;
                         StartLevel(1);
                         bool notRepeated = _mode == Mode.Playing && _panel == null;
-                        if (first && remembered && notRepeated) Debug.Log("[Maeda] lesson flow passed");
+                        StartLevel(12);
+                        bool ordinaryDay = _mode == Mode.Playing && _panel == null;
+                        if (first && guided && guidedRemembered && remembered && notRepeated && ordinaryDay)
+                            Debug.Log("[Maeda] lesson flow passed");
                     }
                     finally { if (existed) PlayerPrefs.SetInt(key, old); else PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
                     return false;
@@ -6834,6 +6869,7 @@ namespace Maeda
                     foreach (var guest in _slots)
                         if (guest != null) for (int i = 0; i < guest.served.Length; i++) guest.served[i] = true;
                     var student = _slots[0]; student.x = student.targetX; student.gift = false; student.patience = .1f;
+                    foreach (var guest in _slots) if (guest != null) guest.arrivalId = guest == student ? 0 : 2;
                     student.items = new List<Item> { Item.Teas(1) }; student.served = new bool[1];
                     _cups = 0; _heat = 3f; _fries.state = CookState.Cooking; _fries.t = 0f;
                     BeginCoach();

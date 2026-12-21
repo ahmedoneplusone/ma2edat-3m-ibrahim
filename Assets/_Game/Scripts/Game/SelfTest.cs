@@ -70,6 +70,9 @@ namespace Maeda
                 CheckAds();
                 CheckOrders();
                 CheckCustomerCanvas();
+                Check("guided charity and driver lessons target the second arrival",
+                    Game.LessonTargetArrival(8) == 1 && Game.LessonTargetArrival(10) == 1
+                    && Game.LessonTargetArrival(1) == 0 && Game.LessonTargetArrival(25) == 0);
                 Check("active customer drawing is prioritised but overdue idle drawings catch up",
                     Game.PaintUrgency(10f, 10f, true) > Game.PaintUrgency(10f, 10f, false)
                     && Game.PaintUrgency(10f, 9.9f, false) > Game.PaintUrgency(10f, 10f, true));
