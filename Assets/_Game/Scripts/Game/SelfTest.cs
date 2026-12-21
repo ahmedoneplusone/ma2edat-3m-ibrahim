@@ -54,6 +54,9 @@ namespace Maeda
                 Check("egg needs a plate or ful", Game.TakePortion(Fill.Egg, Item.Half(0), true, false, ref left) == null && left == 2);
                 Check("cannot mix falafel with fries", Game.TakePortion(Fill.Fries, Item.Half(Fill.Taameya), true, true, ref left) == null && left == 2);
                 Check("cannot mix ful with falafel", !Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul));
+                Check("finish mixed fillings before toppings", !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Fries)
+                    && !Game.CanAddFilling(LevelDef.Code("friesH"), Fill.Foul)
+                    && !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Egg));
                 Check("ful and fries work in either order", Game.CanAddFilling(Item.Half(Fill.Fries), Fill.Foul)
                     && Game.TakePortion(Fill.Fries, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Fries) && left == 1);
                 CheckAds();
@@ -613,7 +616,8 @@ namespace Maeda
                 && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");
             Check("coaching favors the most complete compatible sandwich",
                 Game.HintProgress(LevelDef.Code("foulT"), LevelDef.Code("foulLT")) > Game.HintProgress(Item.Half(0), LevelDef.Code("foulLT"))
-                && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1);
+                && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1
+                && Game.HintProgress(LevelDef.Code("foulA"), LevelDef.Code("mixA")) == -1);
             Check("bread targets follow selected plate and wrap", string.Join(",", Game.BreadTargets(new[] { false, true, true }, false, 0)) == "1,2"
                 && string.Join(",", Game.BreadTargets(new[] { true, false, true }, false, 2)) == "2,0"
                 && string.Join(",", Game.BreadTargets(new[] { true, true, false }, true, 0)) == "0"

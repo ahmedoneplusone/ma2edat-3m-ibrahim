@@ -2077,7 +2077,8 @@ namespace Maeda
         static bool IsPrefix(Item it, Item want)
         {
             if (it == null || want == null || it.kind != want.kind) return false;
-            if (it.kind == Kind.Half) return (it.fills & ~want.fills) == 0 && (it.top & ~want.top) == 0;
+            if (it.kind == Kind.Half) return (it.fills & ~want.fills) == 0 && (it.top & ~want.top) == 0
+                && (it.fills == want.fills || it.top == Topping.None);
             if (it.kind == Kind.Dish) return it.dish == want.dish && (it.top == Topping.None || it.top == want.top) && it.eggs <= want.eggs;
             return false;
         }
@@ -2105,10 +2106,11 @@ namespace Maeda
             // Match the web's recipes: plain sandwiches, foul with fries, and foul with egg.
             // Egg goes on an empty plate or onto foul; it is not a standalone bread filling.
             if (cur.fills == 0) return fill == Fill.Foul || fill == Fill.Fries || fill == Fill.Taameya;
+            // Mixed fillings must be assembled before toppings; the web only combines plain ful or plain fries.
+            if (cur.top != Topping.None) return false;
             if (cur.fills == Fill.Foul && fill == Fill.Fries) return true;
             if (cur.fills == Fill.Fries && fill == Fill.Foul) return true;
-            return cur.fills == Fill.Foul && fill == Fill.Egg
-                && (cur.top & (Topping.Lettuce | Topping.Tomato)) == 0;
+            return cur.fills == Fill.Foul && fill == Fill.Egg;
         }
 
         internal static Item TakePortion(int fill, Item cur, bool eggDish, bool dishes, ref int left)
