@@ -5496,17 +5496,18 @@ namespace Maeda
 
         void ShowHelp(bool fromPause, bool fromSettings = false)
         {
-            var p = OpenPanel();
-            FitCenter(Spr(p, "Text/title_help", OPanelItem), W / 2f, PanelTitleY, 300f);
-            string[] icons = { "Web/basket", "Web/friestwo", "Web/pot", "Web/kettle", "Web/greens", "Web/plate" };
-            for (int row = 0; row < icons.Length; row++)
+            ClosePanel();
+            _panel = new GameObject("web help").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var p = _panel;
+            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(p, "Web/help-sheet", OPanel), 422f, 195f, 594f, 390f);
+            AddHit(Layer.Panel, 655f, 27f, 60f, 60f, () =>
             {
-                float y = 124f + 25f * row;
-                Fit(Spr(p, icons[row], OPanelItem), W / 2f + 165f, y, 28f, 23f);
-                Fit(Spr(p, "Text/help_" + row, OPanelItem), W / 2f - 5f, y, 300f, 17f);
-            }
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => { if (fromSettings) ShowSettings(fromPause); else if (fromPause) Pause(); else ShowSettings(); });
-            Pop(p);
+                if (fromSettings) ShowSettings(fromPause);
+                else if (fromPause) Pause();
+                else ShowSettings();
+            }, null, 3);
         }
 
         // ---------------------------------------------------------------- the helping arrow
@@ -5986,7 +5987,7 @@ namespace Maeda
                         settingsPanel = _panel; var help = At(525f, 315f);
                         if (help == null) return false;
                         help.tap(); if (_panel == settingsPanel) return false;
-                        back = At(422f, 310f);
+                        back = At(684f, 55f);
                         if (back == null) return false;
                         back.tap(); if (_panel == null || _panel.name != "web settings") return false;
                         var resume = At(640f, 315f);

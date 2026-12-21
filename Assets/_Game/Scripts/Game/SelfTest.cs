@@ -607,6 +607,7 @@ namespace Maeda
                 && Item.Featured("mint").BookCode() == "special:mint" && Item.Teas(1).BookCode() == "tea");
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
                 Check("how-to-play artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+            Check("web how-to-play sheet", Resources.Load<Sprite>("Art/Web/help-sheet") != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
                 && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
