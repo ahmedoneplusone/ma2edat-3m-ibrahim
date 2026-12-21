@@ -2325,8 +2325,7 @@ namespace Maeda
                         {
                             if (_mode != Mode.Playing || _def != burnLevel || !Sound.BurnWarning()) return;
                             // The interrupted customer's mouth stops with their line.
-                            foreach (var guest in _slots) if (guest != null) guest.talkUntil = 0f;
-                            foreach (var guest in _leaving) guest.talkUntil = 0f;
+                            ClearCustomerSpeech();
                         });
                         Upset();
                         var top = c.pot.bounds;
@@ -2717,6 +2716,18 @@ namespace Maeda
             UpdateEmote(c);
         }
 
+        void ClearCustomerSpeech()
+        {
+            foreach (var guest in _slots) if (guest != null) guest.talkUntil = 0f;
+            foreach (var guest in _leaving) if (guest != null) guest.talkUntil = 0f;
+        }
+
+        void StopSpeech()
+        {
+            Sound.StopVoices();
+            ClearCustomerSpeech();
+        }
+
         void Talk(Customer c, float seconds) { c.speechStart = c.gaitClock; c.talkUntil = Time.time + seconds; }
 
         /// <summary>Blinks every few seconds; the mouth flaps while a voice line plays.</summary>
@@ -2858,7 +2869,7 @@ namespace Maeda
             for (int i = 0; i < customer.items.Count; i++) if (!customer.served[i]) items.Add(customer.items[i]);
             if (items.Count == 0) return;
             _mode = Mode.Paused;
-            Sound.StopVoices();
+            StopSpeech();
             Sound.Street(false);
             ClosePanel();
             _panel = new GameObject("web order help").transform;
@@ -3460,7 +3471,7 @@ namespace Maeda
             _coaching = false;
             _coachSkip.gameObject.SetActive(false);
             _hintArrow.gameObject.SetActive(false);
-            Sound.StopVoices();
+            StopSpeech();
             ClearCustomers();
             _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
             _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
@@ -3710,7 +3721,7 @@ namespace Maeda
             Save.RecordBest(_variant, _fed);
             Extras.CheckAchievements();
             _mode = stars > 0 ? Mode.Won : Mode.Lost;
-            Sound.StopVoices();
+            StopSpeech();
             Sound.Street(false);
             var p = OpenPanel();
             FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
@@ -4091,6 +4102,7 @@ namespace Maeda
         void Pause()
         {
             _mode = Mode.Paused;
+            StopSpeech();
             Sound.Play("button", .7f);
             Sound.Street(false);
             ShowSettings(true);
@@ -4115,7 +4127,7 @@ namespace Maeda
 
         void ShowWin(int stars)
         {
-            Sound.StopVoices();
+            StopSpeech();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
             AddReceiptButton(p);
@@ -4198,7 +4210,7 @@ namespace Maeda
 
         void ShowLose()
         {
-            Sound.StopVoices();
+            StopSpeech();
             var p = OpenPanel();
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
             AddReceiptButton(p);
@@ -4440,7 +4452,7 @@ namespace Maeda
             ClosePanel();
             ClearCustomers();
             _mode = Mode.Map; _layer = Layer.Map;
-            Sound.StopVoices(); Sound.Street(false); Sound.Music("menu");
+            StopSpeech(); Sound.Street(false); Sound.Music("menu");
             _playRoot.gameObject.SetActive(false); _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
             Clear(_mapRoot); _hits.RemoveAll(hit => hit.layer == Layer.Map);
@@ -4669,7 +4681,7 @@ namespace Maeda
             ClearCustomers();
             _mode = Mode.Map;
             _layer = Layer.Map;
-            Sound.StopVoices();
+            StopSpeech();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
@@ -4826,7 +4838,7 @@ namespace Maeda
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
-            Sound.StopVoices();
+            StopSpeech();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
@@ -5294,7 +5306,7 @@ namespace Maeda
             ClosePanel();
             _mode = Mode.Map;
             _layer = Layer.Map;
-            Sound.StopVoices();
+            StopSpeech();
             _playRoot.gameObject.SetActive(false);
             _hudRoot.gameObject.SetActive(false);
             _mapRoot.gameObject.SetActive(true);
@@ -6329,8 +6341,17 @@ namespace Maeda
                     }
                     first.patience = 10f; other.patience = 1f;
                     gift.gift = true; gift.patience = gift.patienceMax = 0f;
+                    first.talkUntil = Time.time + 10f;
+                    Pause();
+                    bool pauseSilencedSpeech = first.talkUntil == 0f;
+                    Hit resumePause = null; var pausePoint = new Vector2(640f * U, (H - 315f) * U);
+                    foreach (var hit in _hits)
+                        if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(pausePoint)) resumePause = hit;
+                    resumePause?.tap();
+                    bool pauseResumed = _mode == Mode.Playing && _panel == null;
+                    first.talkUntil = Time.time + 10f;
                     ShowRecipe(first);
-                    bool recipeOpened = _mode == Mode.Paused && _panel != null && _panel.name == "web order help";
+                    bool recipeOpened = first.talkUntil == 0f && _mode == Mode.Paused && _panel != null && _panel.name == "web order help";
                     Hit resumeRecipe = null; var resumePoint = new Vector2(422f * U, (H - 249f) * U);
                     foreach (var hit in _hits)
                         if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(resumePoint)) resumeRecipe = hit;
@@ -6365,7 +6386,7 @@ namespace Maeda
                     RefreshKitchen();
                     ServePlate(_selected);
                     bool autoServed = gift.leaving;
-                    if (recipeOpened && recipeClosed && twoItems && twoClosed && giftGuide && giftClosed
+                    if (pauseSilencedSpeech && pauseResumed && recipeOpened && recipeClosed && twoItems && twoClosed && giftGuide && giftClosed
                         && selectedOnly && specific && autoServed && !other.leaving)
                         Debug.Log("[Maeda] priority flow passed");
                     return false;
