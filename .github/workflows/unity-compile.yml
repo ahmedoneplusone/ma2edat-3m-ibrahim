@@ -236,6 +236,32 @@ jobs:
             RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
             echo "attempt $i: app processes = ${RUNNING:-0}"
           done
+          # What the app shows before the main menu: a plain launch with no autoplay, photographed once a second, so
+          # the splash question is answered by frames and not by guesswork.
+          xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch-boot.log 2>&1 || true
+          for i in $(seq 1 10); do
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/boot-$i.png" || true
+            if [ -f "Logs/Sim/boot-$i.png" ]; then
+              W=$(sips -g pixelWidth "Logs/Sim/boot-$i.png" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "Logs/Sim/boot-$i.png" | awk '/pixelHeight/{print $2}')
+              if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then sips -r 270 "Logs/Sim/boot-$i.png" >/dev/null; fi
+            fi
+            sleep 1
+          done
+          # The first seconds of a level start, photographed as fast as simctl manages, so a wrong first picture is
+          # a frame rather than a description. The play screen takes about five seconds to appear in the simulator.
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+            > Logs/Sim/launch-start.log 2>&1 || true
+          sleep 3
+          for i in $(seq 1 14); do
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/start-$i.png" || true
+            if [ -f "Logs/Sim/start-$i.png" ]; then
+              W=$(sips -g pixelWidth "Logs/Sim/start-$i.png" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "Logs/Sim/start-$i.png" | awk '/pixelHeight/{print $2}')
+              if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then sips -r 270 "Logs/Sim/start-$i.png" >/dev/null; fi
+            fi
+          done
           # The bike crosses the street in the first 6.3 seconds of each 18 second cycle, and the six frames above
           # land about thirty seconds in, so the street is empty in every one of them. A second launch with the bike
           # pinned at the web's own phase gives the crop rig a frame of it that can be put beside the web's. The
@@ -322,7 +348,7 @@ jobs:
           CONTAINER="$(xcrun simctl get_app_container "$DEVICE" com.aw.ma2edat3mibrahim.unity data)"
           SIMLOG="$(find "$CONTAINER" -name maeda.log -print -quit)"
           test -n "$SIMLOG" || { echo '::error::Simulator log not found before gameplay flows.'; exit 1; }
-          for FLOW in feature reserve coach book friends help priority weekly weather receipt home journey shop settings lesson; do
+          for FLOW in feature reserve coach book friends help priority weekly weather receipt home journey shop settings lesson finish; do
             EXPANDED=0
             if [ "$FLOW" = reserve ]; then EXPANDED=1; fi
             LEVEL=25
@@ -337,7 +363,7 @@ jobs:
               sleep 2
             done
             sleep 1
-            if [ "$FLOW" = book ] || [ "$FLOW" = friends ] || [ "$FLOW" = help ] || [ "$FLOW" = weekly ] || [ "$FLOW" = weather ] || [ "$FLOW" = receipt ] || [ "$FLOW" = home ] || [ "$FLOW" = journey ] || [ "$FLOW" = shop ] || [ "$FLOW" = settings ]; then xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$FLOW.png"; fi
+            if [ "$FLOW" = book ] || [ "$FLOW" = friends ] || [ "$FLOW" = help ] || [ "$FLOW" = weekly ] || [ "$FLOW" = weather ] || [ "$FLOW" = receipt ] || [ "$FLOW" = home ] || [ "$FLOW" = journey ] || [ "$FLOW" = shop ] || [ "$FLOW" = settings ] || [ "$FLOW" = finish ]; then xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$FLOW.png"; fi
           done
           # The app's own log, which is where a NullReferenceException and its stack actually appear: the launch
           # output only says whether the process started.
@@ -369,7 +395,7 @@ jobs:
               echo '::error::The customer recipe panel did not open in the simulator.'
               exit 1
             fi
-            for FLOW in feature reserve coach book friends help priority weekly weather receipt home journey shop settings lesson; do
+            for FLOW in feature reserve coach book friends help priority weekly weather receipt home journey shop settings lesson finish; do
               if ! grep -q "$FLOW flow passed" Logs/Sim/maeda.log; then
                 echo "::error::The $FLOW gameplay flow did not complete in the simulator."
                 exit 1

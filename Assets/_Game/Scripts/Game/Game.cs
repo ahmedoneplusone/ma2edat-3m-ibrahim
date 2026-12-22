@@ -2616,9 +2616,9 @@ namespace Maeda
 
         // The software compositor is expensive: spend the higher redraw rate on walking, speech and meals,
         // while idle breathing continues with a smooth transform and a lower-cost face redraw.
-        const float IdlePaintInterval = 1f / 12f;
-        const float WalkPaintInterval = 1f / 20f;
-        const float ActionPaintInterval = 1f / 30f;
+        const float IdlePaintInterval = 1f / 24f;
+        const float WalkPaintInterval = 1f / 60f;
+        const float ActionPaintInterval = 1f / 60f;
         // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
         // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
         // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
@@ -2731,6 +2731,7 @@ namespace Maeda
 
         void PaintCustomer(Customer c, float effort = 0f, float eat = 0f, float reaction = 0f, bool angry = false)
         {
+            _perfPaints++;
             try
             {
                 // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
@@ -3420,7 +3421,6 @@ namespace Maeda
                         guest.x < guest.targetX && guest.x + 520f * dt >= guest.targetX);
             foreach (var guest in _leaving)
                 Consider(guest, (guest.happy && guest.meal != null && guest.leaveT < 2.07f) || now < guest.talkUntil);
-            bool painted = false;
             for (int s = 0; s < _slots.Length; s++)
             {
                 var c = _slots[s];
@@ -3435,10 +3435,10 @@ namespace Maeda
                     c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
                     int foot = Mathf.FloorToInt(c.gaitStep);
                     if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                    if (!painted && c == paint)
+                    if (c == paint || now >= c.gaitNextPaint)
                     {
                         c.gaitNextPaint = now + WalkPaintInterval;
-                        PaintCustomer(c, c.yaw); painted = true;
+                        PaintCustomer(c, c.yaw);
                     }
                     else if (c.x >= c.targetX) c.gaitNextPaint = Mathf.Min(c.gaitNextPaint, now);
                     FaceTick(c);
@@ -3450,10 +3450,10 @@ namespace Maeda
                 c.phase += dt * 2.2f;
                 c.gaitClock += dt;
                 c.gaitStep = c.yaw = 0f;
-                if (!painted && c == paint)
+                if (c == paint || now >= c.gaitNextPaint)
                 {
                     c.gaitNextPaint = now + (now < c.talkUntil ? ActionPaintInterval : IdlePaintInterval);
-                    PaintCustomer(c); painted = true;
+                    PaintCustomer(c);
                 }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
@@ -3490,10 +3490,10 @@ namespace Maeda
                 c.gaitStep = walk / .475f;
                 int foot = Mathf.FloorToInt(c.gaitStep);
                 if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                if (!painted && c == paint)
+                if (c == paint || now >= c.gaitNextPaint)
                 {
                     c.gaitNextPaint = now + (c.leaveT < mealTime || now < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
-                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy); painted = true;
+                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy);
                 }
                 if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
                 c.x += 520f * dt * c.yaw;
@@ -3700,8 +3700,23 @@ namespace Maeda
             });
         }
 
+        // The animation rate has to be a number in the log, not an impression: frames per second and compositor
+        // paints per second, printed every five seconds. The web redraws each customer every frame.
+        static float _perfT;
+        static int _perfFrames, _perfPaints;
+
         void Update()
         {
+            _perfFrames++;
+            _perfT += Time.unscaledDeltaTime;
+            if (_perfT >= 5f)
+            {
+                Debug.Log("[Maeda] perf " + (_perfFrames / _perfT).ToString("0.0") + " fps, "
+                    + (_perfPaints / _perfT).ToString("0.0") + " customer paints/s, " + _mode + ", "
+                    + (_slots[0] != null ? 1 : 0) + (_slots[1] != null ? 1 : 0) + (_slots[2] != null ? 1 : 0)
+                    + " at counter, " + _leaving.Count + " leaving");
+                _perfT = 0f; _perfFrames = 0; _perfPaints = 0;
+            }
             FitCamera();
             // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
             if (!_layoutLogged && Time.time > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
@@ -6319,7 +6334,7 @@ namespace Maeda
         void StartScreenshotFlow()
         {
             string flow = Environment.GetEnvironmentVariable("MAEDA_FLOW");
-            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop" && flow != "settings" && flow != "lesson") return;
+            if (flow != "feature" && flow != "reserve" && flow != "coach" && flow != "book" && flow != "friends" && flow != "help" && flow != "priority" && flow != "weekly" && flow != "weather" && flow != "receipt" && flow != "home" && flow != "journey" && flow != "shop" && flow != "settings" && flow != "lesson" && flow != "finish") return;
             int homePhase = 0, journeyPhase = 0, oldHomeSeen = 0, oldJourneyUnlocked = 0;
             bool hadHomeSeen = false, hadJourneyUnlocked = false;
             string homeSeenKey = null;
@@ -6355,6 +6370,22 @@ namespace Maeda
                     ShowJourney(false);
                     if (_journeyZoom || _layer != Layer.Panel) return false;
                     Debug.Log("[Maeda] journey flow passed");
+                    return false;
+                }
+                if (flow == "finish")
+                {
+                    // the cart-design sheet he calls the table popup: open it from home and leave it on screen.
+                    // The harness opens a day by itself, so the sheet's own screen has to be reached first.
+                    if (_fading) return true;
+                    if (_panel != null) { ClosePanel(); return true; }
+                    if (!_homeActive)
+                    {
+                        if (_mode == Mode.Intro || _mode == Mode.Playing) ShowHome();
+                        return true;
+                    }
+                    ShowFinish(Weekly.Finish, true);
+                    if (_panel == null || _panel.name != "cart finishes") return false;
+                    Debug.Log("[Maeda] finish flow passed");
                     return false;
                 }
                 if (_mode != Mode.Playing) return true;
