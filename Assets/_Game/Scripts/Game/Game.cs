@@ -2616,9 +2616,9 @@ namespace Maeda
 
         // The software compositor is expensive: spend the higher redraw rate on walking, speech and meals,
         // while idle breathing continues with a smooth transform and a lower-cost face redraw.
-        const float IdlePaintInterval = 1f / 24f;
-        const float WalkPaintInterval = 1f / 60f;
-        const float ActionPaintInterval = 1f / 60f;
+        const float IdlePaintInterval = 1f / 12f;
+        const float WalkPaintInterval = 1f / 20f;
+        const float ActionPaintInterval = 1f / 30f;
         // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
         // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
         // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
@@ -3421,6 +3421,7 @@ namespace Maeda
                         guest.x < guest.targetX && guest.x + 520f * dt >= guest.targetX);
             foreach (var guest in _leaving)
                 Consider(guest, (guest.happy && guest.meal != null && guest.leaveT < 2.07f) || now < guest.talkUntil);
+            bool painted = false;
             for (int s = 0; s < _slots.Length; s++)
             {
                 var c = _slots[s];
@@ -3435,10 +3436,10 @@ namespace Maeda
                     c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
                     int foot = Mathf.FloorToInt(c.gaitStep);
                     if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                    if (c == paint || now >= c.gaitNextPaint)
+                    if (!painted && c == paint)
                     {
                         c.gaitNextPaint = now + WalkPaintInterval;
-                        PaintCustomer(c, c.yaw);
+                        PaintCustomer(c, c.yaw); painted = true;
                     }
                     else if (c.x >= c.targetX) c.gaitNextPaint = Mathf.Min(c.gaitNextPaint, now);
                     FaceTick(c);
@@ -3450,10 +3451,10 @@ namespace Maeda
                 c.phase += dt * 2.2f;
                 c.gaitClock += dt;
                 c.gaitStep = c.yaw = 0f;
-                if (c == paint || now >= c.gaitNextPaint)
+                if (!painted && c == paint)
                 {
                     c.gaitNextPaint = now + (now < c.talkUntil ? ActionPaintInterval : IdlePaintInterval);
-                    PaintCustomer(c);
+                    PaintCustomer(c); painted = true;
                 }
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
@@ -3490,10 +3491,10 @@ namespace Maeda
                 c.gaitStep = walk / .475f;
                 int foot = Mathf.FloorToInt(c.gaitStep);
                 if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                if (c == paint || now >= c.gaitNextPaint)
+                if (!painted && c == paint)
                 {
                     c.gaitNextPaint = now + (c.leaveT < mealTime || now < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
-                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy);
+                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy); painted = true;
                 }
                 if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
                 c.x += 520f * dt * c.yaw;
@@ -6720,6 +6721,8 @@ namespace Maeda
                 }
                 if (flow == "weekly")
                 {
+                    // the customer atlases warm up over several frames after boot; this flow needs them ready
+                    if (!GaitFigure.Warmed) return true;
                     int previous = Weekly.Finish;
                     bool applied = Weekly.Wear(1);
                     ResetKitchen();
