@@ -1,0 +1,143 @@
+# Codemagic build for the Unity port of «عربية عم إبراهيم».
+#
+# Why this file exists: GitHub has stopped giving this repository a macOS machine, and the ipa and the
+# simulator frames both need one. Codemagic's free tier is 500 macOS minutes a month, and this build
+# takes about 22 minutes, so it is roughly 20 builds a month: enough if every run counts.
+#
+# What it builds: the same unsigned device ipa the GitHub workflow built - Unity exports the Xcode
+# project, xcodebuild compiles it without signing, and the .app is packaged into an .ipa. Nothing is
+# triggered on push: a run costs minutes, so it is started by hand from the dashboard or the API.
+
+workflows:
+  ios-unsigned:
+    name: iOS unsigned device build
+    max_build_duration: 90
+    environment:
+      # Everything secret lives in Codemagic's own environment variables, never in this file.
+      # Create an environment group called "unity" and put these three in it:
+      #   UNITY_EMAIL     the Unity account's email
+      #   UNITY_PASSWORD  its password
+      #   UNITY_LICENSE   optional: the contents of a Unity_lic.ulf file, if the account has one
+      groups:
+        - unity
+      vars:
+        UNITY_VERSION: "6000.6.8f1"
+        UNITY_CHANGESET: "237b6593792b"
+        UNITY_PATH: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/MacOS/Unity"
+    triggering:
+      # No automatic runs. Minutes are the whole budget.
+      events: []
+    scripts:
+      - name: Say what machine and Xcode we got
+        script: |
+          set -euo pipefail
+          sw_vers
+          xcodebuild -version
+          sysctl -n hw.ncpu
+          df -h / | tail -1
+          echo "project Unity version: $(grep m_EditorVersion ProjectSettings/ProjectVersion.txt)"
+
+      - name: Get Unity, or install it if the image does not have it
+        script: |
+          set -euo pipefail
+          if [ -x "$UNITY_PATH" ]; then
+            echo "Unity is already on this image at $UNITY_PATH"
+            "$UNITY_PATH" -version || true
+            exit 0
+          fi
+          echo "Unity $UNITY_VERSION is not on this image; installing it through Unity Hub."
+          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
+          if [ ! -x "$HUB" ]; then
+            echo "Unity Hub is not installed either; fetching it."
+            curl -fL --retry 3 -o /tmp/UnityHubSetup.dmg "https://public-cdn.cloud.unity3d.com/hub/prod/UnityHubSetup.dmg"
+            hdiutil attach /tmp/UnityHubSetup.dmg -mountpoint /Volumes/UnityHub -nobrowse -quiet
+            cp -R "/Volumes/UnityHub/Unity Hub.app" /Applications/
+            hdiutil detach /Volumes/UnityHub -quiet
+          fi
+          "$HUB" -- --headless install --version "$UNITY_VERSION" --changeset "$UNITY_CHANGESET" || true
+          if [ ! -x "$UNITY_PATH" ]; then
+            echo "::error::Unity $UNITY_VERSION did not install. The image's Unity Hub may need a signed-in account, which this build cannot provide."
+            ls -la /Applications/Unity/Hub/Editor 2>/dev/null || true
+            exit 1
+          fi
+          "$UNITY_PATH" -version
+
+      - name: Activate the Unity licence
+        script: |
+          set -euo pipefail
+          # A .ulf file, if the account has one, is the reliable path and is what the GitHub build uses.
+          if [ -n "${UNITY_LICENSE:-}" ]; then
+            mkdir -p "/Library/Application Support/Unity"
+            printf '%s' "$UNITY_LICENSE" > "/Library/Application Support/Unity/Unity_lic.ulf"
+            echo "wrote Unity_lic.ulf from UNITY_LICENSE"
+          fi
+          # Then the account, which is what personal licences activate with in batch mode.
+          "$UNITY_PATH" -batchmode -nographics -quit -logFile activate.log \
+            -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || {
+              echo "::error::Unity licence activation failed. See activate.log."
+              tail -40 activate.log || true
+              exit 1
+            }
+          tail -20 activate.log || true
+
+      - name: Export the Xcode project from Unity
+        script: |
+          set -euo pipefail
+          # The build method exits the editor itself with 0 or 1, so no -quit here.
+          "$UNITY_PATH" -batchmode -nographics -projectPath "$CM_BUILD_DIR" \
+            -executeMethod Maeda.EditorTools.BuildTools.IosCommandLine \
+            -logFile export.log || {
+              echo "::error::Unity did not export the Xcode project."
+              grep -E "error|Exception" export.log | head -40 || true
+              tail -60 export.log || true
+              exit 1
+            }
+          test -d Builds/iOS/Xcode/Unity-iPhone.xcodeproj
+          tail -10 export.log
+
+      - name: Compile for iPhone without signing
+        script: |
+          set -euo pipefail
+          cd Builds/iOS/Xcode
+          sh prepare_on_mac.sh
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build > build.log 2>&1 || {
+              echo "::error::xcodebuild failed."
+              grep -E 'error:|fatal' build.log | head -60 || true
+              tail -80 build.log
+              exit 1
+            }
+          tail -10 build.log
+
+      - name: Package and verify the unsigned ipa
+        script: |
+          set -euo pipefail
+          PRODUCTS="Builds/iOS/Xcode/build/Build/Products"
+          ls -la "$PRODUCTS" || true
+          APP="$(python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); apps=sorted(x for x in p.glob("*iphoneos/*.app") if x.is_dir()); print(apps[0] if apps else "")' "$PRODUCTS")"
+          if [ -z "$APP" ]; then
+            echo "::error::No iPhone app was found in Xcode products."
+            exit 1
+          fi
+          echo "App bundle: $APP"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
+          lipo -info "$APP/$EXECUTABLE"
+          lipo "$APP/$EXECUTABLE" -verify_arch arm64
+          BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")
+          # The name the build number in Version.cs asks for: ibrahim<NN>-Unsigned.ipa
+          NAME="ibrahim${BUNDLE_VERSION}-Unsigned.ipa"
+          rm -rf Payload && mkdir -p Payload
+          ditto "$APP" "Payload/$(basename "$APP")"
+          ditto -c -k --sequesterRsrc --keepParent Payload "$NAME"
+          unzip -tq "$NAME"
+          shasum -a 256 "$NAME" | tee "$NAME.sha256"
+          echo "built $NAME for CFBundleVersion $BUNDLE_VERSION"
+          du -h "$NAME"
+    artifacts:
+      - ibrahim*-Unsigned.ipa
+      - "*.sha256"
+      - Builds/iOS/Xcode/build.log
+      - export.log
+      - activate.log
