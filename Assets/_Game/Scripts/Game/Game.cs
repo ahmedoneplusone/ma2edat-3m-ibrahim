@@ -3610,7 +3610,7 @@ namespace Maeda
         /// measured rather than guessed. Off unless MAEDA_SPRITEDUMP=1, so nothing ships with it on.
         /// </summary>
         static bool _spriteDumpDone;
-        static void DumpSpriteTable()
+        void DumpSpriteTable()
         {
             if (_spriteDumpDone) return;
             _spriteDumpDone = true;
