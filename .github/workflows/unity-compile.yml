@@ -240,6 +240,13 @@ jobs:
           # the splash question is answered by frames and not by guesswork.
           xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
             > Logs/Sim/launch-boot.log 2>&1 || true
+          # the first shot is taken as soon as the launch returns, so the launch screen itself is captured
+          xcrun simctl io "$DEVICE" screenshot "Logs/Sim/boot-0.png" || true
+          if [ -f "Logs/Sim/boot-0.png" ]; then
+            W=$(sips -g pixelWidth "Logs/Sim/boot-0.png" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "Logs/Sim/boot-0.png" | awk '/pixelHeight/{print $2}')
+            if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then sips -r 270 "Logs/Sim/boot-0.png" >/dev/null; fi
+          fi
           for i in $(seq 1 10); do
             xcrun simctl io "$DEVICE" screenshot "Logs/Sim/boot-$i.png" || true
             if [ -f "Logs/Sim/boot-$i.png" ]; then

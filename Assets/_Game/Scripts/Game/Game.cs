@@ -3653,6 +3653,14 @@ namespace Maeda
             // The legacy neighborhood entrance used unrelated prototype artwork and flashed over the new kitchen.
             // Go directly to the level introduction, which retains the optional tutorial and start controls.
             ShowIntro();
+            // What is on screen in the first second of a level, named, so a report of "a broken level picture"
+            // can be matched to a screen instead of guessed at.
+            Debug.Log("[Maeda] level " + _level + " start: mode " + _mode + ", panel "
+                + (_panel != null ? _panel.name : "none") + ", play " + _playRoot.gameObject.activeSelf);
+            Later(0.25f, () => Debug.Log("[Maeda] level " + _level + " at 0.25 s: mode " + _mode + ", panel "
+                + (_panel != null ? _panel.name : "none") + ", coaching " + _coaching));
+            Later(1f, () => Debug.Log("[Maeda] level " + _level + " at 1 s: mode " + _mode + ", panel "
+                + (_panel != null ? _panel.name : "none") + ", coaching " + _coaching));
         }
 
         /// <summary>
