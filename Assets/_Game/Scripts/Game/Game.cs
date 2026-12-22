@@ -3603,6 +3603,39 @@ namespace Maeda
         bool _extraUsed;
         float _endAt = -1f;
 
+        /// <summary>
+        /// Measures what the screen actually uses: every sprite drawn on the play screen with its texture size
+        /// beside the size it is drawn at, in device pixels. A texture stored larger than the biggest size it is
+        /// ever drawn at is bytes that can go without changing a pixel on screen; this is how that list gets
+        /// measured rather than guessed. Off unless MAEDA_SPRITEDUMP=1, so nothing ships with it on.
+        /// </summary>
+        static bool _spriteDumpDone;
+        static void DumpSpriteTable()
+        {
+            if (_spriteDumpDone) return;
+            _spriteDumpDone = true;
+            if (Environment.GetEnvironmentVariable("MAEDA_SPRITEDUMP") != "1") return;
+            float scale = Screen.height / H;
+            var textures = new HashSet<Texture>();
+            long bytes = 0;
+            int rows = 0;
+            foreach (var sr in _root.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.sprite == null) continue;
+                var b = sr.bounds;
+                float dw = b.size.x / U * scale, dh = b.size.y / U * scale;
+                var t = sr.sprite.texture;
+                if (textures.Add(t)) bytes += (long)t.width * t.height * 4;
+                Debug.Log("[Maeda] sprite " + sr.name + " tex " + t.width + "x" + t.height
+                    + " drawn " + dw.ToString("0") + "x" + dh.ToString("0") + " px ratio "
+                    + (dw > 0f ? (t.width / dw).ToString("0.00") : "-"));
+                rows++;
+            }
+            Debug.Log("[Maeda] sprite table: " + rows + " renderers, " + textures.Count + " textures, "
+                + (bytes / 1048576) + " MB stored, screen " + Screen.width + "x" + Screen.height
+                + " scale " + scale.ToString("0.000"));
+        }
+
         void StartLevel(int n, PlayVariant variant = PlayVariant.Story)
         {
             _shiftVoiceEpoch++;
@@ -3661,6 +3694,7 @@ namespace Maeda
                 + (_panel != null ? _panel.name : "none") + ", coaching " + _coaching));
             Later(1f, () => Debug.Log("[Maeda] level " + _level + " at 1 s: mode " + _mode + ", panel "
                 + (_panel != null ? _panel.name : "none") + ", coaching " + _coaching));
+            Later(1.2f, DumpSpriteTable);
         }
 
         /// <summary>

@@ -258,7 +258,7 @@ jobs:
           done
           # The first seconds of a level start, photographed as fast as simctl manages, so a wrong first picture is
           # a frame rather than a description. The play screen takes about five seconds to appear in the simulator.
-          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_SPRITEDUMP=1 xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity \
             > Logs/Sim/launch-start.log 2>&1 || true
           sleep 3
           for i in $(seq 1 14); do
