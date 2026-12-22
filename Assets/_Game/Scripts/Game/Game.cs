@@ -2598,7 +2598,7 @@ namespace Maeda
         {
             public int slot, gaitId, paid, arrivalId;
             public Texture2D gaitTex;
-            public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw;
+            public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw, breath;
             public Item meal;
             public SpriteRenderer body, bubble;
             public Hit recipeHit, ticketHit;
@@ -2625,7 +2625,7 @@ namespace Maeda
 
         // The software compositor is expensive: spend the higher redraw rate on walking, speech and meals,
         // while idle breathing continues with a smooth transform and a lower-cost face redraw.
-        const float IdlePaintInterval = 1f / 12f;
+        const float IdlePaintInterval = 2f;
         const float WalkPaintInterval = 1f / 20f;
         const float ActionPaintInterval = 1f / 30f;
         // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
@@ -2747,8 +2747,12 @@ namespace Maeda
                 // 0.93. Active movement and speech get more frequent redraws; each customer owns its texture.
                 var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
                 float speech = Time.time < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
+                // at the counter, not talking, not eating: the only motion is the breathing bob, which the transform
+                // carries instead of the pixels
+                c.breath = c.yaw < .01f && Time.time >= c.talkUntil && eat == 0f && speech < 0f
+                    ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : 0f;
                 var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
-                    angry, c.gaitTex, c.meal);
+                    angry, c.gaitTex, c.meal, c.breath);
                 watch?.Stop();
                 if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
                 c.gaitTex = tex;
@@ -3462,6 +3466,8 @@ namespace Maeda
                 c.gaitStep = c.yaw = 0f;
                 if (!painted && c == paint)
                 {
+                    // idle breathing is carried by the transform, so an idle customer is only repainted as a safety
+                    // net; speech and meals keep the action rate because they change the pixels
                     c.gaitNextPaint = now + (now < c.talkUntil ? ActionPaintInterval : IdlePaintInterval);
                     PaintCustomer(c); painted = true;
                 }
@@ -3469,7 +3475,10 @@ namespace Maeda
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;
                 if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Time.time * 40f) * 1.2f;
-                c.body.transform.localPosition = D(c.x + shake, CustomerFeet);
+                // the breathing bob the drawing no longer carries, applied to the sprite every frame
+                float bobNow = c.yaw < .01f && Time.time >= c.talkUntil
+                    ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : c.breath;
+                c.body.transform.localPosition = D(c.x + shake, CustomerFeet) + new Vector3(0f, -bobNow * U, 0f);
                 UpdateEmote(c);
                 FaceTick(c);
                 if (_shiftStarted && !_coaching) c.waiting += dt;

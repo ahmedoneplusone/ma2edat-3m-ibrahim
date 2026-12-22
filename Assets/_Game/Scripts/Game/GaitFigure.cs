@@ -121,7 +121,7 @@ namespace Maeda
         /// </summary>
         public static Texture2D Render(int id, float clock, float gaze = 0f, float yaw = 0f, float distance = 0f,
             float step = 0f, float effort = 0f, float speech = -1f, float eat = 0f, float reactionIn = 0f, bool angry = false,
-            Texture2D into = null, Item meal = null)
+            Texture2D into = null, Item meal = null, float breath = 0f)
         {
             Load();
             if (_front == null) return null;
@@ -153,8 +153,10 @@ namespace Maeda
             float reaction = Pulse(reactionIn, 0f, 0.16f, 0.7f, 0.91f);
 
             // the web's bob and tilt, and the head's place over the shoulders
+            // The breathing bob is a pure vertical translate, so the caller can leave it out of the drawing and move
+            // the sprite instead: an idle customer then never needs a repaint and still breathes at the frame rate.
             float bob = effort * (0.72f * Mathf.Cos(step * 4f * Pi - 0.42f) + 0.23f * Mathf.Sin(step * 2f * Pi))
-                        + 0.45f * Mathf.Sin(clock * 3f) * face
+                        + (0.45f * Mathf.Sin(clock * 3f) * face - breath)
                         - (angry ? -1.2f : 2f) * reaction;
             float watch = (id == 10 || id == 12) && !angry && side < 0.01f && speech > 1.3f
                 ? Pulse(speech % 5f, 1.5f, 1.96f, 2.62f, 3.1f) : 0f;
