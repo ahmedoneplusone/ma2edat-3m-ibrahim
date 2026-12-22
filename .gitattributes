@@ -180,7 +180,6 @@ Assets/_Game/Resources/Art/Web/*.png binary -filter
 # as a 130-byte pointer, and the game then ships with no sprites. Keep the art as plain blobs so what CI checks out
 # is the picture itself. Text and Web already had this rule; this covers the rest of the art tree.
 Assets/_Game/Resources/Art/**/*.png binary -filter -lfs
-Assets/_Game/Icon/launch_wood.png binary -filter -lfs
 Assets/_Game/Resources/Art/**/*.ogg binary -filter -lfs
 Assets/_Game/Resources/Art/**/*.wav binary -filter -lfs
 Tools/art/**/*.png binary -filter -lfs

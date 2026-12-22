@@ -40,27 +40,12 @@ namespace Maeda.EditorTools
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             else Debug.LogWarning("[Maeda] app icon missing: Assets/_Game/Icon/app_icon.png");
-            // iOS requires a launch screen while the process starts, and Unity's Default one is black, which is the
-            // black flash before the menu. A flat picture of the home art's wood is the launch image instead: it reads
-            // as the game's own background rather than as a splash.
-            var launch = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/launch_wood.png");
-            if (launch != null)
-            {
-                // ImageAndBackgroundRelative does NOT scale the picture across the screen: it draws it at its own
-                // size in the middle, which is how a 1024 square became a yellow box on black on the phone. The
-                // exported storyboards are replaced with a full-bleed fill of the same colour in LaunchScreenFill.
-                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
-                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhonePortraitImage);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhoneLandscapeImage);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadImage);
-            }
-            else
-            {
-                Debug.LogWarning("[Maeda] launch image missing: Assets/_Game/Icon/launch_wood.png");
-                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Default);
-                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Default);
-            }
+            // The launch screen is Unity's own black, and that is Ahmed's decision: he saw the wood picture drawn as
+            // a yellow box on black on the phone and said a black screen until the menu is fine. A picture cannot
+            // fill every aspect without a crop or an edge, so there is no launch image at all. Reopening this is his
+            // call, not ours.
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Default);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Default);
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color32(0xF5, 0xAD, 0x3D, 0xFF);
