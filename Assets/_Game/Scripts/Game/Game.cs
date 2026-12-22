@@ -4616,32 +4616,39 @@ namespace Maeda
             ClosePanel();
             var p = new GameObject("cart finishes").transform;
             p.SetParent(_overlayRoot, false); _panel = _panelBody = p; _layer = Layer.Panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            Stretch(Spr(p, "Web/decorate-frame", OPanel), 422f, 195f, 594f, 390f);
-            Stretch(Spr(p, "Web/decorate-street", OPanel + 1), 422f, 132.5f, 508f, 121f);
-            Fit(Spr(p, "Web/host", OPanel + 2), 422f, 136f, 115f, 101f);
-            Stretch(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanel + 3), 422f, 174f, 508f, 38f);
-            if (index > 0) Stretch(Spr(p, "Web/cart-fringe-" + index, OPanel + 4), 422f, 78f, 508f, 12f);
-            if (index >= 2)
-            {
-                Fit(Spr(p, "Web/cart-finish-lamp", OPanel + 4), 175f, 102f, 12f, 39f);
-                Fit(Spr(p, "Web/cart-finish-lamp", OPanel + 4), 669f, 102f, 12f, 39f);
-            }
-            float[] xs = { 595.7f, 510.9f, 422f, 333.1f, 248.3f, 559.5f, 474.7f, 386.2f, 291.1f };
+            // The web dims the whole screen behind the sheet and blurs it. Unity cannot blur cheaply, so the dim is
+            // deeper than the web's so the map's pins and locks stop competing with the sheet.
+            var dim = Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .62f), OOverlay);
+            dim.name = "dim";
+            // Everything below is the live page's own rect for the same element, in design units:
+            // .sheet 553.8 x 333.28 centred on (421.99, 210.59); h2 210.23 x 49.84 centred on (421.99, 36.31);
+            // .exit 42.89 square centred on (690.03, 52.8); .cartSample 508.8 x 91.64 at (167.59, 78.14);
+            // .choices 3 columns at x 193.86 / 349.2 / 504.55, 3 rows at y 181.47 / 223.27 / 265.06, each
+            // 145.59 x 34; .row 508.8 x 47.89 at (167.59, 310.75) with the green اختيار 104.45 x 47.89 at
+            // (417.58, 310.75).
+            Stretch(Spr(p, "Web/decorate-sheet", OPanel), 421.99f, 210.59f, 553.8f, 333.28f);
+            Fit(Spr(p, "Web/decorate-sample-" + index, OPanel + 1), 421.99f, 123.96f, 508.8f, 91.64f);
+            Fit(Spr(p, "Web/decorate-title", OPanel + 2), 421.99f, 36.31f, 210.23f, 49.84f);
+            Fit(Spr(p, "Web/decorate-close", OPanel + 2), 690.03f, 52.8f, 42.89f, 42.89f);
+            float[] xs = { 504.55f, 349.2f, 193.86f };
+            float[] ys = { 181.47f, 223.27f, 265.06f };
             for (int i = 0; i < 9; i++)
             {
                 int choice = i;
                 bool allowed = Weekly.CanWear(i), selected = i == index;
                 string state = selected ? (allowed ? "selected" : "selected-locked") : (allowed ? "open" : "locked");
-                float cy = i < 5 ? 220f : 258.6f;
-                Fit(Spr(p, "Web/decorate-button-" + i + "-" + state, OPanelItem), xs[i], cy, 98f, 47f);
-                AddHit(Layer.Panel, xs[i] - 42f, cy - 20f, 84f, 40f, () => ShowFinish(choice, fromHome), null, 2);
+                Fit(Spr(p, "Web/decorate-button-" + i + "-" + state, OPanelItem),
+                    xs[i % 3] + 72.8f, ys[i / 3] + 17f, 145.59f, 34f);
+                AddHit(Layer.Panel, xs[i % 3], ys[i / 3], 145.59f, 34f, () => ShowFinish(choice, fromHome), null, 2);
             }
+            // «معاك ٠ نجمة»: the two words are the page's own, the count is the player's
+            Fit(Spr(p, "Web/decorate-najma", OPanelItem), 338.9f, 334.7f, 33.9f, 19.1f);
+            Fit(Spr(p, "Web/decorate-maak", OPanelItem), 384.2f, 334.7f, 35.9f, 19.1f);
+            Number(p, Save.TotalStars.ToString(), 361.5f, 334.7f, OPanelItem + 1, 17.5f);
             if (Weekly.CanWear(index))
             {
-                if (Weekly.Finish == index) Fit(Spr(p, "Text/finish_selected", OPanelItem), 355f, 308f, 145f, 20f);
-                Fit(Spr(p, "Web/decorate-apply", OPanelItem), 472f, 309f, 110f, 54f);
-                AddHit(Layer.Panel, 414f, 281f, 116f, 58f, () =>
+                Fit(Spr(p, "Web/decorate-apply-new", OPanelItem), 469.8f, 334.7f, 104.45f, 47.89f);
+                AddHit(Layer.Panel, 417.58f, 310.75f, 104.45f, 47.89f, () =>
                 {
                     Sound.Play("button", .8f);
                     if (Weekly.Wear(index)) { if (fromHome) ShowHome(); else ShowFinish(index); }
@@ -4650,9 +4657,9 @@ namespace Maeda
             else
             {
                 string note = index >= 5 ? "finish_locked_prize" : "finish_need_" + (index == 2 ? 6 : index == 3 ? 18 : 40);
-                Fit(Spr(p, "Text/" + note, OPanelItem), 422f, 307f, 230f, 20f);
+                Fit(Spr(p, "Text/" + note, OPanelItem), 469.8f, 334.7f, 190f, 20f);
             }
-            AddHit(Layer.Panel, 660f, 18f, 60f, 57f, () =>
+            AddHit(Layer.Panel, 668.59f, 31.36f, 42.89f, 42.89f, () =>
             {
                 Sound.Play("button", .8f);
                 if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
@@ -6732,7 +6739,7 @@ namespace Maeda
                     ShowWeekly();
                     bool weeklyOpen = _panel != null && _layer == Layer.Panel;
                     ShowFinish(1);
-                    var finishPoint = new Vector2(248.3f * U, (H - 220f) * U);
+                    var finishPoint = new Vector2((349.2f + 72.8f) * U, (H - (223.27f + 17f)) * U);
                     Hit finishChoice = null;
                     foreach (var hit in _hits)
                         if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(finishPoint)) { finishChoice = hit; break; }
