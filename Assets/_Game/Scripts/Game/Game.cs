@@ -26,7 +26,9 @@ namespace Maeda
         static void Boot()
         {
             if (Object.FindAnyObjectByType<Game>() != null) return;
+            _bootAt = Time.realtimeSinceStartup;
             StartFileLog();
+            Debug.Log("[Maeda] boot: runtime initialised at " + _bootAt.ToString("0.00") + " s");
             new GameObject("Game").AddComponent<Game>();
         }
 
@@ -84,10 +86,17 @@ namespace Maeda
         static Sprite _white;
         static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
+        // How much of the boot is texture loading: counted here so the answer is a number and not a guess.
+        static int _artLoads;
+        static double _artLoadMs;
+        static float _bootAt;
+
         static Sprite Art(string path)
         {
             if (Cache.TryGetValue(path, out var s)) return s;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             s = Resources.Load<Sprite>("Art/" + path);
+            watch.Stop(); _artLoads++; _artLoadMs += watch.Elapsed.TotalMilliseconds;
             if (s == null) Debug.LogWarning("[Maeda] missing sprite Art/" + path);
             Cache[path] = s;
             return s;
@@ -6282,6 +6291,8 @@ namespace Maeda
             ResetKitchen();
             FitCamera();
             ShowHome();
+            Debug.Log("[Maeda] boot: home drawn at " + (Time.realtimeSinceStartup - _bootAt).ToString("0.00")
+                + " s after runtime init, " + _artLoads + " sprite loads took " + _artLoadMs.ToString("0") + " ms");
             if (Application.isPlaying) StartCoroutine(GaitFigure.WarmUp());
             // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
             // frame has to show why rather than silently sitting on the boot state.

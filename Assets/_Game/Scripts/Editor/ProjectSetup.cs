@@ -40,11 +40,25 @@ namespace Maeda.EditorTools
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             else Debug.LogWarning("[Maeda] app icon missing: Assets/_Game/Icon/app_icon.png");
-            // iOS requires a launch screen while the process starts, and Unity only offers Default or an image here
-            // (iOSLaunchScreenType has no solid colour). The camera's clear colour below carries the home art's wood
-            // instead, so the flash before the menu is warm rather than black.
-            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Default);
-            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Default);
+            // iOS requires a launch screen while the process starts, and Unity's Default one is black, which is the
+            // black flash before the menu. A flat picture of the home art's wood is the launch image instead: it reads
+            // as the game's own background rather than as a splash.
+            var launch = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/launch_wood.png");
+            if (launch != null)
+            {
+                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Image);
+                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Image);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhonePortrait);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhoneLandscape);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadPortrait);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadLandscape);
+            }
+            else
+            {
+                Debug.LogWarning("[Maeda] launch image missing: Assets/_Game/Icon/launch_wood.png");
+                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Default);
+                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Default);
+            }
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color32(0xF5, 0xAD, 0x3D, 0xFF);
