@@ -1,0 +1,24 @@
+name: Runner probe
+
+# Answers one question with evidence: which macOS runner images this repository can actually get.
+# GitHub-hosted images are requested by label; a label that no longer exists fails the job immediately,
+# while a label that exists but has no capacity queues and is cancelled at the queue timeout with no
+# steps run. Those two outcomes are told apart here instead of guessed at.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-15, macos-14, macos-13, macos-latest]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 10
+    steps:
+      - name: Say what we got
+        run: |
+          echo "requested: ${{ matrix.image }}"
+          sw_vers
+          xcodebuild -version
+          echo "cpus: $(sysctl -n hw.ncpu)"
