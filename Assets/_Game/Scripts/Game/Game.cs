@@ -5068,11 +5068,11 @@ namespace Maeda
             var dayLabel = Fit(Spr(_mapRoot, "Text/home_day", OStation + 5), 610f, 324f, 48f, 17f);
             var dayNumber = Number(_mapRoot, Save.Unlocked.ToString(), 580f, 324f, OStation + 5, 20f);
 
-            var gear = Center(Spr(_mapRoot, "Text/round_btn", OStation + 5), 70.6f, 37.4f, 46.8f);
+            var gear = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 5), 70.6f, 37.4f, 46.8f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 6), 70.6f, 37.4f, 26f);
             AddHit(Layer.Map, gear, ShowSettingsFromHome, null, 2, 3f);
             // The web overlaps the coin counter and decoration button; the counter sits in the open space here.
-            Center(Spr(_mapRoot, "Text/chip", OStation + 4), 584f, 31f, 30f);
+            Center(Spr(_mapRoot, "Text/chip_dark", OStation + 4), 584f, 31f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
             Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
             AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
@@ -5313,11 +5313,11 @@ namespace Maeda
                 var pv = Center(Spr(_mapRoot, "Text/hood_next", OStation + 7), 784f, 72f, 34f);
                 AddHit(Layer.Map, pv, () => { Sound.Play("whoosh", 0.6f); _hood--; ShowMap(); }, null, 1, 6f);
             }
-            var homeBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 82f, 40f);
+            var homeBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 36f, 82f, 40f);
             Center(Spr(_mapRoot, "Web/home-icon", OStation + 5), 36f, 82f, 23f);
             AddHit(Layer.Map, homeBg, () => Go(ShowHome), null, 1, 4f);
             // settings
-            var gearBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 806f, 30f, 40f);
+            var gearBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 806f, 30f, 40f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
             AddHit(Layer.Map, gearBg, () => { Sound.Play("button", ClickVolume); ShowSettings(); }, null, 1, 4f);
             if (Save.Unlocked >= 3)
@@ -5325,12 +5325,12 @@ namespace Maeda
                 var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
                 AddHit(Layer.Map, shopBtn, () => { _marketFromHome = false; Sound.Play("button", ClickVolume); Go(ShowShop); }, null, 1, 4f);
                 // coins in the same cream pill as the market's, left of the market button
-                Center(Spr(_mapRoot, "Text/chip", OStation + 3), 566f, 32f, 30f);
+                Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 566f, 32f, 30f);
                 Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 604f, 32f, 18f);
                 Number(_mapRoot, Save.Coins.ToString(), 552f, 33f, OStation + 4, 30f);
             }
             // today's tasks, with a red dot while a finished one waits to be collected
-            var achBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 30f, 40f);
+            var achBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 36f, 30f, 40f);
             AddHit(Layer.Map, achBg, () => { Sound.Play("button", ClickVolume); ShowAchievements(); }, null, 1, 4f);
             if (Extras.AnyAchClaimable)
             {
@@ -5410,7 +5410,7 @@ namespace Maeda
             var lk = Center(Spr(_mapRoot, looks ? "Text/tab_looks_on" : "Text/tab_looks_off", OStation + 4), W / 2f - 72f, 34f, 42f);
             if (looks) AddHit(Layer.Map, up, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 1, 3f);
             else AddHit(Layer.Map, lk, () => { Sound.Play("button", ClickVolume); ShowLooks(); }, null, 1, 3f);
-            Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
+            Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 744f, 34f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
             Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
         }
@@ -5907,7 +5907,7 @@ namespace Maeda
             var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
             AddHit(Layer.Map, back, () => { Sound.Play("button", ClickVolume); Go(ShowMap); }, null, 1, 4f);
             Center(Spr(_mapRoot, "Text/title_achievements", OStation + 4), W / 2f, 34f, 44f);
-            Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
+            Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 744f, 34f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
             Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
 
