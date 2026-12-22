@@ -679,7 +679,11 @@ namespace Maeda
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
                 Check("how-to-play artwork " + key, Game.Load("Text/" + key) != null);
             Check("web how-to-play sheet", Game.Load("Web/help-sheet") != null);
-            Check("separate web plate serve control", Game.Load("Web/serve-check") != null);
+            Check("the plate itself serves when it is ready, and selects otherwise",
+                Game.PlateTapServes(true, true, true)
+                && !Game.PlateTapServes(true, false, true)
+                && !Game.PlateTapServes(true, true, false)
+                && !Game.PlateTapServes(false, true, true));
             foreach (string key in new[] { "order-help-1", "order-help-2", "order-help-gift-1", "order-help-gift-2",
                 "order-note-tea_wait", "order-note-tea_ready", "order-note-tea_empty", "order-note-egg", "order-note-bowl" })
                 Check("web customer order guide artwork " + key, Game.Load("Web/" + key) != null);

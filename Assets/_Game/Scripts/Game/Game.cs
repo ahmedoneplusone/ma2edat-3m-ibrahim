@@ -1113,18 +1113,26 @@ namespace Maeda
                 p.food.sortingOrder = OFood;
                 p.food.gameObject.SetActive(false);
                 int index = i;
-                AddHit(Layer.Play, p.plate, () => TapPlate(index), () => _plates[index].open, 2, 6f);
+                // The whole plate is the target: a tap serves the customer it fits when it is ready, and selects
+                // it otherwise. Ahmed asked for the green tick to go and the plate itself to do the sending.
+                AddHit(Layer.Play, p.plate, () =>
+                {
+                    if (PlateTapServes(_plates[index].open, _plates[index].matched, _plates[index].content != null))
+                        ServePlate(index);
+                    else TapPlate(index);
+                }, () => _plates[index].open, 2, 6f);
                 _hits[_hits.Count - 1].plateIndex = index;
                 _plates.Add(p);
-                p.serve = Spr(_kit, "Web/serve-check", OFood + 3);
-                p.serve.gameObject.SetActive(false);
-                AddHit(Layer.Play, p.serve, () => ServePlate(index), () => p.open && p.matched, 3, 2f);
+
             }
             _discardHint = Spr(_playRoot, "Text/hold_discard", OBubble + 3);
             _discardHint.gameObject.SetActive(false);
             _ring = Spr(_kit, null, OPlate - 1);
             _ring.sprite = RingSprite();
             _ring.gameObject.SetActive(false);
+            _ringGreen = Spr(_kit, null, OPlate - 1);
+            _ringGreen.sprite = GreenRingSprite();
+            _ringGreen.gameObject.SetActive(false);
             _pin = Spr(_kit, null, OPlate - 1);
             _pin.sprite = PinSprite();
             _pin.gameObject.SetActive(false);
@@ -1226,7 +1234,7 @@ namespace Maeda
             Stretch(_street, StreetX + StreetW / 2f, StreetY + StreetH / 2f, StreetW, StreetH);
         }
 
-        SpriteRenderer _ring, _pin;
+        SpriteRenderer _ring, _ringGreen, _pin;
 
         /// <summary>
         /// Prints the box every fixed element actually occupies, in design units, so each one can be drawn beside the
@@ -1282,6 +1290,12 @@ namespace Maeda
         // capture always catches it in the same place
         static readonly bool _pinTop = Environment.GetEnvironmentVariable("MAEDA_PIN_TOP") == "1";
         static Sprite _ringSprite;
+        /// <summary>The ready-to-serve ring, in the green the serve tick used to be: 113,194,21 sampled from
+        /// Web/serve-check.png. The same generator, a different palette.</summary>
+        static Sprite _ringGreenSprite;
+        static readonly Color32 ServeGreen = new Color32(0x71, 0xc2, 0x15, 255);
+        static readonly Color32 ServeGreenDark = new Color32(0x3f, 0x7a, 0x0a, 255);
+        static readonly Color32 ServeGreenGlow = new Color32(0xb6, 0xf0, 0x5a, 255);
 
         /// <summary>
         /// The web's selected-plate ring, taken exactly from .plate.selected:after in src/style.css:
@@ -1699,9 +1713,16 @@ namespace Maeda
 
         static Sprite _pinSprite;
 
-        static Sprite RingSprite()
+        static Sprite RingSprite() => RingSpriteFor(RingColour, new Color32(0x05, 0x50, 0x92, 255),
+            new Color32(0xff, 0xe1, 0x46, 255), ref _ringSprite);
+
+        /// <summary>The same ring in the ready-to-serve green, so a matched plate reads as ready in the colour the
+        /// tick used before Ahmed asked for it to go.</summary>
+        static Sprite GreenRingSprite() => RingSpriteFor(ServeGreen, ServeGreenDark, ServeGreenGlow, ref _ringGreenSprite);
+
+        static Sprite RingSpriteFor(Color32 band, Color32 shade, Color32 glowColour, ref Sprite cache)
         {
-            if (_ringSprite != null) return _ringSprite;
+            if (cache != null) return cache;
             float ax = RingAx, ay = RingAy, cyan = RingCyan, blue = RingBlue, edge = RingGlowEdge;
             // 4 px per design unit, and every band edge covered rather than switched on. It used to be
             // generated at 2 px per unit with a hard on/off alpha and then drawn at 3.11 px per unit on the
@@ -1738,17 +1759,17 @@ namespace Maeda
                     // then the cyan band on top. Only the edges are softened; the colours are the web's.
                     // times the plate's own edge coverage: the shadow is painted behind the element, so it must
                     // not flood the plate's inside, which is transparent in this sprite
-                    Over(ref c, new Color32(0xff, 0xe1, 0x46, 255), glowA * inner);
-                    Over(ref c, new Color32(0x05, 0x50, 0x92, 255), Mathf.Min(cBlue, 1f - cCyan));
-                    Over(ref c, RingColour, Mathf.Min(cCyan, inner));
+                    Over(ref c, glowColour, glowA * inner);
+                    Over(ref c, shade, Mathf.Min(cBlue, 1f - cCyan));
+                    Over(ref c, band, Mathf.Min(cCyan, inner));
                     px[y * w + x] = c;
                 }
             }
             tex.SetPixels32(px);
             tex.filterMode = FilterMode.Bilinear;
             tex.Apply(false, false);
-            _ringSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
-            return _ringSprite;
+            cache = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return cache;
         }
 
         /// <summary>Error function, Abramowitz and Stegun 7.1.26: good to about 1e-7, which is plenty for a shadow.</summary>
@@ -2198,9 +2219,7 @@ namespace Maeda
                 var p = _plates[i];
                 if (p.matched && !p.wasMatched) { Fx.Pop(p.plate.transform, 0.1f, 0.3f); Sound.Play("tap", 0.4f); }
                 p.wasMatched = p.matched;
-                p.serve.gameObject.SetActive(p.open && p.matched);
-                if (p.open && p.matched)
-                    Center(p.serve, p.x + (_expanded ? 40f : 51f), 217f, 45f);
+
                 // The web has one plate picture. Selection is the cyan ring drawn behind it (.plate.selected:after)
                 // and a match is a glow on the same picture (.plate.matched > img), never a different plate. The
                 // port swapped in four prep_plate_* pictures here, which also threw away the web's plate that
@@ -2231,16 +2250,21 @@ namespace Maeda
             {
                 var ringOn = Selected;
                 bool showRing = ringOn != null && ringOn.open;
-                _ring.gameObject.SetActive(showRing);
+                // A plate that is ready for a waiting customer is highlighted in the serve green instead of the
+                // selection yellow; a plate that is merely selected keeps the yellow ring and the arrow.
+                bool serveGreen = showRing && ringOn.matched;
+                _ring.gameObject.SetActive(showRing && !serveGreen);
+                if (_ringGreen != null) _ringGreen.gameObject.SetActive(serveGreen);
+                var liveRing = serveGreen ? _ringGreen : _ring;
                 if (_pin != null) _pin.gameObject.SetActive(showRing);
-                if (showRing)
+                if (showRing && liveRing != null)
                 {
-                    Center(_ring, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
+                    Center(liveRing, ringOn.x, PlateCy, 2f * (RingAy + RingGlowEdge));
                     if (_expanded)
                     {
-                        var size = _ring.transform.localScale;
+                        var size = liveRing.transform.localScale;
                         size.x *= 105.8f / PlateBoxW;
-                        _ring.transform.localScale = size;
+                        liveRing.transform.localScale = size;
                     }
                     _pin.gameObject.SetActive(true);
                     // the arrow's own bob, on its own transform: the plate, the ring and the food never move
@@ -2248,8 +2272,8 @@ namespace Maeda
                     if (_pinTop) bob = PinBob;
                     Center(_pin, ringOn.x, PinCy - bob, PinH + 4f);
                     if (Time.time < 1.5f)
-                        Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + _ring.bounds
-                            + " plate bounds " + ringOn.plate.bounds + " ring scale " + _ring.transform.localScale);
+                        Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + liveRing.bounds
+                            + " plate bounds " + ringOn.plate.bounds + " ring scale " + liveRing.transform.localScale);
                 }
             }
         }
@@ -2675,6 +2699,12 @@ namespace Maeda
         /// and the caller then refuses with the fail haptic and the error buzz. Pure so the rule can be tested
         /// without a running game.
         /// </summary>
+        /// <summary>
+        /// A tap on a plate serves when the plate is open, ready and holding something; otherwise it selects.
+        /// Pure so the rule is testable without a running game.
+        /// </summary>
+        internal static bool PlateTapServes(bool open, bool matched, bool hasContent) => open && matched && hasContent;
+
         internal static int ItemTarget(bool[] open, bool[] eligible, bool[] holds, int selected)
         {
             if (open == null || eligible == null || holds == null) return -1;
