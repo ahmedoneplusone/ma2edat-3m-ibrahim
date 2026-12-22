@@ -46,12 +46,13 @@ namespace Maeda.EditorTools
             var launch = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/launch_wood.png");
             if (launch != null)
             {
-                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Image);
-                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Image);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhonePortrait);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhoneLandscape);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadPortrait);
-                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadLandscape);
+                // ImageAndBackgroundRelative scales the picture across the whole screen, which is what turns a flat
+                // colour image into a plain background rather than a centred stamp.
+                PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+                PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhonePortraitImage);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhoneLandscapeImage);
+                PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPadImage);
             }
             else
             {

@@ -21,6 +21,7 @@ namespace Maeda
     {
         public const int W = 110, H = 112;      // the web's drawing space
         const int S = GaitCanvas.Supersample;
+        static int _paintCount;
         // Device pixels per design unit before the supersample. The web's canvas is 330 wide because it is drawn at
         // 3x, but a customer is only about 260 device pixels wide on the phone, so 2.4 keeps the sharpness where it
         // is seen and throws away a third of the pixels that would never be displayed.
@@ -168,6 +169,9 @@ namespace Maeda
             // again through a clip, the far sleeve, then the head on top of everything
             float projection = Mathf.Cos(side * Pi / 2f);
             float breadth = Breadth(id);
+            // Where a paint's milliseconds actually go: the body paths, the head, or the texture upload. Logged
+            // every sixtieth paint so the compositor work is aimed at the part that costs.
+            var bodyWatch = System.Diagnostics.Stopwatch.StartNew();
             Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean, reaching);
             Torso(cv, id, dir, side, lean, bob, z);
             float seamX = Lerp(breadth + 7f, breadth - 6f, Ramp(0.64f, 1f, projection));
@@ -180,6 +184,8 @@ namespace Maeda
             Sleeve(cv, id, dir, dir, side, step, effort, bob, clock, lean, reaching);
             cv.Restore();
             Sleeve(cv, id, -dir, dir, side, step, effort, bob, clock, lean, reaching);
+            bodyWatch.Stop();
+            var headWatch = System.Diagnostics.Stopwatch.StartNew();
             Head(cv, id, clock, gaze, side, dir, headX, headY, tilt, reaction, angry, speech, mouthOpen, chew, lift, watch);
 
             if (reaching) Serve(cv, id, meal, eat, headX, headY, tilt, bob, one, two);
@@ -195,7 +201,16 @@ namespace Maeda
                 cv.Restore();
             }
 
-            return cv.ToTexture(OutW, OutH, into);
+            headWatch.Stop();
+            var upWatch = System.Diagnostics.Stopwatch.StartNew();
+            var tex = cv.ToTexture(OutW, OutH, into);
+            upWatch.Stop();
+            _paintCount++;
+            if (_paintCount % 60 == 0)
+                Debug.Log("[Maeda] paint split: body " + (bodyWatch.Elapsed.TotalMilliseconds + headWatch.Elapsed.TotalMilliseconds).ToString("0.0")
+                    + " ms of which head/serve " + headWatch.Elapsed.TotalMilliseconds.ToString("0.0")
+                    + ", texture " + upWatch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
+            return tex;
         }
 
         /// <summary>The web's torso(): the contour, the cloth gradient, the ink outline, and the neckline details.</summary>
