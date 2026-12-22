@@ -19,7 +19,7 @@ namespace Maeda.EditorTools
         public const string Number = "0.6.0";
 
         /// <summary>Android versionCode and iOS CFBundleVersion.</summary>
-        public const int Build = 56;
+        public const int Build = 57;
 
         [InitializeOnLoadMethod]
         static void CheckProjectSettings()
