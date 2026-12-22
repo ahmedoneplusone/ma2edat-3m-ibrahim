@@ -2551,7 +2551,7 @@ namespace Maeda
                 q => q.content != null && (q.content.fills & Fill.Foul) != 0);
             if (p != null)
             {
-                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("plop", .8f, 0.05f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("splat_ahmed", 1f, 0f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
                 || Specials.Base(_def.featured) == "bowl";
