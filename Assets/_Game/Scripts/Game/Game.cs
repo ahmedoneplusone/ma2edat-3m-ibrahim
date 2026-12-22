@@ -4402,11 +4402,14 @@ namespace Maeda
 
         const string PrivacyUrl = "https://ahmedoneplusone.github.io/ma2edat-privacy/";
         const float PanelTitleY = 83f;     // centre of the panel's green header
-        /// <summary>The notebook's title centre and button row, taken from the live web page's own rects: the h2
-        /// runs 43.36 to 93.20, so its centre is 68.28, and the two mode buttons sit at y 285.69 with the sheet's
-        /// bottom edge at 345.28. Unverified until a frame exists.</summary>
+        /// <summary>The friend sheet's title centre, from the live web page: .sheet h2 is one global rule and runs
+        /// 43.36 to 93.20, so its centre is 68.28. Unverified until a frame exists.</summary>
         const float BookTitleY = 68.28f;
-        const float BookButtonY = 285.69f;
+        /// <summary>The button row stays the build's own 315. The web number I first used, 285.69, was measured on
+        /// the notebook sheet (main.ts:373), not on the friend sheet this screen imitates (main.ts:365), whose row
+        /// has not been measured yet. A wrong number in the branch is worse than the old one, because the next
+        /// person trusts it.</summary>
+        const float BookButtonY = 315f;
         const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
 
         Texture2D _friendTex;
