@@ -61,6 +61,12 @@ namespace Maeda
         const float W = 844f, H = 390f, U = 0.01f;
         /// <summary>One level for every menu click: he asked for the buttons to be a little quieter than 0.8.</summary>
         const float ClickVolume = 0.55f;
+        /// <summary>
+        /// Ahmed's own splat for foul into bread, at 0.8 and not 1: his file peaks at 1.217, which clips at the
+        /// output on a phone, and 0.8 brings it to 0.97, the level of breadSnap, the loudest effect already in the
+        /// mix. The file itself is untouched - this is the playback gain, and it is here as a number he can see.
+        /// </summary>
+        const float SplatGain = 0.8f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
         static readonly Color InkC = Hex(0x2b1a10), Cream = Hex(0xfff4dc), Green = Hex(0x2e9e5b), Orange = Hex(0xf08a2e),
@@ -2551,7 +2557,7 @@ namespace Maeda
                 q => q.content != null && (q.content.fills & Fill.Foul) != 0);
             if (p != null)
             {
-                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("splat_ahmed", 1f, 0f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("splat_ahmed", SplatGain, 0f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
                 || Specials.Base(_def.featured) == "bowl";

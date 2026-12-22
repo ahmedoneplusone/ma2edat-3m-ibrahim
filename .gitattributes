@@ -182,7 +182,7 @@ Assets/_Game/Resources/Art/Web/*.png binary -filter
 Assets/_Game/Resources/Art/**/*.png binary -filter -lfs
 Assets/_Game/Resources/Art/**/*.ogg binary -filter -lfs
 Assets/_Game/Resources/Audio/Sfx/splat_ahmed.ogg binary -filter -lfs
-Assets/_Game/Resources/Audio/Sfx/splat_ahmed.mp3 binary -filter -lfs
+Sources/audio/splat_ahmed.mp3 binary -filter -lfs
 Assets/_Game/Resources/Art/**/*.wav binary -filter -lfs
 Tools/art/**/*.png binary -filter -lfs
 
