@@ -6066,7 +6066,7 @@ namespace Maeda
             }, null, 4);
             // Every button on this screen clicks; the volume sliders above deliberately do not, because a click on
             // a slider is the start of a drag.
-            void Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
+            Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
             if (fromPause)
             {
                 AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
