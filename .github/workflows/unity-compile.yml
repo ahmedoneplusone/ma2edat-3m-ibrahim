@@ -118,7 +118,7 @@ jobs:
     # Frames are wanted at the end of a drop, not on every push: the compile job still runs every time, because a
     # silent C# break costs more than the check. Put [frame] in the commit message, or run the workflow by hand.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[frame]')
-    runs-on: macos-15
+    runs-on: macos-latest
     concurrency:
       # Compile can start immediately while an earlier simulator finishes.
       group: unity-parity-gameplay-validation-${{ github.ref }}
