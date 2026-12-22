@@ -4404,6 +4404,10 @@ namespace Maeda
         const float PanelTitleY = 83f;     // centre of the panel's green header
         /// <summary>The friend sheet's title centre, from the live web page: .sheet h2 is one global rule and runs
         /// 43.36 to 93.20, so its centre is 68.28. Unverified until a frame exists.</summary>
+        /// <summary>Draw the panels on the web's own sheet instead of the old 380-wide Text/panel.</summary>
+        const bool WebSheet = true;
+        /// <summary>The web's .sheet box: 546 x 269.36, centred at (422, 210.6) on the 844 x 390 design screen.</summary>
+        const float WebSheetW = 545.87f, WebSheetH = 271f, WebSheetCy = 210.6f;
         const float BookTitleY = 68.28f;
         /// <summary>The button row stays the build's own 315. The web number I first used, 285.69, was measured on
         /// the notebook sheet (main.ts:373), not on the friend sheet this screen imitates (main.ts:365), whose row
@@ -4430,7 +4434,14 @@ namespace Maeda
             _panel.SetParent(_overlayRoot, false);
             var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.62f), OOverlay);
             dim.name = "dim";
-            Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
+            // The web's own sheet, once, for every panel that uses this one: .sheet is width 110em with a 1em
+            // border and 8.5/5/5em padding, which is 546 x 269.36 design units, and the art was baked from the
+            // live page at the game's own device scale. Text/panel was 380 wide, 166 short of the thing he is
+            // comparing against. One flip back if a frame says otherwise.
+            if (WebSheet)
+                Stretch(Spr(_panel, "Web/panel-sheet", OPanel), W / 2f, WebSheetCy, WebSheetW, WebSheetH);
+            else
+                Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
             _panelBody = _panel;
             Sound.Play("whoosh", 0.5f);
             _layer = Layer.Panel;
