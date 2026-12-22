@@ -4402,6 +4402,11 @@ namespace Maeda
 
         const string PrivacyUrl = "https://ahmedoneplusone.github.io/ma2edat-privacy/";
         const float PanelTitleY = 83f;     // centre of the panel's green header
+        /// <summary>The notebook's title centre and button row, taken from the live web page's own rects: the h2
+        /// runs 43.36 to 93.20, so its centre is 68.28, and the two mode buttons sit at y 285.69 with the sheet's
+        /// bottom edge at 345.28. Unverified until a frame exists.</summary>
+        const float BookTitleY = 68.28f;
+        const float BookButtonY = 285.69f;
         const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
 
         Texture2D _friendTex;
@@ -4971,7 +4976,7 @@ namespace Maeda
         {
             id = (id % Friends.Count + Friends.Count) % Friends.Count;
             var p = OpenPanel();
-            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), W / 2f, PanelTitleY, 300f);
+            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), W / 2f, BookTitleY, 300f);
             FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), W / 2f, 122f, 330f);
             _friendTex = GaitFigure.Render(id, 0f);
             if (_friendTex != null)
@@ -4991,9 +4996,9 @@ namespace Maeda
             FitCenter(Spr(p, "Text/friend_visits", OPanelItem), W / 2f - 100f, 270f, 68f);
             Number(p, visits.ToString(), W / 2f - 145f, 270f, OPanelItem, 20f);
             int current = id;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, 315f, () => ShowFriends(current - 1));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, 315f, () => ShowFriends(current + 1));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 315f, () => ShowModes());
+            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, BookButtonY, () => ShowFriends(current - 1));
+            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, BookButtonY, () => ShowFriends(current + 1));
+            PanelButton(p, "Text/btn_book_close", W / 2f, BookButtonY, () => ShowModes());
             Pop(p);
         }
 
