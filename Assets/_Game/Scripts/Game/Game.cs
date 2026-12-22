@@ -2065,12 +2065,12 @@ namespace Maeda
                 Sound.Play("cut", .47f, 0f);
                 return;
             }
-            var p = Selected;
-            if (p?.content == null || !p.content.Dress(tray.topping))
-            {
-                if (!SuggestTopping(tray.topping)) Kick(tray.art);
-                return;
-            }
+            // A tap on the tray acts on the selected plate, and when that plate already carries this green, or
+            // cannot take it, the selection moves on to the next plate that can and does not, as Ahmed asked.
+            var p = PlateFor(q => q.content != null && WithTopping(q.content, tray.topping) != null,
+                q => q.content != null && (q.content.top & tray.topping) != 0);
+            if (p == null) { Refuse(tray.art); return; }
+            p.content.Dress(tray.topping);
             tray.left--;
             RefreshTray(tray);
             Sound.Play(tray.topping == Topping.Lettuce ? "leaf" : "slice", .47f, 0f);
@@ -2540,46 +2540,56 @@ namespace Maeda
                 Sound.Play("scoop");
                 return;
             }
-            var p = Selected;
-            if (p != null && CanAddFilling(p.content, Fill.Foul)
-                && CombinationRequested(p.content, Fill.Foul, WaitingForFilling(Fill.Foul | Fill.Fries), false))
+            // Ful behaves like every other item: the selected plate first, then the next plate that can take it and
+            // does not already carry it; a foul bowl only when one is wanted and a plate is free.
+            bool wantsMix = WaitingForFilling(Fill.Foul | Fill.Fries);
+            var p = PlateFor(
+                q => q.content != null && CanAddFilling(q.content, Fill.Foul)
+                     && CombinationRequested(q.content, Fill.Foul, wantsMix, false),
+                q => q.content != null && (q.content.fills & Fill.Foul) != 0);
+            if (p != null)
             {
                 p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
                 || Specials.Base(_def.featured) == "bowl";
-            if (p != null && p.content == null && _def.dishes && bowlRequested)
+            if (_def.dishes && bowlRequested)
             {
-                p.content = Item.MakeDish(DishKind.Foul); _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                var bowl = PlateFor(q => q.content == null,
+                    q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul);
+                if (bowl != null)
+                {
+                    bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl); return;
+                }
             }
-            Kick(_stations[_foulStation].sr);
-            Kick(p?.plate);
+            Refuse(_stations[_foulStation].sr);
         }
 
         void PutDish(DishKind kind)
         {
-            var p = Selected;
-            if (p != null && p.content == null && _def.dishes)
-            {
-                p.content = Item.MakeDish(kind); Sound.Play("place"); Changed(p); return;
-            }
-            Kick(p?.plate);
+            var p = _def.dishes ? PlateFor(q => q.content == null,
+                q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == kind) : null;
+            if (p == null) { Refuse(Selected?.plate); return; }
+            p.content = Item.MakeDish(kind); Sound.Play("place"); Changed(p);
         }
 
         void PutTopping(Topping top)
         {
-            var p = Selected;
-            if (p?.content != null && p.content.Dress(top))
+            // Same rule as the trays: the selected plate first, then the next plate that can take this topping and
+            // does not already carry it. A foul bowl takes zeit as its topping.
+            var p = PlateFor(
+                q => q.content != null && (WithTopping(q.content, top) != null
+                    || (top == Topping.Zeit && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul
+                        && q.content.top == Topping.None)),
+                q => q.content != null && (q.content.top & top) != 0);
+            if (p == null) { Refuse(Selected?.plate); return; }
+            if (p.content.Dress(top))
             {
                 Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "scoop", .47f, 0f);
                 Changed(p);
                 return;
             }
-            if (top == Topping.Zeit && p != null && p.content != null && p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul && p.content.top == Topping.None)
-            {
-                p.content.top = top; Sound.Play("scoop", 0.8f); Changed(p); return;
-            }
-            if (!SuggestTopping(top)) Kick(p?.plate);
+            p.content.top = top; Sound.Play("scoop", 0.8f); Changed(p);
         }
 
         internal static Item WithTopping(Item item, Topping topping)
@@ -2587,52 +2597,6 @@ namespace Maeda
             if (item == null) return null;
             var candidate = item.Clone();
             return candidate.Dress(topping) ? candidate : null;
-        }
-
-        int _suggestionEpoch;
-        bool SuggestTopping(Topping topping)
-        {
-            foreach (var plate in _plates)
-            {
-                if (!plate.open || plate == Selected || plate.content == null) continue;
-                var candidate = WithTopping(plate.content, topping);
-                if (candidate == null || OldestWanting(item => item.Same(candidate), out _) == null) continue;
-                int epoch = ++_suggestionEpoch;
-                RefreshKitchen(); // Reset any earlier pulse before using this plate's normal transform as the base.
-                var content = plate.content; var snapshot = content.Clone(); var target = plate.food.transform;
-                Vector3 basePosition = target.localPosition, baseScale = target.localScale;
-                var halo = Spr(_kit, null, OPlate - 2);
-                halo.sprite = RingSprite(); halo.color = new Color(.2f, 1f, 1f, .9f);
-                Center(halo, plate.x, PlateCy, 2f * (RingAy + RingGlowEdge));
-                if (_expanded)
-                {
-                    var scale = halo.transform.localScale; scale.x *= 105.8f / PlateBoxW; halo.transform.localScale = scale;
-                }
-                float elapsed = 0f;
-                GuideFlash("pick", 1.7f);
-                Sound.Play("wrong", .24f, 0f);
-                Fx.Run(dt =>
-                {
-                    if (epoch != _suggestionEpoch || target == null || plate.content != content || !content.Same(snapshot))
-                    {
-                        if (halo != null) Kill(halo.gameObject);
-                        return false;
-                    }
-                    if (_mode != Mode.Playing || plate == Selected || !plate.open || (elapsed += dt) >= 1.68f)
-                    {
-                        target.localPosition = basePosition; target.localScale = baseScale;
-                        if (halo != null) Kill(halo.gameObject);
-                        return false;
-                    }
-                    float pulse = .5f - .5f * Mathf.Cos(elapsed * 2f * Mathf.PI / .56f);
-                    if (halo != null) halo.color = new Color(.2f, 1f, 1f, .5f + .4f * pulse);
-                    target.localPosition = basePosition + new Vector3(0f, 4.7f * U * pulse, 0f);
-                    target.localScale = baseScale * (1f + .09f * pulse);
-                    return true;
-                });
-                return true;
-            }
-            return false;
         }
 
         void TapCooker(Cooker c)
@@ -2645,15 +2609,22 @@ namespace Maeda
                     Fx.Pop(c.pot.transform, 0.08f);
                     break;
                 case CookState.Ready:
-                    var plate = Selected;
-                    if (plate != null && !CombinationRequested(plate.content, c.fill,
-                        WaitingForFilling(Fill.Foul | Fill.Fries), WaitingForFilling(Fill.Foul | Fill.Egg)))
-                    { Kick(c.pot); return; }
-                    var next = plate == null ? null : TakePortion(c.fill, plate.content, _def.eggDish, _def.dishes, ref c.inPot);
-                    if (next == null) { Kick(c.pot); return; }
+                    // The same rule as the toppings and the trays: the selected plate first, then the next plate that
+                    // can take this portion and does not already carry it. A combination nobody ordered stays refused.
+                    int fill = c.fill;
+                    bool eggDish = _def.eggDish, dishes = _def.dishes;
+                    bool wantsMix = WaitingForFilling(Fill.Foul | Fill.Fries);
+                    bool wantsFoulEgg = WaitingForFilling(Fill.Foul | Fill.Egg);
+                    var plate = PlateFor(
+                        q => (q.content != null ? CanAddFilling(q.content, fill) : (fill == Fill.Egg && eggDish))
+                             && CombinationRequested(q.content, fill, wantsMix, wantsFoulEgg),
+                        q => q.content != null && (q.content.fills & fill) != 0);
+                    if (plate == null) { Refuse(c.pot); return; }
+                    var next = TakePortion(fill, plate.content, eggDish, dishes, ref c.inPot);
+                    if (next == null) { Refuse(c.pot); return; }
                     plate.content = next;
                     if (c.inPot == 0) { c.state = CookState.Idle; c.t = 0f; }
-                    Sound.Play(c.fill == Fill.Egg ? "place" : "crisp", .47f, 0f);
+                    Sound.Play(fill == Fill.Egg ? "place" : "crisp", .47f, 0f);
                     Changed(plate);
                     Fx.Pop(c.pot.transform, 0.08f);
                     return;
@@ -2688,6 +2659,63 @@ namespace Maeda
             for (int i = 0; i < open.Length; i++) if (open[i] && bread[i]) return i;
             for (int i = 0; i < open.Length; i++) if (open[i]) return i;
             return -1;
+        }
+
+        /// <summary>
+        /// Where a tap on one item lands. The selected plate first, when it can take the item and does not already
+        /// hold it; otherwise the next plate in the plates' own order, wrapping once. -1 when no plate qualifies,
+        /// and the caller then refuses with the fail haptic and the error buzz. Pure so the rule can be tested
+        /// without a running game.
+        /// </summary>
+        internal static int ItemTarget(bool[] open, bool[] eligible, bool[] holds, int selected)
+        {
+            if (open == null || eligible == null || holds == null) return -1;
+            int n = open.Length;
+            if (n == 0 || eligible.Length != n || holds.Length != n) return -1;
+            int start = selected < 0 ? 0 : selected % n;
+            for (int offset = 0; offset < n; offset++)
+            {
+                int i = (start + offset) % n;
+                if (open[i] && eligible[i] && !holds[i]) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// The plate a tap on one item lands on, and the selection follows it when it is not the plate already
+        /// selected, so the next tap starts from there. Null when no plate qualifies.
+        /// </summary>
+        PrepPlate PlateFor(Func<PrepPlate, bool> canTake, Func<PrepPlate, bool> holds)
+        {
+            int n = _plates.Count;
+            if (n == 0) return null;
+            var open = new bool[n];
+            var eligible = new bool[n];
+            var already = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = _plates[i];
+                open[i] = p.open;
+                eligible[i] = canTake(p);
+                already[i] = holds(p);
+            }
+            int index = ItemTarget(open, eligible, already, _selected);
+            if (index < 0) return null;
+            if (index != _selected)
+            {
+                // Named in the log so the first run on the phone shows which plate an item moved to.
+                Debug.Log("[Maeda] item tap: the selected plate could not take it, so plate " + index + " takes it");
+                _selected = index;
+                Fx.Pop(_plates[index].plate.transform, 0.05f, 0.18f);
+            }
+            return _plates[index];
+        }
+
+        /// <summary>Refuses an item: the kitchen's own wobble and error sound, plus the phone's fail haptic.</summary>
+        void Refuse(Component c)
+        {
+            Kick(c);
+            Haptics.Play(Haptics.Kind.Fail);
         }
 
         void TapBasket()
@@ -7164,14 +7192,18 @@ namespace Maeda
                     bool bowlUnchanged = _plates[0].content.kind == Kind.Dish && _plates[0].content.top == Topping.None;
                     student.items = new List<Item> { LevelDef.Code("foulL") }; student.served = new bool[1];
                     _plates[1].content = Item.Half(Fill.Foul); RefreshKitchen();
-                    int lettuceBefore = _lettuce.left, suggestionBefore = _suggestionEpoch;
+                    // Ahmed's rule, not the web's suggestion: a tap on the greens puts them on the selected plate
+                    // when it can take them, and otherwise moves the selection to the next plate that can and does
+                    // not already carry them, and puts them there. Plate 0 holds a foul bowl and cannot be dressed,
+                    // plate 1 holds a foul sandwich with no greens, so the tap lands on plate 1 and selects it.
+                    int lettuceBefore = _lettuce.left;
                     TapTray(_lettuce);
-                    bool suggestedOnly = _selected == 0 && _lettuce.left == lettuceBefore && _suggestionEpoch == suggestionBefore + 1
-                        && _plates[1].content.Same(LevelDef.Code("foul"));
+                    bool movedToNextPlate = _selected == 1 && _lettuce.left == lettuceBefore - 1
+                        && (_plates[1].content.top & Topping.Lettuce) != 0;
                     EndCoach();
                     Step(.25f);
                     if (frozen && isolatedTimer && refillHint && waitingHint && breadSelection && rejectedMix && acceptedMix
-                        && rejectedEgg && acceptedEgg && bowlUnchanged && suggestedOnly && _timeLeft < timeBefore && !_coaching)
+                        && rejectedEgg && acceptedEgg && bowlUnchanged && movedToNextPlate && _timeLeft < timeBefore && !_coaching)
                         Debug.Log("[Maeda] coach flow passed");
                     return false;
                 }

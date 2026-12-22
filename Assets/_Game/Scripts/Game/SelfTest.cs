@@ -701,6 +701,23 @@ namespace Maeda
                 Game.NextBreadSelection(new[] { true, true, true }, new[] { false, false, true }) == 2
                 && Game.NextBreadSelection(new[] { true, true, false }, new[] { false, false, true }) == 0
                 && Game.NextBreadSelection(new[] { false, false }, new[] { false, false }) == -1);
+            Check("an item tap lands on the selected plate when it can take the item",
+                Game.ItemTarget(new[] { true, true, true }, new[] { true, true, true }, new[] { false, false, false }, 0) == 0
+                && Game.ItemTarget(new[] { true, true, true }, new[] { true, true, true }, new[] { false, false, false }, 2) == 2);
+            Check("an item tap moves to the next plate that does not already hold the item",
+                Game.ItemTarget(new[] { true, true, true }, new[] { true, true, true }, new[] { true, false, false }, 0) == 1
+                && Game.ItemTarget(new[] { true, true, true }, new[] { true, true, true }, new[] { true, true, false }, 0) == 2
+                && Game.ItemTarget(new[] { true, true, true }, new[] { true, true, true }, new[] { true, true, false }, 2) == 2);
+            Check("an item tap skips plates that cannot take it, and wraps once",
+                Game.ItemTarget(new[] { true, true, true }, new[] { false, false, true }, new[] { false, false, false }, 0) == 2
+                && Game.ItemTarget(new[] { true, true, true }, new[] { true, false, false }, new[] { false, false, false }, 2) == 0
+                && Game.ItemTarget(new[] { true, false, true }, new[] { true, true, true }, new[] { false, false, false }, 1) == 2);
+            Check("an item tap that no plate can take is refused",
+                Game.ItemTarget(new[] { true, true }, new[] { true, true }, new[] { true, true }, 0) == -1
+                && Game.ItemTarget(new[] { true, true }, new[] { false, false }, new[] { false, false }, 1) == -1
+                && Game.ItemTarget(new bool[0], new bool[0], new bool[0], 0) == -1
+                && Game.ItemTarget(new[] { true }, new[] { true, true }, new[] { false }, 0) == -1
+                && Game.ItemTarget(null, null, null, 0) == -1);
             foreach (string key in new[] { "refill", "wait_fill" })
                 Check("supply coaching artwork " + key, Game.Load("Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
