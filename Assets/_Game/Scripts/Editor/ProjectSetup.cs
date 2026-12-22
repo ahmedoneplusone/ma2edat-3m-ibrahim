@@ -46,8 +46,9 @@ namespace Maeda.EditorTools
             var launch = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/launch_wood.png");
             if (launch != null)
             {
-                // ImageAndBackgroundRelative scales the picture across the whole screen, which is what turns a flat
-                // colour image into a plain background rather than a centred stamp.
+                // ImageAndBackgroundRelative does NOT scale the picture across the screen: it draws it at its own
+                // size in the middle, which is how a 1024 square became a yellow box on black on the phone. The
+                // exported storyboards are replaced with a full-bleed fill of the same colour in LaunchScreenFill.
                 PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
                 PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
                 PlayerSettings.iOS.SetLaunchScreenImage(launch, iOSLaunchScreenImageType.iPhonePortraitImage);
