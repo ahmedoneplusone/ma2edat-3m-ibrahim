@@ -40,13 +40,14 @@ namespace Maeda.EditorTools
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             else Debug.LogWarning("[Maeda] app icon missing: Assets/_Game/Icon/app_icon.png");
-            // iOS requires a launch screen while the process starts. Use Unity's plain default instead of the
-            // temporary branded launch image; the actual home screen is the first game screen.
-            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.Default);
-            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.Default);
+            // iOS requires a launch screen while the process starts. A plain default one is black, which is what the
+            // black flash before the menu was; a solid colour in the home art's own wood makes the start read as one
+            // screen instead of a splash followed by the game.
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.SolidColor);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.SolidColor);
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
-            PlayerSettings.SplashScreen.backgroundColor = new Color32(0xFF, 0xF4, 0xDC, 0xFF);
+            PlayerSettings.SplashScreen.backgroundColor = new Color32(0xF5, 0xAD, 0x3D, 0xFF);
             AssetDatabase.SaveAssets();
             Debug.Log("[Maeda] Player settings: «" + AppName.Display + "» (files: \"ma2edat 3m ibrahim\"), landscape only, IL2CPP ARM64, " + AppId + ".");
         }

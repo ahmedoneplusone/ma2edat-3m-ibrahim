@@ -6256,7 +6256,9 @@ namespace Maeda
             }
             _cam.orthographic = true;
             _cam.clearFlags = CameraClearFlags.SolidColor;
-            _cam.backgroundColor = Hex(0x1b1410);   // never seen: the bleed below covers the screen
+            // The gap between the iOS launch screen and the first home frame used to be this near-black, which read
+            // as a black splash before the menu. It is the home art's own wood now, so the app opens on a warm screen.
+            _cam.backgroundColor = Hex(0xF5AD3D);
             if (Object.FindAnyObjectByType<Light2D>() == null)
             {
                 var l = new GameObject("Global Light 2D").AddComponent<Light2D>();
@@ -6752,6 +6754,8 @@ namespace Maeda
                             if (child.name == "Web/decorate-button-4-selected-locked" || child.name == "Web/decorate-button-4-selected") selectedArt = true;
                         designGrid = selectedArt;
                     }
+                    Debug.Log("[Maeda] weekly flow: applied=" + applied + " artwork=" + artwork + " lamps=" + lamps
+                        + " weeklyOpen=" + weeklyOpen + " designGrid=" + designGrid + " gaitWarm=" + GaitFigure.Warmed);
                     if (applied && artwork && lamps && weeklyOpen && designGrid && GaitFigure.Warmed)
                         Debug.Log("[Maeda] weekly flow passed");
                     return false;
