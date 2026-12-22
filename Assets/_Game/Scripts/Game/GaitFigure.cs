@@ -104,7 +104,7 @@ namespace Maeda
             // The art importer brings these in as sprites, so the texture is the sprite's texture, not the main asset:
             // Resources.Load<Texture2D> comes back null on a sprite-imported PNG, which is why the first frame still
             // showed the old sprites.
-            var sprite = Resources.Load<Sprite>("Art/" + path);
+            var sprite = Game.Load(path);
             var tex = sprite != null ? sprite.texture : Resources.Load<Texture2D>("Art/" + path);
             if (tex == null)
             {

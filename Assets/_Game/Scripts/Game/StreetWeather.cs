@@ -37,7 +37,7 @@ namespace Maeda
         }
 
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
-        static Sprite Art(string name) => Resources.Load<Sprite>("Art/Web/weather-" + name);
+        static Sprite Art(string name) => Game.Load("Web/weather-" + name);
         static void Fit(SpriteRenderer sr, float x, float y, float w, float h)
         {
             if (sr == null || sr.sprite == null) return;

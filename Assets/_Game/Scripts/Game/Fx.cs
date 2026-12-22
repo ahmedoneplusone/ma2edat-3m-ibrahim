@@ -142,13 +142,13 @@ namespace Maeda
 
         static Sprite Puff()
         {
-            if (_puff == null) _puff = Resources.Load<Sprite>("Art/Fx/puff");
+            if (_puff == null) _puff = Game.Load("Fx/puff");
             return _puff;
         }
 
         public static Sprite Dot()
         {
-            if (_dot == null) _dot = Resources.Load<Sprite>("Art/Fx/dot");
+            if (_dot == null) _dot = Game.Load("Fx/dot");
             return _dot;
         }
 

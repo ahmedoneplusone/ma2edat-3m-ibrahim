@@ -173,7 +173,7 @@ namespace Maeda
             PlayerPrefs.SetInt("maeda.up_plates", 99);
             Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
             Check("kettle is available before tea arrives", kettle.openAt == 1 && !LevelDef.Get(1).tea && LevelDef.Get(2).tea);
-            Check("faster kettle upgrade description exists", Resources.Load<Sprite>("Art/Text/up_plates_desc_2") != null);
+            Check("faster kettle upgrade description exists", Game.Load("Text/up_plates_desc_2") != null);
             var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
             Save.Coins = 1000;
             Check("fries start at two portions", Upgrades.FriesBatch == 2 && Mathf.Approximately(Upgrades.FriesTime, 3.5f));
@@ -185,9 +185,9 @@ namespace Maeda
             Check("third fries upgrade cooks faster", BuyAndWait(fries) && Upgrades.FriesBatch == 4
                 && Mathf.Approximately(Upgrades.FriesTime, 1.85f) && Save.Coins == 455);
             Check("maxed fries cannot charge again", !Upgrades.Buy(fries) && Save.Coins == 455);
-            Check("four fries portions have artwork", Resources.Load<Sprite>("Art/Web/batch_friesr4") != null);
+            Check("four fries portions have artwork", Game.Load("Web/batch_friesr4") != null);
             for (int rank = 0; rank < fries.prices.Length; rank++)
-                Check("fries upgrade description " + rank, Resources.Load<Sprite>("Art/Text/up_fpan_desc_" + rank) != null);
+                Check("fries upgrade description " + rank, Game.Load("Text/up_fpan_desc_" + rank) != null);
             var egg = Array.Find(Upgrades.All, d => d.key == "up_egg");
             Save.Coins = 1000;
             Check("eggs begin at two", Upgrades.BoilBatch == 2 && Mathf.Approximately(Upgrades.BoilTime, 4.2f));
@@ -200,12 +200,12 @@ namespace Maeda
             Check("falafel upgrade gives three and is faster", Upgrades.Buy(falafel) && Upgrades.TaameyaHold == 3 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 3.9f));
             Check("second falafel upgrade gives four", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 3.6f));
             Check("final falafel upgrade cooks faster", BuyAndWait(falafel) && Upgrades.TaameyaHold == 4 && Mathf.Approximately(Upgrades.TaameyaTime(4.2f), 2.5f) && Save.Coins == 455);
-            Check("four falafel portions have cooking and ready artwork", Resources.Load<Sprite>("Art/Web/batch_falafelc4") != null
-                && Resources.Load<Sprite>("Art/Web/batch_falafelr4") != null);
+            Check("four falafel portions have cooking and ready artwork", Game.Load("Web/batch_falafelc4") != null
+                && Game.Load("Web/batch_falafelr4") != null);
             foreach (var key in new[] { "up_egg", "up_falafel" })
             {
-                Check("upgrade title " + key, Resources.Load<Sprite>("Art/Text/" + key + "_title") != null);
-                for (int rank = 0; rank < 3; rank++) Check("upgrade description " + key + " " + rank, Resources.Load<Sprite>("Art/Text/" + key + "_desc_" + rank) != null);
+                Check("upgrade title " + key, Game.Load("Text/" + key + "_title") != null);
+                for (int rank = 0; rank < 3; rank++) Check("upgrade description " + key + " " + rank, Game.Load("Text/" + key + "_desc_" + rank) != null);
             }
             PlayerPrefs.SetInt("maeda.up_egg", 0);
             PlayerPrefs.SetInt("maeda.up_boil", 1);
@@ -252,38 +252,38 @@ namespace Maeda
             _upgradeNow += 75;
             Check("last fifteen seconds can be skipped for free", Upgrades.SkipCost(falafel) == 0
                 && Upgrades.Buy(falafel) && !Upgrades.Pending(falafel) && Save.Coins == 275);
-            Check("upgrade timer labels exist", Resources.Load<Sprite>("Art/Text/upgrade_building") != null
-                && Resources.Load<Sprite>("Art/Text/upgrade_skip") != null
-                && Resources.Load<Sprite>("Art/Text/upgrade_skip_title") != null
-                && Resources.Load<Sprite>("Art/Text/upgrade_skip_note") != null
-                && Resources.Load<Sprite>("Art/Text/btn_upgrade_skip") != null
-                && Resources.Load<Sprite>("Art/Text/btn_upgrade_wait") != null);
+            Check("upgrade timer labels exist", Game.Load("Text/upgrade_building") != null
+                && Game.Load("Text/upgrade_skip") != null
+                && Game.Load("Text/upgrade_skip_title") != null
+                && Game.Load("Text/upgrade_skip_note") != null
+                && Game.Load("Text/btn_upgrade_skip") != null
+                && Game.Load("Text/btn_upgrade_wait") != null);
             foreach (var key in new[] { "up_foul", "up_greens" })
             {
-                Check("stock upgrade title " + key, Resources.Load<Sprite>("Art/Text/" + key + "_title") != null);
+                Check("stock upgrade title " + key, Game.Load("Text/" + key + "_title") != null);
                 for (int rank = 0; rank < 3; rank++)
-                    Check("stock upgrade description " + key + " " + rank, Resources.Load<Sprite>("Art/Text/" + key + "_desc_" + rank) != null);
+                    Check("stock upgrade description " + key + " " + rank, Game.Load("Text/" + key + "_desc_" + rank) != null);
             }
             foreach (var def in Upgrades.All)
                 Check("web shop offers upgrade from day one " + def.key, def.openAt == 1);
             foreach (var part in new[] { "frame", "title", "close", "tabs-0", "tabs-1", "button-green", "button-orange", "button-locked", "max-label", "footer-instant", "footer-speed", "footer-max" })
-                Check("web shop art " + part, Resources.Load<Sprite>("Art/Web/shop-" + part) != null);
+                Check("web shop art " + part, Game.Load("Web/shop-" + part) != null);
             foreach (var gear in new[] { "fries", "tea", "foul", "egg", "falafel", "greens" })
             {
-                Check("web shop equipment " + gear, Resources.Load<Sprite>("Art/Web/shop-item-" + gear) != null);
+                Check("web shop equipment " + gear, Game.Load("Web/shop-item-" + gear) != null);
                 for (int rank = 0; rank < 4; rank++)
-                    Check("web shop description " + gear + " " + rank, Resources.Load<Sprite>("Art/Web/shop-desc-" + gear + "-" + rank) != null);
+                    Check("web shop description " + gear + " " + rank, Game.Load("Web/shop-desc-" + gear + "-" + rank) != null);
             }
-            Check("web shop insufficient-coins hint", Resources.Load<Sprite>("Art/Text/shop_need_coins") != null);
+            Check("web shop insufficient-coins hint", Game.Load("Text/shop_need_coins") != null);
             foreach (var name in new[] { "locked-base", "open-base", "button-open", "button-shrink" })
-                Check("web expansion art " + name, Resources.Load<Sprite>("Art/Web/expansion-" + name) != null);
+                Check("web expansion art " + name, Game.Load("Web/expansion-" + name) != null);
             for (int left = 1; left <= 24; left++)
-                Check("web expansion remaining stars " + left, Resources.Load<Sprite>("Art/Web/expansion-left-" + left) != null);
-            Check("web skip background", Resources.Load<Sprite>("Art/Web/skip-base") != null);
+                Check("web expansion remaining stars " + left, Game.Load("Web/expansion-left-" + left) != null);
+            Check("web skip background", Game.Load("Web/skip-base") != null);
             foreach (var gear in new[] { "fries", "tea", "foul", "egg", "falafel", "greens" })
-                Check("web skip label " + gear, Resources.Load<Sprite>("Art/Web/skip-label-" + gear) != null);
+                Check("web skip label " + gear, Game.Load("Web/skip-label-" + gear) != null);
             for (int cost = 0; cost <= 29; cost++)
-                Check("web skip price " + cost, Resources.Load<Sprite>("Art/Web/skip-row-" + cost) != null);
+                Check("web skip price " + cost, Game.Load("Web/skip-row-" + cost) != null);
             Check("skip controls never overlap at free, single-digit or double-digit prices",
                 Game.SkipButtonSplit(0) > 393.3f && Game.SkipButtonSplit(0) < 409.3f
                 && Game.SkipButtonSplit(8) > 382f && Game.SkipButtonSplit(8) < 397.3f
@@ -302,9 +302,9 @@ namespace Maeda
                 string key = Specials.Keys[i];
                 var dish = Item.Featured(key);
                 Check("featured schedule " + key, Specials.AtDay(firstDays[i]) == key);
-                Check("featured food art " + key, Resources.Load<Sprite>("Art/" + dish.OrderSprite()) != null);
-                Check("featured label art " + key, Resources.Load<Sprite>("Art/Text/special_" + key) != null);
-                Check("featured recipe tip " + key, Resources.Load<Sprite>("Art/Text/intro_special_" + key) != null);
+                Check("featured food art " + key, Game.Load(dish.OrderSprite()) != null);
+                Check("featured label art " + key, Game.Load("Text/special_" + key) != null);
+                Check("featured recipe tip " + key, Game.Load("Text/intro_special_" + key) != null);
                 Check("featured copies match " + key, dish.Same(dish.Clone()));
                 Check("featured first order " + key, LevelDef.Get(firstDays[i]).RandomOrder()[0].Same(dish));
             }
@@ -373,7 +373,7 @@ namespace Maeda
             CloudSave.InitialisePreference();
             Check("explicit cloud preference is preserved", !CloudSave.Enabled);
             foreach (string key in new[] { "btn_cloud_settings", "tog_cloud_on", "tog_cloud_off", "title_cloud", "cloud_note" })
-                Check("cloud settings artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("cloud settings artwork " + key, Game.Load("Text/" + key) != null);
         }
 
         static void CheckAudioChannels()
@@ -429,7 +429,7 @@ namespace Maeda
                 && Mathf.Approximately(Game.SliderFillStart(20f, 100f, 0, true), 120f)
                 && Mathf.Approximately(Game.SliderFillStart(20f, 100f, 50, false), 20f));
             foreach (var part in new[] { "home-base", "home-labels", "home-actions", "pause-base", "pause-labels", "pause-actions", "switch-on", "switch-off" })
-                Check("web settings art " + part, Resources.Load<Sprite>("Art/Web/settings-" + part) != null);
+                Check("web settings art " + part, Game.Load("Web/settings-" + part) != null);
             Check("audio channels start at full volume", Sound.Volume(Sound.Channel.Music) == 100 && Sound.Volume(Sound.Channel.Voice) == 100);
             Sound.SetVolume(Sound.Channel.Voice, 42, false);
             Sound.SetVolume(Sound.Channel.Street, 120, false);
@@ -438,7 +438,7 @@ namespace Maeda
                 && Sound.Volume(Sound.Channel.Street) == 100 && Sound.Volume(Sound.Channel.Effects) == 0
                 && Sound.Volume(Sound.Channel.Music) == 100);
             foreach (string key in new[] { "btn_volume", "title_volume", "volume_music", "volume_voice", "volume_effects", "volume_street" })
-                Check("volume control artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("volume control artwork " + key, Game.Load("Text/" + key) != null);
             PlayerPrefs.SetInt("maeda.sound", 0);
             PlayerPrefs.DeleteKey("maeda.voice"); PlayerPrefs.DeleteKey("maeda.street");
             Check("legacy mute applies to all audio channels", !Sound.SoundOn && !Sound.VoiceOn && !Sound.StreetOn);
@@ -450,7 +450,7 @@ namespace Maeda
             Sound.StreetOn = true;
             Check("street ambience remains independent", !Sound.SoundOn && Sound.VoiceOn && Sound.StreetOn);
             foreach (string key in new[] { "tog_voice_on", "tog_voice_off", "tog_street_on", "tog_street_off", "tog_battery_on", "tog_battery_off", "btn_more_audio", "title_audio" })
-                Check("audio settings artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("audio settings artwork " + key, Game.Load("Text/" + key) != null);
         }
 
         static void CheckWeekly()
@@ -462,7 +462,7 @@ namespace Maeda
                 && StreetWeather.Kind(4, 2) == "spring" && StreetWeather.Kind(4, 6) == "summer"
                 && StreetWeather.Kind(7, 0) == "clear");
             foreach (string key in new[] { "rain-0", "rain-1", "rain-2", "haze-mist", "haze-summer", "leaf-spring", "leaf-gold", "leaf-green", "ripple" })
-                Check("street weather artwork " + key, Resources.Load<Sprite>("Art/Web/weather-" + key) != null);
+                Check("street weather artwork " + key, Game.Load("Web/weather-" + key) != null);
             Check("weekly rotation begins on Saturday", Weekly.Week == 0 && Weekly.Challenge == 0 && Weekly.Progress == 0);
             Check("weekly progress accumulates", !Weekly.Record(34) && Weekly.Progress == 34 && !Weekly.Prize(0));
             Check("weekly goal awards its own finish", Weekly.Record(1) && Weekly.Progress == 35 && Weekly.Prize(0)
@@ -485,11 +485,11 @@ namespace Maeda
             CloudSave.Merge(progress);
             Check("weekly cloud restores both prizes", Weekly.Prize(0) && Weekly.Prize(1));
             for (int finish = 1; finish <= 8; finish++)
-                Check("web cart finish art " + finish, Resources.Load<Sprite>("Art/Web/cart-finish-" + finish) != null
-                    && Resources.Load<Sprite>("Art/Web/cart-fringe-" + finish) != null);
-            Check("web cart finish lamps", Resources.Load<Sprite>("Art/Web/cart-finish-lamp") != null);
+                Check("web cart finish art " + finish, Game.Load("Web/cart-finish-" + finish) != null
+                    && Game.Load("Web/cart-fringe-" + finish) != null);
+            Check("web cart finish lamps", Game.Load("Web/cart-finish-lamp") != null);
             foreach (string label in new[] { "title_weekly", "btn_weekly", "btn_finish_preview", "btn_finish_apply", "weekly_prize_earned" })
-                Check("weekly UI art " + label, Resources.Load<Sprite>("Art/Text/" + label) != null);
+                Check("weekly UI art " + label, Game.Load("Text/" + label) != null);
         }
 
         static void CheckJourney()
@@ -501,16 +501,16 @@ namespace Maeda
                 && Game.JourneyState(1, 9) == "current");
             Check("journey locked days", Game.JourneyDayOpen(1, 0, 9) && !Game.JourneyDayOpen(1, 1, 9));
             foreach (string name in new[] { "frame", "close", "back", "path-overview", "path-days", "day-green", "day-blue", "day-locked" })
-                Check("journey art " + name, Resources.Load<Sprite>("Art/Web/journey-" + name) != null);
+                Check("journey art " + name, Game.Load("Web/journey-" + name) != null);
             for (int i = 0; i < 7; i++)
             {
-                Check("journey district art " + i, Resources.Load<Sprite>("Art/Web/journey-route-" + i) != null
-                    && Resources.Load<Sprite>("Art/Web/journey-title-" + (i + 1)) != null);
+                Check("journey district art " + i, Game.Load("Web/journey-route-" + i) != null
+                    && Game.Load("Web/journey-title-" + (i + 1)) != null);
                 foreach (string state in new[] { "future", "current", "past" })
-                    Check("journey stop " + i + " " + state, Resources.Load<Sprite>("Art/Web/journey-stop-" + i + "-" + state) != null);
+                    Check("journey stop " + i + " " + state, Game.Load("Web/journey-stop-" + i + "-" + state) != null);
             }
-            Check("journey overview title", Resources.Load<Sprite>("Art/Web/journey-title-0") != null);
-            Check("journey locked-day hint", Resources.Load<Sprite>("Art/Text/journey_locked_note") != null);
+            Check("journey overview title", Game.Load("Web/journey-title-0") != null);
+            Check("journey locked-day hint", Game.Load("Text/journey_locked_note") != null);
         }
 
         static void CheckExpansion()
@@ -539,7 +539,7 @@ namespace Maeda
                 && !reserve.Transfer(ref cups, 0f, 4));
             foreach (var key in new[] { "btn_expand_menu", "title_expansion", "expansion_note", "expansion_locked",
                 "btn_expand_cart", "btn_shrink_cart", "reserve_empty", "reserve_boiling", "reserve_full" })
-                Check("cart expansion art " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("cart expansion art " + key, Game.Load("Text/" + key) != null);
         }
 
         static void CheckOccasions()
@@ -566,10 +566,10 @@ namespace Maeda
             Check("ramadan and workshop days", LevelDef.Get(40).occasion == Occasion.Ramadan
                 && LevelDef.Get(44).occasion == Occasion.Workshop && LevelDef.Get(56).occasion == Occasion.Ramadan);
             foreach (var name in new[] { "morningrush", "bus", "charity", "ramadan", "workshop" })
-                Check("occasion introduction " + name, Resources.Load<Sprite>("Art/Text/occasion_" + name) != null);
+                Check("occasion introduction " + name, Game.Load("Text/occasion_" + name) != null);
             foreach (var name in new[] { "day_prefix_4", "day_prefix_5", "day_prefix_6", "day_prefix_7",
                 "map_note_shubra", "map_note_downtown", "map_note_imbaba", "map_note_alexandria" })
-                Check("later neighbourhood label " + name, Resources.Load<Sprite>("Art/Text/" + name) != null);
+                Check("later neighbourhood label " + name, Game.Load("Text/" + name) != null);
         }
 
         static void CheckModes()
@@ -595,7 +595,7 @@ namespace Maeda
                 && CloudSave._keys.ContainsKey("maeda.best.endless") && CloudSave._keys.ContainsKey("maeda.best.rush"));
             foreach (var key in new[] { "btn_modes", "btn_endless", "btn_rush", "title_modes", "title_endless", "title_rush",
                 "hud_endless", "hud_rush", "intro_endless", "intro_rush", "mode_served", "mode_best" })
-                Check("challenge mode art " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("challenge mode art " + key, Game.Load("Text/" + key) != null);
         }
 
         static void CheckRecipes()
@@ -608,10 +608,10 @@ namespace Maeda
                 && CloudSave._keys.TryGetValue("maeda.friend.0", out var friendRule) && friendRule == CloudSave.Rule.Max);
             for (int id = 0; id < Friends.Count; id++)
             {
-                Check("customer journal art " + id, Resources.Load<Sprite>("Art/Text/friend_name_" + id) != null
-                    && Resources.Load<Sprite>("Art/Text/friend_bio_" + id) != null);
+                Check("customer journal art " + id, Game.Load("Text/friend_name_" + id) != null
+                    && Game.Load("Text/friend_bio_" + id) != null);
                 for (int story = 0; story < 3; story++)
-                    Check("customer story art " + id + ":" + story, Resources.Load<Sprite>("Art/Text/friend_story_" + id + "_" + story) != null);
+                    Check("customer story art " + id + ":" + story, Game.Load("Text/friend_story_" + id + "_" + story) != null);
             }
             Check("recipe book opens with ful and fries", string.Join(",", Recipes.Book(1)) == "foul,fries");
             Check("recipe book unlocks tea and tomato", string.Join(",", Recipes.Book(3)) == "foul,fries,tea,foulT");
@@ -628,11 +628,11 @@ namespace Maeda
             foreach (string code in Recipes.Book(56))
             {
                 var item = Recipes.BookItem(code);
-                Check("book art " + code, Resources.Load<Sprite>("Art/Text/book_" + Recipes.BookName(code)) != null
-                    && Resources.Load<Sprite>("Art/" + item.OrderSprite()) != null);
+                Check("book art " + code, Game.Load("Text/book_" + Recipes.BookName(code)) != null
+                    && Game.Load(item.OrderSprite()) != null);
             }
             foreach (string key in new[] { "btn_book", "btn_book_prev", "btn_book_next", "btn_book_close", "title_book", "mastery_0", "mastery_1", "mastery_2", "mastery_3" })
-                Check("book interface " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("book interface " + key, Game.Load("Text/" + key) != null);
             Check("upgrades extend the web burn window", Mathf.Approximately(Upgrades.BurnTime(1, 0), 15f)
                 && Mathf.Approximately(Upgrades.BurnTime(9, 1), 31f) && Mathf.Approximately(Upgrades.BurnTime(9, 3), 41f));
             Extras.TodayOverride = 0; // 2026-01-01 was Thursday, so the goal is two fast orders.
@@ -642,13 +642,13 @@ namespace Maeda
             Extras.TodayOverride = 1;
             Check("fast daily resets the next day", Extras.FastGoal == 3 && Extras.ClaimFastDaily(3));
             Check("fast daily reward survives cloud sync", CloudSave._keys.ContainsKey("maeda.daily.fast")
-                && Resources.Load<Sprite>("Art/Text/fast_daily_bonus") != null);
+                && Game.Load("Text/fast_daily_bonus") != null);
             Extras.TodayOverride = null;
             Check("receipt tips match web patience rules", ShiftEconomy.Tip(1f, false) == 5
                 && ShiftEconomy.Tip(.5f, true) == 6 && ShiftEconomy.Tip(0f, false) == 0);
             foreach (string key in new[] { "btn_receipt", "title_receipt", "receipt_top", "receipt_empty", "receipt_none", "latin_dot",
                 "receipt_row_0", "receipt_row_1", "receipt_row_2", "receipt_row_3", "receipt_row_4", "receipt_row_5" })
-                Check("shift receipt artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("shift receipt artwork " + key, Game.Load("Text/" + key) != null);
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
             Check("failure advice follows the web priority", Game.FailureTip(true, Fill.Fries, 1, 0, true) == "gift"
@@ -658,14 +658,14 @@ namespace Maeda
                 && Game.FailureTip(false, 0, 1, 3, true) == "timeout"
                 && Game.FailureTip(false, 0, 0, 0, false) == "lost");
             foreach (string tip in new[] { "gift", "burn_fries", "burn_falafel", "tea", "timeout", "lost" })
-                Check("failure advice artwork " + tip, Resources.Load<Sprite>("Art/Text/result_tip_" + tip) != null);
+                Check("failure advice artwork " + tip, Game.Load("Text/result_tip_" + tip) != null);
             Check("success advice explains the next star", Game.SuccessTip(3, 5, 5, 0) == "perfect"
                 && Game.SuccessTip(2, 5, 5, 1) == "all_burn" && Game.SuccessTip(1, 4, 5, 1) == "no_burn"
                 && Game.SuccessTip(2, 4, 5, 0) == "serve_all");
             foreach (string tip in new[] { "perfect", "all_burn", "no_burn", "serve_all" })
-                Check("success advice artwork " + tip, Resources.Load<Sprite>("Art/Text/result_tip_" + tip) != null);
+                Check("success advice artwork " + tip, Game.Load("Text/result_tip_" + tip) != null);
             for (int hood = 1; hood < LevelDef.Hoods; hood++)
-                Check("next neighborhood unlock artwork " + hood, Resources.Load<Sprite>("Art/Text/hood_unlocked_" + hood) != null
+                Check("next neighborhood unlock artwork " + hood, Game.Load("Text/hood_unlocked_" + hood) != null
                     && LevelDef.HoodOf(hood * LevelDef.Count + 1) == hood);
             Check("web fast service bonus and tip", ShiftEconomy.Payout(9, 1f, true, false, 1) == 17
                 && ShiftEconomy.Payout(9, 1f, false, false, 1) == 14 && ShiftEconomy.Payout(9, .5f, true, false, 1) == 12);
@@ -673,16 +673,16 @@ namespace Maeda
             Check("banking resumed shifts only credits new earnings", ShiftEconomy.Unbanked(30, 18) == 12
                 && ShiftEconomy.Unbanked(18, 18) == 0 && ShiftEconomy.Unbanked(10, 18) == 0);
             foreach (string key in new[] { "title_leave_retry", "title_leave_map", "leave_note_retry", "leave_note_map", "btn_leave_retry", "btn_leave_map", "btn_leave_continue" })
-                Check("leave confirmation artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
+                Check("leave confirmation artwork " + key, Game.Load("Text/" + key) != null);
             Check("current orders can be added to the recipe book", LevelDef.Code("foulHLT").BookCode() == "foulHLT"
                 && Item.Featured("mint").BookCode() == "special:mint" && Item.Teas(1).BookCode() == "tea");
             foreach (string key in new[] { "btn_help", "btn_pause_book", "title_help", "help_0", "help_1", "help_2", "help_3", "help_4", "help_5" })
-                Check("how-to-play artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
-            Check("web how-to-play sheet", Resources.Load<Sprite>("Art/Web/help-sheet") != null);
-            Check("separate web plate serve control", Resources.Load<Sprite>("Art/Web/serve-check") != null);
+                Check("how-to-play artwork " + key, Game.Load("Text/" + key) != null);
+            Check("web how-to-play sheet", Game.Load("Web/help-sheet") != null);
+            Check("separate web plate serve control", Game.Load("Web/serve-check") != null);
             foreach (string key in new[] { "order-help-1", "order-help-2", "order-help-gift-1", "order-help-gift-2",
                 "order-note-tea_wait", "order-note-tea_ready", "order-note-tea_empty", "order-note-egg", "order-note-bowl" })
-                Check("web customer order guide artwork " + key, Resources.Load<Sprite>("Art/Web/" + key) != null);
+                Check("web customer order guide artwork " + key, Game.Load("Web/" + key) != null);
             Check("coaching follows supply state", Game.SupplyGuide(2, 0f, "foul") == "foul"
                 && Game.SupplyGuide(0, 0f, "tomato") == "refill"
                 && Game.SupplyGuide(0, 1f, "lettuce") == "wait_fill");
@@ -702,18 +702,18 @@ namespace Maeda
                 && Game.NextBreadSelection(new[] { true, true, false }, new[] { false, false, true }) == 0
                 && Game.NextBreadSelection(new[] { false, false }, new[] { false, false }) == -1);
             foreach (string key in new[] { "refill", "wait_fill" })
-                Check("supply coaching artwork " + key, Resources.Load<Sprite>("Art/Text/guide_" + key) != null);
+                Check("supply coaching artwork " + key, Game.Load("Text/guide_" + key) != null);
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
-                && Recipes.Art("pour") == "Web/tea" && Resources.Load<Sprite>("Art/Text/recipe_pour") != null);
+                && Recipes.Art("pour") == "Web/tea" && Game.Load("Text/recipe_pour") != null);
             Check("recipe book selects the web preparation tips", Recipes.BookNote(LevelDef.Code("foul")) == "bread"
                 && Recipes.BookNote(LevelDef.Code("mix")) == "fried" && Recipes.BookNote(LevelDef.Code("foulEgg")) == "egg"
                 && Recipes.BookNote(LevelDef.Code("bowl")) == "bowl" && Recipes.BookNote(Item.Teas(1)) == "tea"
                 && Recipes.BookNote(Item.Featured("mint")) == "mint");
             foreach (string key in new[] { "frame", "arrow", "rank-0", "rank-1", "rank-2", "rank-3", "note-bread", "note-fried", "note-egg", "note-tea", "note-bowl", "note-mint", "name-falafelAHLT" })
-                Check("web recipe book artwork " + key, Resources.Load<Sprite>("Art/Web/book-" + key) != null);
+                Check("web recipe book artwork " + key, Game.Load("Web/book-" + key) != null);
             foreach (string special in Specials.Keys)
-                Check("specialty recipe book note " + special, Resources.Load<Sprite>("Art/Web/book-note-" + special) != null);
+                Check("specialty recipe book note " + special, Game.Load("Web/book-note-" + special) != null);
             Check("dressed falafel recipe", string.Join(",", Recipes.Steps(LevelDef.Code("falafelAHLT")))
                 == "bread,falafel,lettuce,tomato,tahini,shatta");
             Check("receipts use layered sauce art with separate bottles", LevelDef.Code("mixH").ReceiptSprite() == "Sandwich/plate_mixH"
@@ -723,10 +723,10 @@ namespace Maeda
             Check("featured empty plate recipe", string.Join(",", Recipes.Steps(Item.Featured("pickles"))) == "plate,special:pickles");
             Check("featured ful recipe", string.Join(",", Recipes.Steps(Item.Featured("alex"))) == "plate,foul,special:alex");
             foreach (string step in new[] { "bread", "foul", "fries", "egg", "falafel", "tomato", "lettuce", "tahini", "shatta", "tea", "plate" })
-                Check("recipe ingredient " + step, Resources.Load<Sprite>("Art/" + Recipes.Art(step)) != null
-                    && Resources.Load<Sprite>("Art/Text/recipe_" + step) != null);
-            Check("recipe help panel art", Resources.Load<Sprite>("Art/Text/title_recipe") != null
-                && Resources.Load<Sprite>("Art/Text/recipe_feature") != null && Resources.Load<Sprite>("Art/Text/recipe_badge") != null);
+                Check("recipe ingredient " + step, Game.Load(Recipes.Art(step)) != null
+                    && Game.Load("Text/recipe_" + step) != null);
+            Check("recipe help panel art", Game.Load("Text/title_recipe") != null
+                && Game.Load("Text/recipe_feature") != null && Game.Load("Text/recipe_badge") != null);
         }
 
         static void CheckCustomerCanvas()
@@ -759,12 +759,12 @@ namespace Maeda
         static void CheckOrders()
         {
             foreach (string path in new[] { "rays", "table", "hero", "brand", "pot", "basket", "tea", "play", "levels", "shop", "journal", "decorate", "spark", "steam", "icon" })
-                Check("web home artwork " + path, Resources.Load<Sprite>("Art/Web/home-" + path) != null);
-            Check("web home day label", Resources.Load<Sprite>("Art/Text/home_day") != null);
-            Check("web shift receipt artwork", Resources.Load<Sprite>("Art/Web/receipt-frame") != null);
+                Check("web home artwork " + path, Game.Load("Web/home-" + path) != null);
+            Check("web home day label", Game.Load("Text/home_day") != null);
+            Check("web shift receipt artwork", Game.Load("Web/receipt-frame") != null);
             foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
             {
-                Check("web lesson artwork " + day, Resources.Load<Sprite>("Art/Web/lesson-" + day) != null);
+                Check("web lesson artwork " + day, Game.Load("Web/lesson-" + day) != null);
                 var example = LevelDef.Get(day).PreviewOrder(day == 8 || day == 10 ? 1 : 0);
                 var steps = Recipes.Steps(example);
                 bool illustrated = steps.Count > 0;
@@ -772,12 +772,12 @@ namespace Maeda
                 {
                     string art = Recipes.Art(step);
                     string label = step.StartsWith("special:") ? "book_" + step.Substring(8) : "recipe_" + step;
-                    if (art == null || Resources.Load<Sprite>("Art/" + art) == null
-                        || Resources.Load<Sprite>("Art/Text/" + label) == null) illustrated = false;
+                    if (art == null || Game.Load(art) == null
+                        || Game.Load("Text/" + label) == null) illustrated = false;
                 }
                 Check("lesson recipe has complete artwork " + day, illustrated);
             }
-            Check("non-lesson day has no lesson card", Resources.Load<Sprite>("Art/Web/lesson-12") == null);
+            Check("non-lesson day has no lesson card", Game.Load("Web/lesson-12") == null);
             var previewLevel = LevelDef.Get(2);
             var preview = previewLevel.PreviewOrder(0);
             var firstOrder = previewLevel.RandomOrder();
@@ -785,25 +785,25 @@ namespace Maeda
             var charityPreview = LevelDef.Get(8).PreviewOrder(1);
             Check("charity lesson shows the free ful sandwich", charityPreview != null && charityPreview.Same(Item.Half(Fill.Foul)));
             foreach (string name in new[] { "perfect", "good", "final", "lose", "star-empty", "star-full", "smile", "coin" })
-                Check("web result artwork " + name, Resources.Load<Sprite>("Art/Web/result-" + name) != null);
+                Check("web result artwork " + name, Game.Load("Web/result-" + name) != null);
             foreach (string key in new[] { "frame", "street", "apply" })
-                Check("cart design artwork " + key, Resources.Load<Sprite>("Art/Web/decorate-" + key) != null);
+                Check("cart design artwork " + key, Game.Load("Web/decorate-" + key) != null);
             for (int i = 0; i < 9; i++)
                 foreach (string state in new[] { "open", "locked", "selected", "selected-locked" })
                     Check("cart design button " + i + " " + state,
-                        Resources.Load<Sprite>("Art/Web/decorate-button-" + i + "-" + state) != null);
+                        Game.Load("Web/decorate-button-" + i + "-" + state) != null);
             foreach (string path in new[] { "Text/btn_privacy", "UI/icon_heart", "Fx/emote_heart", "Fx/emote_angry",
                 "Looks/deco_lantern", "Looks/deco_flowers", "Characters/AmIbrahim/Outfits/red/am_ibrahim_stand" })
-                Check("legacy LFS artwork " + path, Resources.Load<Sprite>("Art/" + path) != null);
+                Check("legacy LFS artwork " + path, Game.Load(path) != null);
             var voices = Resources.LoadAll<AudioClip>("Audio/Voices/People");
             Check("recorded cast imported", voices.Length >= 54);
             Check("complete burn warning recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/ya_sater_ya_rab") != null);
             Check("level win recording imported", Resources.Load<AudioClip>("Audio/Voices/Uncle/madad_win") != null);
-            Check("hold to clear plate artwork imported", Resources.Load<Sprite>("Art/Text/hold_discard") != null
-                && Resources.Load<Sprite>("Art/Text/guide_discard") != null);
+            Check("hold to clear plate artwork imported", Game.Load("Text/hold_discard") != null
+                && Game.Load("Text/guide_discard") != null);
             foreach (string key in new[] { "btn_coach", "btn_skip_coach", "guide_boil_tea", "guide_tomato", "guide_lettuce" })
-                Check("guided lesson artwork " + key, Resources.Load<Sprite>("Art/Text/" + key) != null);
-            Check("guided lesson pointer artwork", Resources.Load<Sprite>("Art/Fx/arrow") != null);
+                Check("guided lesson artwork " + key, Game.Load("Text/" + key) != null);
+            Check("guided lesson pointer artwork", Game.Load("Fx/arrow") != null);
             for (int i = 0; i < 14; i++)
             {
                 string prefix = "v" + i + "_order_";
@@ -862,11 +862,11 @@ namespace Maeda
                 if (food == "foulEgg" && veg != "") continue;
                 var key = food + sauce + veg;
                 var item = LevelDef.Code(key);
-                var plateSprite = Resources.Load<Sprite>("Art/" + item.HalfSprite());
+                var plateSprite = Game.Load(item.HalfSprite());
                 Check("plate and ticket " + key, item.HalfSprite() == "Sandwich/plate_" + key
                     && item.OrderSprite() == "Sandwich/ticket_" + key
                     && plateSprite != null
-                    && Resources.Load<Sprite>("Art/" + item.OrderSprite()) != null);
+                    && Game.Load(item.OrderSprite()) != null);
                 Check("phone-sized sandwich texture " + key, plateSprite != null
                     && plateSprite.texture.width <= 512 && plateSprite.texture.height <= 512);
             }

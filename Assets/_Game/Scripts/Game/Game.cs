@@ -236,8 +236,13 @@ namespace Maeda
             { "Web/pickles", "Stations/station_pickle" },
         };
 
-        static Sprite Art(string path)
+        /// <summary>
+        /// Every picture in the game comes through here: alias first, then the cache, then Resources. One choke
+        /// point is what lets a name resolve to the file that actually holds those bytes.
+        /// </summary>
+        public static Sprite Load(string path)
         {
+            if (path == null) return null;
             if (ArtAlias.TryGetValue(path, out var alias)) path = alias;
             if (Cache.TryGetValue(path, out var s)) return s;
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -247,6 +252,8 @@ namespace Maeda
             Cache[path] = s;
             return s;
         }
+
+        static Sprite Art(string path) => Load(path);
 
         static Sprite White()
         {
@@ -3136,7 +3143,7 @@ namespace Maeda
                 else if (item.kind == Kind.Special) label = "Web/book-note-" + item.special;
                 else if (item.kind == Kind.Dish && item.dish == DishKind.Eggs) label = "Web/order-note-egg";
                 else if (item.kind == Kind.Dish && item.dish == DishKind.Foul) label = "Web/order-note-bowl";
-                else if (name != null && Resources.Load<Sprite>("Art/Web/book-name-" + name) != null) label = "Web/book-name-" + name;
+                else if (name != null && Game.Load("Web/book-name-" + name) != null) label = "Web/book-name-" + name;
                 else label = "Text/book_" + (name ?? Recipes.BaseKey(item) ?? "foul");
                 Fit(Spr(p, label, OPanelItem + 1), 422f, labelY, 470f, 19f);
                 var steps = Recipes.Steps(item);
@@ -4416,7 +4423,7 @@ namespace Maeda
             _mode = Mode.Intro;
             string frame = "Web/lesson-" + _level;
             bool lesson = _variant == PlayVariant.Story && PlayerPrefs.GetInt("maeda.lesson." + _level, 0) == 0
-                && Resources.Load<Sprite>("Art/" + frame) != null;
+                && Load(frame) != null;
             if (!lesson) { StartAfterIntro(false, false); return; }
 
             ClosePanel();
@@ -4753,7 +4760,7 @@ namespace Maeda
                 Fit(Spr(p, "Text/receipt_top", OPanelItem), 430f, 127f, 105f, 18f);
                 string code = best.item.BookCode();
                 string name = code == null ? (best.item.kind == Kind.Bread ? "recipe_bread" : "recipe_cheese") : "book_" + Recipes.BookName(code);
-                if (Resources.Load<Sprite>("Art/Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
+                if (Game.Load("Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
                 Fit(Spr(p, "Text/" + name, OPanelItem), 330f, 127f, 110f, 18f);
                 Number(p, best.count.ToString(), 264f, 127f, OPanelItem, 17f);
                 if ((best.item.top & Topping.Tahini) != 0) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), 584f, 116f, 15f, 22f);
@@ -4930,10 +4937,10 @@ namespace Maeda
             void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 195f, 594f, 390f);
             ScreenArt("frame", OPanel);
             string name = Recipes.BookName(code), webName = "Web/book-name-" + name;
-            if (Resources.Load<Sprite>("Art/" + webName) != null) Fit(Spr(p, webName, OPanelItem), 422f, 145f, 480f, 18f);
+            if (Load(webName) != null) Fit(Spr(p, webName, OPanelItem), 422f, 145f, 480f, 18f);
             else
             {
-                if (Resources.Load<Sprite>("Art/Text/book_" + name) == null) name = Recipes.BaseKey(item);
+                if (Game.Load("Text/book_" + name) == null) name = Recipes.BaseKey(item);
                 Fit(Spr(p, "Text/book_" + name, OPanelItem), 422f, 146f, 470f, 18f);
             }
             Fit(Spr(p, "Web/book-note-" + Recipes.BookNote(item), OPanelItem), 422f, 234f, 480f, 19f);
