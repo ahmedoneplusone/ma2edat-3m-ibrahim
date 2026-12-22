@@ -59,6 +59,8 @@ namespace Maeda
         }
 
         const float W = 844f, H = 390f, U = 0.01f;
+        /// <summary>One level for every menu click: he asked for the buttons to be a little quieter than 0.8.</summary>
+        const float ClickVolume = 0.55f;
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
         static readonly Color InkC = Hex(0x2b1a10), Cream = Hex(0xfff4dc), Green = Hex(0x2e9e5b), Orange = Hex(0xf08a2e),
@@ -2549,7 +2551,7 @@ namespace Maeda
                 q => q.content != null && (q.content.fills & Fill.Foul) != 0);
             if (p != null)
             {
-                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
+                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("plop", .8f, 0.05f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p); return;
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
                 || Specials.Base(_def.featured) == "bowl";
@@ -3153,6 +3155,7 @@ namespace Maeda
             StopSpeech();
             Sound.Street(false);
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web order help").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
@@ -4378,7 +4381,7 @@ namespace Maeda
         {
             EndVolumeDrag();
             ClearFriendPortrait();
-            if (_panel != null) { _panel.gameObject.SetActive(false); Kill(_panel.gameObject); }
+            TakeDownPanel();
             _panel = new GameObject("panel").transform;
             _panel.SetParent(_overlayRoot, false);
             var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.62f), OOverlay);
@@ -4389,6 +4392,22 @@ namespace Maeda
             _layer = Layer.Panel;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
             return _panel;
+        }
+
+        /// <summary>
+        /// Takes down the panel that is up, before another one is built over it. Every panel builder used to assign
+        /// _panel without clearing the one before it, so opening one screen from another left both alive: two
+        /// titles, two button rows a few units apart, old text sitting on new art. The page stack Ahmed saw as
+        /// "the menus are fucked" is this. One call, in every builder, so it cannot be forgotten again.
+        /// </summary>
+        void TakeDownPanel()
+        {
+            if (_panel == null) return;
+            _panel.gameObject.SetActive(false);
+            Kill(_panel.gameObject);
+            _panel = null;
+            _panelBody = null;
+            _hits.RemoveAll(h => h.layer == Layer.Panel);
         }
 
         void ClosePanel()
@@ -4416,7 +4435,7 @@ namespace Maeda
             {
                 if (used) return;
                 used = true;
-                Sound.Play("button", 0.8f);
+                Sound.Play("button", ClickVolume);
                 Fx.Pop(b.transform, -0.08f, 0.12f);
                 Ads.ShowRewarded(placement, reward, () => used = false);
             }, null, 0, 2f);
@@ -4427,7 +4446,7 @@ namespace Maeda
         {
             var b = Spr(panel, sprite, OPanelItem);
             Center(b, cx, cy);
-            AddHit(Layer.Panel, b, () => { Sound.Play("button", 0.8f); Fx.Pop(b.transform, -0.08f, 0.12f); tap(); }, null, 0, 2f);
+            AddHit(Layer.Panel, b, () => { Sound.Play("button", ClickVolume); Fx.Pop(b.transform, -0.08f, 0.12f); tap(); }, null, 0, 2f);
         }
 
         void RememberLesson()
@@ -4455,6 +4474,7 @@ namespace Maeda
             if (!lesson) { StartAfterIntro(false, false); return; }
 
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web lesson").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
@@ -4476,11 +4496,11 @@ namespace Maeda
             }
             AddHit(Layer.Panel, 275f, 230f, 170f, 60f, () =>
             {
-                Sound.Play("button", .8f); StartAfterIntro(true, false);
+                Sound.Play("button", ClickVolume); StartAfterIntro(true, false);
             }, null, 3);
             AddHit(Layer.Panel, 452f, 230f, 115f, 60f, () =>
             {
-                Sound.Play("button", .8f); StartAfterIntro(false, true);
+                Sound.Play("button", ClickVolume); StartAfterIntro(false, true);
             }, null, 3);
             // The simulator cannot tap; start it without marking the lesson as seen.
             if (AutoPlay) Later(1f, () => { if (_mode == Mode.Intro && _panel == p) StartAfterIntro(false, false); });
@@ -4514,7 +4534,7 @@ namespace Maeda
         {
             _mode = Mode.Paused;
             StopSpeech();
-            Sound.Play("button", .7f);
+            Sound.Play("button", ClickVolume);
             Sound.Street(false);
             ShowSettings(true);
         }
@@ -4682,6 +4702,7 @@ namespace Maeda
         void ShowWebResult(bool won, int stars)
         {
             StopSpeech(); ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web result").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
@@ -4744,20 +4765,20 @@ namespace Maeda
             float receiptX = won ? 597f : 552f;
             AddHit(Layer.Panel, receiptX, 76f, 74f, 34f, ShowReceipt, null, 3);
             AddHit(Layer.Panel, won ? 320f : 314f, 247f, 62f, 58f,
-                () => { Sound.Play("button", .8f); Go(ShowHome); }, null, 3);
+                () => { Sound.Play("button", ClickVolume); Go(ShowHome); }, null, 3);
             if (won)
             {
                 AddHit(Layer.Panel, 386f, 247f, 62f, 58f,
-                    () => { Sound.Play("button", .8f); ClosePanel(); StartLevel(_level); }, null, 3);
+                    () => { Sound.Play("button", ClickVolume); ClosePanel(); StartLevel(_level); }, null, 3);
                 AddHit(Layer.Panel, 454f, 247f, 158f, 58f, () =>
                 {
-                    Sound.Play("button", .8f);
+                    Sound.Play("button", ClickVolume);
                     if (_level < LevelDef.Total) Go(() => { ClosePanel(); StartLevel(_level + 1); });
                     else Go(ShowJourneyFromGame);
                 }, null, 3);
             }
             else AddHit(Layer.Panel, 382f, 247f, 150f, 58f,
-                () => { Sound.Play("button", .8f); ClosePanel(); StartLevel(_level); }, null, 3);
+                () => { Sound.Play("button", ClickVolume); ClosePanel(); StartLevel(_level); }, null, 3);
         }
 
         void AddReceiptButton(Transform panel)
@@ -4774,6 +4795,7 @@ namespace Maeda
             var resultHits = _hits.FindAll(hit => hit.layer == Layer.Panel);
             _hits.RemoveAll(hit => hit.layer == Layer.Panel);
             result.gameObject.SetActive(false);
+            TakeDownPanel();
             _panel = new GameObject("web receipt").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
@@ -4809,7 +4831,7 @@ namespace Maeda
             }
             AddHit(Layer.Panel, 660f, 47f, 60f, 58f, () =>
             {
-                Sound.Play("button", .8f);
+                Sound.Play("button", ClickVolume);
                 ClosePanel();
                 if (result == null) return;
                 _panel = result; _panelBody = resultBody; _layer = Layer.Panel;
@@ -4857,6 +4879,7 @@ namespace Maeda
             index = (index % 9 + 9) % 9;
             ClosePanel();
             var p = new GameObject("cart finishes").transform;
+            TakeDownPanel();
             p.SetParent(_overlayRoot, false); _panel = _panelBody = p; _layer = Layer.Panel;
             // The web dims the whole screen behind the sheet and blurs it. Unity cannot blur cheaply, so the dim is
             // deeper than the web's so the map's pins and locks stop competing with the sheet.
@@ -4892,7 +4915,7 @@ namespace Maeda
                 Fit(Spr(p, "Web/decorate-apply-new", OPanelItem), 469.8f, 334.7f, 104.45f, 47.89f);
                 AddHit(Layer.Panel, 417.58f, 310.75f, 104.45f, 47.89f, () =>
                 {
-                    Sound.Play("button", .8f);
+                    Sound.Play("button", ClickVolume);
                     if (Weekly.Wear(index)) { if (fromHome) ShowHome(); else ShowFinish(index); }
                 }, null, 3);
             }
@@ -4903,7 +4926,7 @@ namespace Maeda
             }
             AddHit(Layer.Panel, 668.59f, 31.36f, 42.89f, 42.89f, () =>
             {
-                Sound.Play("button", .8f);
+                Sound.Play("button", ClickVolume);
                 if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
             }, null, 3);
         }
@@ -4958,6 +4981,7 @@ namespace Maeda
             string code = entries[index];
             Item item = Recipes.BookItem(code);
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web book").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
@@ -5059,7 +5083,7 @@ namespace Maeda
             AnimateHome(heroRoot, play, dayLabel, dayNumber);
         }
 
-        void HomeAction(Action action) { Sound.Play("button", .8f); action(); }
+        void HomeAction(Action action) { Sound.Play("button", ClickVolume); action(); }
         void ShowSettingsFromHome() => HomeAction(() => ShowSettings());
 
         void AnimateHome(Transform heroRoot, SpriteRenderer play, SpriteRenderer dayLabel, Transform dayNumber)
@@ -5165,6 +5189,7 @@ namespace Maeda
             _journeyZoom = zoom;
             _journeyHood = Mathf.Clamp(_journeyHood, 0, 6);
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("journey").transform;
             _panel.SetParent(_overlayRoot, false);
             _panelBody = _panel;
@@ -5175,7 +5200,7 @@ namespace Maeda
             Stretch(Spr(_panel, zoom ? "Web/journey-path-days" : "Web/journey-path-overview", OPanel + 2), 422f, 210.5f, 658f, 235f);
             Stretch(Spr(_panel, "Web/journey-title-" + (zoom ? _journeyHood + 1 : 0), OPanel + 5), 422f, 187f, 714f, 330f);
             Stretch(Spr(_panel, "Web/journey-close", OPanel + 6), 422f, 187f, 714f, 330f);
-            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () => { Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map; }, null, 5);
+            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () => { Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map; }, null, 5);
             if (!zoom)
             {
                 float[] xs = { 107f, 186f, 284f, 376f, 468f, 560f, 646f };
@@ -5186,7 +5211,7 @@ namespace Maeda
                     int hood = i;
                     string state = JourneyState(i, Save.Unlocked);
                     Stretch(Spr(_panel, "Web/journey-stop-" + i + "-" + state, OPanel + 3), xs[i] + widths[i] / 2f, ys[i] + 55.5f, widths[i], 111f);
-                    AddHit(Layer.Panel, xs[i], ys[i], widths[i], 100f, () => { _journeyHood = hood; Sound.Play("button", .8f); ShowJourney(true); }, null, 2);
+                    AddHit(Layer.Panel, xs[i], ys[i], widths[i], 100f, () => { _journeyHood = hood; Sound.Play("button", ClickVolume); ShowJourney(true); }, null, 2);
                 }
                 // The port's extra tools remain available from the established map screen.
                 var tools = Center(Spr(_panel, "Text/btn_map", OPanelItem), 58f, 350f, 32f);
@@ -5209,13 +5234,13 @@ namespace Maeda
                         for (int j = 0; j < 3; j++)
                             Center(Spr(_panel, j < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 4), xs[i] + (j - 1) * 12f, ys[i] + 12f, 13f);
                         AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f,
-                            () => { Sound.Play("button", .8f); ClosePanel(); Go(() => StartLevel(day)); }, null, 2);
+                            () => { Sound.Play("button", ClickVolume); ClosePanel(); Go(() => StartLevel(day)); }, null, 2);
                     }
                     else
                         AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f, () => JourneyLocked(pin), null, 2);
                 }
                 var back = Stretch(Spr(_panel, "Web/journey-back", OPanel + 5), 159f, 124f, 72f, 42f);
-                AddHit(Layer.Panel, back, () => { Sound.Play("button", .8f); ShowJourney(false); }, null, 4, 4f);
+                AddHit(Layer.Panel, back, () => { Sound.Play("button", ClickVolume); ShowJourney(false); }, null, 4, 4f);
             }
         }
 
@@ -5294,11 +5319,11 @@ namespace Maeda
             // settings
             var gearBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 806f, 30f, 40f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
-            AddHit(Layer.Map, gearBg, () => { Sound.Play("button", 0.8f); ShowSettings(); }, null, 1, 4f);
+            AddHit(Layer.Map, gearBg, () => { Sound.Play("button", ClickVolume); ShowSettings(); }, null, 1, 4f);
             if (Save.Unlocked >= 3)
             {
                 var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
-                AddHit(Layer.Map, shopBtn, () => { _marketFromHome = false; Sound.Play("button", 0.8f); Go(ShowShop); }, null, 1, 4f);
+                AddHit(Layer.Map, shopBtn, () => { _marketFromHome = false; Sound.Play("button", ClickVolume); Go(ShowShop); }, null, 1, 4f);
                 // coins in the same cream pill as the market's, left of the market button
                 Center(Spr(_mapRoot, "Text/chip", OStation + 3), 566f, 32f, 30f);
                 Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 604f, 32f, 18f);
@@ -5306,14 +5331,14 @@ namespace Maeda
             }
             // today's tasks, with a red dot while a finished one waits to be collected
             var achBg = Center(Spr(_mapRoot, "Text/round_btn", OStation + 4), 36f, 30f, 40f);
-            AddHit(Layer.Map, achBg, () => { Sound.Play("button", 0.8f); ShowAchievements(); }, null, 1, 4f);
+            AddHit(Layer.Map, achBg, () => { Sound.Play("button", ClickVolume); ShowAchievements(); }, null, 1, 4f);
             if (Extras.AnyAchClaimable)
             {
                 var adot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 6), 52f, 14f, 14f);
                 adot.color = new Color(1f, 0.35f, 0.3f, 1f);
             }
             var tasksBtn = Center(Spr(_mapRoot, "Text/btn_tasks", OStation + 4), 172f, 32f, 40f);
-            AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", 0.8f); ShowTasks(); }, null, 1, 4f);
+            AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", ClickVolume); ShowTasks(); }, null, 1, 4f);
             var recipeBook = Center(Spr(_mapRoot, "Text/btn_book", OStation + 4), 262f, 32f, 38f);
             AddHit(Layer.Map, recipeBook, () => ShowBook(0), null, 1, 3f);
             var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
@@ -5350,7 +5375,7 @@ namespace Maeda
                                         cx + (1 - s) * 14f, cy + (s == 1 ? 23f : 26f), s == 1 ? 18f : 15f);
                         if (s >= stars) st.color = new Color(1f, 1f, 1f, 0.75f);
                     }
-                    AddHit(Layer.Map, b, () => { Sound.Play("button", 0.8f); Go(() => StartLevel(n)); });
+                    AddHit(Layer.Map, b, () => { Sound.Play("button", ClickVolume); Go(() => StartLevel(n)); });
                     if (n == unlocked)
                     {
                         // the next level to play breathes
@@ -5375,7 +5400,7 @@ namespace Maeda
         void MarketHeader(bool looks)
         {
             var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
-            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); if (_marketFromHome) Go(ShowHome); else Go(ShowMap); }, null, 1, 4f);
+            AddHit(Layer.Map, back, () => { Sound.Play("button", ClickVolume); if (_marketFromHome) Go(ShowHome); else Go(ShowMap); }, null, 1, 4f);
             if (!looks)
             {
                 var expansion = Center(Spr(_mapRoot, "Text/btn_expand_menu", OStation + 4), 225f, 34f, 38f);
@@ -5383,8 +5408,8 @@ namespace Maeda
             }
             var up = Center(Spr(_mapRoot, looks ? "Text/tab_upgrades_off" : "Text/tab_upgrades_on", OStation + 4), W / 2f + 72f, 34f, 42f);
             var lk = Center(Spr(_mapRoot, looks ? "Text/tab_looks_on" : "Text/tab_looks_off", OStation + 4), W / 2f - 72f, 34f, 42f);
-            if (looks) AddHit(Layer.Map, up, () => { Sound.Play("button", 0.8f); ShowShop(); }, null, 1, 3f);
-            else AddHit(Layer.Map, lk, () => { Sound.Play("button", 0.8f); ShowLooks(); }, null, 1, 3f);
+            if (looks) AddHit(Layer.Map, up, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 1, 3f);
+            else AddHit(Layer.Map, lk, () => { Sound.Play("button", ClickVolume); ShowLooks(); }, null, 1, 3f);
             Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
             Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
@@ -5524,6 +5549,7 @@ namespace Maeda
         void ShowExpansion()
         {
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web cart expansion").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
@@ -5531,7 +5557,7 @@ namespace Maeda
             bool open = Save.CanExpand;
             void ArtAtScreen(string name, int order) => Stretch(Spr(panel, "Web/expansion-" + name, order), 422f, 195f, 584f, 390f);
             ArtAtScreen(open ? "open-base" : "locked-base", OPanel);
-            AddHit(Layer.Panel, 664f, 50f, 50f, 70f, () => { Sound.Play("button", .8f); ShowShop(); }, null, 3);
+            AddHit(Layer.Panel, 664f, 50f, 50f, 70f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 3);
             if (open)
             {
                 ArtAtScreen(Save.Expanded ? "button-shrink" : "button-open", OPanel + 2);
@@ -5568,6 +5594,7 @@ namespace Maeda
             else ClosePanel();
             _shopPage = Mathf.Clamp(_shopPage, 0, 1);
             int revision = ++_shopRevision;
+            TakeDownPanel();
             _panel = new GameObject("web upgrade shop").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
@@ -5577,12 +5604,12 @@ namespace Maeda
             ScreenArt("tabs-" + _shopPage, OPanel + 4);
             AddHit(Layer.Panel, 661f, 24f, 50f, 50f, () =>
             {
-                Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map;
+                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
                 if (_marketFromHome) ShowHome(); else Go(ShowMap);
             }, null, 5);
-            AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
-            AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", .8f); ShowShop(); } }, null, 3);
-            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => { Sound.Play("button", .8f); ShowExpansion(); }, null, 3);
+            AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
+            AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
+            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => { Sound.Play("button", ClickVolume); ShowExpansion(); }, null, 3);
             Center(Spr(panel, "UI/icon_coin", OPanel + 4), 410f, 96f, 25f);
             var funds = Number(panel, Save.Coins.ToString(), 443f, 96f, OPanel + 4, 23f);
             foreach (var glyph in funds.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
@@ -5664,6 +5691,7 @@ namespace Maeda
             int index = Array.IndexOf(ShopKeys, def.key);
             if (index < 0) { ShowShop(); return; }
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web upgrade time skip").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
@@ -5678,12 +5706,12 @@ namespace Maeda
             var costDigits = new GameObject("large skip price").transform; costDigits.SetParent(highCost, false);
             highCost.gameObject.SetActive(false);
             var timer = new GameObject("skip timer").transform; timer.SetParent(panel, false);
-            AddHit(Layer.Panel, 642f, 83f, 52f, 52f, () => { Sound.Play("button", .8f); ShowShop(); }, null, 4);
+            AddHit(Layer.Panel, 642f, 83f, 52f, 52f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 4);
             int quotedCost = Upgrades.SkipCost(def), shown = -1;
             float split = SkipButtonSplit(quotedCost);
             _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
                 rect = () => new UnityEngine.Rect(270f * U, (H - 276f) * U, (split - 270f) * U, 54f * U),
-                tap = () => { Sound.Play("button", .8f); ShowShop(); } });
+                tap = () => { Sound.Play("button", ClickVolume); ShowShop(); } });
             _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
                 rect = () => new UnityEngine.Rect(split * U, (H - 276f) * U, (573f - split) * U, 54f * U),
                 tap = () =>
@@ -5877,7 +5905,7 @@ namespace Maeda
             SpriteRenderer tint = null;
             HoodLight(_mapRoot, ref tint, _hood, OStation + 1);
             var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
-            AddHit(Layer.Map, back, () => { Sound.Play("button", 0.8f); Go(ShowMap); }, null, 1, 4f);
+            AddHit(Layer.Map, back, () => { Sound.Play("button", ClickVolume); Go(ShowMap); }, null, 1, 4f);
             Center(Spr(_mapRoot, "Text/title_achievements", OStation + 4), W / 2f, 34f, 44f);
             Center(Spr(_mapRoot, "Text/chip", OStation + 3), 744f, 34f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
@@ -5958,6 +5986,7 @@ namespace Maeda
         void ShowSettings(bool fromPause = false)
         {
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web settings").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
@@ -6002,7 +6031,7 @@ namespace Maeda
                 AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
                 {
                     Toggle(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
-                    Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", .7f);
+                    Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", ClickVolume);
                 }, null, 2);
             }
             var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
@@ -6021,31 +6050,34 @@ namespace Maeda
             }
             void Resume()
             {
-                Sound.Play("button", .8f);
+                Sound.Play("button", ClickVolume);
                 ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
             }
             AddHit(Layer.Panel, 646f, fromPause ? 19f : 31f, 53f, 53f, () =>
             {
                 if (fromPause) Resume();
-                else { Sound.Play("button", .8f); ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); }
+                else { Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); }
             }, null, 4);
+            // Every button on this screen clicks; the volume sliders above deliberately do not, because a click on
+            // a slider is the start of a drag.
+            void Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
             if (fromPause)
             {
-                AddHit(Layer.Panel, 180f, 286f, 48f, 58f, () => RequestLeave(false), null, 3);
-                AddHit(Layer.Panel, 239f, 286f, 48f, 58f, () => RequestLeave(true), null, 3);
-                AddHit(Layer.Panel, 298f, 286f, 140f, 58f, () => ShowBook(0, true, true), null, 3);
-                AddHit(Layer.Panel, 450f, 275f, 154f, 80f, () => ShowHelp(true, true), null, 3);
-                AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Resume, null, 3);
+                AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
+                AddHit(Layer.Panel, 239f, 286f, 48f, 58f, Tap(() => RequestLeave(true)), null, 3);
+                AddHit(Layer.Panel, 298f, 286f, 140f, 58f, Tap(() => ShowBook(0, true, true)), null, 3);
+                AddHit(Layer.Panel, 450f, 275f, 154f, 80f, Tap(() => ShowHelp(true, true)), null, 3);
+                AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Tap(Resume), null, 3);
             }
             else
             {
-                AddHit(Layer.Panel, 258f, 286f, 142f, 58f, () => ShowBook(0, false, true), null, 3);
-                AddHit(Layer.Panel, 410f, 286f, 176f, 58f, () => ShowHelp(false, true), null, 3);
+                AddHit(Layer.Panel, 258f, 286f, 142f, 58f, Tap(() => ShowBook(0, false, true)), null, 3);
+                AddHit(Layer.Panel, 410f, 286f, 176f, 58f, Tap(() => ShowHelp(false, true)), null, 3);
             }
             var privacy = Center(Spr(panel, "Text/btn_privacy", OPanelItem), 78f, 352f, 28f);
-            AddHit(Layer.Panel, privacy, () => Application.OpenURL(PrivacyUrl), null, 2, 4f);
+            AddHit(Layer.Panel, privacy, Tap(() => Application.OpenURL(PrivacyUrl)), null, 2, 4f);
             var cloudInfo = Center(Spr(panel, "Text/btn_cloud_settings", OPanelItem), 767f, 352f, 28f);
-            AddHit(Layer.Panel, cloudInfo, () => ShowCloudSettings(fromPause), null, 2, 4f);
+            AddHit(Layer.Panel, cloudInfo, Tap(() => ShowCloudSettings(fromPause)), null, 2, 4f);
         }
 
         void ShowAudioSettings(bool fromPause)
@@ -6057,14 +6089,14 @@ namespace Maeda
             {
                 Sound.SoundOn = !Sound.SoundOn;
                 effects.sprite = Art(Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off");
-                Sound.Play("button", .8f); Fx.Pop(effects.transform, .08f);
+                Sound.Play("button", ClickVolume); Fx.Pop(effects.transform, .08f);
             });
             var voice = Center(Spr(p, Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off", OPanelItem), W / 2f, 168f, 36f);
             AddHit(Layer.Panel, voice, () =>
             {
                 Sound.VoiceOn = !Sound.VoiceOn;
                 voice.sprite = Art(Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off");
-                Sound.Play("button", .8f); Fx.Pop(voice.transform, .08f);
+                Sound.Play("button", ClickVolume); Fx.Pop(voice.transform, .08f);
             });
             PanelButton(p, "Text/btn_volume", W / 2f + 150f, 168f, () => ShowVolumeSettings(fromPause));
             var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 208f, 36f);
@@ -6072,14 +6104,14 @@ namespace Maeda
             {
                 Sound.StreetOn = !Sound.StreetOn;
                 street.sprite = Art(Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off");
-                Sound.Play("button", .8f); Fx.Pop(street.transform, .08f);
+                Sound.Play("button", ClickVolume); Fx.Pop(street.transform, .08f);
             });
             var battery = Center(Spr(p, FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off", OPanelItem), W / 2f, 248f, 36f);
             AddHit(Layer.Panel, battery, () =>
             {
                 FrameRate.Battery = !FrameRate.Battery;
                 battery.sprite = Art(FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off");
-                Sound.Play("button", .8f); Fx.Pop(battery.transform, .08f);
+                Sound.Play("button", ClickVolume); Fx.Pop(battery.transform, .08f);
             });
             PanelButton(p, "Text/btn_cloud_settings", W / 2f + 150f, 248f, () => ShowCloudSettings(fromPause));
             PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowSettings(fromPause));
@@ -6117,7 +6149,7 @@ namespace Maeda
             {
                 CloudSave.Enabled = !CloudSave.Enabled;
                 cloud.sprite = Art(CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off");
-                Sound.Play("button", .8f); Fx.Pop(cloud.transform, .08f);
+                Sound.Play("button", ClickVolume); Fx.Pop(cloud.transform, .08f);
             });
             PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowAudioSettings(fromPause));
             Pop(p);
@@ -6126,6 +6158,7 @@ namespace Maeda
         void ShowHelp(bool fromPause, bool fromSettings = false)
         {
             ClosePanel();
+            TakeDownPanel();
             _panel = new GameObject("web help").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
