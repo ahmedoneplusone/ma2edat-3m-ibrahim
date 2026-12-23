@@ -6072,10 +6072,6 @@ namespace Maeda
             AddHit(Layer.Panel, 140f, 68f, 140f, 36f, () => BuyExpansion(plateIcon), null, 3);
             AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => BuyExpansion(plateIcon), null, 4);
 
-            // the port's extra cosmetic market, out of the sheet's way in the top-left corner
-            var looks = Center(Spr(panel, "Text/tab_looks_off", OPanelItem), 70f, 18f, 28f);
-            AddHit(Layer.Panel, looks, () => { _homeActive = false; ClosePanel(); _layer = Layer.Map; Go(ShowLooks); }, null, 2, 4f);
-
             float[] cardX = { 678.25f, 422.05f, 166.35f };
             for (int slot = 0; slot < 3; slot++)
             {
