@@ -6065,11 +6065,11 @@ namespace Maeda
             // The expansion sits in this row as two small icons and its price, the page's extensionCost (Ahmed,
             // 2026-12-23): no separate screen, no prose. The star gate still opens the old sheet, which is the only
             // thing that can say how many stars are missing.
-            var plateIcon = Center(Spr(panel, "Web/plate", OPanelItem), 176f, 85.5f, 20f);
+            var plateIcon = Center(Spr(panel, "Web/plate", OPanelItem), 168f, 85.5f, 20f);
             Center(Spr(panel, "Web/kettle", OPanelItem), 202f, 85.5f, 20f);
-            Center(Spr(panel, "UI/icon_coin", OPanelItem), 232f, 85.5f, 15f);
-            Number(panel, "400", 252f, 85.5f, OPanelItem, 15f);
-            AddHit(Layer.Panel, 160f, 69f, 120f, 34f, () => BuyExpansion(plateIcon), null, 3);
+            Center(Spr(panel, "UI/icon_coin", OPanelItem), 226f, 85.5f, 15f);
+            Number(panel, "400", 250f, 85.5f, OPanelItem, 15f);
+            AddHit(Layer.Panel, 140f, 68f, 140f, 36f, () => BuyExpansion(plateIcon), null, 3);
             AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => BuyExpansion(plateIcon), null, 4);
 
             // the port's extra cosmetic market, out of the sheet's way in the top-left corner
