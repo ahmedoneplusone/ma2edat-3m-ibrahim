@@ -365,14 +365,13 @@ workflows:
           # No -sdk, no -destination, no architecture overrides: the exported project is already a simulator
           # project. Overriding them is what produced device products, a device il2cpp.a linked into a
           # simulator build, and UnityFramework symbols missing.
-          # ARCHS=arm64 is load-bearing: this Mac is Apple Silicon (HOST_ARCH=arm64) and the exported
-          # project's ARCHS resolved to x86_64, so the app installed as "[iOS-simulator, x86_64]" and the
-          # simulator refused it: "Needs to Be Updated ... does not contain code for any platform and CPU
-          # architecture combination that is runnable on this device". ONLY_ACTIVE_ARCH=NO keeps Xcode from
-          # narrowing it back to one arch of its own choosing.
+          # The simulator slice stays x86_64, and that is not a mistake to fix with ARCHS=arm64: forcing arm64
+          # on 2026-12-23 failed in the linker, "ld: symbol(s) not found for architecture arm64" for the
+          # runtime symbols (_UnityUpdateDisplayListCache, _UnityUpdateMainDisplaySwapchain and friends), so
+          # Unity 6000.6.8f1 ships no arm64 simulator slice. The x86_64 app runs on this Apple Silicon Mac
+          # once Rosetta 2 is installed, which the step before this one does.
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
               -derivedDataPath out \
-              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO VALID_ARCHS=arm64 \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
               build > build.log 2>&1 ) || {
               echo "::error::xcodebuild failed."
@@ -382,6 +381,21 @@ workflows:
             }
           tail -10 "$DIR/build.log"
           find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -print || true
+
+      - name: Give the simulator Rosetta, so it can run the x86_64 slice
+        script: |
+          set -euo pipefail
+          # Unity has no arm64 simulator slice, so the app is x86_64, and an Apple Silicon Mac only runs that
+          # in the simulator through Rosetta 2. Without it simctl refuses the install with
+          # "does not contain code for any platform and CPU architecture combination that is runnable on
+          # this device", which is what happened on the first run of this workflow.
+          if arch -x86_64 /usr/bin/true >/dev/null 2>&1; then
+            echo "Rosetta already present"
+          else
+            echo "installing Rosetta 2"
+            sudo softwareupdate --install-rosetta --agree-to-license || true
+          fi
+          arch -x86_64 /usr/bin/true && echo "Rosetta runs x86_64 binaries"
 
       - name: Run it on a simulator and photograph it
         script: |
