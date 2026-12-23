@@ -4432,26 +4432,23 @@ namespace Maeda
         static readonly float[] SheetW = { 0f, 545.87f, 553.8f, 429f, 429f, 518.69f, 510.89f };
         static readonly float[] SheetH = { 0f, 269.36f, 239.89f, 265.2f, 166.56f, 259.95f, 259.02f };
         const float BookTitleY = 68.28f;
-        /// <summary>The button row stays the build's own 315. The web number I first used, 285.69, was measured on
-        /// the notebook sheet (main.ts:373), not on the friend sheet this screen imitates (main.ts:365), whose row
-        /// has not been measured yet. A wrong number in the branch is worse than the old one, because the next
-        /// person trusts it.</summary>
-        const float BookButtonY = 315f;
+        /// <summary>One class at a time: the friend sheet is the first screen moved to its own web box, and the
+        /// other twelve still draw the 380 Text/panel until a build can show the rest.</summary>
+        static readonly bool[] SheetOn = { false, false, true, false, false, false, false };
+        /// <summary>The friend sheet's own numbers, from the live page (main.ts:365). The name is the sheet's h2,
+        /// centre (421.98, 83.02). The rank, 35.83 x 27, sits at cx 510.13 and the bio, 176.3 x 27, at cx 404.07,
+        /// both on the line whose centre is 135.34. Three story paragraphs are 508.8 wide, centres 173.18, 218.4
+        /// and 263.62, a 45.22 pitch. The only control is the close, 42.89 square on (690.04, 99.51): the web has
+        /// no pager and no portrait on this sheet.</summary>
+        const float FriendNameX = 421.98f, FriendNameY = 83.02f;
+        const float FriendRankX = 510.13f, FriendBioX = 404.07f, FriendLineY = 135.34f;
+        const float FriendStoryX = 421.99f, FriendStoryY = 173.18f, FriendStoryGap = 45.22f, FriendStoryW = 508.8f;
+        const float FriendCloseX = 690.04f, FriendCloseY = 99.51f, FriendCloseSize = 42.89f;
         const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
-
-        Texture2D _friendTex;
-        Sprite _friendSprite;
-        void ClearFriendPortrait()
-        {
-            if (_friendSprite != null) Kill(_friendSprite);
-            if (_friendTex != null) Kill(_friendTex);
-            _friendSprite = null; _friendTex = null;
-        }
 
         Transform OpenPanel(PanelSheet sheet = PanelSheet.Book)
         {
             EndVolumeDrag();
-            ClearFriendPortrait();
             TakeDownPanel();
             _panel = new GameObject("panel").transform;
             _panel.SetParent(_overlayRoot, false);
@@ -4460,7 +4457,7 @@ namespace Maeda
             // The web's own sheet for this screen, from the table above: its own width, its own baked art, and a
             // height taken from the state the screen actually draws. Text/panel is 380 wide, which is wrong too,
             // but it is the state the player has been looking at, so it stays until a build can show the rest.
-            if (WebSheet && SheetArt[(int)sheet] != null)
+            if ((WebSheet || SheetOn[(int)sheet]) && SheetArt[(int)sheet] != null)
                 Stretch(Spr(_panel, SheetArt[(int)sheet], OPanel), W / 2f, WebSheetCy, SheetW[(int)sheet], SheetH[(int)sheet]);
             else
                 Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
@@ -4490,7 +4487,6 @@ namespace Maeda
         void ClosePanel()
         {
             EndVolumeDrag();
-            ClearFriendPortrait();
             if (_panel != null) { _panel.gameObject.SetActive(false); Kill(_panel.gameObject); }
             _panel = null;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
@@ -5012,29 +5008,25 @@ namespace Maeda
         {
             id = (id % Friends.Count + Friends.Count) % Friends.Count;
             var p = OpenPanel(PanelSheet.Workshop);
-            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), W / 2f, BookTitleY, 300f);
-            FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), W / 2f, 122f, 330f);
-            _friendTex = GaitFigure.Render(id, 0f);
-            if (_friendTex != null)
-            {
-                _friendSprite = Sprite.Create(_friendTex, new Rect(0f, 0f, _friendTex.width, _friendTex.height), new Vector2(.5f, .5f), 100f);
-                var portrait = Spr(p, null, OPanelItem);
-                portrait.sprite = _friendSprite;
-                Fit(portrait, W / 2f - 140f, 190f, 85f, 108f);
-            }
             int visits = Friends.Visits(id);
+            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), FriendNameX, FriendNameY, 300f);
+            FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem), FriendRankX, FriendLineY, 130f);
+            FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), FriendBioX, FriendLineY, 330f);
             for (int story = 0; story < 3; story++)
             {
                 string label = Friends.StoryOpen(visits, story) ? "friend_story_" + id + "_" + story : "friend_locked_" + story;
-                FitCenter(Spr(p, "Text/" + label, OPanelItem), W / 2f + 45f, 158f + story * 34f, 250f);
+                FitCenter(Spr(p, "Text/" + label, OPanelItem), FriendStoryX, FriendStoryY + story * FriendStoryGap, FriendStoryW);
             }
-            FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem), W / 2f + 45f, 264f, 130f);
-            FitCenter(Spr(p, "Text/friend_visits", OPanelItem), W / 2f - 100f, 270f, 68f);
-            Number(p, visits.ToString(), W / 2f - 145f, 270f, OPanelItem, 20f);
-            int current = id;
-            PanelButton(p, "Text/btn_book_prev", W / 2f + 116f, BookButtonY, () => ShowFriends(current - 1));
-            PanelButton(p, "Text/btn_book_next", W / 2f - 116f, BookButtonY, () => ShowFriends(current + 1));
-            PanelButton(p, "Text/btn_book_close", W / 2f, BookButtonY, () => ShowModes());
+            // the close is 42.89 square on the page; the baked art is 93px at the project's 400 ppu, so its size is
+            // set in design units rather than left at the picture's own
+            var close = Spr(p, "Web/sheet-close", OPanelItem);
+            Center(close, FriendCloseX, FriendCloseY, FriendCloseSize);
+            AddHit(Layer.Panel, close, () =>
+            {
+                Sound.Play("button", ClickVolume);
+                Fx.Pop(close.transform, -0.08f, 0.12f);
+                ShowModes();
+            }, null, 0, 2f);
             Pop(p);
         }
 
@@ -7231,9 +7223,9 @@ namespace Maeda
                 {
                     ShowMap();
                     ShowFriends(0);
-                    bool first = _panel != null && _friendSprite != null && _layer == Layer.Panel;
+                    bool first = _panel != null && _layer == Layer.Panel && _hits.FindIndex(h => h.layer == Layer.Panel) >= 0;
                     ShowFriends(1);
-                    if (first && _panel != null && _friendSprite != null && _layer == Layer.Panel) Debug.Log("[Maeda] friends flow passed");
+                    if (first && _panel != null && _layer == Layer.Panel && _hits.FindIndex(h => h.layer == Layer.Panel) >= 0) Debug.Log("[Maeda] friends flow passed");
                     return false;
                 }
                 if (flow == "book")
