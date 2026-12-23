@@ -365,8 +365,14 @@ workflows:
           # No -sdk, no -destination, no architecture overrides: the exported project is already a simulator
           # project. Overriding them is what produced device products, a device il2cpp.a linked into a
           # simulator build, and UnityFramework symbols missing.
+          # ARCHS=arm64 is load-bearing: this Mac is Apple Silicon (HOST_ARCH=arm64) and the exported
+          # project's ARCHS resolved to x86_64, so the app installed as "[iOS-simulator, x86_64]" and the
+          # simulator refused it: "Needs to Be Updated ... does not contain code for any platform and CPU
+          # architecture combination that is runnable on this device". ONLY_ACTIVE_ARCH=NO keeps Xcode from
+          # narrowing it back to one arch of its own choosing.
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
               -derivedDataPath out \
+              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO VALID_ARCHS=arm64 \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
               build > build.log 2>&1 ) || {
               echo "::error::xcodebuild failed."
@@ -379,7 +385,7 @@ workflows:
 
       - name: Run it on a simulator and photograph it
         script: |
-          set -uo pipefail
+          set -euo pipefail
           DIR=build/sim
           APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"
           if [ -z "$APP" ]; then
@@ -407,7 +413,10 @@ workflows:
           echo "device: $DEVICE"
           xcrun simctl boot "$DEVICE" 2>/dev/null || true
           xcrun simctl bootstatus "$DEVICE" -b || true
+          # A failed install must fail the step: with no -e the earlier run printed the failure, carried on,
+          # photographed the home screen and still reported success.
           xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl listapps "$DEVICE" | grep -E 'ma2edat|CFBundleIdentifier' | head -5 || true
           mkdir -p Logs/Sim
           # The launch output is evidence: a launch that fails must fail loudly, so no trailing || true on the
           # report of what it said.
