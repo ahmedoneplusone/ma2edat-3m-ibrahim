@@ -104,23 +104,44 @@ workflows:
       - name: Activate the Unity licence
         script: |
           set -euo pipefail
-          # A .ulf file, if the account has one, is the reliable path and is what the GitHub build uses.
           if [ -n "${UNITY_LICENSE:-}" ]; then
             mkdir -p "/Library/Application Support/Unity"
             printf '%s' "$UNITY_LICENSE" > "/Library/Application Support/Unity/Unity_lic.ulf"
             echo "wrote Unity_lic.ulf from UNITY_LICENSE"
           fi
-          # Then the account. No -nographics here on purpose: with it the editor asks the licensing backend
-          # for com.unity.editor.headless, which this Personal account does not have, and the step dies with
-          # "Found 0 entitlement groups and 0 free entitlements". The GitHub runner activates from a normal
-          # editor session and gets a seat assigned (Status: [200] ASSIGN_SEAT) - same account, same secrets.
-          "$UNITY_PATH" -batchmode -quit -logFile activate.log \
-            -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || {
-              echo "::error::Unity licence activation failed. See activate.log."
-              tail -40 activate.log || true
+          # What GameCI actually runs, read from game-ci/cli's dist/platforms/mac/steps/activate.sh:
+          # it does not launch the editor for a Personal seat. It calls the licensing client that ships
+          # inside the editor with --activate-all --include-personal and the account, which is what prints
+          # "Seat ID: ...-UnityPersonal" and "Status: [200] ASSIGN_SEAT" in the successful GitHub runs.
+          # Launching the editor instead asks the licensing service for com.unity.editor.headless, which a
+          # Personal account does not have - that is the 404 we kept getting.
+          CLIENT="$UNITY_HOME/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client"
+          if [ ! -x "$CLIENT" ]; then
+            echo "::error::no licensing client at $CLIENT"
+            exit 1
+          fi
+          FLAGS="--activate-all"
+          if "$CLIENT" --help 2>&1 | grep -q -- "--include-personal"; then FLAGS="$FLAGS --include-personal"; fi
+          echo "licensing client: $("$CLIENT" --version 2>&1 | head -1 || true)"
+          for ATTEMPT in 1 2 3; do
+            set +e
+            "$CLIENT" $FLAGS --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > activate.log 2>&1
+            CODE=$?
+            set -e
+            cat activate.log
+            if grep -qE "ASSIGN_SEAT|Seat ID:" activate.log; then
+              echo "activation: seat assigned on attempt $ATTEMPT"
+              exit 0
+            fi
+            echo "activation attempt $ATTEMPT exited $CODE without a seat"
+            if grep -qiE "Machine bindings don't match|No license activation found for this computer" activate.log; then
+              echo "::error::this machine cannot take a seat for this licence"
               exit 1
-            }
-          tail -20 activate.log || true
+            fi
+            if [ "$ATTEMPT" -lt 3 ]; then sleep $((20 * ATTEMPT)); fi
+          done
+          echo "::error::Unity did not assign a seat after three attempts. If Unity ID shows three machines holding seats, release them there."
+          exit 1
 
       - name: Export the Xcode project from Unity
         script: |
