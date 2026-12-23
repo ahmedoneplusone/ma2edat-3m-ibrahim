@@ -91,6 +91,7 @@ namespace Maeda
 
         Camera _cam;
         Transform _root, _playRoot, _hudRoot, _overlayRoot, _mapRoot;
+        Transform _homeCoins, _shopFunds;
         static Sprite _white;
         static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
@@ -5457,7 +5458,7 @@ namespace Maeda
             // The web overlaps the coin counter and decoration button; the counter sits in the open space here.
             Center(Spr(_mapRoot, "Text/chip_dark", OStation + 4), 584f, 31f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
-            Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
+            _homeCoins = Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
             AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
             AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); }), null, 2);
             AddHit(Layer.Map, 698f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = true; Go(ShowShop); }), null, 2);
@@ -5467,6 +5468,17 @@ namespace Maeda
         }
 
         void HomeAction(Action action) { Sound.Play("button", ClickVolume); action(); }
+
+        /// <summary>
+        /// Redraws the coin counter behind a sheet. The sheet's own balance was live and the counter behind it was a
+        /// sprite drawn once when the home was built, so buying an upgrade changed one and not the other.
+        /// </summary>
+        void RefreshHomeCoins()
+        {
+            if (_homeCoins == null) return;
+            Clear(_homeCoins);
+            Number(_homeCoins, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
+        }
         void ShowSettingsFromHome() => HomeAction(() => ShowSettings());
 
         void AnimateHome(Transform heroRoot, SpriteRenderer play, SpriteRenderer dayLabel, Transform dayNumber)
@@ -6005,6 +6017,7 @@ namespace Maeda
             AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => { Sound.Play("button", ClickVolume); ShowExpansion(); }, null, 3);
             Center(Spr(panel, "UI/icon_coin", OPanel + 4), 410f, 96f, 25f);
             var funds = Number(panel, Save.Coins.ToString(), 443f, 96f, OPanel + 4, 23f);
+            _shopFunds = funds;
             foreach (var glyph in funds.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
             // The port's extra cosmetic market is still reachable without crowding the original equipment sheet.
             var looks = Center(Spr(panel, "Text/tab_looks_off", OPanelItem), 758f, 352f, 30f);
@@ -6054,19 +6067,18 @@ namespace Maeda
                 {
                     Center(Spr(panel, "UI/icon_coin", OPanel + 4), cx - 15f, 299f, 20f);
                     Number(panel, def.prices[rank].ToString(), cx + 17f, 299f, OPanel + 4, 22f);
+                    // The build time is not shown before the upgrade is bought: Ahmed asked for the clock to appear
+                    // only once a timer is actually running, not as black text under the buy button beforehand.
                     if (rank == 0) CardArt("footer-instant", OPanel + 4);
-                    else
-                    {
-                        var duration = Number(panel, rank == 1 ? "1:30" : "5:00", cx, 340f, OPanel + 4, 15f);
-                        foreach (var glyph in duration.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.45f, .2f, .07f, 1f);
-                    }
                     AddHit(Layer.Panel, cx - 68f, 274f, 136f, 52f, () =>
                     {
                         if (Time.unscaledTime - _lastShopPurchase < .5f) return;
                         if (!Upgrades.Buy(def)) { ShopNotice(button); return; }
                         _lastShopPurchase = Time.unscaledTime;
                         Sound.Play(Upgrades.Pending(def) ? "button" : "unlock", .9f);
-                        Sound.Play("coin", .6f); Haptics.Play(Haptics.Kind.Success); ShowShop();
+                        Sound.Play("coin", .6f); Haptics.Play(Haptics.Kind.Success);
+                        RefreshHomeCoins();
+                        ShowShop();
                     }, null, 2);
                 }
             }

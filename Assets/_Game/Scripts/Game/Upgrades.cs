@@ -18,6 +18,14 @@ namespace Maeda
             public float iconScale;
         }
 
+        // Every number in this file comes from the page, and these are the lines it comes from, so a change there
+        // can be followed here instead of argued with a screenshot:
+        //   src/economy.ts  prices = [65, 160, 320]          -> Def.prices
+        //   src/economy.ts  seconds = [0, 90, 300]           -> Buy()'s instant-first, then 90, then 300
+        //   src/economy.ts  extensionCost = 400              -> the cart expansion's price
+        //   src/economy.ts  skipBands = [50, 100, 150], rankFee = 50 -> SkipCost()
+        //   src/economy.ts  remaining()/complete()           -> Remaining() and Complete()
+        //   src/equipment.ts times/base                      -> the kitchen's capacities and cook times below
         public static readonly Def[] All =
         {
             // Keep the old save key: previous buyers of the ineffective extra-plate upgrade get this benefit.
@@ -56,7 +64,20 @@ namespace Maeda
         static string TargetKey(Def d) => "maeda." + d.key + ".target";
         public static bool Pending(Def d) => d != null && PlayerPrefs.GetInt(TargetKey(d), 0) > Level(d.key);
         public static int Remaining(Def d) => !Pending(d) ? 0 : (int)Math.Max(0L, PlayerPrefs.GetInt(UntilKey(d), 0) - Now);
-        public static int SkipCost(Def d) => Math.Max(0, (Remaining(d) - 15 + 9) / 10);
+        // Ported, not re-derived: src/economy.ts skipBands / rankFee / skipCost. The page prices a rush off the
+        // ladder the player is on - under 2:00 -> 50, up to 3:30 -> 100, above that -> 150 - and adds 50 for every
+        // rank above the first, so deep upgrades never get cheap to rush. The last 15 seconds stay free. The Unity
+        // side used to charge one coin per ten seconds, which is where the "7" on the skip button came from.
+        public static readonly int[] SkipBands = { 50, 100, 150 };
+        public const int SkipRankFee = 50;
+        public static int SkipCost(Def d)
+        {
+            if (d == null) return 0;
+            int left = Remaining(d);
+            if (left <= 15) return 0;
+            int band = left < 120 ? SkipBands[0] : left <= 210 ? SkipBands[1] : SkipBands[2];
+            return band + SkipRankFee * Math.Max(0, Level(d.key) - 1);
+        }
 
         static void ClearPending(Def d)
         {
