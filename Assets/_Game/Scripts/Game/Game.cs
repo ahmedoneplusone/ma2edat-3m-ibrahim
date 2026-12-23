@@ -6086,17 +6086,17 @@ namespace Maeda
                 int rank = Upgrades.Level(def.key);
                 bool pending = Upgrades.Pending(def);
                 Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 267.2f, 239f, 232f);
-                Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 273.9f, 150f, 18.1f);
-                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 300.1f, 80.8f, 26.8f);
+                Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 271.7f, 150f, 18.1f);
+                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 295f, 80.3f, 26f);
                 if (rank >= def.prices.Length)
                 {
-                    Fit(Spr(panel, "Web/store-button-locked-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
-                    Fit(Spr(panel, "Web/store-chip-max", OPanel + 4), cx, 370.5f, 108f, 22f);
+                    Fit(Spr(panel, "Web/store-button-locked-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
+                    Fit(Spr(panel, "Web/store-chip-max", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
                     continue;
                 }
                 if (pending)
                 {
-                    Fit(Spr(panel, "Web/store-button-orange-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
+                    Fit(Spr(panel, "Web/store-button-orange-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
                     var timer = new GameObject("shop timer").transform; timer.SetParent(panel, false);
                     int shown = -1;
                     Fx.Run(dt =>
@@ -6108,21 +6108,21 @@ namespace Maeda
                             if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
                             ShowShop(); return false;
                         }
-                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 336.1f, OPanelItem, 18f); }
+                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 329f, OPanelItem, 18f); }
                         return true;
                     });
-                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 370.5f, 77.9f, 22f);
-                    AddHit(Layer.Panel, cx - 114f, 318.6f, 228f, 34.9f, () => ShowUpgradeSkip(def), null, 2);
+                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
+                    AddHit(Layer.Panel, cx - 113.45f, 312f, 226.9f, 34f, () => ShowUpgradeSkip(def), null, 2);
                 }
                 else
                 {
-                    Fit(Spr(panel, "Web/store-button-green-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
-                    Center(Spr(panel, "UI/icon_coin", OPanel + 5), cx - 16f, 336.1f, 18f);
-                    Number(panel, def.prices[rank].ToString(), cx + 16f, 336.1f, OPanel + 5, 18f);
+                    Fit(Spr(panel, "Web/store-button-green-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
+                    Center(Spr(panel, "UI/icon_coin", OPanel + 5), cx - 16f, 329f, 18f);
+                    Number(panel, def.prices[rank].ToString(), cx + 16f, 329f, OPanel + 5, 18f);
                     // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets
                     // its فوري chip, and the clock appears once a timer is actually running.
-                    if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 370.5f, 73.1f, 22f);
-                    AddHit(Layer.Panel, cx - 114f, 318.6f, 228f, 34.9f, () =>
+                    if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
+                    AddHit(Layer.Panel, cx - 113.45f, 312f, 226.9f, 34f, () =>
                     {
                         if (Time.unscaledTime - _lastShopPurchase < .5f) return;
                         if (!Upgrades.Buy(def)) { ShopNotice(null); return; }
