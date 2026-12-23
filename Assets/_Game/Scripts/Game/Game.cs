@@ -6014,7 +6014,30 @@ namespace Maeda
             }, null, 5);
             AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
             AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
-            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => { Sound.Play("button", ClickVolume); ShowExpansion(); }, null, 3);
+            // The expansion is bought from this page now, not from a screen of its own: the plate and the reserve
+            // kettle as two small icons with the price on a strip under the cards (Ahmed, 2026-12-23). The page
+            // charges extensionCost 400 for it (src/economy.ts); the port's own toggle charged nothing.
+            void BuyExpansion(SpriteRenderer target)
+            {
+                if (Save.Expanded) return;
+                // Before the 24-star unlock the old sheet is still the only thing that can say how many stars are
+                // missing, so that one case still opens it; nothing else leaves this page.
+                if (!Save.CanExpand) { Sound.Play("button", ClickVolume); ShowExpansion(); return; }
+                if (Save.Coins < 400) { ShopNotice(target); return; }
+                PlayerPrefs.SetInt("maeda.coins", Save.Coins - 400);
+                if (!Save.SetExpanded(true)) { ShopNotice(target); return; }
+                Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success);
+                RefreshHomeCoins();
+                CloudSave.Touch(); PlayerPrefs.Save();
+                ShowShop();
+            }
+            var expansionStrip = Stretch(Spr(panel, "Text/card", OPanel + 3), 422f, 372f, 560f, 26f);
+            Center(Spr(panel, "Web/plate", OPanel + 4), 664f, 372f, 20f);
+            Center(Spr(panel, "Web/kettle", OPanel + 4), 636f, 372f, 20f);
+            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 556f, 372f, 17f);
+            Number(panel, "400", 585f, 372f, OPanel + 4, 17f);
+            AddHit(Layer.Panel, 142f, 359f, 560f, 26f, () => BuyExpansion(expansionStrip), null, 3);
+            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => BuyExpansion(expansionStrip), null, 3);
             Center(Spr(panel, "UI/icon_coin", OPanel + 4), 410f, 96f, 25f);
             var funds = Number(panel, Save.Coins.ToString(), 443f, 96f, OPanel + 4, 23f);
             _shopFunds = funds;
