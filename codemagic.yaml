@@ -53,7 +53,7 @@ workflows:
             "$UNITY_PATH" -version
             exit 0
           fi
-          # 4.99 GB editor plus 874 MB iOS support, from Unity's own CDN for this changeset.
+          # 4.99 GB editor plus 874 MB iOS support, from Unity's own CDN for this changeset. No Hub, no sign-in.
           EDITOR="$UNITY_DOWNLOAD/MacEditorInstallerArm64/Unity-$UNITY_VERSION.pkg"
           IOS="$UNITY_DOWNLOAD/MacEditorTargetInstaller/UnitySetup-iOS-Support-for-Editor-$UNITY_VERSION.pkg"
           echo "downloading $EDITOR"
@@ -65,11 +65,23 @@ workflows:
           sudo installer -pkg /tmp/unity-editor.pkg -target /
           echo "installing iOS build support"
           sudo installer -pkg /tmp/unity-ios.pkg -target /
-          if [ ! -x "$UNITY_PATH" ]; then
-            echo "::error::Unity $UNITY_VERSION is not at $UNITY_PATH after installing both packages."
-            ls -la /Applications/Unity/Hub/Editor 2>/dev/null || true
+          # The package decides where it lands; build 6b2b8ccf374a6c4fdf3eb44a showed it is not the Hub path
+          # every other step assumes, so find it and move it there rather than guess a second time.
+          FOUND="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1)"
+          if [ -z "$FOUND" ]; then
+            echo "::error::Unity $UNITY_VERSION installed but no Unity.app was found under /Applications."
+            ls -la /Applications | head -40
+            sudo find /Applications -maxdepth 4 -name "*.app" -type d | head -30
             exit 1
           fi
+          echo "installed at: $FOUND"
+          sudo mkdir -p "/Applications/Unity/Hub/Editor/$UNITY_VERSION"
+          if [ "$FOUND" != "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app" ]; then
+            sudo rm -rf "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app"
+            sudo mv "$FOUND" "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app"
+          fi
+          test -d "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app/PlaybackEngines/iOSSupport" \
+            || echo "::warning::no iOSSupport playback engine in the editor; the export may fail for that reason."
           "$UNITY_PATH" -version
 
       - name: Activate the Unity licence
@@ -163,7 +175,7 @@ workflows:
       cache_paths:
         # The editor the unity: key installs, so a second run does not pay for it again, and Unity's own
         # import cache, which is the part that actually shortens a build.
-        - /Applications/Unity/Hub/Editor/6000.6.8f1
+        - /Applications/Unity
         - $HOME/Library/Unity/cache
 
     artifacts:
