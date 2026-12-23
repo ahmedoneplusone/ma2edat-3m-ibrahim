@@ -4154,7 +4154,7 @@ namespace Maeda
             _mode = stars > 0 ? Mode.Won : Mode.Lost;
             StopSpeech();
             Sound.Street(false);
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.None);
             FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
             AddReceiptButton(p);
             for (int i = 0; i < 3; i++)
@@ -4404,10 +4404,33 @@ namespace Maeda
         const float PanelTitleY = 83f;     // centre of the panel's green header
         /// <summary>The friend sheet's title centre, from the live web page: .sheet h2 is one global rule and runs
         /// 43.36 to 93.20, so its centre is 68.28. Unverified until a frame exists.</summary>
-        /// <summary>Draw the panels on the web's own sheet instead of the old 380-wide Text/panel.</summary>
-        const bool WebSheet = true;
-        /// <summary>The web's .sheet box: 546 x 269.36, centred at (422, 210.6) on the 844 x 390 design screen.</summary>
-        const float WebSheetW = 545.87f, WebSheetH = 271f, WebSheetCy = 210.6f;
+        /// <summary>Draw each panel on its own web sheet instead of the old 380-wide Text/panel. Off while the
+        /// shipped state is the 380 the player has been looking at: on 22 Dec this file drew one 546-wide sheet
+        /// behind all thirteen panels, which is the notebook's own width and wrong for twelve of them.</summary>
+        const bool WebSheet = false;
+        /// <summary>The web's .sheet box is centred at (422, 210.6) on the 844 x 390 design screen.</summary>
+        const float WebSheetCy = 210.6f;
+        /// <summary>
+        /// One row per sheet class, measured on the live page at 844 x 390 where the overlay's font-size is
+        /// 3.9px/em. .sheet itself is width 110em, but four classes override it, so there is no single panel
+        /// size; the px here are getBoundingClientRect on the open sheet, and the em is the CSS rule that set it.
+        ///   class        em    px width x height        build screens
+        ///   .book        140   546      x 269.36        ShowModes, ShowWeekly (295.66 with four customer cards)
+        ///   .workshop    142   553.8    x 239.89        ShowFriends (decorate sheet is 333.28, drawn by FinishVariant)
+        ///   .result      110   429      x 265.2         ShowWinLegacy, ShowLoseLegacy (won shifts 44.85 right)
+        ///   .leave       110   429      x 166.56        RequestLeave
+        ///   .prefs       133   518.69   x 259.95        ShowAudioSettings, ShowVolumeSettings, ShowCloudSettings
+        ///   .support     131   510.89   x 259.02        no screen yet
+        ///   .brief       150   585      x 215.94        the day card, not an OpenPanel screen
+        ///   .journey     174   678.59   x 271.19        the route sheet, not an OpenPanel screen
+        ///   .store       200   780      x 347.11        the upgrade shop, not an OpenPanel screen
+        /// Heights follow each sheet's own content, so a row is only right for the state the build draws.
+        /// </summary>
+        enum PanelSheet { None, Book, Workshop, Result, Leave, Prefs, Support }
+        static readonly string[] SheetArt =
+            { null, "Web/panel-sheet", "Web/sheet-workshop", "Web/sheet-result", "Web/sheet-leave", "Web/sheet-prefs", "Web/sheet-support" };
+        static readonly float[] SheetW = { 0f, 545.87f, 553.8f, 429f, 429f, 518.69f, 510.89f };
+        static readonly float[] SheetH = { 0f, 271f, 239.89f, 265.2f, 166.56f, 259.95f, 259.02f };
         const float BookTitleY = 68.28f;
         /// <summary>The button row stays the build's own 315. The web number I first used, 285.69, was measured on
         /// the notebook sheet (main.ts:373), not on the friend sheet this screen imitates (main.ts:365), whose row
@@ -4425,7 +4448,7 @@ namespace Maeda
             _friendSprite = null; _friendTex = null;
         }
 
-        Transform OpenPanel()
+        Transform OpenPanel(PanelSheet sheet = PanelSheet.Book)
         {
             EndVolumeDrag();
             ClearFriendPortrait();
@@ -4434,12 +4457,11 @@ namespace Maeda
             _panel.SetParent(_overlayRoot, false);
             var dim = Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(0.08f, 0.05f, 0.03f, 0.62f), OOverlay);
             dim.name = "dim";
-            // The web's own sheet, once, for every panel that uses this one: .sheet is width 110em with a 1em
-            // border and 8.5/5/5em padding, which is 546 x 269.36 design units, and the art was baked from the
-            // live page at the game's own device scale. Text/panel was 380 wide, 166 short of the thing he is
-            // comparing against. One flip back if a frame says otherwise.
-            if (WebSheet)
-                Stretch(Spr(_panel, "Web/panel-sheet", OPanel), W / 2f, WebSheetCy, WebSheetW, WebSheetH);
+            // The web's own sheet for this screen, from the table above: its own width, its own baked art, and a
+            // height taken from the state the screen actually draws. Text/panel is 380 wide, which is wrong too,
+            // but it is the state the player has been looking at, so it stays until a build can show the rest.
+            if (WebSheet && SheetArt[(int)sheet] != null)
+                Stretch(Spr(_panel, SheetArt[(int)sheet], OPanel), W / 2f, WebSheetCy, SheetW[(int)sheet], SheetH[(int)sheet]);
             else
                 Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
             _panelBody = _panel;
@@ -4602,7 +4624,7 @@ namespace Maeda
                 else Go(ShowHome);
             }
             if (!_shiftStarted) { LeaveShift(); return; }
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Leave);
             FitCenter(Spr(p, retry ? "Text/title_leave_retry" : "Text/title_leave_map", OPanelItem), W / 2f, PanelTitleY, 300f);
             FitCenter(Spr(p, retry ? "Text/leave_note_retry" : "Text/leave_note_map", OPanelItem), W / 2f, 164f, 350f);
             PanelButton(p, retry ? "Text/btn_leave_retry" : "Text/btn_leave_map", W / 2f + 78f, 255f, LeaveShift);
@@ -4620,7 +4642,7 @@ namespace Maeda
         void ShowWinLegacy(int stars)
         {
             StopSpeech();
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Result);
             Center(Spr(p, "Text/title_win", OPanelItem), W / 2f, PanelTitleY, 42f);
             AddReceiptButton(p);
             Sound.Play("win", 0.9f, 0f);
@@ -4728,7 +4750,7 @@ namespace Maeda
         void ShowLoseLegacy()
         {
             StopSpeech();
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Result);
             Center(Spr(p, "Text/title_lose", OPanelItem), W / 2f, PanelTitleY, 44f);
             AddReceiptButton(p);
             Sound.Play("lose", 0.9f, 0f);
@@ -4899,7 +4921,7 @@ namespace Maeda
 
         void ShowModes()
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Book);
             FitCenter(Spr(p, "Text/title_modes", OPanelItem), W / 2f, PanelTitleY, 300f);
             FitCenter(Spr(p, "Text/intro_endless", OPanelItem), W / 2f, 120f, 340f);
             PanelButton(p, "Text/btn_endless", W / 2f, 151f,
@@ -4917,7 +4939,7 @@ namespace Maeda
         void ShowWeekly()
         {
             int challenge = Weekly.Challenge, count = Weekly.Progress, goal = Weekly.Goals[challenge];
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Book);
             FitCenter(Spr(p, "Text/title_weekly", OPanelItem), W / 2f, PanelTitleY, 300f);
             FitCenter(Spr(p, "Text/weekly_name_" + challenge, OPanelItem), W / 2f, 126f, 330f);
             Number(p, count + "/" + goal, W / 2f, 153f, OPanelItem + 1, 22f);
@@ -4989,7 +5011,7 @@ namespace Maeda
         void ShowFriends(int id)
         {
             id = (id % Friends.Count + Friends.Count) % Friends.Count;
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Workshop);
             FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), W / 2f, BookTitleY, 300f);
             FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), W / 2f, 122f, 330f);
             _friendTex = GaitFigure.Render(id, 0f);
@@ -5856,7 +5878,7 @@ namespace Maeda
         /// <summary>The daily gift: seven days in a row (day 1 on the right), today's lit, taken days ticked.</summary>
         void ShowGift()
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.None);
             Center(Spr(p, "Text/title_daily", OPanelItem), W / 2f, PanelTitleY, 42f);
             int cur = Extras.GiftDay;
             bool waiting = Extras.GiftWaiting;
@@ -5899,7 +5921,7 @@ namespace Maeda
         /// <summary>Today's three tasks: what to do, how far along, the coins, and a button to collect.</summary>
         void ShowTasks()
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.None);
             Center(Spr(p, "Text/title_tasks", OPanelItem), W / 2f, PanelTitleY, 42f);
             var tasks = Extras.TodayTasks;
             for (int i = 0; i < Extras.TaskCount; i++)
@@ -6137,7 +6159,7 @@ namespace Maeda
 
         void ShowAudioSettings(bool fromPause)
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Prefs);
             FitCenter(Spr(p, "Text/title_audio", OPanelItem), W / 2f, PanelTitleY, 300f);
             var effects = Center(Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem), W / 2f, 128f, 36f);
             AddHit(Layer.Panel, effects, () =>
@@ -6175,7 +6197,7 @@ namespace Maeda
 
         void ShowVolumeSettings(bool fromPause)
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Prefs);
             FitCenter(Spr(p, "Text/title_volume", OPanelItem), W / 2f, PanelTitleY, 300f);
             var channels = new[] { Sound.Channel.Music, Sound.Channel.Voice, Sound.Channel.Effects, Sound.Channel.Street };
             for (int row = 0; row < channels.Length; row++)
@@ -6196,7 +6218,7 @@ namespace Maeda
 
         void ShowCloudSettings(bool fromPause)
         {
-            var p = OpenPanel();
+            var p = OpenPanel(PanelSheet.Prefs);
             FitCenter(Spr(p, "Text/title_cloud", OPanelItem), W / 2f, PanelTitleY, 300f);
             FitCenter(Spr(p, "Text/cloud_note", OPanelItem), W / 2f, 140f, 320f);
             var cloud = Center(Spr(p, CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off", OPanelItem), W / 2f, 200f, 42f);
