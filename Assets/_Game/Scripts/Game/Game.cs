@@ -363,7 +363,7 @@ namespace Maeda
                 Sound.Play("button", ClickVolume);
                 Fx.Pop(art.transform, -0.08f, 0.12f);
                 close();
-            }, null, 9, 2f);
+            }, null, 9);
             return art;
         }
 
