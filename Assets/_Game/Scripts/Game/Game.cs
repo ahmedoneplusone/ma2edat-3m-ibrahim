@@ -5528,11 +5528,21 @@ namespace Maeda
             _layer = Layer.Panel;
             Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
             Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 187f, 714f, 330f);
-            Stretch(Spr(_panel, "Web/journey-route-" + _journeyHood, OPanel + 1), 422f, 210.5f, 658f, 235f);
+            // The overview always shows the district the player is actually in; only the zoomed view shows the one
+            // being previewed. Tapping a stop set _journeyHood, and coming back to the list kept that district's
+            // background - Alexandria stayed behind the districts list. The page's `page` does the same thing, so
+            // this is deliberately better than the page rather than a copy of it.
+            int routeHood = zoom ? _journeyHood : LevelDef.HoodOf(Save.Unlocked);
+            Stretch(Spr(_panel, "Web/journey-route-" + routeHood, OPanel + 1), 422f, 210.5f, 658f, 235f);
             Stretch(Spr(_panel, zoom ? "Web/journey-path-days" : "Web/journey-path-overview", OPanel + 2), 422f, 210.5f, 658f, 235f);
             Stretch(Spr(_panel, "Web/journey-title-" + (zoom ? _journeyHood + 1 : 0), OPanel + 5), 422f, 187f, 714f, 330f);
             Stretch(Spr(_panel, "Web/journey-close", OPanel + 6), 422f, 187f, 714f, 330f);
-            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () => { Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map; }, null, 5);
+            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () =>
+            {
+                Sound.Play("button", ClickVolume);
+                _journeyHood = LevelDef.HoodOf(Save.Unlocked);
+                ClosePanel(); _layer = Layer.Map;
+            }, null, 5);
             if (!zoom)
             {
                 float[] xs = { 107f, 186f, 284f, 376f, 468f, 560f, 646f };
