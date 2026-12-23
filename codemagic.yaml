@@ -100,8 +100,11 @@ workflows:
             printf '%s' "$UNITY_LICENSE" > "/Library/Application Support/Unity/Unity_lic.ulf"
             echo "wrote Unity_lic.ulf from UNITY_LICENSE"
           fi
-          # Then the account, which is what personal licences activate with in batch mode.
-          "$UNITY_PATH" -batchmode -nographics -quit -logFile activate.log \
+          # Then the account. No -nographics here on purpose: with it the editor asks the licensing backend
+          # for com.unity.editor.headless, which this Personal account does not have, and the step dies with
+          # "Found 0 entitlement groups and 0 free entitlements". The GitHub runner activates from a normal
+          # editor session and gets a seat assigned (Status: [200] ASSIGN_SEAT) - same account, same secrets.
+          "$UNITY_PATH" -batchmode -quit -logFile activate.log \
             -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || {
               echo "::error::Unity licence activation failed. See activate.log."
               tail -40 activate.log || true
