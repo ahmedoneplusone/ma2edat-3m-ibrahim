@@ -5083,7 +5083,7 @@ namespace Maeda
         const float NoteCardW = 121.73f, NoteCardH = 54f, NoteCardPitch = 126.42f, NoteCardY = 143f;
         const float NoteGoalW = 248.16f, NoteGoalH = 70f, NoteGoalY = 231f;
         const float NoteModeH = 44f, NoteModeY = 330f;
-        const float NoteBody = 12f, NoteLabel = 13f, NoteSmall = 10f, NoteTiny = 9f;
+        const float NoteBody = 12f, NoteLabel = 13f, NoteSmall = 10f, NoteTiny = 10f;
 
         void ShowModes()
         {
