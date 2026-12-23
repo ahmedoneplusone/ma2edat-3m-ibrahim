@@ -6012,7 +6012,7 @@ namespace Maeda
 
         void ShopNotice(SpriteRenderer button)
         {
-            Kick(button);
+            if (button != null) Kick(button);
             if (_shopHint != null) Kill(_shopHint.gameObject);
             var hint = new GameObject("shop insufficient coins").transform;
             hint.SetParent(_panel, false); _shopHint = hint;
@@ -6034,78 +6034,69 @@ namespace Maeda
             _panel = new GameObject("web upgrade shop").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
-            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/shop-" + name, order), 422f, 195f, 584f, 390f);
-            ScreenArt("frame", OPanel); ScreenArt("title", OPanel + 5); ScreenArt("close", OPanel + 6);
-            PanelDismiss(panel, () =>
+            Backdrop(panel);
+            // The page's own store sheet, re-baked at 3.09 px per design unit from the page at 844x390: 780 x 347.1
+            // centred on (422, 210.55), with its title pill 212.1 x 51.1 at (422, 36.9) and its exit 44 square at
+            // (785.2, 63.9). Everything inside is placed from the page's measured rects - tabs 249 x 33 at y 127.3 on
+            // x 172.4 / 422 / 671.6, the balance 79.9 x 33 at (95.95, 85.5), cards 239 x 245 at x 166.35 / 422.05 /
+            // 678.25 - and the card is drawn 232 tall instead of 245 so the chip stays inside the sheet, because the
+            // page scrolls its body and ours cannot.
+            Stretch(Spr(panel, "Web/store-sheet", OPanel), 422f, 210.55f, 780f, 347.1f);
+            Fit(Spr(panel, "Web/store-title", OPanel + 5), 422f, 36.9f, 212.1f, 51.1f);
+            var close = Spr(panel, "Web/store-close", OPanelItem + 3);
+            Center(close, 785.2f, 63.9f, 44f);
+            AddHit(Layer.Panel, 785.2f - 29f, 63.9f - 29f, 58f, 58f, () =>
             {
-                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
+                Sound.Play("button", ClickVolume);
+                Fx.Pop(close.transform, -0.08f, 0.12f);
+                ClosePanel(); _layer = Layer.Map;
                 if (_marketFromHome) ShowHome(); else Go(ShowMap);
-            }, 130f, 0f, 584f, 390f);
-            ScreenArt("tabs-" + _shopPage, OPanel + 4);
-            AddHit(Layer.Panel, 661f, 24f, 50f, 50f, () =>
-            {
-                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
-                if (_marketFromHome) ShowHome(); else Go(ShowMap);
-            }, null, 5);
-            AddHit(Layer.Panel, 514f, 113f, 100f, 39f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
-            AddHit(Layer.Panel, 330f, 113f, 178f, 39f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
-            // The expansion is bought from this page now, not from a screen of its own: the plate and the reserve
-            // kettle as two small icons with the price on a strip under the cards (Ahmed, 2026-12-23). The page
-            // charges extensionCost 400 for it (src/economy.ts); the port's own toggle charged nothing.
-            void BuyExpansion(SpriteRenderer target)
-            {
-                if (Save.Expanded) return;
-                // Before the 24-star unlock the old sheet is still the only thing that can say how many stars are
-                // missing, so that one case still opens it; nothing else leaves this page.
-                if (!Save.CanExpand) { Sound.Play("button", ClickVolume); ShowExpansion(); return; }
-                if (Save.Coins < 400) { ShopNotice(target); return; }
-                PlayerPrefs.SetInt("maeda.coins", Save.Coins - 400);
-                if (!Save.SetExpanded(true)) { ShopNotice(target); return; }
-                Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success);
-                RefreshHomeCoins();
-                CloudSave.Touch(); PlayerPrefs.Save();
-                ShowShop();
-            }
-            var expansionStrip = Stretch(Spr(panel, "Text/card", OPanel + 3), 422f, 372f, 560f, 26f);
-            Center(Spr(panel, "Web/plate", OPanel + 4), 664f, 372f, 20f);
-            Center(Spr(panel, "Web/kettle", OPanel + 4), 636f, 372f, 20f);
-            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 556f, 372f, 17f);
-            Number(panel, "400", 585f, 372f, OPanel + 4, 17f);
-            AddHit(Layer.Panel, 142f, 359f, 560f, 26f, () => BuyExpansion(expansionStrip), null, 3);
-            AddHit(Layer.Panel, 227f, 113f, 102f, 39f, () => BuyExpansion(expansionStrip), null, 3);
-            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 410f, 96f, 25f);
-            var funds = Number(panel, Save.Coins.ToString(), 443f, 96f, OPanel + 4, 23f);
-            _shopFunds = funds;
-            foreach (var glyph in funds.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
-            // The port's extra cosmetic market is still reachable without crowding the original equipment sheet.
-            var looks = Center(Spr(panel, "Text/tab_looks_off", OPanelItem), 758f, 352f, 30f);
+            }, null, 9);
+            float[] tabX = { 172.4f, 422f, 671.6f };
+            for (int i = 0; i < 3; i++)
+                Fit(Spr(panel, "Web/store-tab-" + i + "-" + (i == _shopPage ? "on" : "off"), OPanel + 4), tabX[i], 127.3f, 249f, 33f);
+            AddHit(Layer.Panel, 298.1f, 111.3f, 247.8f, 32f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
+            AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
+            // the balance, live: the page's own button art carries a coin and a number that would go stale
+            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 74f, 85.5f, 17f);
+            Number(panel, Save.Coins.ToString(), 104f, 85.5f, OPanel + 4, 17f);
+
+            // The expansion sits in this row as two small icons and its price, the page's extensionCost (Ahmed,
+            // 2026-12-23): no separate screen, no prose. The star gate still opens the old sheet, which is the only
+            // thing that can say how many stars are missing.
+            var plateIcon = Center(Spr(panel, "Web/plate", OPanelItem), 176f, 85.5f, 20f);
+            Center(Spr(panel, "Web/kettle", OPanelItem), 202f, 85.5f, 20f);
+            Center(Spr(panel, "UI/icon_coin", OPanelItem), 232f, 85.5f, 15f);
+            Number(panel, "400", 252f, 85.5f, OPanelItem, 15f);
+            AddHit(Layer.Panel, 160f, 69f, 120f, 34f, () => BuyExpansion(plateIcon), null, 3);
+            AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => BuyExpansion(plateIcon), null, 4);
+
+            // the port's extra cosmetic market, out of the sheet's way in the top-left corner
+            var looks = Center(Spr(panel, "Text/tab_looks_off", OPanelItem), 70f, 18f, 28f);
             AddHit(Layer.Panel, looks, () => { _homeActive = false; ClosePanel(); _layer = Layer.Map; Go(ShowLooks); }, null, 2, 4f);
 
+            float[] cardX = { 678.25f, 422.05f, 166.35f };
             for (int slot = 0; slot < 3; slot++)
             {
                 int index = _shopPage * 3 + slot;
                 var def = Array.Find(Upgrades.All, item => item.key == ShopKeys[index]);
                 if (def == null) continue;
                 string key = ShopArtKeys[index];
-                float cx = 587f - 165f * slot, cy = 251f;
-                void CardArt(string name, int order) => Stretch(Spr(panel, "Web/shop-" + name, order), cx, cy, 182f, 210f);
+                float cx = cardX[slot];
                 int rank = Upgrades.Level(def.key);
                 bool pending = Upgrades.Pending(def);
-                CardArt("item-" + key, OPanel + 2);
-                CardArt("desc-" + key + "-" + rank, OPanel + 3);
-                for (int star = 0; star < 3; star++)
-                    Center(Spr(panel, star < rank ? "UI/icon_star" : "UI/icon_star_empty", OPanel + 3), cx + (star - 1) * 26f, 257.5f, 24f);
-                string color = pending ? "orange" : rank >= def.prices.Length ? "locked" : "green";
-                var button = Stretch(Spr(panel, "Web/shop-button-" + color, OPanel + 3), cx, cy, 182f, 210f);
+                Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 267.2f, 239f, 232f);
+                Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 273.9f, 150f, 18.1f);
+                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 300.1f, 80.8f, 26.8f);
                 if (rank >= def.prices.Length)
                 {
-                    CardArt("max-label", OPanel + 4); CardArt("footer-max", OPanel + 4);
+                    Fit(Spr(panel, "Web/store-button-locked-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
+                    Fit(Spr(panel, "Web/store-chip-max", OPanel + 4), cx, 370.5f, 108f, 22f);
                     continue;
                 }
                 if (pending)
                 {
-                    CardArt("footer-speed", OPanel + 4);
+                    Fit(Spr(panel, "Web/store-button-orange-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
                     var timer = new GameObject("shop timer").transform; timer.SetParent(panel, false);
                     int shown = -1;
                     Fx.Run(dt =>
@@ -6117,22 +6108,24 @@ namespace Maeda
                             if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
                             ShowShop(); return false;
                         }
-                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 299f, OPanel + 4, 21f); }
+                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 336.1f, OPanelItem, 18f); }
                         return true;
                     });
-                    AddHit(Layer.Panel, cx - 68f, 274f, 136f, 52f, () => ShowUpgradeSkip(def), null, 2);
+                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 370.5f, 77.9f, 22f);
+                    AddHit(Layer.Panel, cx - 114f, 318.6f, 228f, 34.9f, () => ShowUpgradeSkip(def), null, 2);
                 }
                 else
                 {
-                    Center(Spr(panel, "UI/icon_coin", OPanel + 4), cx - 15f, 299f, 20f);
-                    Number(panel, def.prices[rank].ToString(), cx + 17f, 299f, OPanel + 4, 22f);
-                    // The build time is not shown before the upgrade is bought: Ahmed asked for the clock to appear
-                    // only once a timer is actually running, not as black text under the buy button beforehand.
-                    if (rank == 0) CardArt("footer-instant", OPanel + 4);
-                    AddHit(Layer.Panel, cx - 68f, 274f, 136f, 52f, () =>
+                    Fit(Spr(panel, "Web/store-button-green-plain", OPanel + 4), cx, 336.1f, 228f, 34.9f);
+                    Center(Spr(panel, "UI/icon_coin", OPanel + 5), cx - 16f, 336.1f, 18f);
+                    Number(panel, def.prices[rank].ToString(), cx + 16f, 336.1f, OPanel + 5, 18f);
+                    // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets
+                    // its فوري chip, and the clock appears once a timer is actually running.
+                    if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 370.5f, 73.1f, 22f);
+                    AddHit(Layer.Panel, cx - 114f, 318.6f, 228f, 34.9f, () =>
                     {
                         if (Time.unscaledTime - _lastShopPurchase < .5f) return;
-                        if (!Upgrades.Buy(def)) { ShopNotice(button); return; }
+                        if (!Upgrades.Buy(def)) { ShopNotice(null); return; }
                         _lastShopPurchase = Time.unscaledTime;
                         Sound.Play(Upgrades.Pending(def) ? "button" : "unlock", .9f);
                         Sound.Play("coin", .6f); Haptics.Play(Haptics.Kind.Success);
@@ -6142,6 +6135,21 @@ namespace Maeda
                 }
             }
         }
+
+        /// <summary>Buys the cart expansion from the store row, at the page's own extensionCost.</summary>
+        void BuyExpansion(SpriteRenderer target)
+        {
+            if (Save.Expanded) return;
+            if (!Save.CanExpand) { Sound.Play("button", ClickVolume); ShowExpansion(); return; }
+            if (Save.Coins < 400) { ShopNotice(target); return; }
+            PlayerPrefs.SetInt("maeda.coins", Save.Coins - 400);
+            if (!Save.SetExpanded(true)) { ShopNotice(target); return; }
+            Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success);
+            RefreshHomeCoins();
+            CloudSave.Touch(); PlayerPrefs.Save();
+            ShowShop();
+        }
+
 
         static readonly float[] SkipTimerX = { 377.66f, 374.66f, 371.45f, 373.34f, 382.04f, 360.84f };
         // The web buttons shift as the price text changes; keep the touch boundary in their visible gap.
