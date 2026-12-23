@@ -346,6 +346,43 @@ namespace Maeda
             return sr;
         }
 
+        // The web's .exit is 42.89 square centred on (690.03, 52.8) for the widest sheet, and every sheet here is
+        // within 8 units of that width, so one place serves them all. Ahmed's rule, after the notebook trapped him
+        // on his phone with no way out: every screen that opens closes from the same spot, with the same hit area,
+        // and never under the header.
+        const float CloseX = 690.03f, CloseY = 52.8f, CloseSize = 42.89f, CloseHit = 58f;
+
+        /// <summary>Draws the shared close X and its hit. The hit is 58 square against the page's 42.89 because a
+        /// 43-unit target is a hard one on a phone.</summary>
+        SpriteRenderer PanelClose(Transform p, Action close)
+        {
+            var art = Spr(p, "Web/sheet-close", OPanelItem + 3);
+            Center(art, CloseX, CloseY, CloseSize);
+            AddHit(Layer.Panel, CloseX - CloseHit / 2f, CloseY - CloseHit / 2f, CloseHit, CloseHit, () =>
+            {
+                Sound.Play("button", ClickVolume);
+                Fx.Pop(art.transform, -0.08f, 0.12f);
+                close();
+            }, null, 9, 2f);
+            return art;
+        }
+
+        /// <summary>
+        /// The empty area around a sheet closes it, and the sheet itself swallows taps so nothing closes from inside.
+        /// The swallow is priority 1 and the buttons on the sheet are 2 and up, so a real control still wins; the
+        /// backdrop is priority 0. A reward or a confirmation passes dismiss:false - the page does not let those go
+        /// by a stray tap.
+        /// </summary>
+        void PanelShell(Transform p, Action close, float left, float top, float w, float h, bool dismiss = true)
+        {
+            AddHit(Layer.Panel, left, top, w, h, () => { }, null, 1);
+            if (dismiss && close != null) AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, close, null, 0);
+            if (close != null) PanelClose(p, close);
+        }
+
+        /// <summary>The default close for a sheet opened from the map: back to the map, the page's `panel = ''`.</summary>
+        void CloseToMap() { ClosePanel(); _layer = Layer.Map; }
+
         /// <summary>
         /// The page blurs whatever is behind a sheet (backdrop-filter: blur(0.65em), which is 2.535px at the
         /// overlay's 3.9px em) and lays rgba(41,12,40,.42) over it. Unity has no cheap blur for a live 2D scene,
@@ -4530,7 +4567,7 @@ namespace Maeda
             _cardTex.Clear();
         }
 
-        Transform OpenPanel(PanelSheet sheet = PanelSheet.Book)
+        Transform OpenPanel(PanelSheet sheet = PanelSheet.Book, Action close = null, bool ownClose = false, bool dismiss = true)
         {
             EndVolumeDrag();
             ClearCardFaces();
@@ -4547,6 +4584,12 @@ namespace Maeda
             else
                 Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
             _panelBody = _panel;
+            if (!ownClose)
+            {
+                float sw = SheetW[(int)sheet], sh = SheetH[(int)sheet];
+                if (!((WebSheet || SheetOn[(int)sheet]) && SheetArt[(int)sheet] != null)) { sw = 380f; sh = 380f; }
+                PanelShell(_panel, close ?? CloseToMap, W / 2f - sw / 2f, WebSheetCy - sh / 2f, sw, sh, dismiss);
+            }
             Sound.Play("whoosh", 0.5f);
             _layer = Layer.Panel;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
@@ -5231,7 +5274,7 @@ namespace Maeda
         void ShowFriends(int id)
         {
             id = (id % Friends.Count + Friends.Count) % Friends.Count;
-            var p = OpenPanel(PanelSheet.Workshop);
+            var p = OpenPanel(PanelSheet.Workshop, () => ShowModes());
             int visits = Friends.Visits(id);
             FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), FriendNameX, FriendNameY, 300f);
             FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem), FriendRankX, FriendLineY, 130f);
@@ -5245,16 +5288,8 @@ namespace Maeda
             int left = Friends.Left(visits);
             FitCenter(Spr(p, left > 0 ? "Text/friend_left_" + Mathf.Min(left, 4) : "Text/friend_family", OPanelItem),
                 FriendFootX, FriendFootY, 300f);
-            // the close is 42.89 square on the page; the baked art is 93px at the project's 400 ppu, so its size is
-            // set in design units rather than left at the picture's own
-            var close = Spr(p, "Web/sheet-close", OPanelItem);
-            Center(close, FriendCloseX, FriendCloseY, FriendCloseSize);
-            AddHit(Layer.Panel, close, () =>
-            {
-                Sound.Play("button", ClickVolume);
-                Fx.Pop(close.transform, -0.08f, 0.12f);
-                ShowModes();
-            }, null, 0, 2f);
+            // The close is the shared one now, in the same place on every sheet: the friend sheet used to put its own
+            // 47 units lower because its sheet is shorter, which is exactly the inconsistency he asked to end.
             Pop(p);
         }
 
