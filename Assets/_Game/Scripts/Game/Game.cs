@@ -6037,7 +6037,8 @@ namespace Maeda
             Backdrop(panel);
             // The page's own store sheet, re-baked at 3.09 px per design unit from the page at 844x390: 780 x 347.1
             // centred on (422, 210.55), with its title pill 212.1 x 51.1 at (422, 36.9) and its exit 44 square at
-            // (785.2, 63.9). Everything inside is placed from the page's measured rects - tabs 249 x 33 at y 127.3 on
+            // (785.2, 63.9). The chip sits at 362.45 instead of the page's 371.8 so it clears the sheet's bottom edge by 11.2
+            // units, and everything else inside is placed from the page's measured rects - tabs 249 x 33 at y 127.3 on
             // x 172.4 / 422 / 671.6, the balance 79.9 x 33 at (95.95, 85.5), cards 239 x 245 at x 166.35 / 422.05 /
             // 678.25 - and the card is drawn 232 tall instead of 245 so the chip stays inside the sheet, because the
             // page scrolls its body and ours cannot.
@@ -6091,7 +6092,7 @@ namespace Maeda
                 if (rank >= def.prices.Length)
                 {
                     Fit(Spr(panel, "Web/store-button-locked-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
-                    Fit(Spr(panel, "Web/store-chip-max", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
+                    Fit(Spr(panel, "Web/store-chip-max", OPanel + 4), cx, 362.45f, 71.7f, 20.9f);
                     continue;
                 }
                 if (pending)
@@ -6111,7 +6112,7 @@ namespace Maeda
                         if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 329f, OPanelItem, 18f); }
                         return true;
                     });
-                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
+                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 362.45f, 71.7f, 20.9f);
                     AddHit(Layer.Panel, cx - 113.45f, 312f, 226.9f, 34f, () => ShowUpgradeSkip(def), null, 2);
                 }
                 else
@@ -6121,7 +6122,7 @@ namespace Maeda
                     Number(panel, def.prices[rank].ToString(), cx + 16f, 329f, OPanel + 5, 18f);
                     // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets
                     // its فوري chip, and the clock appears once a timer is actually running.
-                    if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 371.8f, 71.7f, 20.9f);
+                    if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 362.45f, 71.7f, 20.9f);
                     AddHit(Layer.Panel, cx - 113.45f, 312f, 226.9f, 34f, () =>
                     {
                         if (Time.unscaledTime - _lastShopPurchase < .5f) return;
