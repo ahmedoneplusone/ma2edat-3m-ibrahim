@@ -5054,10 +5054,16 @@ namespace Maeda
         /// </summary>
         const float NoteRight = 672.5f, NoteMid = 422f, NoteWide = 501f;
         const float NoteTitleY = 55.13f;
-        const float NoteH1 = 107.91f, NoteHint1 = 127.77f, NoteH2 = 194.94f, NoteH3 = 266.11f, NoteHint3 = 285.98f;
-        const float NoteCardW = 121.73f, NoteCardH = 40.64f, NoteCardPitch = 126.42f, NoteCardY = 160.95f;
-        const float NoteGoalW = 248.16f, NoteGoalH = 45.23f, NoteGoalY = 229.82f;
-        const float NoteModeH = 31.64f, NoteModeY = 314.65f;
+        // Readability pass, 2026-12-23. The page's notebook sets 7-9 unit type into 40-unit cards and 45-unit goal
+        // rows, which at phone size collides line on line - Ahmed sent it back as unreadable. Every line below is
+        // now at least 10 units (about 10pt on the device), each fact has its own line, and the three sections get
+        // 12-14 units of air between them. The sheet's body is 167.59..676.39 x 78.14..358.64, and this rhythm
+        // ends at 352, so nothing runs under the sheet's bottom edge.
+        const float NoteH1 = 90f, NoteHint1 = 108f, NoteH2 = 184f, NoteH3 = 280f, NoteHint3 = 298f;
+        const float NoteCardW = 121.73f, NoteCardH = 54f, NoteCardPitch = 126.42f, NoteCardY = 143f;
+        const float NoteGoalW = 248.16f, NoteGoalH = 70f, NoteGoalY = 231f;
+        const float NoteModeH = 44f, NoteModeY = 330f;
+        const float NoteBody = 12f, NoteLabel = 13f, NoteSmall = 10f, NoteTiny = 9f;
 
         void ShowModes()
         {
@@ -5065,7 +5071,7 @@ namespace Maeda
             FitCenter(Spr(p, "Text/note_title", OPanelItem), NoteMid, NoteTitleY, 320f);
 
             // زباينك: the cards are the only way into a customer's story
-            RightEdge(FitCenter(Spr(p, "Text/note_customers", OPanelItem), NoteMid, NoteH1, NoteWide), NoteRight, NoteH1);
+            RightEdge(FitCenter(Spr(p, "Text/note_customers", OPanelItem), NoteMid, NoteH1, 460f), NoteRight, NoteH1);
             RightEdge(FitCenter(Spr(p, "Text/note_hint_friends", OPanelItem), NoteMid, NoteHint1, NoteWide), NoteRight, NoteHint1);
             var regular = Regulars(4);
             if (regular.Count == 0)
@@ -5073,12 +5079,12 @@ namespace Maeda
             for (int i = 0; i < regular.Count; i++) FriendCard(p, 611.63f - i * NoteCardPitch, regular[i]);
 
             // التحديات: the weekly challenge keeps its own card, so its screen is still one tap from here
-            RightEdge(FitCenter(Spr(p, "Text/note_challenges", OPanelItem), NoteMid, NoteH2, NoteWide), NoteRight, NoteH2);
+            RightEdge(FitCenter(Spr(p, "Text/note_challenges", OPanelItem), NoteMid, NoteH2, 460f), NoteRight, NoteH2);
             WeeklyGoal(p, 548.42f);
             DailyGoal(p, 295.59f);
 
             // ورديات زيادة
-            RightEdge(FitCenter(Spr(p, "Text/note_modes", OPanelItem), NoteMid, NoteH3, NoteWide), NoteRight, NoteH3);
+            RightEdge(FitCenter(Spr(p, "Text/note_modes", OPanelItem), NoteMid, NoteH3, 460f), NoteRight, NoteH3);
             RightEdge(FitCenter(Spr(p, "Text/note_hint_modes", OPanelItem), NoteMid, NoteHint3, NoteWide), NoteRight, NoteHint3);
             ModeButton(p, 548.42f, false);
             ModeButton(p, 295.59f, true);
@@ -5104,10 +5110,15 @@ namespace Maeda
             return list;
         }
 
-        /// <summary>A customer card: face, name, «جالك N مرة» and the rank, on the web's own 121.73 x 40.64 box.</summary>
+        /// <summary>
+        /// A customer card. The page packs the name, «جالك N مرات» and the rank into 40.64 units of height and they
+        /// collide at phone size, so the card is 54 tall here and each fact gets its own line: name at +14, visits at
+        /// +30, rank at +44, with the face on the right of them.
+        /// </summary>
         void FriendCard(Transform p, float cx, int id)
         {
             Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteCardY, NoteCardW, NoteCardH);
+            float top = NoteCardY - NoteCardH / 2f;
             var tex = GaitFigure.Render(id, 0f);
             if (tex != null)
             {
@@ -5116,61 +5127,72 @@ namespace Maeda
                 _cardSprites.Add(sprite);
                 var face = Spr(p, null, OPanelItem + 1);
                 face.sprite = sprite;
-                Stretch(face, cx + 28.72f, NoteCardY, 21.05f, 24.17f);
+                Stretch(face, cx + 33f, NoteCardY + 1f, 23f, 27f);
             }
             int visits = Friends.Visits(id);
-            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem + 2), cx - 11.48f, 149.21f, 55f);
-            // the count line reads right to left: جالك, the number, then مرة or مرات
-            float right = cx + 17f;
-            var seen = Center(Spr(p, "Text/friend_card_seen", OPanelItem + 2), 0f, 162.02f, 7f);
-            RightEdge(seen, right, 162.02f);
-            right -= WidthOf(seen) + 2f;
-            Number(p, visits.ToString(), right - 4.5f, 162.02f, OPanelItem + 2, 8f);
-            right -= 9f;
-            var word = Center(Spr(p, "Text/" + (visits == 1 ? "friend_card_once" : "friend_card_times"), OPanelItem + 2), 0f, 162.02f, 7f);
-            RightEdge(word, right, 162.02f);
-            FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem + 2), cx - 11.48f, 173.76f, 55f);
+            float right = cx + 46f;
+            RightEdge(Center(Spr(p, "Text/friend_name_" + id, OPanelItem + 2), 0f, top + 14f, NoteLabel), right, top + 14f);
+            var seen = Center(Spr(p, "Text/friend_card_seen", OPanelItem + 2), 0f, top + 30f, NoteSmall);
+            RightEdge(seen, right, top + 30f);
+            float x = right - WidthOf(seen) - 3f;
+            var word = Center(Spr(p, "Text/" + (visits == 1 ? "friend_card_once" : "friend_card_times"), OPanelItem + 2), 0f, top + 30f, NoteSmall);
+            RightEdge(word, x, top + 30f);
+            x -= WidthOf(word) + 1f;
+            SheetNumber(p, visits.ToString(), x - 4f, top + 30f, OPanelItem + 2, NoteSmall);
+            RightEdge(Center(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem + 2), 0f, top + 44f, NoteSmall), right, top + 44f);
             AddHit(Layer.Panel, cx - NoteCardW / 2f, NoteCardY - NoteCardH / 2f, NoteCardW, NoteCardH,
                 () => { Sound.Play("button", ClickVolume); ShowFriends(id); }, null, 2);
         }
 
-        /// <summary>One goal card: label, count, progress bar and the reward, at the web's 248.16 x 45.23.</summary>
+        /// <summary>
+        /// The weekly goal. The page puts the label, the count and the bar in one 45-unit band, so the count sits on
+        /// the bar; here the label and the count share the top line, the bar gets its own band under them, and the
+        /// reward and its link sit on the two lines below that.
+        /// </summary>
         void WeeklyGoal(Transform p, float cx)
         {
             int challenge = Weekly.Challenge, count = Weekly.Progress, goal = Weekly.Goals[challenge];
             Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteGoalY, NoteGoalW, NoteGoalH);
-            RightEdge(FitCenter(Spr(p, "Text/note_weekly_label", OPanelItem + 1), cx, NoteGoalY - 15f, 140f), cx + 116f, NoteGoalY - 15f);
-            Number(p, count + "/" + goal, cx - 100f, NoteGoalY - 15f, OPanelItem + 2, 9f);
-            Block(p, cx - 116f, NoteGoalY - 7f, 232f, 6f, Track, OPanelItem + 1);
-            Block(p, cx - 116f, NoteGoalY - 7f, 232f * Mathf.Clamp01((float)count / Mathf.Max(1, goal)), 6f, Green, OPanelItem + 2);
-            RightEdge(FitCenter(Spr(p, "Text/note_reward_weekly", OPanelItem + 1), cx, NoteGoalY + 12f, 120f), cx + 116f, NoteGoalY + 12f);
-            var reward = Center(Spr(p, "Text/weekly_reward_" + challenge, OPanelItem + 1), cx + 30f, NoteGoalY + 12f, 10f);
-            FitCenter(reward, cx + 30f, NoteGoalY + 12f, 90f);
-            var see = Center(Spr(p, "Text/note_see", OPanelItem + 2), cx - 100f, NoteGoalY + 12f, 9f);
-            AddHit(Layer.Panel, see, () => { Sound.Play("button", ClickVolume); ShowWeekly(); }, null, 0, 2f);
+            float top = NoteGoalY - NoteGoalH / 2f;
+            float right = cx + 116f;
+            RightEdge(Center(Spr(p, "Text/note_weekly_label", OPanelItem + 1), 0f, top + 10f, NoteLabel), right, top + 10f);
+            SheetNumber(p, count + "/" + goal, cx - 100f, top + 10f, OPanelItem + 2, NoteBody);
+            Block(p, cx - 116f, top + 20f, 232f, 7f, Track, OPanelItem + 1);
+            Block(p, cx - 116f, top + 20f, 232f * Mathf.Clamp01((float)count / Mathf.Max(1, goal)), 7f, Green, OPanelItem + 2);
+            var rewardLabel = Center(Spr(p, "Text/note_reward_weekly", OPanelItem + 1), 0f, top + 38f, NoteBody);
+            RightEdge(rewardLabel, right, top + 38f);
+            var reward = Center(Spr(p, "Text/weekly_reward_" + challenge, OPanelItem + 1), 0f, top + 38f, NoteBody);
+            RightEdge(reward, right - WidthOf(rewardLabel) - 4f, top + 38f);
+            var see = Center(Spr(p, "Text/note_see", OPanelItem + 2), 0f, top + 56f, NoteBody);
+            RightEdge(see, right, top + 56f);
+            AddHit(Layer.Panel, see, () => { Sound.Play("button", ClickVolume); ShowWeekly(); }, null, 3, 2f);
         }
 
         void DailyGoal(Transform p, float cx)
         {
             int goal = 2 + (int)System.DateTime.Now.DayOfWeek % 4;
             Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteGoalY, NoteGoalW, NoteGoalH);
-            RightEdge(FitCenter(Spr(p, "Text/note_daily_label", OPanelItem + 1), cx, NoteGoalY - 15f, 140f), cx + 116f, NoteGoalY - 15f);
-            RightEdge(FitCenter(Spr(p, "Text/note_daily_goal_" + goal, OPanelItem + 1), cx, NoteGoalY + 1f, 232f), cx + 116f, NoteGoalY + 1f);
-            RightEdge(FitCenter(Spr(p, "Text/note_reward_daily", OPanelItem + 1), cx, NoteGoalY + 14f, 80f), cx + 116f, NoteGoalY + 14f);
-            var prize = Center(Spr(p, "Text/note_prize", OPanelItem + 1), cx + 40f, NoteGoalY + 14f, 10f);
-            FitCenter(prize, cx + 40f, NoteGoalY + 14f, 70f);
+            float top = NoteGoalY - NoteGoalH / 2f;
+            float right = cx + 116f;
+            RightEdge(Center(Spr(p, "Text/note_daily_label", OPanelItem + 1), 0f, top + 10f, NoteLabel), right, top + 10f);
+            RightEdge(Center(Spr(p, "Text/note_daily_goal_" + goal, OPanelItem + 1), 0f, top + 30f, NoteBody), right, top + 30f);
+            RightEdge(Center(Spr(p, "Text/note_reward_daily", OPanelItem + 1), 0f, top + 50f, NoteBody), right, top + 50f);
+            var prize = Center(Spr(p, "Text/note_prize", OPanelItem + 1), 0f, top + 50f, NoteBody);
+            RightEdge(prize, cx - 10f, top + 50f);
         }
 
-        /// <summary>A shift card: its name, what it is, and the player's best on the left, as the web draws it.</summary>
+        /// <summary>A shift card: its name on one line, what it is on the next, the player's best on the right.</summary>
         void ModeButton(Transform p, float cx, bool rush)
         {
             string key = rush ? "rush" : "endless";
             Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteModeY, NoteGoalW, NoteModeH);
-            RightEdge(FitCenter(Spr(p, "Text/note_mode_" + key, OPanelItem + 1), cx, NoteModeY - 6f, 150f), cx + 116f, NoteModeY - 6f);
-            RightEdge(FitCenter(Spr(p, "Text/note_mode_" + key + "_sub", OPanelItem + 1), cx, NoteModeY + 7f, 150f), cx + 116f, NoteModeY + 7f);
+            float top = NoteModeY - NoteModeH / 2f;
+            float right = cx + 116f;
+            RightEdge(Center(Spr(p, "Text/note_mode_" + key, OPanelItem + 1), 0f, top + 13f, NoteLabel), right, top + 13f);
+            RightEdge(Center(Spr(p, "Text/note_mode_" + key + "_sub", OPanelItem + 1), 0f, top + 31f, NoteSmall), right, top + 31f);
             int best = Save.Best(rush ? PlayVariant.Rush : PlayVariant.Endless);
-            if (best > 0) Number(p, best.ToString(), cx - 100f, NoteModeY - 3f, OPanelItem + 2, 11f);
-            Center(Spr(p, "Text/note_best", OPanelItem + 1), cx - 100f, NoteModeY + 9f, 7f);
+            Center(Spr(p, "Text/note_best", OPanelItem + 1), cx - 96f, top + 31f, NoteTiny);
+            if (best > 0) SheetNumber(p, best.ToString(), cx - 96f, top + 13f, OPanelItem + 2, NoteLabel);
             AddHit(Layer.Panel, cx - NoteGoalW / 2f, NoteModeY - NoteModeH / 2f, NoteGoalW, NoteModeH,
                 () => { ClosePanel(); StartLevel(Save.Unlocked, rush ? PlayVariant.Rush : PlayVariant.Endless); }, null, 2);
         }
@@ -5242,6 +5264,35 @@ namespace Maeda
                 Sound.Play("button", ClickVolume);
                 if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
             }, null, 3);
+        }
+
+        /// <summary>
+        /// A run of digits in the sheet's own brown face, centred on (cx, cy) and scaled to <paramref name="height"/>.
+        /// The HUD's white digits belong over the street, not inside a sheet: set beside the page's brown words they
+        /// read as a heavier, brighter line, which is what the decorate row and the customer cards both did.
+        /// </summary>
+        float SheetNumber(Transform parent, string text, float cx, float cy, int order, float height)
+        {
+            var parts = new List<SpriteRenderer>();
+            foreach (char ch in text)
+            {
+                string path = ch == '/' ? "Text/sheetdigit_slash" : (ch >= '0' && ch <= '9') ? "Text/sheetdigit_" + ch : null;
+                if (path == null) continue;
+                var sr = Spr(parent, path, order);
+                if (sr.sprite != null) parts.Add(sr);
+            }
+            if (parts.Count == 0) return 0f;
+            float k = height * U / parts[0].sprite.bounds.size.y;
+            float total = 0f;
+            foreach (var q in parts) total += q.sprite.bounds.size.x / U * k;
+            float x = cx - total / 2f;
+            foreach (var q in parts)
+            {
+                float w = q.sprite.bounds.size.x / U * k;
+                Center(q, x + w / 2f, cy, q.sprite.bounds.size.y / U * k);
+                x += w;
+            }
+            return total;
         }
 
         /// <summary>The «معاك … نجمة» line: page bakes for the two words, the sheet's own digits for the count.</summary>

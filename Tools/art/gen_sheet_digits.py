@@ -23,7 +23,7 @@ def main(out):
     fnt = ImageFont.truetype(BODY, int(SIZE * K))
     folder = os.path.join(out, "Text")
     os.makedirs(folder, exist_ok=True)
-    for d in range(10):
+    for d in list(range(10)) + ['/']:
         ch = str(d)
         pad = 8
         im = Image.new("RGBA", (int(SIZE * K * 1.6) + pad * 2, int(SIZE * K * 1.6) + pad * 2), (0, 0, 0, 0))
@@ -32,7 +32,7 @@ def main(out):
         box = im.getbbox()
         if box is None:
             raise SystemExit("nothing drawn for " + ch)
-        im.crop(box).save(os.path.join(folder, "sheetdigit_%d.png" % d))
+        im.crop(box).save(os.path.join(folder, "sheetdigit_%s.png" % ("slash" if d == "/" else d)))
     print("sheet digits written to", folder)
 
 
