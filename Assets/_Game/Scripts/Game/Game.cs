@@ -4443,6 +4443,7 @@ namespace Maeda
         const float FriendNameX = 421.98f, FriendNameY = 83.02f;
         const float FriendRankX = 510.13f, FriendBioX = 404.07f, FriendLineY = 135.34f;
         const float FriendStoryX = 421.99f, FriendStoryY = 173.18f, FriendStoryGap = 45.22f, FriendStoryW = 508.8f;
+        const float FriendFootX = 421.98f, FriendFootY = 300.63f;
         const float FriendCloseX = 690.04f, FriendCloseY = 99.51f, FriendCloseSize = 42.89f;
         const float WordInk = 0.56f;       // «المرحلة»: its ink is 56% of its picture's width, centred
 
@@ -5017,6 +5018,10 @@ namespace Maeda
                 string label = Friends.StoryOpen(visits, story) ? "friend_story_" + id + "_" + story : "friend_locked_" + story;
                 FitCenter(Spr(p, "Text/" + label, OPanelItem), FriendStoryX, FriendStoryY + story * FriendStoryGap, FriendStoryW);
             }
+            // the closing line: the heart once every story is open, else how many visits until the next one
+            int left = Friends.Left(visits);
+            FitCenter(Spr(p, left > 0 ? "Text/friend_left_" + Mathf.Min(left, 4) : "Text/friend_family", OPanelItem),
+                FriendFootX, FriendFootY, 300f);
             // the close is 42.89 square on the page; the baked art is 93px at the project's 400 ppu, so its size is
             // set in design units rather than left at the picture's own
             var close = Spr(p, "Web/sheet-close", OPanelItem);

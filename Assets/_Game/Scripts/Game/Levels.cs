@@ -169,6 +169,12 @@ namespace Maeda
         public static int Visits(int id) => id >= 0 && id < Count ? Mathf.Max(0, PlayerPrefs.GetInt("maeda.friend." + id, 0)) : 0;
         public static int Rank(int visits) => visits >= 7 ? 3 : visits >= 3 ? 2 : visits >= 1 ? 1 : 0;
         public static bool StoryOpen(int visits, int story) => story >= 0 && story < Milestones.Length && visits >= Milestones[story];
+        /// <summary>Visits still to go before the next story, 0 once all three are open: the web's friendship().left.</summary>
+        public static int Left(int visits)
+        {
+            int rank = Rank(visits);
+            return rank >= Milestones.Length ? 0 : Mathf.Max(0, Milestones[rank] - visits);
+        }
         public static void RecordVisit(int id)
         {
             if (id < 0 || id >= Count) return;
