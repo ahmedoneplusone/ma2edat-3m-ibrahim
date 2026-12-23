@@ -477,3 +477,29 @@ workflows:
       - Logs/simbuild.txt
       - simbuild.log
       - build/sim/build.log
+
+  # A two-minute question, asked before another 30-minute build: which Xcodes and simulator runtimes does this
+  # machine actually have? The iOS 26 simulator runtime refuses an x86_64 app even with Rosetta 2 present
+  # ("This device can run code for these platforms: iOS-simulator", no architecture), and Unity has no arm64
+  # simulator slice, so the frame check needs a runtime that still runs x86_64 - an older Xcode on the same
+  # machine, if there is one.
+  sim-probe:
+    name: Simulator probe (Xcodes and runtimes)
+    max_build_duration: 15
+    triggering:
+      events: []
+    scripts:
+      - name: What Xcodes and simulator runtimes are here
+        script: |
+          set -uo pipefail
+          sw_vers
+          echo "--- xcode-select"; xcode-select -p
+          echo "--- Xcodes installed"; ls -d /Applications/Xcode*.app 2>/dev/null || echo "none under /Applications"
+          echo "--- default runtime list"; xcrun simctl list runtimes || true
+          echo "--- default devices (available)"; xcrun simctl list devices available | head -30 || true
+          for X in /Applications/Xcode*.app; do
+            echo "===== $X"
+            DEVELOPER_DIR="$X/Contents/Developer" xcodebuild -version || true
+            DEVELOPER_DIR="$X/Contents/Developer" xcrun simctl list runtimes || true
+          done
+          echo "--- rosetta"; arch -x86_64 /usr/bin/true && echo "x86_64 runs" || echo "no x86_64"
