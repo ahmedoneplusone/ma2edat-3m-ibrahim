@@ -20,6 +20,9 @@ workflows:
       #   UNITY_LICENSE   optional: the contents of a Unity_lic.ulf file, if the account has one
       groups:
         - unity
+      # Codemagic installs the editor itself when the version is named here, and sets UNITY_HOME to
+      # /Applications/Unity/Hub/Editor/<version>/Unity.app. No Hub, no sign-in, no download in a script.
+      unity: 6000.6.8f1
       vars:
         UNITY_VERSION: "6000.6.8f1"
         UNITY_CHANGESET: "237b6593792b"
@@ -36,30 +39,20 @@ workflows:
           sysctl -n hw.ncpu
           df -h / | tail -1
           echo "project Unity version: $(grep m_EditorVersion ProjectSettings/ProjectVersion.txt)"
+          echo "UNITY_HOME=${UNITY_HOME:-<unset>}"
+          ls -la /Applications/Unity/Hub/Editor 2>/dev/null || echo "no editor directory"
 
-      - name: Get Unity, or install it if the image does not have it
+      - name: Check the editor Codemagic installed
         script: |
           set -euo pipefail
-          if [ -x "$UNITY_PATH" ]; then
-            echo "Unity is already on this image at $UNITY_PATH"
-            "$UNITY_PATH" -version || true
-            exit 0
-          fi
-          echo "Unity $UNITY_VERSION is not on this image; installing it through Unity Hub."
-          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
-          if [ ! -x "$HUB" ]; then
-            echo "Unity Hub is not installed either; fetching it."
-            curl -fL --retry 3 -o /tmp/UnityHubSetup.dmg "https://public-cdn.cloud.unity3d.com/hub/prod/UnityHubSetup.dmg"
-            hdiutil attach /tmp/UnityHubSetup.dmg -mountpoint /Volumes/UnityHub -nobrowse -quiet
-            cp -R "/Volumes/UnityHub/Unity Hub.app" /Applications/
-            hdiutil detach /Volumes/UnityHub -quiet
-          fi
-          "$HUB" -- --headless install --version "$UNITY_VERSION" --changeset "$UNITY_CHANGESET" || true
+          # The "unity:" key above installs the editor before any script runs. This step exists to fail
+          # loudly and in one line if that did not happen, rather than halfway through the export.
           if [ ! -x "$UNITY_PATH" ]; then
-            echo "::error::Unity $UNITY_VERSION did not install. The image's Unity Hub may need a signed-in account, which this build cannot provide."
+            echo "::error::Codemagic did not install Unity $UNITY_VERSION to $UNITY_PATH. The built-in unity: key serves LTS releases; if this version is not served, the fallback is Unity's own download URL for changeset $UNITY_CHANGESET, not the Hub."
             ls -la /Applications/Unity/Hub/Editor 2>/dev/null || true
             exit 1
           fi
+          echo "editor in place: $UNITY_PATH"
           "$UNITY_PATH" -version
 
       - name: Activate the Unity licence
@@ -135,6 +128,27 @@ workflows:
           shasum -a 256 "$NAME" | tee "$NAME.sha256"
           echo "built $NAME for CFBundleVersion $BUNDLE_VERSION"
           du -h "$NAME"
+    publishing:
+      # Runs even when a build step failed (everything except a cancelled build), which is where the seat
+      # has to come back or the next run has nothing to activate.
+      scripts:
+        - name: Return the Unity licence
+          script: |
+            set -uo pipefail
+            if [ -x "$UNITY_PATH" ]; then
+              "$UNITY_PATH" -batchmode -nographics -quit -logFile return.log -returnlicense || true
+              echo "licence return attempted"
+            else
+              echo "no editor on the machine, nothing to return"
+            fi
+
+    cache:
+      cache_paths:
+        # The editor the unity: key installs, so a second run does not pay for it again, and Unity's own
+        # import cache, which is the part that actually shortens a build.
+        - /Applications/Unity/Hub/Editor/6000.6.8f1
+        - $HOME/Library/Unity/cache
+
     artifacts:
       - ibrahim*-Unsigned.ipa
       - "*.sha256"
