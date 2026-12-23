@@ -69,11 +69,12 @@ workflows:
             echo "iOS module package already in the cache"
           fi
           ls -lh "$EDITOR_PKG" "$IOS_PKG"
-          APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1)"
+          # grep exits 1 when nothing matches, and set -o pipefail turns that into a dead step: hence || true.
+          APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1 || true)"
           if [ -z "$APP" ]; then
             echo "installing the editor"
             sudo installer -pkg "$EDITOR_PKG" -target /
-            APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1)"
+            APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1 || true)"
           fi
           if [ -z "$APP" ]; then
             echo "::error::the editor installed but no Unity.app was found under /Applications."
