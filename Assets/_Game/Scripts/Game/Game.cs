@@ -374,15 +374,23 @@ namespace Maeda
         {
             if (_cam == null) return null;
             int w = Mathf.Max(8, Mathf.RoundToInt(W / 4f)), h = Mathf.Max(8, Mathf.RoundToInt(H / 4f));
-            var prevTarget = _cam.targetTexture;
             var prevActive = RenderTexture.active;
             RenderTexture rt = null;
             Texture2D tex = null;
+            GameObject camGo = null;
             try
             {
-                rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
-                _cam.targetTexture = rt;
-                _cam.Render();
+                // A camera of its own, never the main one: a manual Render() on the main camera can leave the
+                // pipeline's own camera in a state it does not recover from, and a black game is worse than a
+                // sharp backdrop. This one copies the main camera's view and is thrown away.
+                camGo = new GameObject("backdrop camera");
+                var cam = camGo.AddComponent<Camera>();
+                cam.CopyFrom(_cam);
+                cam.transform.SetPositionAndRotation(_cam.transform.position, _cam.transform.rotation);
+                cam.targetTexture = rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+                cam.depth = _cam.depth - 10;
+                cam.enabled = false;
+                cam.Render();
                 RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
@@ -395,8 +403,8 @@ namespace Maeda
             }
             finally
             {
-                _cam.targetTexture = prevTarget;
                 RenderTexture.active = prevActive;
+                if (camGo != null) Kill(camGo);
                 if (rt != null) RenderTexture.ReleaseTemporary(rt);
             }
             if (tex == null) return null;
