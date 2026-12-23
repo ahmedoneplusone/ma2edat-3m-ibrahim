@@ -4430,7 +4430,7 @@ namespace Maeda
         static readonly string[] SheetArt =
             { null, "Web/panel-sheet", "Web/sheet-workshop", "Web/sheet-result", "Web/sheet-leave", "Web/sheet-prefs", "Web/sheet-support" };
         static readonly float[] SheetW = { 0f, 545.87f, 553.8f, 429f, 429f, 518.69f, 510.89f };
-        static readonly float[] SheetH = { 0f, 271f, 239.89f, 265.2f, 166.56f, 259.95f, 259.02f };
+        static readonly float[] SheetH = { 0f, 269.36f, 239.89f, 265.2f, 166.56f, 259.95f, 259.02f };
         const float BookTitleY = 68.28f;
         /// <summary>The button row stays the build's own 315. The web number I first used, 285.69, was measured on
         /// the notebook sheet (main.ts:373), not on the friend sheet this screen imitates (main.ts:365), whose row
