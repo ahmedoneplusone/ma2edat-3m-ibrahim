@@ -157,16 +157,18 @@ namespace Maeda
             _upgradeNow++;
             Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 4 && !Upgrades.Pending(kettle));
             Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 455);
-            Check("skip cost follows remaining time", Upgrades.SkipCost(kettle) == 29);
+            // The page's ladder (src/economy.ts skipCost): 300 seconds left on a rank-2 upgrade is the top band,
+            // 150, plus the 50 rank fee.
+            Check("skip cost follows remaining time", Upgrades.SkipCost(kettle) == 200);
             _upgradeNow -= 100;
-            Check("clock rewind keeps the full skip cost", Upgrades.SkipCost(kettle) == 39);
+            Check("clock rewind keeps the full skip cost", Upgrades.SkipCost(kettle) == 200);
             _upgradeNow += 100;
             Save.Coins = 10;
             Check("skip cannot spend unavailable coins", !Upgrades.Buy(kettle) && Upgrades.Pending(kettle) && Save.Coins == 10);
             Save.Coins = 455;
             Check("coin skip completes the upgrade once", Upgrades.Buy(kettle) && !Upgrades.Pending(kettle)
-                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 426);
-            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 426);
+                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 255);
+            Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 255);
             Check("completed upgrade writes synced timer tombstones", PlayerPrefs.GetInt("maeda.up_plates.until", -1) == 0
                 && PlayerPrefs.GetInt("maeda.up_plates.target", -1) == 0
                 && CloudSave._keys.ContainsKey("maeda.up_plates.until") && CloudSave._keys.ContainsKey("maeda.up_plates.target"));
