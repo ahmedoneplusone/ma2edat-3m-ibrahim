@@ -346,6 +346,70 @@ namespace Maeda
             return sr;
         }
 
+        /// <summary>
+        /// The page blurs whatever is behind a sheet (backdrop-filter: blur(0.65em), which is 2.535px at the
+        /// overlay's 3.9px em) and lays rgba(41,12,40,.42) over it. Unity has no cheap blur for a live 2D scene,
+        /// so the frame is rendered once at a quarter of its size and drawn back full screen: the bilinear upscale
+        /// is the blur, and the wash is the same second layer the page composites. Without it the sharp street,
+        /// the coin chip and the home's own زينة pill stay legible behind the sheet and read as part of it, which
+        /// is exactly what Ahmed saw: two titles and a coin counter sitting on the panel.
+        /// </summary>
+        void Backdrop(Transform p)
+        {
+            var snap = FrameSnapshot();
+            if (snap != null)
+            {
+                var sr = Spr(p, null, OOverlay + 5);
+                sr.sprite = snap;
+                sr.name = "blurred backdrop";
+                sr.transform.localPosition = D(W / 2f, H / 2f);
+                sr.transform.localScale = new Vector3(W * U / snap.bounds.size.x, H * U / snap.bounds.size.y, 1f);
+            }
+            var dim = Block(p, -400f, -400f, W + 800f, H + 800f, new Color(41 / 255f, 12 / 255f, 40 / 255f, .42f), OOverlay + 6);
+            dim.name = "dim";
+        }
+
+        /// <summary>The current frame at a quarter size, for Backdrop. Null when the render produced nothing.</summary>
+        Sprite FrameSnapshot()
+        {
+            if (_cam == null) return null;
+            int w = Mathf.Max(8, Mathf.RoundToInt(W / 4f)), h = Mathf.Max(8, Mathf.RoundToInt(H / 4f));
+            var prevTarget = _cam.targetTexture;
+            var prevActive = RenderTexture.active;
+            RenderTexture rt = null;
+            Texture2D tex = null;
+            try
+            {
+                rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+                _cam.targetTexture = rt;
+                _cam.Render();
+                RenderTexture.active = rt;
+                tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Maeda] backdrop snapshot failed: " + e.Message);
+                if (tex != null) { Kill(tex); tex = null; }
+            }
+            finally
+            {
+                _cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
+                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+            }
+            if (tex == null) return null;
+            // A snapshot that comes back black means the render did not happen: the wash alone beats a hole.
+            var px = tex.GetPixels32();
+            int lit = 0, seen = 0;
+            for (int i = 0; i < px.Length; i += 7) { seen++; if (px[i].r + px[i].g + px[i].b > 24) lit++; }
+            if (seen > 0 && lit * 50 < seen) { Kill(tex); return null; }
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f);
+            sprite.name = "backdrop";
+            return sprite;
+        }
+
         static void Kill(Object o)
         {
             if (o == null) return;
@@ -3195,7 +3259,7 @@ namespace Maeda
             _panel = new GameObject("web order help").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             int rows = Mathf.Min(items.Count, 2);
             string frame = "Web/order-help-" + (customer.gift ? "gift-" : "") + rows;
             Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
@@ -4565,7 +4629,7 @@ namespace Maeda
             _panel = new GameObject("web lesson").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
             Sound.Street(false);
             int slot = _level == 8 || _level == 10 ? 1 : 0;
@@ -4793,7 +4857,7 @@ namespace Maeda
             _panel = new GameObject("web result").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             string frame = !won ? "lose" : _level == LevelDef.Total ? "final" : stars == 3 ? "perfect" : "good";
             Stretch(Spr(p, "Web/result-" + frame, OPanel), 425f, 195f, 650f, 390f);
             Sound.Play(won ? "win" : "lose", .9f, 0f);
@@ -4886,7 +4950,7 @@ namespace Maeda
             _panel = new GameObject("web receipt").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             Stretch(Spr(p, "Web/receipt-frame", OPanel), 422f, 195f, 594f, 390f);
             SaleEntry best = null;
             foreach (var entry in _sales) if (best == null || entry.count > best.count) best = entry;
@@ -5082,10 +5146,7 @@ namespace Maeda
             var p = new GameObject("cart finishes").transform;
             TakeDownPanel();
             p.SetParent(_overlayRoot, false); _panel = _panelBody = p; _layer = Layer.Panel;
-            // The web dims the whole screen behind the sheet and blurs it. Unity cannot blur cheaply, so the dim is
-            // deeper than the web's so the map's pins and locks stop competing with the sheet.
-            var dim = Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .62f), OOverlay);
-            dim.name = "dim";
+            Backdrop(p);
             // Everything below is the live page's own rect for the same element, in design units:
             // .sheet 553.8 x 333.28 centred on (421.99, 210.59); h2 210.23 x 49.84 centred on (421.99, 36.31);
             // .exit 42.89 square centred on (690.03, 52.8); .cartSample 508.8 x 91.64 at (167.59, 78.14);
@@ -5107,10 +5168,10 @@ namespace Maeda
                     xs[i % 3] + 72.8f, ys[i / 3] + 17f, 145.59f, 34f);
                 AddHit(Layer.Panel, xs[i % 3], ys[i / 3], 145.59f, 34f, () => ShowFinish(choice, fromHome), null, 2);
             }
-            // «معاك ٠ نجمة»: the two words are the page's own, the count is the player's
-            Fit(Spr(p, "Web/decorate-najma", OPanelItem), 338.9f, 334.7f, 33.9f, 19.1f);
-            Fit(Spr(p, "Web/decorate-maak", OPanelItem), 384.2f, 334.7f, 35.9f, 19.1f);
-            Number(p, Save.TotalStars.ToString(), 361.5f, 334.7f, OPanelItem + 1, 17.5f);
+            // «معاك ٦ نجمة»: the words are the page's own bakes, the count is the player's, and the page sets all
+            // three as one line of brown Baloo centred on 361.95. Drawing the count with the HUD's white digits
+            // (what this screen did) made it a heavier, brighter glyph wedged between two thin brown words.
+            DecorateRow(p, Save.TotalStars);
             if (Weekly.CanWear(index))
             {
                 Fit(Spr(p, "Web/decorate-apply-new", OPanelItem), 469.8f, 334.7f, 104.45f, 47.89f);
@@ -5130,6 +5191,33 @@ namespace Maeda
                 Sound.Play("button", ClickVolume);
                 if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
             }, null, 3);
+        }
+
+        /// <summary>The «معاك … نجمة» line: page bakes for the two words, the sheet's own digits for the count.</summary>
+        void DecorateRow(Transform p, int stars)
+        {
+            const float cx = 361.95f, cy = 334.7f, gap = 4f;
+            var najma = Spr(p, "Web/decorate-najma", OPanelItem);
+            var maak = Spr(p, "Web/decorate-maak", OPanelItem);
+            float najW = najma.sprite != null ? najma.sprite.bounds.size.x / U : 33.9f;
+            float maakW = maak.sprite != null ? maak.sprite.bounds.size.x / U : 35.9f;
+            var digits = new List<SpriteRenderer>();
+            foreach (char ch in stars.ToString())
+                if (ch >= '0' && ch <= '9') digits.Add(Spr(p, "Text/sheetdigit_" + ch, OPanelItem + 1));
+            float digW = 0f;
+            foreach (var d in digits) if (d.sprite != null) digW += d.sprite.bounds.size.x / U;
+            float x = cx - (najW + gap + digW + gap + maakW) / 2f;
+            Fit(najma, x + najW / 2f, cy, najW, 19.1f);
+            x += najW + gap;
+            foreach (var d in digits)
+            {
+                if (d.sprite == null) continue;
+                float w = d.sprite.bounds.size.x / U, h = d.sprite.bounds.size.y / U;
+                Center(d, x + w / 2f, cy, h);
+                x += w;
+            }
+            x += gap;
+            Fit(maak, x + maakW / 2f, cy, maakW, 19.1f);
         }
 
         void ShowFriends(int id)
@@ -5186,7 +5274,7 @@ namespace Maeda
             _panel = new GameObject("web book").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 195f, 594f, 390f);
             ScreenArt("frame", OPanel);
             string name = Recipes.BookName(code), webName = "Web/book-name-" + name;
@@ -6363,7 +6451,7 @@ namespace Maeda
             _panel = new GameObject("web help").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Block(p, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(p);
             Stretch(Spr(p, "Web/help-sheet", OPanel), 422f, 195f, 594f, 390f);
             AddHit(Layer.Panel, 655f, 27f, 60f, 60f, () =>
             {
