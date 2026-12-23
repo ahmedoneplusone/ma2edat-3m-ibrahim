@@ -551,3 +551,5 @@ workflows:
             DEVELOPER_DIR="$X/Contents/Developer" xcrun simctl list runtimes || true
           done
           echo "--- rosetta"; arch -x86_64 /usr/bin/true && echo "x86_64 runs" || echo "no x86_64"
+
+# (no-op: does a push start a Codemagic build? 2026-12-23 21:06)
