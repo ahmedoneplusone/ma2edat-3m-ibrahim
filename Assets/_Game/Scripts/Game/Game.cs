@@ -381,6 +381,19 @@ namespace Maeda
             if (close != null) PanelClose(p, close);
         }
 
+        /// <summary>
+        /// The empty area around a panel closes it, for the screens that build their own frame instead of going
+        /// through OpenPanel. The panel swallows taps at priority 1 so nothing closes from inside, and the backdrop
+        /// sits at 0, under every control. Reward and confirmation screens do not get this: the page does not let
+        /// those go by a stray tap, and a dismissed reward would take the stars with it.
+        /// </summary>
+        void PanelDismiss(Transform p, Action close, float left, float top, float w, float h)
+        {
+            if (close == null) return;
+            AddHit(Layer.Panel, left, top, w, h, () => { }, null, 1);
+            AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, close, null, 0);
+        }
+
         /// <summary>The default close for a sheet opened from the map: back to the map, the page's `panel = ''`.</summary>
         void CloseToMap() { ClosePanel(); _layer = Layer.Map; }
 
@@ -3309,6 +3322,11 @@ namespace Maeda
             int rows = Mathf.Min(items.Count, 2);
             string frame = "Web/order-help-" + (customer.gift ? "gift-" : "") + rows;
             Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
+            PanelDismiss(p, () =>
+            {
+                Sound.Play("button", ClickVolume);
+                ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+            }, 125f, 0f, 594f, 390f);
             for (int row = 0; row < rows; row++)
             {
                 var item = items[row];
@@ -5004,6 +5022,7 @@ namespace Maeda
             var p = _panel;
             Backdrop(p);
             Stretch(Spr(p, "Web/receipt-frame", OPanel), 422f, 195f, 594f, 390f);
+            PanelDismiss(p, () => { Sound.Play("button", ClickVolume); Go(ShowHome); }, 125f, 0f, 594f, 390f);
             SaleEntry best = null;
             foreach (var entry in _sales) if (best == null || entry.count > best.count) best = entry;
             if (best == null) Fit(Spr(p, "Text/receipt_empty", OPanelItem), 422f, 128f, 320f, 21f);
@@ -5372,6 +5391,12 @@ namespace Maeda
             Backdrop(p);
             void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 195f, 594f, 390f);
             ScreenArt("frame", OPanel);
+            PanelDismiss(p, () =>
+            {
+                if (fromSettings) ShowSettings(fromPause);
+                else if (fromPause) Pause();
+                else { ClosePanel(); _layer = Layer.Map; }
+            }, 125f, 0f, 594f, 390f);
             string name = Recipes.BookName(code), webName = "Web/book-name-" + name;
             if (Load(webName) != null) Fit(Spr(p, webName, OPanelItem), 422f, 145f, 480f, 18f);
             else
@@ -5591,6 +5616,12 @@ namespace Maeda
             _layer = Layer.Panel;
             Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
             Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 187f, 714f, 330f);
+            PanelDismiss(_panel, () =>
+            {
+                Sound.Play("button", ClickVolume);
+                _journeyHood = LevelDef.HoodOf(Save.Unlocked);
+                ClosePanel(); _layer = Layer.Map;
+            }, 65f, 22f, 714f, 330f);
             // The overview always shows the district the player is actually in; only the zoomed view shows the one
             // being previewed. Tapping a stop set _journeyHood, and coming back to the list kept that district's
             // background - Alexandria stayed behind the districts list. The page's `page` does the same thing, so
@@ -6006,6 +6037,11 @@ namespace Maeda
             Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
             void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/shop-" + name, order), 422f, 195f, 584f, 390f);
             ScreenArt("frame", OPanel); ScreenArt("title", OPanel + 5); ScreenArt("close", OPanel + 6);
+            PanelDismiss(panel, () =>
+            {
+                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
+                if (_marketFromHome) ShowHome(); else Go(ShowMap);
+            }, 130f, 0f, 584f, 390f);
             ScreenArt("tabs-" + _shopPage, OPanel + 4);
             AddHit(Layer.Panel, 661f, 24f, 50f, 50f, () =>
             {
@@ -6422,6 +6458,12 @@ namespace Maeda
             string mode = fromPause ? "pause" : "home";
             void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-" + mode + "-" + name, order), 422f, 195f, 554f, 390f);
             ScreenArt("base", OPanel); ScreenArt("labels", OPanel + 1); ScreenArt("actions", OPanel + 2);
+            PanelDismiss(panel, () =>
+            {
+                if (fromPause) { Resume(); return; }
+                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
+                if (_homeActive) ShowHome(); else ShowMap();
+            }, 145f, 0f, 554f, 390f);
             float dy = fromPause ? -12.5625f : 0f;
             float[] xs = { 453f, 230f, 453f, 230f, 453f, 230f, 453f };
             float[] ys = { 108f, 108f, 165f, 165f, 227f, 227f, 268f };
