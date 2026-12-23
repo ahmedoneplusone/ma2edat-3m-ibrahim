@@ -20,13 +20,16 @@ workflows:
       #   UNITY_LICENSE   optional: the contents of a Unity_lic.ulf file, if the account has one
       groups:
         - unity
-      # Codemagic installs the editor itself when the version is named here, and sets UNITY_HOME to
-      # /Applications/Unity/Hub/Editor/<version>/Unity.app. No Hub, no sign-in, no download in a script.
-      unity: 6000.6.8f1
+      # NOT the "unity:" key: it is documented as serving LTS releases newer than 6000.0.37f1, and it
+      # refused 6000.6.8f1 outright - build 6b2b8c4cea303849752af5de failed in Preparing build machine with
+      # "Required Unity version is not supported via `environment` configuration", 43 seconds in. The editor
+      # and its iOS module come straight from Unity's download URLs for the pinned changeset instead: no Hub,
+      # no sign-in, no prompt to hang on.
       vars:
         UNITY_VERSION: "6000.6.8f1"
         UNITY_CHANGESET: "237b6593792b"
         UNITY_PATH: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/MacOS/Unity"
+        UNITY_DOWNLOAD: "https://download.unity3d.com/download_unity/237b6593792b"
     triggering:
       # No automatic runs. Minutes are the whole budget.
       events: []
@@ -42,17 +45,31 @@ workflows:
           echo "UNITY_HOME=${UNITY_HOME:-<unset>}"
           ls -la /Applications/Unity/Hub/Editor 2>/dev/null || echo "no editor directory"
 
-      - name: Check the editor Codemagic installed
+      - name: Install the editor and its iOS module
         script: |
           set -euo pipefail
-          # The "unity:" key above installs the editor before any script runs. This step exists to fail
-          # loudly and in one line if that did not happen, rather than halfway through the export.
+          if [ -x "$UNITY_PATH" ]; then
+            echo "Unity is already on this machine at $UNITY_PATH"
+            "$UNITY_PATH" -version
+            exit 0
+          fi
+          # 4.99 GB editor plus 874 MB iOS support, from Unity's own CDN for this changeset.
+          EDITOR="$UNITY_DOWNLOAD/MacEditorInstallerArm64/Unity-$UNITY_VERSION.pkg"
+          IOS="$UNITY_DOWNLOAD/MacEditorTargetInstaller/UnitySetup-iOS-Support-for-Editor-$UNITY_VERSION.pkg"
+          echo "downloading $EDITOR"
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-editor.pkg "$EDITOR"
+          echo "downloading $IOS"
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-ios.pkg "$IOS"
+          ls -lh /tmp/unity-editor.pkg /tmp/unity-ios.pkg
+          echo "installing the editor"
+          sudo installer -pkg /tmp/unity-editor.pkg -target /
+          echo "installing iOS build support"
+          sudo installer -pkg /tmp/unity-ios.pkg -target /
           if [ ! -x "$UNITY_PATH" ]; then
-            echo "::error::Codemagic did not install Unity $UNITY_VERSION to $UNITY_PATH. The built-in unity: key serves LTS releases; if this version is not served, the fallback is Unity's own download URL for changeset $UNITY_CHANGESET, not the Hub."
+            echo "::error::Unity $UNITY_VERSION is not at $UNITY_PATH after installing both packages."
             ls -la /Applications/Unity/Hub/Editor 2>/dev/null || true
             exit 1
           fi
-          echo "editor in place: $UNITY_PATH"
           "$UNITY_PATH" -version
 
       - name: Activate the Unity licence
