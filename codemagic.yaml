@@ -28,6 +28,7 @@ workflows:
       vars:
         UNITY_VERSION: "6000.6.8f1"
         UNITY_CHANGESET: "237b6593792b"
+        UNITY_HOME: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app"
         UNITY_PATH: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/MacOS/Unity"
         UNITY_DOWNLOAD: "https://download.unity3d.com/download_unity/237b6593792b"
     triggering:
@@ -48,40 +49,46 @@ workflows:
       - name: Install the editor and its iOS module
         script: |
           set -euo pipefail
-          if [ -x "$UNITY_PATH" ]; then
-            echo "Unity is already on this machine at $UNITY_PATH"
+          if [ -x "$UNITY_PATH" ] && [ -d "$UNITY_HOME/PlaybackEngines/iOSSupport" ]; then
+            echo "Unity and its iOS module are already on this machine at $UNITY_HOME"
             "$UNITY_PATH" -version
             exit 0
           fi
-          # 4.99 GB editor plus 874 MB iOS support, from Unity's own CDN for this changeset. No Hub, no sign-in.
           EDITOR="$UNITY_DOWNLOAD/MacEditorInstallerArm64/Unity-$UNITY_VERSION.pkg"
           IOS="$UNITY_DOWNLOAD/MacEditorTargetInstaller/UnitySetup-iOS-Support-for-Editor-$UNITY_VERSION.pkg"
-          echo "downloading $EDITOR"
-          curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-editor.pkg "$EDITOR"
-          echo "downloading $IOS"
-          curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-ios.pkg "$IOS"
-          ls -lh /tmp/unity-editor.pkg /tmp/unity-ios.pkg
-          echo "installing the editor"
-          sudo installer -pkg /tmp/unity-editor.pkg -target /
-          echo "installing iOS build support"
-          sudo installer -pkg /tmp/unity-ios.pkg -target /
-          # The package decides where it lands; build 6b2b8ccf374a6c4fdf3eb44a showed it is not the Hub path
-          # every other step assumes, so find it and move it there rather than guess a second time.
-          FOUND="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1)"
-          if [ -z "$FOUND" ]; then
-            echo "::error::Unity $UNITY_VERSION installed but no Unity.app was found under /Applications."
-            ls -la /Applications | head -40
-            sudo find /Applications -maxdepth 4 -name "*.app" -type d | head -30
-            exit 1
-          fi
-          echo "installed at: $FOUND"
-          sudo mkdir -p "/Applications/Unity/Hub/Editor/$UNITY_VERSION"
-          if [ "$FOUND" != "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app" ]; then
+          if [ ! -x "$UNITY_PATH" ]; then
+            echo "downloading $EDITOR"
+            curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-editor.pkg "$EDITOR"
+            ls -lh /tmp/unity-editor.pkg
+            echo "installing the editor"
+            sudo installer -pkg /tmp/unity-editor.pkg -target /
+            # The package lands at /Applications/Unity/Unity-<version>/Unity.app, not at the Hub path every
+            # later step uses (build 6b2b8fe8557c2e575bd8fa75 showed this), so move it there before anything else.
+            FOUND="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1)"
+            if [ -z "$FOUND" ]; then
+              echo "::error::the editor installed but no Unity.app was found under /Applications."
+              ls -la /Applications | head -40
+              exit 1
+            fi
+            echo "installed at: $FOUND"
+            sudo mkdir -p "/Applications/Unity/Hub/Editor/$UNITY_VERSION"
             sudo rm -rf "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app"
             sudo mv "$FOUND" "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app"
           fi
-          test -d "/Applications/Unity/Hub/Editor/$UNITY_VERSION/Unity.app/PlaybackEngines/iOSSupport" \
-            || echo "::warning::no iOSSupport playback engine in the editor; the export may fail for that reason."
+          if [ ! -d "$UNITY_HOME/PlaybackEngines/iOSSupport" ]; then
+            # The module package installs into the editor it finds, so it goes on after the editor is in place.
+            echo "downloading $IOS"
+            curl -fL --retry 3 --retry-delay 5 -o /tmp/unity-ios.pkg "$IOS"
+            ls -lh /tmp/unity-ios.pkg
+            echo "installing iOS build support"
+            sudo installer -pkg /tmp/unity-ios.pkg -target /
+          fi
+          if [ ! -d "$UNITY_HOME/PlaybackEngines/iOSSupport" ]; then
+            echo "::error::the iOS playback engine is not in the editor after installing the module."
+            sudo find "$UNITY_HOME" -maxdepth 3 -name "*iOS*" -o -maxdepth 3 -name "PlaybackEngines" | head -20
+            exit 1
+          fi
+          echo "iOS playback engine present"
           "$UNITY_PATH" -version
 
       - name: Activate the Unity licence
