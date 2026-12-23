@@ -82,12 +82,16 @@ workflows:
             exit 1
           fi
           echo "editor at: $APP"
-          if [ ! -d "$APP/PlaybackEngines/iOSSupport" ]; then
-            echo "installing iOS build support into $APP"
+          # Unity's own layout puts PlaybackEngines beside Unity.app, not inside it:
+          # /Applications/Unity/Unity-<version>/{Unity.app,PlaybackEngines/iOSSupport}. That is where the
+          # module package installed itself, so that is what gets checked.
+          ROOT="$(dirname "$APP")"
+          if [ ! -d "$ROOT/PlaybackEngines/iOSSupport" ]; then
+            echo "installing iOS build support into $ROOT"
             sudo installer -pkg "$IOS_PKG" -target /
           fi
-          if [ ! -d "$APP/PlaybackEngines/iOSSupport" ]; then
-            echo "::error::the iOS playback engine is not in the editor after installing the module."
+          if [ ! -d "$ROOT/PlaybackEngines/iOSSupport" ]; then
+            echo "::error::the iOS playback engine is not beside the editor after installing the module."
             sudo find /Applications -maxdepth 6 -name "iOSSupport" -type d 2>/dev/null | head -5
             exit 1
           fi
