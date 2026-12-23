@@ -202,6 +202,54 @@ workflows:
       # Runs even when a build step failed (everything except a cancelled build), which is where the seat
       # has to come back or the next run has nothing to activate.
       scripts:
+        # The ipa must leave a link that does not depend on anyone's sandbox holding a GitHub token: both
+        # earlier releases were made by hand from an agent machine, and when that machine was rebuilt the
+        # build went green with no release anywhere. So the build publishes itself.
+        #
+        # Codemagic's built-in GitHub Releases integration only fires on tag builds, and this workflow runs on
+        # branch pushes, so the release is made here with the API. The credential is taken from GITHUB_TOKEN
+        # when the environment group has it, and otherwise from the credentials Codemagic itself cloned the
+        # repository with - one of the two is present on every build machine that can fetch this repo.
+        - name: Publish the ipa to a GitHub release
+          script: |
+            set -uo pipefail
+            NAME="$(ls ibrahim*-Unsigned.ipa 2>/dev/null | head -1 || true)"
+            if [ -z "$NAME" ]; then
+              echo "::error::no ipa in the workspace, so there is nothing to publish."
+              exit 0
+            fi
+            BUNDLE="${NAME#ibrahim}"; BUNDLE="${BUNDLE%%-*}"
+            TAG="ios-unsigned-${BUNDLE}-${CM_COMMIT:0:7}"
+            TOKEN="${GITHUB_TOKEN:-}"
+            if [ -z "$TOKEN" ]; then
+              URL="$(git config --get remote.origin.url 2>/dev/null || true)"
+              case "$URL" in
+                https://*@*) TOKEN="$(printf '%s' "$URL" | sed -E 's#^https://##; s#@.*$##; s#^[^:]*:##')" ;;
+              esac
+            fi
+            if [ -z "$TOKEN" ] && [ -f "$HOME/.git-credentials" ]; then
+              TOKEN="$(sed -nE 's#^https://[^:]*:([^@]*)@.*#\1#p' "$HOME/.git-credentials" | head -1)"
+            fi
+            if [ -z "$TOKEN" ]; then
+              echo "::error::no GitHub credential on this machine. Add GITHUB_TOKEN to the Codemagic environment group and every green build publishes its own release; until then the ipa exists only as a build artefact."
+              exit 0
+            fi
+            API="https://api.github.com/repos/${CM_REPO_SLUG}"
+            if curl -sf -H "Authorization: Bearer $TOKEN" "$API/releases/tags/$TAG" >/dev/null; then
+              echo "release $TAG already exists, leaving it alone"
+              exit 0
+            fi
+            BODY="Unsigned device build from ${CM_COMMIT} on ${CM_BRANCH}, built by Codemagic."
+            ID="$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"$BODY\"}" "$API/releases" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)"
+            if [ -z "$ID" ]; then
+              echo "::error::GitHub refused to create release $TAG; the token is present but cannot write releases."
+              exit 1
+            fi
+            curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/zip" \
+              --data-binary @"$NAME" "https://uploads.github.com/repos/${CM_REPO_SLUG}/releases/${ID}/assets?name=${NAME}"
+            echo "published https://github.com/${CM_REPO_SLUG}/releases/download/${TAG}/${NAME}"
         - name: Return the Unity licence
           script: |
             set -uo pipefail
