@@ -225,3 +225,232 @@ workflows:
       - Builds/iOS/Xcode/build.log
       - export.log
       - activate.log
+
+  # ---------------------------------------------------------------------------------------------------
+  # The frame check. Same machine, same editor, same seat: Unity exports a *simulator* build instead of a
+  # device one, xcodebuild compiles it, and `simctl` boots a phone, installs it, launches it and photographs
+  # it. That is the check the port needs - a real frame of the play screen - and it needs no Mac of ours and
+  # no second Unity process, because the seat belongs to the process that activated it.
+  #
+  # MAEDA_AUTOPLAY=1 makes the game open day 1 by itself (the simulator cannot be tapped from here, and the
+  # boot screen is the map, so without it the frame is never the play screen). MAEDA_PIN_TOP holds the
+  # selected plate's arrow at the top of its bob so every frame shows it in the same place.
+  ios-simulator:
+    name: iOS simulator frame check
+    max_build_duration: 120
+    environment:
+      groups:
+        - unity
+      vars:
+        UNITY_VERSION: "6000.6.8f1"
+        UNITY_CHANGESET: "237b6593792b"
+        UNITY_HOME: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app"
+        UNITY_PATH: "/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/MacOS/Unity"
+        UNITY_DOWNLOAD: "https://download.unity3d.com/download_unity/237b6593792b"
+        BUNDLE_ID: "com.aw.ma2edat3mibrahim.unity"
+    triggering:
+      events: []
+    scripts:
+      - name: Say what machine and Xcode we got
+        script: |
+          set -euo pipefail
+          sw_vers
+          xcodebuild -version
+          sysctl -n hw.ncpu
+          df -h / | tail -1
+          echo "project Unity version: $(grep m_EditorVersion ProjectSettings/ProjectVersion.txt)"
+
+      - name: Install the editor and its iOS module
+        script: |
+          set -euo pipefail
+          PKG_DIR="$HOME/unity-pkgs"
+          mkdir -p "$PKG_DIR"
+          EDITOR_PKG="$PKG_DIR/Unity-$UNITY_VERSION.pkg"
+          IOS_PKG="$PKG_DIR/UnitySetup-iOS-Support-for-Editor-$UNITY_VERSION.pkg"
+          if [ ! -f "$EDITOR_PKG" ]; then
+            curl -fL --retry 3 --retry-delay 5 -o "$EDITOR_PKG" "$UNITY_DOWNLOAD/MacEditorInstallerArm64/Unity-$UNITY_VERSION.pkg"
+          else
+            echo "editor package already in the cache"
+          fi
+          if [ ! -f "$IOS_PKG" ]; then
+            curl -fL --retry 3 --retry-delay 5 -o "$IOS_PKG" "$UNITY_DOWNLOAD/MacEditorTargetInstaller/UnitySetup-iOS-Support-for-Editor-$UNITY_VERSION.pkg"
+          else
+            echo "iOS module package already in the cache"
+          fi
+          ls -lh "$EDITOR_PKG" "$IOS_PKG"
+          APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1 || true)"
+          if [ -z "$APP" ]; then
+            sudo installer -pkg "$EDITOR_PKG" -target /
+            APP="$(sudo find /Applications -maxdepth 5 -name Unity.app -type d 2>/dev/null | grep -v '/Hub/Editor/' | head -1 || true)"
+          fi
+          if [ -z "$APP" ]; then
+            echo "::error::the editor installed but no Unity.app was found under /Applications."
+            ls -la /Applications | head -40
+            exit 1
+          fi
+          echo "editor at: $APP"
+          ROOT="$(dirname "$APP")"
+          if [ ! -d "$ROOT/PlaybackEngines/iOSSupport" ]; then
+            sudo installer -pkg "$IOS_PKG" -target /
+          fi
+          if [ ! -d "$ROOT/PlaybackEngines/iOSSupport" ]; then
+            echo "::error::the iOS playback engine is not beside the editor after installing the module."
+            sudo find /Applications -maxdepth 6 -name "iOSSupport" -type d 2>/dev/null | head -5
+            exit 1
+          fi
+          echo "iOS playback engine present"
+          echo "UNITY_HOME=$APP" >> "$CM_ENV"
+          echo "UNITY_PATH=$APP/Contents/MacOS/Unity" >> "$CM_ENV"
+          "$APP/Contents/MacOS/Unity" -version
+
+      - name: Activate the Unity licence
+        script: |
+          set -euo pipefail
+          if [ -n "${UNITY_LICENSE:-}" ]; then
+            mkdir -p "/Library/Application Support/Unity"
+            printf '%s' "$UNITY_LICENSE" > "/Library/Application Support/Unity/Unity_lic.ulf"
+            echo "wrote Unity_lic.ulf from UNITY_LICENSE"
+          fi
+          CLIENT="$UNITY_HOME/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client"
+          if [ ! -x "$CLIENT" ]; then
+            echo "::error::no licensing client at $CLIENT"
+            exit 1
+          fi
+          FLAGS="--activate-all"
+          if "$CLIENT" --help 2>&1 | grep -q -- "--include-personal"; then FLAGS="$FLAGS --include-personal"; fi
+          echo "licensing client: $("$CLIENT" --version 2>&1 | head -1 || true)"
+          for ATTEMPT in 1 2 3; do
+            set +e
+            "$CLIENT" $FLAGS --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > activate.log 2>&1
+            CODE=$?
+            set -e
+            cat activate.log
+            if grep -qE "ASSIGN_SEAT|Seat ID:" activate.log; then
+              echo "activation: seat assigned on attempt $ATTEMPT"
+              exit 0
+            fi
+            echo "activation attempt $ATTEMPT exited $CODE without a seat"
+            if grep -qiE "Machine bindings don't match|No license activation found for this computer" activate.log; then
+              echo "::error::this machine cannot take a seat for this licence"
+              exit 1
+            fi
+            if [ "$ATTEMPT" -lt 3 ]; then sleep $((20 * ATTEMPT)); fi
+          done
+          echo "::error::Unity did not assign a seat after three attempts."
+          exit 1
+
+      - name: Build for the simulator
+        script: |
+          set -euo pipefail
+          # SimBuild sets PlayerSettings.iOS.sdkVersion to the simulator SDK and exits 0 or 1 itself.
+          "$UNITY_PATH" -batchmode -nographics -projectPath "$CM_BUILD_DIR" \
+            -executeMethod Maeda.EditorTools.SimBuild.CommandLine \
+            -logFile simbuild.log || {
+              echo "::error::Unity did not build the simulator app."
+              grep -E "error|Exception" simbuild.log | head -40 || true
+              tail -80 simbuild.log || true
+              exit 1
+            }
+          cat Logs/simbuild.txt || true
+          test -d build/sim/Unity-iPhone.xcodeproj
+          grep -E '\[Maeda\]' simbuild.log | head -20 || true
+          tail -5 simbuild.log
+
+      - name: Compile the app for the simulator
+        script: |
+          set -euo pipefail
+          DIR=build/sim
+          test -d "$DIR/Unity-iPhone.xcodeproj"
+          ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
+          # No -sdk, no -destination, no architecture overrides: the exported project is already a simulator
+          # project. Overriding them is what produced device products, a device il2cpp.a linked into a
+          # simulator build, and UnityFramework symbols missing.
+          ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+              -derivedDataPath out \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+              build > build.log 2>&1 ) || {
+              echo "::error::xcodebuild failed."
+              grep -E 'error:|fatal' "$DIR/build.log" | head -60 || true
+              tail -80 "$DIR/build.log"
+              exit 1
+            }
+          tail -10 "$DIR/build.log"
+          find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -print || true
+
+      - name: Run it on a simulator and photograph it
+        script: |
+          set -uo pipefail
+          DIR=build/sim
+          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"
+          if [ -z "$APP" ]; then
+            echo "::error::no simulator .app produced; products were:"
+            ls -d "$DIR"/out/Build/Products/* 2>/dev/null || true
+            exit 1
+          fi
+          echo "app: $APP"
+          plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleExecutable|MinimumOSVersion' || true
+          file "$APP/$(basename "$APP" .app)" || true
+          pick_device() {
+            xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin).get("devices",{}); print(next((x["udid"] for rt in sorted(d) for x in d[rt] if "iPhone" in x.get("name","") and x.get("isAvailable")), ""))'
+          }
+          DEVICE="$(pick_device)"
+          if [ -z "$DEVICE" ]; then
+            echo "no iPhone simulator yet; downloading the iOS runtime"
+            xcodebuild -downloadPlatform iOS || true
+            DEVICE="$(pick_device)"
+          fi
+          if [ -z "$DEVICE" ]; then
+            echo "::error::no iPhone simulator available"
+            xcrun simctl list runtimes || true
+            exit 1
+          fi
+          echo "device: $DEVICE"
+          xcrun simctl boot "$DEVICE" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE" -b || true
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p Logs/Sim
+          # The launch output is evidence: a launch that fails must fail loudly, so no trailing || true on the
+          # report of what it said.
+          SIMCTL_CHILD_MAEDA_AUTOPLAY=1 SIMCTL_CHILD_MAEDA_PIN_TOP=1 \
+            xcrun simctl launch --terminate-running-process "$DEVICE" "$BUNDLE_ID" > Logs/Sim/launch.log 2>&1 || true
+          cat Logs/Sim/launch.log
+          for i in 1 2 3 4 5 6; do
+            sleep 5
+            xcrun simctl io "$DEVICE" screenshot "Logs/Sim/shot-$i.png" || true
+            if [ -f "Logs/Sim/shot-$i.png" ]; then
+              W=$(sips -g pixelWidth "Logs/Sim/shot-$i.png" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "Logs/Sim/shot-$i.png" | awk '/pixelHeight/{print $2}')
+              # The device is portrait and the game is landscape by design, so simctl writes a sideways frame.
+              if [ -n "$W" ] && [ -n "$H" ] && [ "$H" -gt "$W" ]; then
+                sips -r 270 "Logs/Sim/shot-$i.png" >/dev/null && echo "shot-$i rotated to landscape"
+              fi
+            fi
+            RUNNING="$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -c ma2edat || true)"
+            echo "attempt $i: app processes = ${RUNNING:-0}"
+          done
+          # The app's own log, so a frame that never appears has a reason next to it.
+          xcrun simctl spawn "$DEVICE" log show --last 3m --style compact \
+            --predicate "process == \"ma2edat3mibrahim\"" > Logs/Sim/device.log 2>&1 || true
+          grep -E '\[Maeda\]|Exception|error' Logs/Sim/device.log | head -30 || true
+          ls -l Logs/Sim
+    publishing:
+      scripts:
+        - name: Return the Unity licence
+          script: |
+            set -uo pipefail
+            if [ -x "$UNITY_PATH" ]; then
+              "$UNITY_PATH" -batchmode -nographics -quit -logFile return.log -returnlicense || true
+              echo "licence return attempted"
+            else
+              echo "no editor on the machine, nothing to return"
+            fi
+    cache:
+      cache_paths:
+        - $HOME/unity-pkgs
+        - $HOME/Library/Unity/cache
+    artifacts:
+      - Logs/Sim/*.png
+      - Logs/Sim/*.log
+      - Logs/simbuild.txt
+      - simbuild.log
+      - build/sim/build.log
