@@ -6479,6 +6479,25 @@ namespace Maeda
             Toggle(panel, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
             Toggle(panel, "sfx", 310.55f, 191.56f, () => Sound.SoundOn, v => Sound.SoundOn = v);
             Toggle(panel, "battery", 533.45f, 253.88f, () => FrameRate.Battery, v => FrameRate.Battery = v);
+            // The page's settings sheet does carry the four volume sliders: 187.13 x 19.5 inputs under the first four
+            // toggles, at cx 310.55 and 533.45 with cy 162.39 and 219.25. Moving them to the volume panel was wrong -
+            // they belong on this sheet, in the gaps the page leaves for them.
+            var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
+            for (int i = 0; i < channels.Length; i++)
+            {
+                float scx = i % 2 == 0 ? 533.45f : 310.55f;
+                float scy = i < 2 ? 162.39f : 219.25f;
+                float left = scx - 187.13f / 2f, width = 187.13f;
+                var channel = channels[i];
+                Block(panel, left, scy - 3f, width, 6f, Hex(0xc2ad94), OPanel + 2);
+                var slider = new VolumeSlider { channel = channel, panel = panel, left = left, y = scy, width = width,
+                    value = Sound.Volume(channel), reversed = true, knobSize = 14f };
+                slider.fill = Block(panel, left, scy - 3f, 1f, 6f, Hex(0x097867), OPanel + 3);
+                slider.knob = Spr(panel, null, OPanel + 4);
+                slider.knob.sprite = RoundedSprite(14f, 14f, 7f, Hex(0x097867), Hex(0x097867), null, 0f, Hex(0x097867), 0f);
+                DrawVolume(slider);
+                AddHit(Layer.Panel, left - 9f, scy - 10f, width + 18f, 20f, () => BeginVolumeDrag(slider), null, 3);
+            }
             var book = Center(Spr(panel, "Web/prefs-book", OPanelItem), 349.89f, 296.89f, 44f);
             AddHit(Layer.Panel, book, () => { Sound.Play("button", ClickVolume); ShowBook(0, false, true); }, null, 3, 4f);
             var help = Center(Spr(panel, "Web/prefs-help", OPanelItem), 479.29f, 296.89f, 44f);
