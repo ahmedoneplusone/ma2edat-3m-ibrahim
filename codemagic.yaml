@@ -218,37 +218,88 @@ workflows:
               echo "::error::no ipa in the workspace, so there is nothing to publish."
               exit 0
             fi
+            SIZE="$(wc -c < "$NAME" | tr -d ' ')"
             BUNDLE="${NAME#ibrahim}"; BUNDLE="${BUNDLE%%-*}"
             TAG="ios-unsigned-${BUNDLE}-${CM_COMMIT:0:7}"
-            TOKEN="${GITHUB_TOKEN:-}"
-            if [ -z "$TOKEN" ]; then
+            API="https://api.github.com/repos/${CM_REPO_SLUG}"
+
+            # Which credential, and say so: a green build that published nothing is the failure this step exists
+            # to prevent, so the log always names the path it took.
+            TOKEN=""; SOURCE=""
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+              TOKEN="$GITHUB_TOKEN"; SOURCE="GITHUB_TOKEN from the Codemagic environment"
+            else
               URL="$(git config --get remote.origin.url 2>/dev/null || true)"
               case "$URL" in
-                https://*@*) TOKEN="$(printf '%s' "$URL" | sed -E 's#^https://##; s#@.*$##; s#^[^:]*:##')" ;;
+                https://*@*) TOKEN="$(printf '%s' "$URL" | sed -E 's#^https://##; s#@.*$##; s#^[^:]*:##')"
+                             SOURCE="the credential Codemagic cloned this repository with" ;;
               esac
             fi
             if [ -z "$TOKEN" ] && [ -f "$HOME/.git-credentials" ]; then
               TOKEN="$(sed -nE 's#^https://[^:]*:([^@]*)@.*#\1#p' "$HOME/.git-credentials" | head -1)"
+              [ -n "$TOKEN" ] && SOURCE="the credential in ~/.git-credentials"
             fi
             if [ -z "$TOKEN" ]; then
-              echo "::error::no GitHub credential on this machine. Add GITHUB_TOKEN to the Codemagic environment group and every green build publishes its own release; until then the ipa exists only as a build artefact."
+              echo "::error::no GitHub credential on this machine. Add GITHUB_TOKEN to the Codemagic environment group and every green build publishes its own release."
               exit 0
             fi
-            API="https://api.github.com/repos/${CM_REPO_SLUG}"
-            if curl -sf -H "Authorization: Bearer $TOKEN" "$API/releases/tags/$TAG" >/dev/null; then
-              echo "release $TAG already exists, leaving it alone"
-              exit 0
-            fi
-            BODY="Unsigned device build from ${CM_COMMIT} on ${CM_BRANCH}, built by Codemagic."
-            ID="$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-              -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"$BODY\"}" "$API/releases" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)"
-            if [ -z "$ID" ]; then
-              echo "::error::GitHub refused to create release $TAG; the token is present but cannot write releases."
+            echo "credential: $SOURCE"
+
+            # Prove write access before anything is created, so a read-only checkout token fails here with a clear
+            # line instead of at upload time with a 404.
+            PERM="$(curl -sf -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$API" \
+              | python3 -c 'import json,sys; p=(json.load(sys.stdin).get("permissions") or {}); print("push" if p.get("push") else "read")' 2>/dev/null || true)"
+            if [ "$PERM" != "push" ]; then
+              echo "::error::the credential from $SOURCE cannot write to ${CM_REPO_SLUG} (permissions: ${PERM:-unreadable}). Add a GITHUB_TOKEN with repository write to the Codemagic environment group."
               exit 1
             fi
-            curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/zip" \
-              --data-binary @"$NAME" "https://uploads.github.com/repos/${CM_REPO_SLUG}/releases/${ID}/assets?name=${NAME}"
+            echo "write access confirmed on ${CM_REPO_SLUG}"
+
+            # The release is pinned to the commit that was built, never to a branch head.
+            ID="$(curl -sf -H "Authorization: Bearer $TOKEN" "$API/releases/tags/$TAG" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)"
+            if [ -z "$ID" ]; then
+              BODY="Unsigned device build from ${CM_COMMIT} on ${CM_BRANCH}, built by Codemagic."
+              ID="$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+                -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"$CM_COMMIT\",\"name\":\"$TAG\",\"body\":\"$BODY\"}" "$API/releases" \
+                | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)"
+              if [ -z "$ID" ]; then
+                echo "::error::GitHub refused to create release $TAG on $CM_COMMIT with the credential from $SOURCE."
+                exit 1
+              fi
+              echo "created release $TAG on commit $CM_COMMIT"
+            else
+              echo "release $TAG already exists (id $ID)"
+            fi
+
+            # An existing release is not the same as a published file: look for this asset by name, with a size.
+            asset_size() {
+              curl -sf -H "Authorization: Bearer $TOKEN" "$API/releases/$ID/assets" \
+                | python3 -c 'import json,sys;n=sys.argv[1];print(next((int(a.get("size") or 0) for a in json.load(sys.stdin) if a.get("name")==n),0))' "$NAME" 2>/dev/null || echo 0
+            }
+            ASSET="$(asset_size)"
+            if [ "${ASSET:-0}" -gt 0 ]; then
+              echo "asset $NAME already attached (${ASSET} bytes)"
+            else
+              # A zero-byte or half-uploaded asset under this name blocks the upload with a 422; drop it first.
+              STALE="$(curl -sf -H "Authorization: Bearer $TOKEN" "$API/releases/$ID/assets" \
+                | python3 -c 'import json,sys;n=sys.argv[1];print(next((a.get("id") for a in json.load(sys.stdin) if a.get("name")==n),""))' "$NAME" 2>/dev/null || true)"
+              if [ -n "${STALE:-}" ]; then
+                echo "removing the incomplete asset $NAME (id $STALE)"
+                curl -sf -X DELETE -H "Authorization: Bearer $TOKEN" "$API/releases/assets/$STALE" || true
+              fi
+              echo "uploading $NAME (${SIZE} bytes)"
+              curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/zip" \
+                --data-binary @"$NAME" "https://uploads.github.com/repos/${CM_REPO_SLUG}/releases/${ID}/assets?name=${NAME}" >/dev/null \
+                || { echo "::error::the upload of $NAME to release $TAG failed."; exit 1; }
+              ASSET="$(asset_size)"
+            fi
+
+            # Verified, not assumed: the release must carry this file, under this name, at this size.
+            if [ "${ASSET:-0}" -ne "$SIZE" ]; then
+              echo "::error::release $TAG does not carry $NAME at the built size (found ${ASSET:-0} bytes, expected $SIZE)."
+              exit 1
+            fi
             echo "published https://github.com/${CM_REPO_SLUG}/releases/download/${TAG}/${NAME}"
         - name: Return the Unity licence
           script: |
