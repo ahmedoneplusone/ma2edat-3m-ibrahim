@@ -40,6 +40,7 @@ CSS = FONT + """
 .wt{font-size:27px;text-shadow:0 2.2px #911608}.wb{font-size:16px;text-shadow:0 1.7px 1px #0007}.ws{font-size:12.5px;text-shadow:0 1.3px 1px #0007}
 .h{font-size:16px;color:#713212}.n{font-size:13.5px;color:#713212}.s{font-size:12px;color:#8d5a34}.g{font-size:13px;color:#00725f}.r{font-size:13px;color:#c02d12}
 .tl{font-size:13px;color:#a4693c}
+.st{font-size:19px;color:#5a2410}
 .guide{font-size:12.5px;line-height:1.25;color:#2b1a10;background:#fff8e6;border:2px solid #2b1a10;border-radius:12px;padding:4px 10px 5px;text-align:center;white-space:pre}
 .guide:before{content:'';position:absolute;left:-9px;top:50%;margin-top:-2px;border:7px solid transparent;border-right:9px solid #2b1a10;border-left:0;border-top-width:5px}
 .guide:after{content:'';position:absolute;left:-5.5px;top:50%;margin-top:0;border:4.6px solid transparent;border-right:7px solid #fff8e6;border-left:0;border-top-width:3px}
@@ -47,6 +48,7 @@ svg{width:58%;height:58%;filter:drop-shadow(0 1.6px .6px #0005)}
 """
 S = 'fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"'
 ICON = {
+    "shop": '<path fill="#fff" d="M4.500 3h15l2.300 6.200a2.600 2.600 0 0 1-4.900 1.200 2.600 2.600 0 0 1-4.900 0 2.600 2.600 0 0 1-4.900 0 2.600 2.600 0 0 1-4.900-1.200ZM4.800 13.500h2.400v4h5v-4h7V21H4.800Z"/>',
     "plus": f'<path {S} stroke-width="5" d="M12 5V19M5 12H19"/>',
     "close": f'<path {S} stroke-width="4.6" d="M6 6 18 18M18 6 6 18"/>',
     "home": '<path fill="#fff" d="M12 2.6 1.8 11.4a1 1 0 0 0 .7 1.8H4.6V20.4a1 1 0 0 0 1 1H9.6V15.4H14.4V21.4H18.4a1 1 0 0 0 1-1V13.2H21.5a1 1 0 0 0 .7-1.8Z"/>',
@@ -115,6 +117,16 @@ words("tl", tea_0="كوباية واحدة، ويغلي أسرع", tea_1="برّ
 words("wt", t_coins="عملات العربية"); words("wb", pr_150="$0.99", pr_400="$1.99", pr_900="$3.99"); words("ws", c_best="أوفر")
 LINES.update({"take_pan": "استوى! دوس عليه\nينزل في الطبق الكبير", "dish_fries": "خد بطاطس\nمن الطبق الكبير", "dish_falafel": "خد طعمية\nمن الطبق الكبير"})
 
+# one clear sentence for every step of a lesson, and why a tap was refused
+words("st", ls_bread="دوس على السبت وهات عيش", ls_foul="حط الفول في العيش", ls_egg="حط البيض في الحلة يتسلق", ls_fries="حط البطاطس في الطاسة", ls_taameya="حط الطعمية في الطاسة",
+      ls_take="البيض استوى! دوس على الحلة", ls_take_pan="استوى! دوس على الطاسة ينزل في الطبق الكبير", ls_dish_fries="خد بطاطس من الطبق الكبير", ls_dish_falafel="خد طعمية من الطبق الكبير",
+      ls_wait="استنى لما يستوي", ls_wait_fill="استنى لما يتملي", ls_wait_tea="الميّه بتغلي، استنى شوية", ls_pick="اختار الطبق ده وكمّله", ls_plate="دوس على طبق فاضي",
+      ls_serve="الطلب جاهز! دوس على الطبق وقدّمه", ls_tea="صبّ كوباية شاي", ls_boil_tea="دوس على البرّاد واغلي الميّه", ls_tomato="حط الطماطم في السندوتش", ls_lettuce="حط الخس في السندوتش",
+      ls_tahini="حط الطحينة على السندوتش", ls_shatta="حط الشطة على السندوتش", ls_feature="دوس على أكلة النهارده", ls_discard="ده مش مطلوب، اضغط مطوّل وامسحه", ls_refill="خلص! دوس عليه يتملي",
+      ls_clean="اتحرق! دوس عليه ونضّفه", ls_done="عاش يا بطل! كمّل لوحدك")
+words("wb", no_bread="هات عيش الأول", no_fit="مفيش سندوتش محتاجها دلوقتي", no_plate="مفيش طبق فاضي", no_tea="محدش طالب شاي دلوقتي", no_room="الطبق الكبير مليان", no_done="لسه بيستوي")
+LINES.update({"clean": "اتحرق! دوس عليه\nونضّفه"})
+
 def item(name, cls, w=0, h=0, inner="", pad=8, style=""):
     size = f"width:{w}px;height:{h}px;" if w else ""
     return name, pad, f'<div class="b {cls}" style="{size}{style}" dir="rtl">{inner}</div>'
@@ -123,7 +135,7 @@ items = [item("sheet", "sheet", 120, 120, pad=14), item("card", "card", 48, 40, 
          item("pill", "", 30, 11, pad=2, style="border-radius:99px;background:#fff"), item("knob", "knob", 21, 21, pad=4), item("switch_on", "sw on", 46, 26, pad=3), item("switch_off", "sw", 46, 26, pad=3), item("chip", "chip", 60, 26, pad=3),
          item("ring", "ring", 70, 38, pad=4), item("dot", "", 14, 14, pad=2, style="border-radius:50%;background:#ff3b2f;border:2px solid #fff")]
 for c in "green blue red orange grey".split(): items.append(item("btn_" + c, "btn " + c, 90, 38, pad=8))
-for n, c in (("close", "red"), ("home", "blue"), ("retry", "orange"), ("play", "green"), ("gift", "orange"), ("plus", "green")):
+for n, c in (("close", "red"), ("home", "blue"), ("retry", "orange"), ("play", "green"), ("gift", "orange"), ("plus", "green"), ("shop", "blue")):
     items.append(item("round_" + n, "btn " + c, 40, 40, f'<svg viewBox="0 0 24 24">{ICON[n]}</svg>', pad=8))
 items.append(item("lock", "", 18, 20, '<svg style="width:100%;height:100%" viewBox="0 0 18 20"><path fill="none" stroke="#fff6cc" stroke-width="2.6" d="M5 9V6a4 4 0 0 1 8 0v3"/><rect x="2.5" y="8.5" width="13" height="10" rx="2.5" fill="#fff6cc"/></svg>', pad=2))
 for i, c in enumerate(FIN): items.append(item(f"finish_{i}", "", 146, 32, pad=2, style=f"border-radius:99px;background:{c};border:2px solid #fff6cc"))

@@ -397,7 +397,7 @@ namespace Maeda
             Check("customer interruptions fade smoothly", Mathf.Approximately(Sound.VoiceFadeGain(0f), 1f)
                 && Sound.VoiceFadeGain(.04f) > 0f && Sound.VoiceFadeGain(.04f) < 1f
                 && Mathf.Approximately(Sound.VoiceFadeGain(.085f), 0f));
-            Check("approved web music alternates between shifts", Sound.NextTheme(0) == 1
+            Check("day music alternates between shifts", Sound.NextTheme(0) == 1
                 && Sound.NextTheme(1) == 2 && Sound.NextTheme(2) == 1);
             Check("Cairo ambience alternates between shifts", Sound.NextStreet(0) == 1 && Sound.NextStreet(1) == 0);
             foreach (string name in new[] { "khan", "garden" })
@@ -405,10 +405,10 @@ namespace Maeda
                 var ambience = Resources.Load<AudioClip>("Audio/Ambience/" + name);
                 Check("Cairo street ambience " + name, ambience != null && ambience.length > 20f);
             }
-            foreach (string name in new[] { "bayati1", "bayati2" })
+            foreach (string name in new[] { "day1", "day2" })
             {
                 var track = Resources.Load<AudioClip>("Audio/Music/" + name);
-                Check("approved music track " + name, track != null && track.length > 60f);
+                Check("music track " + name, track != null && track.length > 60f);
             }
             Check("one frying loop ducks under speech and stops on pause",
                 Mathf.Approximately(Game.FryLoopLevel(true, true, true, false), .22f)

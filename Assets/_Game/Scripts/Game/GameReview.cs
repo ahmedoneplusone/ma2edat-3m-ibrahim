@@ -28,7 +28,7 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "coach_5", "lesson_12",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "coach_5", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
@@ -125,6 +125,17 @@ namespace Maeda
                 case "shop_pending": _marketFromHome = true; PlayerPrefs.SetInt("maeda.up_fpan", 1); Upgrades.Buy(Array.Find(Upgrades.All, u => u.key == "up_fpan")); _shopPage = 0; ShowShop(); break;
                 case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
                 case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
+                case "coach_cook": case "coach_wait": case "coach_take": case "coach_pick": case "coach_serve":
+                    Shift(6); BeginCoach(); _plates[1].content = LevelDef.Code("foul"); _selected = name == "coach_pick" ? 0 : 1; _plates[0].content = Item.Half(0);
+                    if (name == "coach_wait") { _boil.state = CookState.Cooking; _boil.t = 1f; _boil.inPot = _boil.batch; }
+                    if (name == "coach_take") { _boil.state = CookState.Ready; _boil.inPot = _boil.batch; }
+                    if (name == "coach_serve") _plates[1].content = LevelDef.Code("foulEgg");
+                    RefreshCooker(_boil); RefreshKitchen(); _hintIdle = 5f; TickHint(.02f); break;
+                case "coach_tea":
+                    Shift(2); BeginCoach(); foreach (var guest in _slots) if (guest != null && guest.arrivalId == 0) { guest.items = new List<Item> { Item.Teas(1) }; guest.served = new bool[1]; BuildTicket(guest); }
+                    _hintIdle = 5f; TickHint(.02f); break;
+                case "say_bread": case "say_room": case "coach_done": Shift(9); _reviewSay = true; Say(name == "say_bread" ? "no_bread" : name == "say_room" ? "no_room" : "ls_done"); _reviewSay = false; break;
+                case "win_shop": Shift(16); Save.Coins = 900; _fed = _def.total - 1; _coins = 63; _mode = Mode.Won; ShowWin(2); break;
                 case "finish_default": Weekly.Wear(0); ShowFinish(0, true); break;
                 case "coins": ShowCoins(BackHome); break;
                 case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;

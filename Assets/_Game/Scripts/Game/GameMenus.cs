@@ -470,7 +470,10 @@ namespace Maeda
 
         void ResumeFromPause()
         {
-            SheetOut(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+            SheetOut(); _layer = Layer.Play;
+            // a running shift counts back in; one that has not begun, or a lesson, just carries on
+            if (_shiftStarted && !_coaching && Application.isPlaying) { StartCountdown(); return; }
+            _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
         }
 
         void RequestLeave(bool retry)

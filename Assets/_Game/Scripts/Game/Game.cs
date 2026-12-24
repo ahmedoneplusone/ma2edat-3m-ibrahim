@@ -509,7 +509,8 @@ namespace Maeda
             public int value = -1;
         }
         VolumeSlider _dragVolume;
-        bool _volumeTouch, _volumeChanged;
+        bool _volumeChanged;
+        UnityEngine.InputSystem.Controls.TouchControl _volumeFinger;
 
         void EndVolumeDrag()
         {
@@ -521,7 +522,7 @@ namespace Maeda
         {
             EndVolumeDrag();
             _dragVolume = slider;
-            _volumeTouch = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed;
+            _volumeFinger = _finger;
             TickVolumeDrag();
         }
 
@@ -540,19 +541,7 @@ namespace Maeda
         {
             if (_dragVolume == null) return;
             if (_dragVolume.panel == null || _panel != _dragVolume.panel || _layer != Layer.Panel) { EndVolumeDrag(); return; }
-            Vector2 screen;
-            if (_volumeTouch)
-            {
-                var touch = Touchscreen.current;
-                if (touch == null || !touch.primaryTouch.press.isPressed) { EndVolumeDrag(); return; }
-                screen = touch.primaryTouch.position.ReadValue();
-            }
-            else
-            {
-                var mouse = Mouse.current;
-                if (mouse == null || !mouse.leftButton.isPressed) { EndVolumeDrag(); return; }
-                screen = mouse.position.ReadValue();
-            }
+            if (!FingerAt(_volumeFinger, out var screen)) { EndVolumeDrag(); return; }
             var world = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
             int value = SliderValueAt(world.x / U, _dragVolume.left, _dragVolume.width, _dragVolume.reversed);
             if (value == _dragVolume.value) return;
@@ -576,7 +565,7 @@ namespace Maeda
         Item _heldItem;
         Vector2 _holdStart;
         float _holdAt;
-        bool _holdTouch;
+        UnityEngine.InputSystem.Controls.TouchControl _holdFinger;
         SpriteRenderer _discardHint;
 
         void CancelPlateHold()
@@ -589,19 +578,7 @@ namespace Maeda
         void TickPlateHold()
         {
             if (_heldPlate == null) return;
-            Vector2 pos;
-            if (_holdTouch)
-            {
-                var touch = Touchscreen.current;
-                if (touch == null || !touch.primaryTouch.press.isPressed) { CancelPlateHold(); return; }
-                pos = touch.primaryTouch.position.ReadValue();
-            }
-            else
-            {
-                var mouse = Mouse.current;
-                if (mouse == null || !mouse.leftButton.isPressed) { CancelPlateHold(); return; }
-                pos = mouse.position.ReadValue();
-            }
+            if (!FingerAt(_holdFinger, out var pos)) { CancelPlateHold(); return; }
             if (_mode != Mode.Playing || _layer != Layer.Play || _fading || _heldPlate.content != _heldItem
                 || Vector2.Distance(pos, _holdStart) > Mathf.Max(16f, Screen.height * .03f))
             { CancelPlateHold(); return; }
@@ -650,35 +627,66 @@ namespace Maeda
             });
         }
 
-        bool PointerDown(out Vector2 screen)
+        static bool FingerAt(UnityEngine.InputSystem.Controls.TouchControl finger, out Vector2 screen)
         {
             screen = default;
-            var ts = Touchscreen.current;
-            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame)
+            if (finger != null)
             {
-                screen = ts.primaryTouch.position.ReadValue();
-                return true;
+                if (!finger.press.isPressed) return false;
+                screen = finger.position.ReadValue(); return true;
             }
             var mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
-            {
-                screen = mouse.position.ReadValue();
-                return true;
-            }
-            return false;
+            if (mouse == null || !mouse.leftButton.isPressed) return false;
+            screen = mouse.position.ReadValue(); return true;
         }
 
+        UnityEngine.InputSystem.Controls.TouchControl _finger;      // the finger of the tap being handled; null for a mouse
+
+        /// <summary>
+        /// Every finger that lands is a tap. Only the first one used to count, so a tap made before the other thumb was
+        /// lifted disappeared, and in a busy shift that is most of them.
+        /// </summary>
         void HandleTaps()
         {
-            if (!PointerDown(out var screen) || _fading) return;
-            Vector3 w = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
-            Hit best = null;
+            if (_fading) return;
+            bool touched = false; var layer = _layer; var mode = _mode;
+            var ts = Touchscreen.current;
+            if (ts != null)
+                foreach (var finger in ts.touches)
+                {
+                    if (!finger.press.wasPressedThisFrame) continue;
+                    touched = true; _finger = finger;
+                    TapAt(finger.position.ReadValue());
+                    if (_layer != layer || _mode != mode || _fading) return;       // the screen changed under the other fingers
+                }
+            var mouse = Mouse.current;
+            if (touched || mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            _finger = null;
+            TapAt(mouse.position.ReadValue());
+        }
+
+        /// <summary>The tap area under a point; a tap that just misses goes to the nearest one, a fingertip's edge away at most.</summary>
+        Hit HitAt(Vector2 w, float slop)
+        {
+            Hit best = null, near = null; float nearest = slop * U;
             foreach (var h in _hits)
             {
                 if (h.layer != _layer || !h.active()) continue;
-                if (!h.rect().Contains(new Vector2(w.x, w.y))) continue;
-                if (best == null || h.priority > best.priority) best = h;
+                var box = h.rect();
+                if (box.Contains(w)) { if (best == null || h.priority > best.priority) best = h; continue; }
+                float dx = Mathf.Max(box.xMin - w.x, 0f, w.x - box.xMax), dy = Mathf.Max(box.yMin - w.y, 0f, w.y - box.yMax);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d < nearest) { nearest = d; near = h; }
             }
+            return best ?? near;
+        }
+
+        void TapAt(Vector2 screen)
+        {
+            Vector3 w = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -_cam.transform.position.z));
+            if (_resumeAt > 0f) { FinishCountdown(); return; }
+            var best = HitAt(new Vector2(w.x, w.y), _layer == Layer.Play ? 11f : 6f);
+            if (_layer == Layer.Play && _coaching && !CoachAllows(ref best, new Vector2(w.x, w.y))) return;
             _hintIdle = 0f;
             if (best != null && best.layer == Layer.Play && _mode == Mode.Playing)
             {
@@ -693,7 +701,7 @@ namespace Maeda
             if (plate != null && before != null && plate.content == before)
             {
                 _heldPlate = plate; _heldItem = before; _holdStart = screen; _holdAt = Time.unscaledTime;
-                _holdTouch = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+                _holdFinger = _finger;
             }
         }
 
@@ -1209,11 +1217,13 @@ namespace Maeda
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
-            _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OBubble + 3), 640f, 376f, 104f, 26f);
+            _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OLesson + 5), 668f, 370f, 138f, 34f);
             _coachSkip.gameObject.SetActive(false);
-            AddHit(Layer.Play, _coachSkip, EndCoach, () => _coaching, 4, 4f);
+            Spotlight(null, 0f);
+            AddHit(Layer.Play, _coachSkip, EndCoach, () => _coaching, 6, 4f);
+            _skipHit = _hits[_hits.Count - 1];
             _hits[_hits.Count - 1].startsShift = false;
-            _hintArrow = Spr(_playRoot, "Fx/arrow", OBubble + 2);
+            _hintArrow = Spr(_playRoot, "Kit/hand", OLesson + 6);
             _hintArrow.gameObject.SetActive(false);
 
             for (int i = 0; i < PlateSpot.Length; i++)
@@ -2236,22 +2246,27 @@ namespace Maeda
             if (!tray.open || tray.timer > 0) return;
             if (tray.left == 0)
             {
-                tray.timer = Upgrades.GreensRefillTime;
-                tray.bar.Set(0, Teal);
+                RefillTray(tray);
                 RefreshTray(tray);
-                Sound.Play("cut", .47f, 0f);
                 return;
             }
             // A tap on the tray acts on the selected plate, and when that plate already carries this green, or
             // cannot take it, the selection moves on to the next plate that can and does not, as Ahmed asked.
             var p = PlateFor(q => q.content != null && WithTopping(q.content, tray.topping) != null,
                 q => q.content != null && (q.content.top & tray.topping) != 0);
-            if (p == null) { Refuse(tray.art); return; }
+            if (p == null) { Refuse(tray.art); SayNoRoom(); return; }
             p.content.Dress(tray.topping);
             tray.left--;
+            if (tray.left == 0) RefillTray(tray);
             RefreshTray(tray);
             Sound.Play(tray.topping == Topping.Lettuce ? "leaf" : "slice", .47f, 0f);
             Changed(p);
+        }
+
+        void RefillTray(Tray tray)
+        {
+            tray.timer = Upgrades.GreensRefillTime; tray.bar.Set(0, Teal);
+            Sound.Play("cut", .47f, 0f);
         }
 
         void TickTray(Tray tray, float dt)
@@ -2745,13 +2760,19 @@ namespace Maeda
             if (p != null && p.food.gameObject.activeInHierarchy) WobbleOf(p.food).Pop();
         }
 
+        /// <summary>An empty pot is filled again by itself: tapping an empty pot was a chore, not a choice.</summary>
+        void RefillFoul()
+        {
+            if (_beans > 0 || _refill > 0f) return;
+            _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Orange); Sound.Play("scoop");
+        }
+
         void TapFoul()
         {
             if (_refill > 0) return;
             if (_beans == 0)
             {
-                _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Orange); RefreshSupplies();
-                Sound.Play("scoop");
+                RefillFoul(); RefreshSupplies();
                 return;
             }
             // Ful behaves like every other item: the selected plate first, then the next plate that can take it and
@@ -2764,7 +2785,7 @@ namespace Maeda
             if (p != null)
             {
                 var was = Shown(p);
-                p.content.fills |= Fill.Foul; _beans--; RefreshSupplies(); Sound.Play("splat_ahmed", SplatGain, 0f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p);
+                p.content.fills |= Fill.Foul; _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("splat_ahmed", SplatGain, 0f); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(p);
                 Toss(p, _playRoot.TransformPoint(D(FoulCx, 262f)), Hex(0x8a4a1c), null, was); return;
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
@@ -2775,11 +2796,11 @@ namespace Maeda
                     q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul);
                 if (bowl != null)
                 {
-                    bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
+                    bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
                     Toss(bowl, _playRoot.TransformPoint(D(FoulCx, 262f)), Hex(0x8a4a1c), null, null); return;
                 }
             }
-            Refuse(_stations[_foulStation].sr);
+            Refuse(_stations[_foulStation].sr); SayNoRoom();
         }
 
         void PutDish(DishKind kind)
@@ -2799,7 +2820,7 @@ namespace Maeda
                     || (top == Topping.Zeit && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul
                         && q.content.top == Topping.None)),
                 q => q.content != null && (q.content.top & top) != 0);
-            if (p == null) { Refuse(Selected?.plate); return; }
+            if (p == null) { Refuse(_stations[top == Topping.Tahini ? 3 : top == Topping.Shatta ? 4 : _zeitStation].sr); SayNoRoom(); return; }
             if (p.content.Dress(top))
             {
                 Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "scoop", .47f, 0f);
@@ -2860,7 +2881,7 @@ namespace Maeda
             bool Holds(PrepPlate q) => q.content != null && (q.content.fills & fill) != 0;
             var plate = PlateFor(q => Takes(q.content, false), Holds) ?? PlateFor(q => Takes(q.content, true), Holds);
             var next = plate == null ? null : TakePortion(fill, plate.content, eggDish, _def.dishes, ref left);
-            if (next == null) { Refuse(source); return false; }
+            if (next == null) { Refuse(source); SayNoRoom(); return false; }
             var had = Shown(plate);
             plate.content = next;
             Sound.Play(fill == Fill.Egg ? "place" : "crisp", .47f, 0f);
@@ -2920,7 +2941,7 @@ namespace Maeda
         {
             var pan = d.pan;
             int n = Collected(pan.inPot, d.count);
-            if (n == 0) { Refuse(d.plate); Kick(pan.pot); return; }
+            if (n == 0) { Refuse(d.plate); Kick(pan.pot); Say("no_room"); return; }
             d.count += n; pan.inPot -= n;
             if (pan.inPot == 0) { pan.state = CookState.Idle; pan.t = 0f; }
             Sound.Play("crisp", .47f, 0f); Haptics.Play(Haptics.Kind.Light);
@@ -2941,8 +2962,10 @@ namespace Maeda
         {
             if (d.count == 0)
             {
-                // nothing to give: the ready pan is emptied for the player, otherwise the pan itself answers
-                if (d.pan.state == CookState.Ready) Collect(d); else { Refuse(d.plate); Kick(d.pan.pot); }
+                // an empty dish passes the tap on to its pan: empty it, start it or clean it. Only a busy pan says wait.
+                if (d.pan.state == CookState.Ready) Collect(d);
+                else if (d.pan.state == CookState.Cooking) { Kick(d.pan.pot); Say("no_done"); }
+                else TapCooker(d.pan);
                 return;
             }
             if (Portion(d.pan.fill, ref d.count, d.plate, _playRoot.TransformPoint(D(d.x, DishY - 14f)))) { d.move++; RefreshDish(d); }
@@ -3042,7 +3065,7 @@ namespace Maeda
             var free = new bool[_plates.Count];
             for (int i = 0; i < _plates.Count; i++) free[i] = _plates[i].open && _plates[i].content == null;
             var targets = BreadTargets(free, waiting, _selected);
-            if (targets.Count == 0) { Kick(_basket); return; }
+            if (targets.Count == 0) { Refuse(_basket); Say("no_plate"); return; }
             foreach (int index in targets) _plates[index].content = Item.Half(0);
             _selected = targets[0];
             Sound.Play("cut", .34f, 0f);
@@ -3708,7 +3731,7 @@ namespace Maeda
                 return;
             }
             if (ServeTea()) { _cups--; RefreshSupplies(); return; }
-            Kick(_kettle);
+            Refuse(_kettle); Say("no_tea");
         }
 
         /// <summary>A glass of tea for the first customer waiting for one: it flies from the kettle.</summary>
@@ -3782,7 +3805,7 @@ namespace Maeda
                 _fed++;
                 _serviceTime += c.waiting;
                 Friends.RecordVisit(c.gaitId);
-                if (_coaching && c.arrivalId == LessonTargetArrival(_level)) { EndCoach(); GuideFlash("done", 1.8f); }
+                if (_coaching && c.arrivalId == LessonTargetArrival(_level)) { EndCoach(); Say("ls_done", 2.2f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
                 if (!c.gift)
@@ -4117,6 +4140,7 @@ namespace Maeda
             _expanded = Save.Expanded;
             _coaching = false;
             _coachSkip.gameObject.SetActive(false);
+            Spotlight(null, 0f);
             _hintArrow.gameObject.SetActive(false);
             StopSpeech();
             ClearCustomers();
@@ -4256,6 +4280,7 @@ namespace Maeda
             CookingSounds();
             WatchMode();
             CloudSave.Tick();
+            TickCountdown();
             if (_mode != Mode.Playing) return;
             Step(Mathf.Min(Time.deltaTime, 0.1f));
         }
@@ -4285,6 +4310,7 @@ namespace Maeda
                 if (_shiftStarted)
                 {
                     if (!_coaching && _variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    Sound.Hurry(!_coaching && _variant != PlayVariant.Endless && _timeLeft > 0f && _timeLeft < 15f);
                     if (_variant == PlayVariant.Rush && !_coaching)
                     {
                         int wave = GameModes.Wave(60f - _timeLeft);
@@ -4905,6 +4931,13 @@ namespace Maeda
                     : FailureTip(giftWaiting, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _timeLeft <= 0f));
             Fit(Spr(p, tip, OPanelItem), centre, 224f, 330f, 24f);
             ResultReward(p, won, centre, ShowCoins);
+            if (CanBuyUpgrade())
+            {
+                // straight to the market while the coins are fresh, instead of home first
+                float shopX = won ? 291f : 243f;
+                KitRound(p, "shop", shopX, 93f, () => Go(() => { ShowHome(); _marketFromHome = true; ShowShop(); }));
+                Center(Spr(p, "Kit/dot", OPanelItem + 6), shopX + 14f, 79f, 15f);
+            }
             SheetIn(p);
 
             float receiptX = won ? 597f : 552f;
@@ -5065,6 +5098,7 @@ namespace Maeda
             AddHit(Layer.Map, 42f, 65f, 57f, 55f, () => HomeAction(() => ShowToday()), null, 2);
             if (TodayWaiting) Fx.Pop(Center(Spr(_mapRoot, "Kit/dot", OStation + 6), 87f, 76f, 18f).transform, .3f, .5f);
             if (Extras.AnyAchClaimable) Center(Spr(_mapRoot, "Kit/dot", OStation + 6), 366f, 17f, 18f);
+            if (CanBuyUpgrade()) Fx.Pop(Center(Spr(_mapRoot, "Kit/dot", OStation + 6), 740f, 278f, 18f).transform, .3f, .5f);
             // the gift opens by itself once a day, but never over a brand new player's first look at the game
             if (Extras.GiftWaiting && !_giftShown && Save.Unlocked > 1 && Application.isPlaying && !AutoPlay)
                 Later(1.1f, () =>
@@ -5398,6 +5432,7 @@ namespace Maeda
             _hintIdle = 0f;
             if (_coachSkip != null) _coachSkip.gameObject.SetActive(false);
             if (_hintArrow != null) _hintArrow.gameObject.SetActive(false);
+            Spotlight(null, 0f);
             Guide("");
         }
 
@@ -5420,13 +5455,15 @@ namespace Maeda
                 : _coaching && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey
                 : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0 || _hintKey == "refill" || _hintKey == "wait_fill")
                   && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey : "";
-            Guide(say);
+            Guide(_coaching ? "" : say);
+            Spotlight(target, dt);
             if (_hintArrow == null) return;
             _hintArrow.gameObject.SetActive(target.HasValue);
             if (!target.HasValue) return;
             _arrowT += dt * 6f;
-            float bob = (1f + Mathf.Sin(_arrowT)) * 2.5f;
-            Center(_hintArrow, target.Value.x, target.Value.y - 18f - bob, 30f);
+            // the finger comes from below, so it never hides the name or the food it points at
+            float press = Mathf.Max(0f, Mathf.Sin(_arrowT));
+            Center(_hintArrow, target.Value.x + 19f + 5f * press, target.Value.y + 34f + 7f * press, 50f - 3f * press);
         }
 
         // ---------------------------------------------------------------- عم إبراهيم talks the player through it
@@ -5502,7 +5539,7 @@ namespace Maeda
             }
             Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 44f, pl.y - PlateH / 2f + 4f);
 
-            _hintKey = "";
+            _hintKey = ""; _waitOn = null;
             Customer c = null; int i = -1;
             if (_coaching)
             {
@@ -5530,7 +5567,7 @@ namespace Maeda
                 string recipe = Specials.Base(want.special);
                 if (recipe == "tea")
                 {
-                    if (_heat > 0) { _hintKey = "wait"; return null; }
+                    if (_heat > 0) { _hintKey = "wait"; _waitOn = _kettle; return null; }
                     _hintKey = _cups > 0 ? "feature" : "boil_tea";
                     return Top(_cups > 0 ? _feature : _kettle, 8f);
                 }
@@ -5551,7 +5588,7 @@ namespace Maeda
             }
             if (want.kind == Kind.Tea)
             {
-                if (_heat > 0) { _hintKey = "wait"; return null; }
+                if (_heat > 0) { _hintKey = "wait"; _waitOn = _kettle; return null; }
                 _hintKey = _cups > 0 ? "tea" : "boil_tea"; return Top(_kettle, 10f);
             }
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
@@ -5617,7 +5654,7 @@ namespace Maeda
         Vector2? SupplyHint(SpriteRenderer station, int left, float timer, string ingredient)
         {
             _hintKey = SupplyGuide(left, timer, ingredient);
-            if (_hintKey == "wait_fill") { return null; }
+            if (_hintKey == "wait_fill") { _waitOn = station; return null; }
             var bounds = station.bounds;
             return new Vector2(bounds.center.x / U, H - bounds.max.y / U + 14f);
         }
@@ -5626,10 +5663,10 @@ namespace Maeda
         {
             var pan = new Vector2(ck.potX, StationBottom - StationArtH + 14f);
             if (ck.state == CookState.Ready) { _hintKey = ck == _boil ? "take" : "take_pan"; return pan; }
-            if (ck.state == CookState.Burnt) { _hintKey = ""; return pan; }
+            if (ck.state == CookState.Burnt) { _hintKey = "clean"; return pan; }
             if (ck.state == CookState.Cooking)
             {
-                _hintKey = "wait";
+                _hintKey = "wait"; _waitOn = ck.pot;
                 return null;
             }
             _hintKey = ck == _boil ? "egg" : ck == _taameya ? "taameya" : "fries";
@@ -5945,7 +5982,7 @@ namespace Maeda
                         bool voiceBefore = Sound.VoiceOn, streetBefore = Sound.StreetOn;
                         Pause();
                         if (_mode != Mode.Paused || _panel == null || _panel.name != "web settings" || Sound.InStreet
-                            || (Sound.CurrentMusic != "bayati1" && Sound.CurrentMusic != "bayati2")) return false;
+                            || (Sound.CurrentMusic != "day1" && Sound.CurrentMusic != "day2")) return false;
                         Hit At(float x, float y)
                         {
                             var point = new Vector2(x * U, (H - y) * U); Hit best = null;

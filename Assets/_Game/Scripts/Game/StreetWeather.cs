@@ -64,6 +64,8 @@ namespace Maeda
             var texture = Texture2D.whiteTexture;
             mask.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f), 100f);
             mask.alphaCutoff = .5f;
+            // only the weather is cut by it: the lesson's dark sheet has holes of its own
+            mask.isCustomRangeActive = true; mask.backSortingOrder = order - 1; mask.frontSortingOrder = order + 2;
             var maskBounds = mask.sprite.bounds;
             maskObject.transform.localScale = new Vector3(1500f * SX * U / maskBounds.size.x, 450f * SY * U / maskBounds.size.y, 1f);
             maskObject.transform.localPosition = D(OX + 750f * SX, OY + 225f * SY);

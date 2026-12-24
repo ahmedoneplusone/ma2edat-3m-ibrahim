@@ -218,21 +218,24 @@ namespace Maeda
             // no longer is there"). The web has no menu music - audio.ts only starts a bayati theme once inStreet - so
             // this is the port keeping the track it always had, not a parity change. The file is Music/menu.ogg as it
             // sits on disk, untouched.
-            if (name == "play") { _theme = NextTheme(_theme); name = "bayati" + _theme; }
+            if (name == "play") { _theme = NextTheme(_theme); name = "day" + _theme; }
             if (_musicName == name) return;
             var clip = Clip("Music/" + name);
             // A missing menu track used to mean a silent menu with nothing said. Any of the game's own tracks beats that.
-            if (clip == null && name == "menu") clip = Clip("Music/bayati1");
+            if (clip == null && name == "menu") clip = Clip("Music/day1");
             if (clip == null) { Debug.LogError("[Maeda] no music for " + name); return; }
             _musicName = name;
             (_music, _musicB) = (_musicB, _music);
-            _music.clip = clip;
+            _music.clip = clip; _music.pitch = 1f;
             _music.time = 0f;
             _fade = 0f;
             _music.Play();
             UpdateMusicTransport();
             ApplyVolumes();
         }
+
+        /// <summary>The music leans forward in the last seconds of a shift.</summary>
+        public static void Hurry(bool on) { if (_i != null && _i._music != null) _i._music.pitch = on ? 1.08f : 1f; }
 
         void UpdateMusicTransport()
         {
