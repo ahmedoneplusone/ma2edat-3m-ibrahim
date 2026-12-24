@@ -15,7 +15,7 @@ name: Unity compile check
 on:
   workflow_dispatch:
   push:
-    branches: [unity/parity]
+    branches: [unity/parity, claude/ui-pass]
 
 permissions:
   contents: read

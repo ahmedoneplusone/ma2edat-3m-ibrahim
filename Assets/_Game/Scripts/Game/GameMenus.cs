@@ -315,38 +315,82 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the cart's designs
 
+        /// <summary>
+        /// Nearly the whole screen: the cart as it will look on the left, large enough that the awning clears his face
+        /// (Ahmed, 2026-12-24: the designs were hiding it), and the nine designs on the right in two columns, by how
+        /// they are earned.
+        /// </summary>
         void ShowFinish(int index, bool fromHome = false)
         {
             index = (index % 9 + 9) % 9;
-            var p = OpenSheet("cart finishes", "t_decorate", 612f, 316f, 210f, () => { if (fromHome) BackHome(); else ShowNotebook(1); }, true, _panel == null || _panel.name != "cart finishes");
-            Fit(Spr(p, "Web/decorate-sample-" + index, OPanelItem), W / 2f, 126f, 520f, 90f);
+            var p = OpenSheet("cart finishes", "t_decorate", 780f, 334f, 208f, () => { if (fromHome) BackHome(); else ShowNotebook(1); }, true, _panel == null || _panel.name != "cart finishes");
+            const float cx0 = 274f, top = 73f;
+            Stretch(Spr(p, "Kit/finish_scene", OPanelItem), cx0, top + 126f, 440f, 252f);
+            if (index > 0) Center(Spr(p, "Kit/awning_" + index, OPanelItem + 3), cx0, top + 14f, 40f);
+            for (int side = -1; side <= 1 && index >= 2; side += 2)
+                Stretch(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), cx0 + side * 196f, top + 52f, 26f, 78f);
+            Stretch(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 2), cx0, top + 233f, 452f, 38.8f);
+
+            WordRight(p, "h_stars", 790f, 81f, OPanelItem + 1);
+            Center(Spr(p, "UI/icon_star", OPanelItem + 1), 727f, 80f, 17f);
+            Word(p, "h_prizes", 579f, 81f, OPanelItem + 1);
             for (int i = 0; i < 9; i++)
             {
                 int choice = i;
-                float cx = W / 2f + (1 - i % 3) * 184f, cy = 195f + i / 3 * 39f;
-                Center(Spr(p, "Kit/finish_" + i, OPanelItem), cx, cy, 36f);
+                float cx = i < 5 ? 727f : 579f, cy = 112f + i % 5 * 42f;
+                Center(Spr(p, "Kit/finish_" + i, OPanelItem), cx, cy, 34f);
                 bool open = Weekly.CanWear(i);
-                Word(p, "fin_" + i, open ? cx : cx + 16f, cy, OPanelItem + 1, 90f);
-                if (!open) Center(Spr(p, "Kit/lock", OPanelItem + 1), cx - 38f, cy, 17f);
-                if (i == index) Slice(p, "ring", cx, cy, 156f, 38f, OPanelItem + 2);
-                AddHit(Layer.Panel, cx - 90f, cy - 19f, 180f, 38f, () => { Sound.Play("button", ClickVolume); ShowFinish(choice, fromHome); }, null, 3);
+                Word(p, "fin_" + i, open ? cx : cx + 14f, cy, OPanelItem + 1, 84f);
+                if (!open) Center(Spr(p, "Kit/lock", OPanelItem + 1), cx - 40f, cy, 17f);
+                else if (Weekly.Finish == i) Center(Spr(p, "UI/timer_done", OPanelItem + 1), cx - 52f, cy, 17f);
+                if (i == index) Slice(p, "ring", cx, cy, 146f, 37f, OPanelItem + 2);
+                AddHit(Layer.Panel, cx - 73f, cy - 21f, 146f, 42f, () => { Sound.Play("button", ClickVolume); ShowFinish(choice, fromHome); }, null, 3);
             }
-            var have = WordRight(p, "have", 690f, 329f, OPanelItem + 1);
-            float w = SheetNumber(p, Save.TotalStars.ToString(), 690f - WidthOf(have) - 14f, 329f, OPanelItem + 1, 16f);
-            Center(Spr(p, "UI/icon_star", OPanelItem + 1), 690f - WidthOf(have) - 14f - w / 2f - 14f, 328f, 19f);
-            if (Weekly.Finish == index) KitButton(p, "grey", "b_worn", W / 2f, 328f, 150f, 38f, null);
-            else if (Weekly.CanWear(index)) KitButton(p, "green", "b_wear", W / 2f, 328f, 150f, 38f, () =>
+
+            const float foot = 347f;
+            var have = WordRight(p, "have", 790f, foot, OPanelItem + 1);
+            float w = SheetNumber(p, Save.TotalStars.ToString(), 775f - WidthOf(have), foot, OPanelItem + 1, 16f);
+            Center(Spr(p, "UI/icon_star", OPanelItem + 1), 775f - WidthOf(have) - w / 2f - 14f, foot - 1f, 19f);
+            if (Weekly.Finish == index) KitButton(p, "grey", "b_worn", cx0, foot, 170f, 36f, null);
+            else if (Weekly.CanWear(index)) KitButton(p, "green", "b_wear", cx0, foot, 170f, 36f, () =>
             {
                 if (!Weekly.Wear(index)) return;
                 Sound.Play("unlock", .7f); Haptics.Play(Haptics.Kind.Success); ShowFinish(index, fromHome);
             });
-            else if (index >= 5) Word(p, "s_locked_prize", W / 2f, 328f, OPanelItem + 1, 220f);
+            else if (index >= 5) Word(p, "s_locked_prize", cx0, foot, OPanelItem + 1, 260f);
             else
             {
-                var need = WordRight(p, "need", W / 2f + 50f, 328f, OPanelItem + 1);
-                float n = SheetNumber(p, (index == 2 ? 6 : index == 3 ? 18 : 40).ToString(), W / 2f + 34f - WidthOf(need), 328f, OPanelItem + 1, 16f);
-                Center(Spr(p, "UI/icon_star", OPanelItem + 1), W / 2f + 34f - WidthOf(need) - n / 2f - 14f, 327f, 19f);
+                var need = WordRight(p, "need", cx0 + 50f, foot, OPanelItem + 1);
+                float n = SheetNumber(p, (index == 2 ? 6 : index == 3 ? 18 : 40).ToString(), cx0 + 34f - WidthOf(need), foot, OPanelItem + 1, 16f);
+                Center(Spr(p, "UI/icon_star", OPanelItem + 1), cx0 + 34f - WidthOf(need) - n / 2f - 14f, foot - 1f, 19f);
             }
+        }
+
+        // ---------------------------------------------------------------- the end of the open shift and the rush minute
+
+        /// <summary>The end of «وردية مفتوحة» or «دقيقة زحمة». No stray tap leaves it: the X and the house go home.</summary>
+        void ShowVariantResult(int stars)
+        {
+            Action home = () => Go(ShowHome);
+            var p = OpenSheet("variant result", _variant == PlayVariant.Rush ? "t_rush" : "t_endless", 470f, 284f, 212f, home, false, false);
+            for (int i = 0; i < 3; i++)
+            {
+                float size = i == 1 ? 74f : 62f;
+                Fit(Spr(p, i < stars ? "Web/result-star-full" : "Web/result-star-empty", OPanelItem), W / 2f + (1 - i) * 62f, 128f, size, size);
+            }
+            KitButton(p, "blue", "b_receipt", 238f, 112f, 76f, 28f, ShowReceipt);
+            Line(180f, "h_served", _fed); Line(216f, "h_best", Save.Best(_variant));
+            void Line(float cy, string word, int value)
+            {
+                Slice(p, "card", W / 2f, cy, 400f, 32f, OPanelItem);
+                WordRight(p, word, 606f, cy, OPanelItem + 1);
+                SheetNumber(p, value.ToString(), 400f, cy, OPanelItem + 1, 18f);
+            }
+            Price(p, _coins, 278f, 180f, 18f);
+            if (_weeklyPrizeEarned || _dailyFastBonus)
+                Fit(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 249f, 330f, 19f);
+            KitButton(p, "green", "b_again", W / 2f + 46f, 294f, 190f, 42f, () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
+            KitRound(p, "home", W / 2f - 92f, 294f, home);
         }
 
         // ---------------------------------------------------------------- settings and pause: one screen

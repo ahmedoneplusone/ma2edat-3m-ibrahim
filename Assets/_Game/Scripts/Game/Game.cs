@@ -347,40 +347,6 @@ namespace Maeda
             return sr;
         }
 
-        // The web's .exit is 42.89 square centred on (690.03, 52.8) for the widest sheet, and every sheet here is
-        // within 8 units of that width, so one place serves them all. Ahmed's rule, after the notebook trapped him
-        // on his phone with no way out: every screen that opens closes from the same spot, with the same hit area,
-        // and never under the header.
-        const float CloseX = 690.03f, CloseY = 52.8f, CloseSize = 42.89f, CloseHit = 58f;
-
-        /// <summary>Draws the shared close X and its hit. The hit is 58 square against the page's 42.89 because a
-        /// 43-unit target is a hard one on a phone.</summary>
-        SpriteRenderer PanelClose(Transform p, Action close)
-        {
-            var art = Spr(p, "Kit/round_close", OPanelItem + 3);
-            Center(art, CloseX, CloseY, 56f);
-            AddHit(Layer.Panel, CloseX - CloseHit / 2f, CloseY - CloseHit / 2f, CloseHit, CloseHit, () =>
-            {
-                Sound.Play("button", ClickVolume);
-                Fx.Pop(art.transform, -0.08f, 0.12f);
-                close();
-            }, null, 9);
-            return art;
-        }
-
-        /// <summary>
-        /// The empty area around a sheet closes it, and the sheet itself swallows taps so nothing closes from inside.
-        /// The swallow is priority 1 and the buttons on the sheet are 2 and up, so a real control still wins; the
-        /// backdrop is priority 0. A reward or a confirmation passes dismiss:false - the page does not let those go
-        /// by a stray tap.
-        /// </summary>
-        void PanelShell(Transform p, Action close, float left, float top, float w, float h, bool dismiss = true)
-        {
-            AddHit(Layer.Panel, left, top, w, h, () => { }, null, 1);
-            if (dismiss && close != null) AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, close, null, 0);
-            if (close != null) PanelClose(p, close);
-        }
-
         /// <summary>
         /// The empty area around a panel closes it, for the screens that build their own frame instead of going
         /// through OpenPanel. The panel swallows taps at priority 1 so nothing closes from inside, and the backdrop
@@ -393,9 +359,6 @@ namespace Maeda
             AddHit(Layer.Panel, left, top, w, h, () => { }, null, 1);
             AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, close, null, 0);
         }
-
-        /// <summary>The default close for a sheet opened from the map: back to the map, the page's `panel = ''`.</summary>
-        void CloseToMap() { ClosePanel(); _layer = Layer.Map; }
 
         /// <summary>
         /// The page blurs whatever is behind a sheet (backdrop-filter: blur(0.65em), which is 2.535px at the
@@ -4284,24 +4247,8 @@ namespace Maeda
             _mode = stars > 0 ? Mode.Won : Mode.Lost;
             StopSpeech();
             Sound.Street(false);
-            var p = OpenPanel(PanelSheet.None);
-            FitCenter(Spr(p, _variant == PlayVariant.Rush ? "Text/title_rush" : "Text/title_endless", OPanelItem), W / 2f, PanelTitleY, 300f);
-            AddReceiptButton(p);
-            for (int i = 0; i < 3; i++)
-            {
-                Center(Spr(p, i < stars ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem + 1),
-                    W / 2f + (1 - i) * 47f, 140f, i == 1 ? 42f : 35f);
-            }
-            if (_weeklyPrizeEarned || _dailyFastBonus) FitCenter(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 168f, 240f);
-            FitCenter(Spr(p, "Text/mode_served", OPanelItem), W / 2f + 64f, 190f, 90f);
-            Number(p, _fed.ToString(), W / 2f - 16f, 190f, OPanelItem + 1, 25f);
-            FitCenter(Spr(p, "Text/mode_best", OPanelItem), W / 2f + 64f, 222f, 90f);
-            Number(p, Save.Best(_variant).ToString(), W / 2f - 16f, 222f, OPanelItem + 1, 25f);
-            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f - 98f, 222f, 21f);
-            Number(p, "+" + _coins, W / 2f - 135f, 222f, OPanelItem + 1, 23f);
-            PanelButton(p, "Text/btn_retry", W / 2f + 78f, 270f,
-                () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
-            PanelButton(p, "Text/btn_map", W / 2f - 78f, 270f, () => Go(ShowJourneyFromGame));
+            ShowVariantResult(stars);
+            var p = _panel;
             Sound.Play(stars > 0 ? "win" : "lose", .9f, 0f);
             if (stars > 0) Later(1.1f, () => { if (_panel == p) Sound.Uncle("madad_win", "madad_long"); });
             Pop(p);
@@ -4605,7 +4552,7 @@ namespace Maeda
             _cardTex.Clear();
         }
 
-        Transform OpenPanel(PanelSheet sheet = PanelSheet.Book, Action close = null, bool ownClose = false, bool dismiss = true)
+        Transform OpenPanel(PanelSheet sheet)
         {
             EndVolumeDrag();
             ClearCardFaces();
@@ -4622,12 +4569,6 @@ namespace Maeda
             else
                 Center(Spr(_panel, "Text/panel", OPanel), W / 2f, H / 2f);
             _panelBody = _panel;
-            if (!ownClose)
-            {
-                float sw = SheetW[(int)sheet], sh = SheetH[(int)sheet];
-                if (!((WebSheet || SheetOn[(int)sheet]) && SheetArt[(int)sheet] != null)) { sw = 380f; sh = 380f; }
-                PanelShell(_panel, close ?? CloseToMap, W / 2f - sw / 2f, WebSheetCy - sh / 2f, sw, sh, dismiss);
-            }
             Sound.Play("whoosh", 0.5f);
             _layer = Layer.Panel;
             _hits.RemoveAll(h => h.layer == Layer.Panel);
@@ -5517,16 +5458,13 @@ namespace Maeda
             void ArtAtScreen(string name, int order) => Stretch(Spr(panel, "Web/expansion-" + name, order), 422f, 195f, 584f, 390f);
             ArtAtScreen(open ? "open-base" : "locked-base", OPanel);
             AddHit(Layer.Panel, 660f, open ? 48f : 63f, 58f, 58f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 5);
-            if (open)
+            if (open && !Save.Expanded)
             {
-                ArtAtScreen(Save.Expanded ? "button-shrink" : "button-open", OPanel + 2);
-                AddHit(Layer.Panel, 315f, 252f, 214f, 58f, () =>
-                {
-                    if (Save.SetExpanded(!Save.Expanded)) { Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success); }
-                    ShowExpansion();
-                }, null, 2);
+                // the same 400 coins as the shop row: this button used to hand the expansion over for nothing
+                ArtAtScreen("button-open", OPanel + 2);
+                AddHit(Layer.Panel, 315f, 252f, 214f, 58f, () => BuyExpansion(null), null, 2);
             }
-            else ArtAtScreen("left-" + Mathf.Clamp(24 - Save.TotalStars, 1, 24), OPanel + 2);
+            else if (!open) ArtAtScreen("left-" + Mathf.Clamp(24 - Save.TotalStars, 1, 24), OPanel + 2);
         }
 
         Transform _shopHint;
@@ -5646,8 +5584,8 @@ namespace Maeda
             if (Save.Expanded) return;
             if (!Save.CanExpand) { Sound.Play("button", ClickVolume); ShowExpansion(); return; }
             if (Save.Coins < 400) { ShopNotice(target); return; }
-            PlayerPrefs.SetInt("maeda.coins", Save.Coins - 400);
-            if (!Save.SetExpanded(true)) { ShopNotice(target); return; }
+            if (!Save.SetExpanded(true)) { ShopNotice(target); return; }      // the coins go only once the cart has grown
+            Save.Coins -= 400;
             Sound.Play("unlock", .8f); Haptics.Play(Haptics.Kind.Success);
             RefreshHomeCoins();
             CloudSave.Touch(); PlayerPrefs.Save();

@@ -68,6 +68,9 @@ words("s", gift_back="خدت هديتك، ارجع بكرة لهدية أكبر"
       s_nofriends="لسه محدش زارك، ابدأ وردية والزباين هتيجي", s_friends="دوس على الزبون عشان تعرف حكايته", s_prize="الجايزة زينة جديدة للعربية", s_time="الوقت بيعدّي حتى لو قفلت اللعبة",
       s_leave="هتخسر طلبات وفلوس اليوم ده", s_locked_prize="بتكسبها من تحدّي الأسبوع", daily_reward="المكافأة 30 جنيه")
 words("g", claimed="اتاخدت")
+words("wt", t_rush="دقيقة زحمة", t_endless="وردية مفتوحة")
+words("wb", b_again="العب تاني"); words("ws", b_receipt="الحساب")
+words("h", h_served="طلبات اتقدّمت", h_best="أفضل رقم"); words("n", h_stars="بالنجوم", h_prizes="تحدّي الأسبوع")
 for i in range(2, 6): W[f"daily_goal_{i}"] = ("n", f"قدّم {i} طلبات سريعة في وردية واحدة")
 words("n", weekly_0="قدّم 35 طلب", weekly_1="قدّم 15 طلب سريع", weekly_2="3 أيام من غير ما حاجة تتحرق", weekly_3="اجمع 9 نجوم")
 words("n", task_serve_15="أكّل 15 زبون", task_serve_25="أكّل 25 زبون", task_combo_3="اعمل كومبو 3 ورا بعض", task_combo_4="اعمل كومبو 4 ورا بعض", task_stars3_1="خلّص يوم بـ3 نجوم",
@@ -91,13 +94,21 @@ for n, c in (("close", "red"), ("home", "blue"), ("retry", "orange"), ("play", "
     items.append(item("round_" + n, "btn " + c, 40, 40, f'<svg viewBox="0 0 24 24">{ICON[n]}</svg>', pad=8))
 items.append(item("lock", "", 18, 20, '<svg style="width:100%;height:100%" viewBox="0 0 18 20"><path fill="none" stroke="#fff6cc" stroke-width="2.6" d="M5 9V6a4 4 0 0 1 8 0v3"/><rect x="2.5" y="8.5" width="13" height="10" rx="2.5" fill="#fff6cc"/></svg>', pad=2))
 for i, c in enumerate(FIN): items.append(item(f"finish_{i}", "", 146, 32, pad=2, style=f"border-radius:99px;background:{c};border:2px solid #fff6cc"))
+# the awning over the big preview on the decoration screen: striped for the star designs, dotted for the weekly prizes,
+# as the cart itself wears them (Web/cart-fringe-N), drawn here because that art is 13 units tall and would blur
+def awning(i, w=452, n=11):
+    c, k = FIN[i], w / n
+    s = "".join(f'<path fill="{c}" d="M{x*k} 0H{(x+1)*k}V15a{k/2} 14 0 0 1-{k} 0Z"/>' + (f'<circle cx="{(x+.5)*k}" cy="15" r="4.6" fill="#fff3c4"/>' if i > 4 else
+        f'<path fill="#fff3c4" d="M{(x+.5)*k} 0H{(x+1)*k}V15a{k/2} 14 0 0 1-{k/2} 14Z"/>') for x in range(n))
+    return f'<svg style="width:100%;height:100%;filter:drop-shadow(0 2px 1.5px #0006)" viewBox="0 0 {w} 32"><clipPath id="c"><path d="M12 0H{w-12}a12 12 0 0 1 12 12V32H0V12A12 12 0 0 1 12 0Z"/></clipPath><g clip-path="url(#c)">{s}<path fill="#fff" opacity=".28" d="M0 0H{w}V4H0Z"/></g></svg>'
+for i in range(1, 9): items.append(item(f"awning_{i}", "", 452, 32, awning(i), pad=4))
 for k, (s, v) in W.items(): items.append(item("w_" + k, "w " + s, inner=html.escape(v), pad=0))
 for k, v in LINES.items(): items.append(item("guide_" + k, "guide", inner=html.escape(v), pad=10))
 
 os.makedirs(ROOT, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-    pg = b.new_page(viewport={"width": 420, "height": 260}, device_scale_factor=4)
+    pg = b.new_page(viewport={"width": 560, "height": 260}, device_scale_factor=4)
     pg.set_content(f"<style>{CSS}</style><div id=r style='position:absolute;left:30px;top:30px'></div>")
     pg.evaluate("document.fonts.load('800 20px B','عA').then(()=>document.fonts.ready)")
     for name, pad, h in items:
@@ -106,4 +117,15 @@ with sync_playwright() as p:
         f = os.path.join(ROOT, name + ".png")
         pg.screenshot(path=f, omit_background=True, clip=dict(x=r[0] - pad, y=r[1] - pad, width=w, height=hh))
     b.close()
+# the preview's street with him behind the counter: the game's own two pictures, his whole face in the open
+from PIL import Image, ImageDraw
+A = os.path.join(ROOT, "..", "Web"); K = 3; PW, PH = 440, 252
+st = Image.open(os.path.join(A, "street.png")).convert("RGBA"); st = st.resize((round(st.width * PH * K / st.height), PH * K), Image.LANCZOS)
+sc = st.crop(((st.width - PW * K) // 2, 0, (st.width + PW * K) // 2, PH * K))
+def put(name, h, cx, bottom):
+    a = Image.open(os.path.join(A, name + ".png")).convert("RGBA"); a = a.crop(a.getchannel("A").getbbox())
+    a = a.resize((round(a.width * h * K / a.height), round(h * K)), Image.LANCZOS); sc.alpha_composite(a, (round(cx * K - a.width / 2), round(bottom * K) - a.height)) if bottom <= PH else sc.paste(a, (round(cx * K - a.width / 2), round(bottom * K) - a.height), a)
+put("host", 262, 220, 304); put("pot", 88, 92, 222); put("basket", 62, 350, 222)
+m = Image.new("L", (PW * K * 2, PH * K * 2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, PW * K * 2 - 1, PH * K * 2 - 1), 12 * K * 2, fill=255)
+sc.putalpha(m.resize(sc.size, Image.LANCZOS)); sc.save(os.path.join(ROOT, "finish_scene.png"))
 print(len(items), "kit pieces")

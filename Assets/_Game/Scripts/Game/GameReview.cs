@@ -15,7 +15,7 @@ namespace Maeda
             "home", "home_new", "today", "today_taken", "notebook", "notebook_new", "goals", "achievements", "friend", "finish", "finish_locked", "book",
             "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
             "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
-            "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless",
+            "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn",
         };
 
         static void ReviewProgress(int day, int coins, int stars, int visits)
@@ -91,6 +91,9 @@ namespace Maeda
                     PlayerPrefs.SetInt("maeda.expanded", 1); Shift(25); PlayerPrefs.SetInt("maeda.expanded", 0); break;
                 case "rush": Shift(20, PlayVariant.Rush); break;
                 case "endless": Shift(20, PlayVariant.Endless); break;
+                case "rush_end": case "endless_end":
+                    Shift(20, name == "rush_end" ? PlayVariant.Rush : PlayVariant.Endless); _fed = 14; _coins = 92; _tips = 6; _serviceTime = 90f; FinishVariant(); break;
+                case "finish_worn": Weekly.Wear(3); ShowFinish(3, true); Weekly.Wear(0); break;
                 default: Shift(int.Parse(name.Substring(5), CultureInfo.InvariantCulture)); break;
             }
         }
