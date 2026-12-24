@@ -6473,7 +6473,7 @@ namespace Maeda
             var panel = _panel;
             Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
             Stretch(Spr(panel, "Web/sheet-prefs", OPanel), 422f, 210.6f, 518.69f, 259.95f);
-            Fit(Spr(panel, "Web/prefs-title", OPanel + 5), 422f, 72.98f, 188.23f, 49.84f);
+            Fit(Spr(panel, "Web/prefs-title", OPanel + 5), 421.85f, 73.89f, 190.15f, 52.39f);
             Toggle(panel, "voice", 533.45f, 134.7f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
             Toggle(panel, "street", 310.55f, 134.7f, () => Sound.StreetOn, v => Sound.StreetOn = v);
             Toggle(panel, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
@@ -6541,7 +6541,7 @@ namespace Maeda
             var panel = _panel;
             Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
             Stretch(Spr(panel, "Web/pause-sheet", OPanel), 422f, 210.6f, 518.69f, 265.58f);
-            Fit(Spr(panel, "Web/pause-title", OPanel + 5), 422f, 70.17f, 167.53f, 49.84f);
+            Fit(Spr(panel, "Web/pause-title", OPanel + 5), 422.18f, 70.98f, 170.1f, 52.39f);
             Toggle(panel, "voice", 533.45f, 131.89f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
             Toggle(panel, "street", 310.55f, 131.89f, () => Sound.StreetOn, v => Sound.StreetOn = v);
             Toggle(panel, "music", 533.45f, 188.75f, () => Sound.MusicOn, v => Sound.MusicOn = v);
