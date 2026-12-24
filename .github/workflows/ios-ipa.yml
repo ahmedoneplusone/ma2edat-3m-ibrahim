@@ -76,18 +76,21 @@ jobs:
           echo "Executable: $EXECUTABLE"
           lipo -info "$APP/$EXECUTABLE"
           lipo "$APP/$EXECUTABLE" -verify_arch arm64
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+          IPA="Ma2edat3mIbrahim-$VERSION.ipa"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
           mkdir -p Payload
           ditto "$APP" "Payload/$(basename "$APP")"
-          ditto -c -k --sequesterRsrc --keepParent Payload Ma2edat3mIbrahim-unsigned.ipa
-          unzip -tq Ma2edat3mIbrahim-unsigned.ipa
-          shasum -a 256 Ma2edat3mIbrahim-unsigned.ipa | tee Ma2edat3mIbrahim-unsigned.ipa.sha256
+          ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
+          unzip -tq "$IPA"
+          shasum -a 256 "$IPA" | tee "$IPA.sha256"
       - name: Keep build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Unity-iOS-unsigned-${{ github.run_id }}
           path: |
-            Ma2edat3mIbrahim-unsigned.ipa
-            Ma2edat3mIbrahim-unsigned.ipa.sha256
+            ${{ env.IPA }}
+            ${{ env.IPA }}.sha256
           retention-days: 14
       - name: Publish download to GitHub release
         env:
@@ -95,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="unity-ios-${GITHUB_RUN_ID}"
-          gh release create "$TAG" Ma2edat3mIbrahim-unsigned.ipa Ma2edat3mIbrahim-unsigned.ipa.sha256 \
+          gh release create "$TAG" "$IPA" "$IPA.sha256" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Unity iOS test build ${GITHUB_RUN_NUMBER}" \
             --notes "Unsigned iPhone test build from unity/parity commit ${GITHUB_SHA}. Requires signing or sideloading before installation. The Unity port is still under testing."
