@@ -5615,13 +5615,15 @@ namespace Maeda
             _panelBody = _panel;
             _layer = Layer.Panel;
             Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 187f, 714f, 330f);
+            // The capture is a 714 x 330 region at 1.5 px per unit; the page puts the sheet's paper at y 75 and ours
+            // landed at 67, so the whole panel sits 8 units lower than it used to.
+            Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 195f, 714f, 330f);
             PanelDismiss(_panel, () =>
             {
                 Sound.Play("button", ClickVolume);
                 _journeyHood = LevelDef.HoodOf(Save.Unlocked);
                 ClosePanel(); _layer = Layer.Map;
-            }, 65f, 22f, 714f, 330f);
+            }, 65f, 30f, 714f, 330f);
             // The overview always shows the district the player is actually in; only the zoomed view shows the one
             // being previewed. Tapping a stop set _journeyHood, and coming back to the list kept that district's
             // background - Alexandria stayed behind the districts list. The page's `page` does the same thing, so
@@ -5629,9 +5631,9 @@ namespace Maeda
             int routeHood = zoom ? _journeyHood : LevelDef.HoodOf(Save.Unlocked);
             Stretch(Spr(_panel, "Web/journey-route-" + routeHood, OPanel + 1), 422f, 210.5f, 658f, 235f);
             Stretch(Spr(_panel, zoom ? "Web/journey-path-days" : "Web/journey-path-overview", OPanel + 2), 422f, 210.5f, 658f, 235f);
-            Stretch(Spr(_panel, "Web/journey-title-" + (zoom ? _journeyHood + 1 : 0), OPanel + 5), 422f, 187f, 714f, 330f);
-            Stretch(Spr(_panel, "Web/journey-close", OPanel + 6), 422f, 187f, 714f, 330f);
-            AddHit(Layer.Panel, 728f, 53f, 49f, 51f, () =>
+            Stretch(Spr(_panel, "Web/journey-title-" + (zoom ? _journeyHood + 1 : 0), OPanel + 5), 422f, 195f, 714f, 330f);
+            Stretch(Spr(_panel, "Web/journey-close", OPanel + 6), 422f, 195f, 714f, 330f);
+            AddHit(Layer.Panel, 728f, 61f, 49f, 51f, () =>
             {
                 Sound.Play("button", ClickVolume);
                 _journeyHood = LevelDef.HoodOf(Save.Unlocked);
@@ -5640,7 +5642,7 @@ namespace Maeda
             if (!zoom)
             {
                 float[] xs = { 107f, 186f, 284f, 376f, 468f, 560f, 646f };
-                float[] ys = { 187f, 110f, 195f, 110f, 195f, 110f, 187f };
+                float[] ys = { 195f, 118f, 203f, 118f, 203f, 118f, 195f };
                 float[] widths = { 91f, 103f, 91f, 91f, 91f, 91f, 91f };
                 for (int i = 0; i < 7; i++)
                 {
@@ -5675,7 +5677,7 @@ namespace Maeda
                     else
                         AddHit(Layer.Panel, xs[i] - 32f, ys[i] - 32f, 64f, 64f, () => JourneyLocked(pin), null, 2);
                 }
-                var back = Stretch(Spr(_panel, "Web/journey-back", OPanel + 5), 159f, 124f, 72f, 42f);
+                var back = Stretch(Spr(_panel, "Web/journey-back", OPanel + 5), 159f, 132f, 72f, 42f);
                 AddHit(Layer.Panel, back, () => { Sound.Play("button", ClickVolume); ShowJourney(false); }, null, 4, 4f);
             }
         }
