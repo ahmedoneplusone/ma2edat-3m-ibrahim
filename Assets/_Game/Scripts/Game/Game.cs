@@ -6645,7 +6645,9 @@ namespace Maeda
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
             Backdrop(p);
-            Stretch(Spr(p, "Web/help-sheet", OPanel), 422f, 195f, 594f, 390f);
+            // The help capture is a 594 x 390 region at 1.5 px per unit; its paper read 62 to 342 where the page's
+            // help sheet (.sheet.how, 542.09 x 290.77) reads 81 to 355, so the frame moves down 19.
+            Stretch(Spr(p, "Web/help-sheet", OPanel), 422f, 214f, 594f, 390f);
             AddHit(Layer.Panel, 655f, 27f, 60f, 60f, () =>
             {
                 if (fromSettings) ShowSettings(fromPause);
