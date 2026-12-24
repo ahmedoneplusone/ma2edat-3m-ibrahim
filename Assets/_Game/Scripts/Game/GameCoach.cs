@@ -75,14 +75,17 @@ namespace Maeda
             if (!on)
             {
                 _coachHit = null; Banner("");
-                if (_dim == null) return;
+                if (_dim == null || !_dim.gameObject.activeSelf) return;
+                foreach (Transform part in _hudRoot) part.gameObject.SetActive(true);
                 _dim.gameObject.SetActive(false);
                 for (int i = 0; i < 2; i++) { _holes[i].gameObject.SetActive(false); _rings[i].gameObject.SetActive(false); }
                 return;
             }
+            bool fresh = _dim == null || !_dim.gameObject.activeSelf;      // the first light opens in its place, it does not fly in
             if (_dim == null) BuildSpotlight();
-            bool fresh = !_dim.gameObject.activeSelf;
             _dim.gameObject.SetActive(true);
+            // the clock stands still in a lesson, so the counters make room for the sentence; the pause button (the first two) stays
+            for (int i = 2; i < _hudRoot.childCount; i++) _hudRoot.GetChild(i).gameObject.SetActive(false);
             _coachHit = target.HasValue ? HintHit(target.Value) : null;
             Rect lit = _coachHit != null ? Design(_coachHit.rect())
                 : _waitOn != null ? Design(new UnityEngine.Rect(_waitOn.bounds.min.x, _waitOn.bounds.min.y, _waitOn.bounds.size.x, _waitOn.bounds.size.y))
@@ -117,8 +120,8 @@ namespace Maeda
             if (_banner != null) { Kill(_banner.gameObject); _banner = null; }
             if (key == "" || Art("Kit/w_" + key) == null) return;
             _banner = new GameObject("lesson banner").transform; _banner.SetParent(_playRoot, false);
-            var word = Spr(_banner, "Kit/w_" + key, OLesson + 4); FitCenter(word, W / 2f, 30f, 400f);
-            Slice(_banner, "sheet", W / 2f, 30f, WidthOf(word) + 58f, 47f, OLesson + 3);
+            var word = Spr(_banner, "Kit/w_" + key, OLesson + 4); FitCenter(word, W / 2f, 29f, 420f);
+            Slice(_banner, "sheet", W / 2f, 29f, WidthOf(word) + 58f, 47f, OLesson + 3);
             Fx.Pop(_banner, .12f, .28f);
         }
 
@@ -138,6 +141,7 @@ namespace Maeda
             Slice(group, light ? "sheet" : "chip", W / 2f, 372f, WidthOf(word) + 44f, light ? 42f : 32f, OLesson + 7);
             Fx.Pop(group, .14f, .22f);
             int id = ++_sayId;
+            if (!Application.isPlaying) return;       // a review picture keeps it
             Later(seconds, () => { if (_sayId != id || _said == null) return; Kill(_said.gameObject); _said = null; });
         }
         internal bool _reviewSay;
