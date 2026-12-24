@@ -7,19 +7,25 @@ on:
         description: Optional failed run ID to inspect
         required: false
         type: string
+      machine:
+        description: Mac to build on (try the Intel one when GitHub is short of Apple-chip machines)
+        required: false
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-15-intel, macos-14, macos-26]
 
 permissions:
   contents: write
   actions: read
 
 concurrency:
-  group: unity-ios-ipa
+  group: unity-ios-ipa-${{ inputs.machine }}
   cancel-in-progress: false
 
 jobs:
   ipa:
     if: inputs.inspect_run == ''
-    runs-on: macos-15
+    runs-on: ${{ inputs.machine || 'macos-15' }}
     timeout-minutes: 120
     steps:
       - name: Checkout Unity game and artwork
