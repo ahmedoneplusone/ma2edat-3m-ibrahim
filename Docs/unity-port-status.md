@@ -25,6 +25,15 @@ A change listed here is not a claim that it has passed phone testing. Check the 
 
 Legacy LFS artwork has explicit checkout rules and a PNG signature check in both Unity jobs. Validate the latest run before assuming those assets import correctly.
 
+## Menus (24 December 2026)
+
+- Every menu is built from one kit, `Resources/Art/Kit`, baked by `Tools/art/gen_kit.py` from the web game's CSS and drawn by `GameMenus.cs`: the same sheet, red banner, X, buttons, tabs, switches and brown numbers. New screens should use `OpenSheet`, `KitButton`, `Word` and `SheetNumber`, not new captures.
+- Settings and pause are one screen: a switch and a slider for each sound channel, then battery, vibration and iCloud.
+- The notebook has four tabs: customers, challenges, achievements, recipes. The daily gift and tasks are one sheet, opened from the gift button on home and by itself once a day.
+- The old map, achievements page, outfit page and their art are out of reach. Outfits took coins and changed nothing, because the pose code they need is switched off. `ShowMap` now returns home.
+- The compile check photographs every screen with a software renderer (`Editor/Review.cs`, `GameReview.cs`) and saves the pictures and tap areas in the run's `frames` artifact. It costs Linux minutes only.
+- The simulator flows in `StartScreenshotFlow` (settings, shop, weekly) still tap the old layouts and need updating before that workflow is used again.
+
 ## Remaining work
 
 - Validate the new seven-neighborhood journey and eight-day route on phones, including locked levels, saved stars and the link to the existing map’s tasks, achievements and recipe book. Its artwork and round day buttons follow the web route; locked days use a smaller, legible lock icon.

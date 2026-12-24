@@ -35,17 +35,17 @@ namespace Maeda
 
         /// <summary>A baked line of Arabic at its own size, shrunk only when it is wider than maxW.</summary>
         static SpriteRenderer Word(Transform p, string key, float cx, float cy, int order, float maxW = 999f)
-            => FitCenter(Spr(p, "Kit/w_" + key, order), cx, cy, maxW);
+            => FitCenter(Spr(p, "Kit/w_" + key, order), cx, cy + 1.6f, maxW);      // Baloo sits high in its line box
 
         /// <summary>The same, ending at the right edge given: where an Arabic line starts.</summary>
         static SpriteRenderer WordRight(Transform p, string key, float right, float cy, int order, float maxW = 999f)
-            => RightEdge(Word(p, key, right, cy, order, maxW), right, cy);
+            => RightEdge(Word(p, key, right, cy, order, maxW), right, cy + 1.6f);
 
         /// <summary>A button: kit face, its word, and a tap area at least 44 units tall.</summary>
         SpriteRenderer KitButton(Transform p, string colour, string word, float cx, float cy, float w, float h, Action tap)
         {
-            var face = Slice(p, "btn_" + colour, cx, cy, w, h, OPanelItem);
-            var label = word == null ? null : Word(p, word, cx, cy - 1f, OPanelItem + 2, w - 18f);
+            var face = Slice(p, "btn_" + colour, cx, cy, w, h, OPanelItem + 1);     // above the card it may sit on
+            var label = word == null ? null : Word(p, word, cx, cy - 1.2f, OPanelItem + 2, w - 18f);
             if (tap == null) return face;
             float hit = Mathf.Max(h + 6f, 44f);
             AddHit(Layer.Panel, cx - w / 2f - 3f, cy - hit / 2f, w + 6f, hit, () =>
@@ -97,7 +97,7 @@ namespace Maeda
             float top = cy - h / 2f, left = W / 2f - w / 2f;
             Slice(p, "sheet", W / 2f, cy, w, h, OPanel);
             var word = Spr(p, title.StartsWith("Text/") ? title : "Kit/w_" + title, OPanel + 6);
-            FitCenter(word, W / 2f, top - 7f, 260f);
+            FitCenter(word, W / 2f, top - 5.5f, 260f);
             if (title.StartsWith("Text/")) Center(word, W / 2f, top - 6f, 38f);
             Slice(p, "title", W / 2f, top - 6f, WidthOf(word) + 44f, 45f, OPanel + 5);
             AddHit(Layer.Panel, left, top - 30f, w, h + 36f, () => { }, null, 1);
@@ -244,11 +244,11 @@ namespace Maeda
             const float R = 580f, L = 264f;
             Slice(p, "card", R, 174f, 308f, 108f, OPanelItem);
             WordRight(p, "h_weekly", R + 142f, 138f, OPanelItem + 1);
-            WordRight(p, "weekly_" + challenge, R + 142f, 162f, OPanelItem + 1, 280f);
-            KitBar(p, R - 70f, 184f, 210f, (float)count / goal);
-            SheetNumber(p, count + "/" + goal, R - 108f, 184f, OPanelItem + 1, 15f);
-            WordRight(p, "s_prize", R + 142f, 209f, OPanelItem + 1, 170f);
-            KitButton(p, "blue", "b_prize", R - 90f, 209f, 112f, 27f, () => ShowFinish(5 + challenge));
+            WordRight(p, "weekly_" + challenge, R + 142f, 159f, OPanelItem + 1, 280f);
+            KitBar(p, R - 70f, 180f, 210f, (float)count / goal);
+            SheetNumber(p, count + "/" + goal, R - 108f, 179f, OPanelItem + 1, 13f);
+            WordRight(p, "s_prize", R + 142f, 208f, OPanelItem + 1, 170f);
+            KitButton(p, "blue", "b_prize", R - 90f, 209f, 112f, 25f, () => ShowFinish(5 + challenge));
 
             int fast = 2 + (int)DateTime.Now.DayOfWeek % 4;
             Slice(p, "card", L, 174f, 308f, 108f, OPanelItem);
@@ -283,8 +283,8 @@ namespace Maeda
                 bool claimed = Extras.AchClaimed(a);
                 Slice(p, claimed ? "card_dim" : "card", cx, cy, 308f, 35f, OPanelItem);
                 WordRight(p, "ach_" + a.id, cx + 144f, cy, OPanelItem + 1, 140f);
-                if (a.goal > 1 && !claimed) SheetNumber(p, Mathf.Min(Extras.AchProgress(a), a.goal) + "/" + a.goal, cx - 28f, cy, OPanelItem + 1, 13f);
-                Price(p, a.coins, cx - 76f, cy, 14f);
+                if (a.goal > 1 && !claimed) SheetNumber(p, Mathf.Min(Extras.AchProgress(a), a.goal) + "/" + a.goal, cx - 4f, cy, OPanelItem + 1, 10.5f);
+                Price(p, a.coins, cx - 62f, cy, 12f);
                 RewardState(p, claimed, Extras.AchClaimable(a), cx - 119f, cy, () =>
                 {
                     if (Extras.ClaimAch(a) <= 0) return;
@@ -458,15 +458,15 @@ namespace Maeda
                 if (Upgrades.Buy(def)) { Sound.Play("unlock", .9f); Haptics.Play(Haptics.Kind.Success); RefreshHomeCoins(); ShowShop(); }
                 else { Sound.Play("wrong", .5f); ShopNotice(null); }
             });
-            Word(p, "b_finish", W / 2f - 74f, 271f, OPanelItem + 2, 100f);
+            Word(p, "b_finish", W / 2f - 64f, 270f, OPanelItem + 2, 92f);
             void Paint()
             {
                 int left = Upgrades.Remaining(def);
                 shown = left; quoted = Upgrades.SkipCost(def); Clear(live);
                 var time = Number(live, $"{left / 60}:{left % 60:00}", 372f, 172f, OPanelItem + 1, 52f);
                 foreach (var glyph in time.GetComponentsInChildren<SpriteRenderer>()) glyph.color = SheetInk;
-                Number(live, quoted.ToString(), 262f, 271f, OPanelItem + 2, quoted > 999 ? 18f : 24f);
-                Center(Spr(live, "UI/icon_coin", OPanelItem + 2), 246f - (quoted > 99 ? 8f : 0f), 271f, 15f);
+                var price = Number(live, quoted.ToString(), 262f, 271f, OPanelItem + 2, quoted > 999 ? 15f : 20f);
+                Center(Spr(live, "UI/icon_coin", OPanelItem + 2), 262f + GroupWidth(price) / 2f + 10f, 271f, 15f);
             }
             Paint();
             Fx.Run(dt =>
