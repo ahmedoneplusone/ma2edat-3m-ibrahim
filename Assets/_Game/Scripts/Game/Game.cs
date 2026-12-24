@@ -5689,9 +5689,9 @@ namespace Maeda
             var note = new GameObject("locked day hint").transform;
             note.SetParent(_panel, false);
             _journeyLockNote = note;
-            var background = Stretch(Spr(note, "Text/chip", OPanelItem + 1), 422f, 307f, 210f, 27f);
+            var background = Stretch(Spr(note, "Text/chip", OPanelItem + 1), 422f, 315f, 210f, 27f);
             background.color = Hex(0x26745a);
-            Fit(Spr(note, "Text/journey_locked_note", OPanelItem + 2), 422f, 307f, 185f, 21f);
+            Fit(Spr(note, "Text/journey_locked_note", OPanelItem + 2), 422f, 315f, 185f, 21f);
             Later(1.8f, () => { if (note != null) Kill(note.gameObject); });
         }
 
