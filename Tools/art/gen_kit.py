@@ -114,7 +114,7 @@ def item(name, cls, w=0, h=0, inner="", pad=8, style=""):
     return name, pad, f'<div class="b {cls}" style="{size}{style}" dir="rtl">{inner}</div>'
 items = [item("sheet", "sheet", 120, 120, pad=14), item("card", "card", 48, 40, pad=3), item("card_dim", "dim", 48, 40, pad=3), item("title", "title", 90, 45, pad=8),
          item("tab_off", "tab", 60, 30, pad=3), item("tab_on", "tabon", 60, 30, pad=3), item("bar", "track", 30, 11, pad=2), item("bar_fill", "fill", 30, 11, pad=2),
-         item("knob", "knob", 21, 21, pad=4), item("switch_on", "sw on", 46, 26, pad=3), item("switch_off", "sw", 46, 26, pad=3), item("chip", "chip", 60, 26, pad=3),
+         item("pill", "", 30, 11, pad=2, style="border-radius:99px;background:#fff"), item("knob", "knob", 21, 21, pad=4), item("switch_on", "sw on", 46, 26, pad=3), item("switch_off", "sw", 46, 26, pad=3), item("chip", "chip", 60, 26, pad=3),
          item("ring", "ring", 70, 38, pad=4), item("dot", "", 14, 14, pad=2, style="border-radius:50%;background:#ff3b2f;border:2px solid #fff")]
 for c in "green blue red orange grey".split(): items.append(item("btn_" + c, "btn " + c, 90, 38, pad=8))
 for n, c in (("close", "red"), ("home", "blue"), ("retry", "orange"), ("play", "green"), ("gift", "orange")):

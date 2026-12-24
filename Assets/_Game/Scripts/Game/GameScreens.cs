@@ -171,10 +171,10 @@ namespace Maeda
             if (item.kind == Kind.Half)
                 foreach (var top in new[] { (Topping.Lettuce, "L"), (Topping.Tomato, "T"), (Topping.Tahini, "A"), (Topping.Shatta, "H") })
                     if ((item.top & top.Item1) != 0) words.Add("nm_" + top.Item2);
-            var parts = new List<SpriteRenderer>(); float total = -7f;
-            foreach (var w in words) { var sr = Word(p, w, 0f, cy, OPanelItem + 1); parts.Add(sr); total += WidthOf(sr) + 7f; }
+            var parts = new List<SpriteRenderer>(); float total = 6f;
+            foreach (var w in words) { var sr = Word(p, w, 0f, cy, OPanelItem + 1); parts.Add(sr); total += WidthOf(sr) - 6f; }
             float right = W / 2f + total / 2f;
-            foreach (var sr in parts) { sr.transform.localPosition += new Vector3((right - WidthOf(sr) / 2f) * U, 0f, 0f); right -= WidthOf(sr) + 7f; }
+            foreach (var sr in parts) { sr.transform.localPosition += new Vector3((right - WidthOf(sr) / 2f) * U, 0f, 0f); right -= WidthOf(sr) - 6f; }
         }
 
         // ---------------------------------------------------------------- the lesson that opens a day
@@ -260,10 +260,10 @@ namespace Maeda
 
             string key = Recipes.BaseKey(item);
             int count = Recipes.Count(key), rank = Recipes.Rank(count);
-            var medal = Center(Spr(p, rank > 0 ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem), 706f, 84f, 24f);
+            var medal = Center(Spr(p, rank > 0 ? "UI/icon_star" : "UI/icon_star_empty", OPanelItem), 684f, 85f, 24f);
             medal.color = rank == 0 ? new Color(1f, 1f, 1f, .75f) : Color.white;
-            var name = WordRight(p, "mst_" + rank, 688f, 84f, OPanelItem + 1);
-            float barRight = 676f - WidthOf(name);
+            var name = WordRight(p, "mst_" + rank, 667f, 84f, OPanelItem + 1);
+            float barRight = 655f - WidthOf(name);
             KitBar(p, barRight - 190f, 85f, 190f, (float)count / Recipes.Target(count));
             SheetNumber(p, Recipes.Progress(count), barRight - 222f, 84f, OPanelItem + 1, 15f);
 
@@ -286,8 +286,8 @@ namespace Maeda
             string[] pictures = { "Web/basket", "Web/friestwo", "Web/pot", "Web/kettle", "Web/greens", "Web/tomatoes", "Text/recipe_badge" };
             for (int i = 0; i < pictures.Length; i++)
             {
-                float cy = 84f + i * 43f;
-                Slice(p, "card", W / 2f, cy, 580f, 38f, OPanelItem);
+                float cy = 91f + i * 42f;
+                Slice(p, "card", W / 2f, cy, 580f, 37f, OPanelItem);
                 Fit(Spr(p, pictures[i], OPanelItem + 1), 680f, cy, 42f, 32f);
                 WordRight(p, "help_" + i, 648f, cy, OPanelItem + 1, 500f);
             }
@@ -301,6 +301,7 @@ namespace Maeda
             var result = _panel; var body = _panelBody;
             var hits = _hits.FindAll(hit => hit.layer == Layer.Panel);
             result.gameObject.SetActive(false);
+            _hits.RemoveAll(hit => hit.layer == Layer.Panel);
             _panel = null;          // kept aside, not taken down: the result comes back exactly as it was
             var p = OpenSheet("web receipt", "t_receipt", 660f, 296f, 212f, () =>
             {
@@ -392,9 +393,9 @@ namespace Maeda
             if (!Save.Expanded)
             {
                 SpriteRenderer face = null;
-                face = PricedButton(panel, Save.CanExpand && Save.Coins >= 400 ? "orange" : "grey", "b_expand", 400, 262f, 71f, 184f, 28f, () => BuyExpansion(face));
-                Center(Spr(panel, "Web/plate", OPanelItem), 740f, 71f, 20f);
-                Center(Spr(panel, "Web/kettle", OPanelItem), 700f, 71f, 25f);
+                face = PricedButton(panel, Save.CanExpand && Save.Coins >= 400 ? "orange" : "grey", "b_expand", 400, 256f, 71f, 176f, 28f, () => BuyExpansion(face));
+                Center(Spr(panel, "Web/plate", OPanelItem), 390f, 74f, 19f);
+                Center(Spr(panel, "Web/kettle", OPanelItem), 369f, 73f, 24f);
             }
             for (int i = 0; i < 2; i++)
             {

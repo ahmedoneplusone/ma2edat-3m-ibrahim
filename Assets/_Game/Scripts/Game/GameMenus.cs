@@ -16,7 +16,7 @@ namespace Maeda
         static readonly Dictionary<string, Vector2> KitBox = new Dictionary<string, Vector2>
         {
             { "sheet", new Vector2(14f, 0f) }, { "card", new Vector2(3f, 0f) }, { "card_dim", new Vector2(3f, 0f) }, { "title", new Vector2(8f, 45f) },
-            { "tab_off", new Vector2(3f, 30f) }, { "tab_on", new Vector2(3f, 30f) }, { "bar", new Vector2(2f, 11f) }, { "bar_fill", new Vector2(2f, 11f) },
+            { "tab_off", new Vector2(3f, 30f) }, { "tab_on", new Vector2(3f, 30f) }, { "bar", new Vector2(2f, 11f) }, { "pill", new Vector2(2f, 11f) }, { "bar_fill", new Vector2(2f, 11f) },
             { "chip", new Vector2(3f, 26f) }, { "ring", new Vector2(4f, 38f) }, { "btn", new Vector2(8f, 38f) },
         };
 

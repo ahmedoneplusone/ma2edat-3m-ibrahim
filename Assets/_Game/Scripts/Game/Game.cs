@@ -707,13 +707,21 @@ namespace Maeda
         class Bar
         {
             public SpriteRenderer track, fill;
-            public float left, top, w, h;
+            public float left, top, w, h, x, y;
+            public void Place(float left, float middle)
+            {
+                x = left; y = middle;
+                track.transform.localPosition = D(left + w / 2f, middle);
+                fill.transform.localPosition = D(left + w / 2f, middle);
+            }
             public void Set(float t, Color c)
             {
                 t = Mathf.Clamp01(t);
                 fill.color = c;
                 fill.enabled = t > .001f;
-                fill.size = new Vector2(Mathf.Max(h, w * t) * U, h * U);
+                float k = h / 11f, wide = Mathf.Max(h, w * t);
+                fill.size = new Vector2((wide / k + 4f) * U, 15f * U);
+                fill.transform.localPosition = D(x + wide / 2f, y);
             }
             public void Show(bool on) { track.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
         }
@@ -830,34 +838,18 @@ namespace Maeda
             return b;
         }
 
-        static readonly Dictionary<float, Sprite> _capsules = new Dictionary<float, Sprite>();
-
-        /// <summary>A white capsule that stretches without squashing its round ends, tinted by whoever draws it.</summary>
-        static Sprite PillSprite(float h)
-        {
-            if (_capsules.TryGetValue(h, out var have) && have != null) return have;
-            const int n = 32;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(n / 2f - Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(n / 2f, n / 2f)))));
-            tex.Apply(false, true);
-            return _capsules[h] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0f, .5f), n / (h * U), 0, SpriteMeshType.FullRect, new Vector4(n / 2f - 1f, 0f, n / 2f - 1f, 0f));
-        }
-
         Bar MakeBar(Transform parent, float left, float top, float w, float h, int order)
         {
             var b = new Bar { left = left, top = top, w = w, h = h };
             SpriteRenderer Pill(float x, float width, float height, Color colour, int o)
             {
-                var sr = Spr(parent, null, o);
-                sr.sprite = PillSprite(height); sr.drawMode = SpriteDrawMode.Sliced; sr.color = colour;
-                sr.size = new Vector2(width * U, height * U);
-                sr.transform.localPosition = D(x, top + h / 2f);
+                var sr = Slice(parent, "pill", 0f, 0f, width, height, o);
+                sr.color = colour;
                 return sr;
             }
             b.track = Pill(left - 1.5f, w + 3f, h + 3f, Hex(0x4a2410), order);
             b.fill = Pill(left, w, h, Green, order + 1);
+            b.Place(left, top + h / 2f);
             return b;
         }
 
@@ -2190,8 +2182,7 @@ namespace Maeda
             tray.art.gameObject.SetActive(open);
             tray.tag.gameObject.SetActive(open);
             Fit(tray.art, x, 301.17f, 77.32f, 71.59f);
-            tray.bar.track.transform.localPosition = D(x - 24, 279.5f);
-            tray.bar.fill.transform.localPosition = D(x - 23, 279.5f);
+            tray.bar.Place(x - 23f, 279.5f);
             RefreshTray(tray);
         }
 
@@ -2309,8 +2300,7 @@ namespace Maeda
             {
                 if (!c.unlocked) continue;
                 c.potX = StationX(index++);
-                c.bar.track.transform.localPosition = D(c.potX - 26f, 271.5f);
-                c.bar.fill.transform.localPosition = D(c.potX - 25f, 271.5f);
+                c.bar.Place(c.potX - 25f, 271.5f);
 
             }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
@@ -2590,8 +2580,7 @@ namespace Maeda
             _lid.enabled = full;
             Stretch(_lid, TeaX, TeaY, TeaHeight * .95f, TeaHeight);
             foreach (var flame in _flames) flame.enabled = _heat > 0;
-            _teaBar.track.transform.localPosition = D(TeaX - 26, 307.5f);
-            _teaBar.fill.transform.localPosition = D(TeaX - 25, 307.5f);
+            _teaBar.Place(TeaX - 25f, 307.5f);
             AnimateKettle();
             ShowSlots(_foulSlots, FoulCx, 315.47f, Upgrades.FoulCapacity, _beans);
             ShowSlots(_teaSlots, TeaX, 318f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
@@ -3337,7 +3326,8 @@ namespace Maeda
                 float cellH = stack ? CardBoxH * .52f : CardBoxH, cellY = stack ? boxMidY + (shown - .5f) * CardBoxH * .5f : boxMidY;
                 float cx = cellLeft + cellW / 2f;
                 // A lone sandwich overhangs its ticket by 4.5% on each side. Keep shared columns separate.
-                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : .94f;
+                // the sandwich pictures carry a margin of about a fifth, which a shared card cannot spare
+                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : it.kind == Kind.Half ? 1.24f : 1f;
                 bool tahini = it.kind == Kind.Half && (it.top & Topping.Tahini) != 0;
                 bool shatta = it.kind == Kind.Half && (it.top & Topping.Shatta) != 0;
                 if ((tahini || shatta) && it.HalfSprite().StartsWith("Sandwich/plate_"))
@@ -3345,7 +3335,7 @@ namespace Maeda
                     // Plate sprites contain the sandwich without the old baked-in bottle images.
                     // Reserve a strip beside the sandwich and stack both bottles when necessary.
                     float left = cellLeft;
-                    float strip = cellW * .22f;
+                    float strip = cellW * (want == 1 ? .22f : .17f);
                     FitFood(Spr(c.ticket, it.HalfSprite(), OTicketItem), left + strip + (cellW - strip) / 2f,
                         cellY, (cellW - strip) * zoom, cellH * zoom);
                     bool both = tahini && shatta;
