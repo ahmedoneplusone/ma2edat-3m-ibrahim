@@ -1963,7 +1963,7 @@ namespace Maeda
         /// </summary>
         void CookLean(float x, float y)
         {
-            if (_cook == null || _upsetUntil > Time.time) return;
+            if (_cook == null || _upsetUntil > Now) return;
             float reach = Mathf.Clamp01((720f - x) / 600f);            // 0 near him, 1 at the far end of the cart
             float low = y > 300f ? 1f : 0f;                              // the plates and board on the front ledge
             _lean = 3f + 6f * reach + 3f * low;                          // degrees, toward the customers' side
@@ -1976,11 +1976,11 @@ namespace Maeda
         void TickCook()
         {
             if (_cook == null) return;
-            float t = Time.time;
+            float t = Now;
             _cook.transform.localScale = new Vector3(_cookScale.x, _cookScale.y * (1f + 0.012f * Mathf.Sin(t * 2.3f)), 1f);
             float shake = _upsetUntil > t ? Mathf.Sin(t * 38f) * 0.025f * Mathf.Clamp01((_upsetUntil - t) / 0.5f) : 0f;
             // lean: snaps out in 0.08 s, eases back over 0.45 s
-            _leanT += Time.deltaTime;
+            _leanT += ReviewNow >= 0f ? 1f / 30f : Time.deltaTime;
             float k = _leanT < 0.08f ? _leanT / 0.08f : Mathf.Clamp01(1f - (_leanT - 0.08f) / 0.45f);
             k = k * k * (3f - 2f * k);
             _cook.transform.localRotation = Quaternion.Euler(0f, 0f, _lean * k);
@@ -1993,13 +1993,13 @@ namespace Maeda
         {
             _cheerUntil = -1f;
             CookPose("stand");
-            _upsetUntil = Time.time + 1.1f;
+            _upsetUntil = Now + 1.1f;
         }
 
         void Cheer()
         {
             CookPose("cheer");
-            _cheerUntil = Time.time + 0.9f;
+            _cheerUntil = Now + 0.9f;
             Fx.Pop(_cook.transform, 0.05f, 0.3f);
         }
 
@@ -2355,10 +2355,10 @@ namespace Maeda
                     }
                     _pin.gameObject.SetActive(true);
                     // the arrow's own bob, on its own transform: the plate, the ring and the food never move
-                    float bob = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * Time.time / PinLoop));
+                    float bob = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * Now / PinLoop));
                     if (_pinTop) bob = PinBob;
                     Center(_pin, ringOn.x, PinCy - bob, PinH + 4f);
-                    if (Time.time < 1.5f)
+                    if (Now < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + liveRing.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + liveRing.transform.localScale);
                 }
@@ -2989,9 +2989,9 @@ namespace Maeda
             c.body = Spr(_playRoot, null, OCustomer + slot);
             c.yaw = 1;
             PaintCustomer(c, 1);
-            c.gaitNextPaint = Time.time + WalkPaintInterval;
+            c.gaitNextPaint = Now + WalkPaintInterval;
             PaintEveryGait();
-            c.nextBlink = Time.time + Random.Range(0.8f, 3f);
+            c.nextBlink = Now + Random.Range(0.8f, 3f);
             c.body.transform.localScale = Vector3.one * CustomerScale;
             c.targetX = SlotX[slot];
             c.x = -120f;
@@ -3052,10 +3052,10 @@ namespace Maeda
                 // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
                 // 0.93. Active movement and speech get more frequent redraws; each customer owns its texture.
                 var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
-                float speech = Time.time < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
+                float speech = Now < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
                 // at the counter, not talking, not eating: the only motion is the breathing bob, which the transform
                 // carries instead of the pixels
-                c.breath = c.yaw < .01f && Time.time >= c.talkUntil && eat == 0f && speech < 0f
+                c.breath = c.yaw < .01f && Now >= c.talkUntil && eat == 0f && speech < 0f
                     ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : 0f;
                 var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
                     angry, c.gaitTex, c.meal, c.breath);
@@ -3086,7 +3086,7 @@ namespace Maeda
         void UpdateEmote(Customer c)
         {
             string want = "";
-            if (Time.time < c.emoteUntil) want = c.emoteKind;
+            if (Now < c.emoteUntil) want = c.emoteKind;
             else if (c.patienceMax > 0f)
             {
                 float t = c.patience / c.patienceMax;
@@ -3100,25 +3100,25 @@ namespace Maeda
                 if (want != "")
                 {
                     c.emote = Spr(_playRoot, "Fx/emote_" + want, OBubble - 2);
-                    c.emoteBorn = Time.time;
+                    c.emoteBorn = Now;
                 }
             }
             if (c.emote == null) return;
             // pinned to the top corner of the customer's paper, where the eye already goes
-            float bob = Mathf.Sin(Time.time * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
+            float bob = Mathf.Sin(Now * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
             float hgt = c.emoteKind == "dots" ? 16f : 24f;
-            float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Time.time - c.emoteBorn) / 0.25f)));
+            float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Now - c.emoteBorn) / 0.25f)));
             Center(c.emote, TicketX[c.slot] + 97.32f, c.ticketTop - 12f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
         {
             c.emoteKind = "";
-            c.emoteUntil = Time.time + seconds;
+            c.emoteUntil = Now + seconds;
             if (c.emote != null) Kill(c.emote.gameObject);
             c.emote = Spr(_playRoot, "Fx/emote_" + kind, OBubble - 2);
             c.emoteKind = kind;
-            c.emoteBorn = Time.time;
+            c.emoteBorn = Now;
             UpdateEmote(c);
         }
 
@@ -3134,13 +3134,13 @@ namespace Maeda
             ClearCustomerSpeech();
         }
 
-        void Talk(Customer c, float seconds) { c.speechStart = c.gaitClock; c.talkUntil = Time.time + seconds; }
+        void Talk(Customer c, float seconds) { c.speechStart = c.gaitClock; c.talkUntil = Now + seconds; }
 
         /// <summary>Blinks every few seconds; the mouth flaps while a voice line plays.</summary>
         void FaceTick(Customer c)
         {
             if (c.blink == null) return;
-            float now = Time.time;
+            float now = Now;
             if (now >= c.nextBlink) { c.blinkUntil = now + 0.12f; c.nextBlink = now + Random.Range(2f, 4.5f); }
             c.blink.gameObject.SetActive(now < c.blinkUntil);
             bool open = now < c.talkUntil && Mathf.Repeat(now * 9f, 1f) < 0.55f;
@@ -3679,7 +3679,7 @@ namespace Maeda
             Sound.Play("combo_" + n, 0.75f, 0.01f);
             Haptics.Play(n >= 4 ? Haptics.Kind.Success : Haptics.Kind.Light);
             if (n >= 4) Fx.Confetti(_playRoot, _playRoot.TransformPoint(D(380f, 150f)), 18 + n * 4, OBubble + 5);
-            if (n >= 3) { Cheer(); _cheerUntil = Time.time + 1.4f; }
+            if (n >= 3) { Cheer(); _cheerUntil = Now + 1.4f; }
         }
 
         void Leave(Customer c, bool happy)
@@ -3734,7 +3734,7 @@ namespace Maeda
 
         void TickCustomers(float dt)
         {
-            float now = Time.time, best = float.NegativeInfinity;
+            float now = Now, best = float.NegativeInfinity;
             Customer paint = null;
             void Consider(Customer candidate, bool active, bool arriving = false)
             {
@@ -3788,9 +3788,9 @@ namespace Maeda
                 float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
                 c.body.transform.localScale = new Vector3(c.scale, c.scale * breathe, 1f);
                 float shake = 0f;
-                if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Time.time * 40f) * 1.2f;
+                if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Now * 40f) * 1.2f;
                 // the breathing bob the drawing no longer carries, applied to the sprite every frame
-                float bobNow = c.yaw < .01f && Time.time >= c.talkUntil
+                float bobNow = c.yaw < .01f && Now >= c.talkUntil
                     ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : c.breath;
                 c.body.transform.localPosition = D(c.x + shake, CustomerFeet) + new Vector3(0f, -bobNow * U, 0f);
                 UpdateEmote(c);
@@ -4093,7 +4093,7 @@ namespace Maeda
             }
             FitCamera();
             // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
-            if (!_layoutLogged && Time.time > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
+            if (!_layoutLogged && Now > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
             TickPlateHold();
             HandleTaps();
             TickVolumeDrag();
@@ -4148,7 +4148,7 @@ namespace Maeda
                 }
             }
             TickCustomers(dt);
-            if (_cheerUntil > 0f && Time.time > _cheerUntil) { _cheerUntil = -1f; CookPose("point"); }
+            if (_cheerUntil > 0f && Now > _cheerUntil) { _cheerUntil = -1f; CookPose("point"); }
             TickCook();
             TickHint(dt);
             UpdateGlows();
@@ -5738,7 +5738,7 @@ namespace Maeda
             float wait = _level <= 2 ? 0.6f : guided != null || _level <= 6 ? 4f : 9f;
             _hintKey = "";
             Vector2? target = _coaching || _hintIdle > wait ? NextHint() : null;
-            string say = Time.time < _guideFlashUntil ? _guideFlash
+            string say = Now < _guideFlashUntil ? _guideFlash
                 : _hintKey == "discard" && target.HasValue ? "discard"
                 : _coaching && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey
                 : _hintIdle > wait && guided != null && (guided.Length == 0 || Array.IndexOf(guided, _hintKey) >= 0 || _hintKey == "refill" || _hintKey == "wait_fill")
@@ -5808,7 +5808,7 @@ namespace Maeda
         void GuideFlash(string key, float seconds)
         {
             _guideFlash = key;
-            _guideFlashUntil = Time.time + seconds;
+            _guideFlashUntil = Now + seconds;
         }
 
         // Charity and driver lessons demonstrate the second arrival; all other first-visit lessons use the first.
@@ -6598,7 +6598,7 @@ namespace Maeda
                         voiceOwnership = startedVoice && otherPreserved && ownStopped && uncleStarted && Sound.VoiceActive;
                     }
                     finally { StopSpeech(); Sound.VoiceOn = voicePreference; }
-                    first.talkUntil = Time.time + 10f;
+                    first.talkUntil = Now + 10f;
                     Pause();
                     bool pauseSilencedSpeech = first.talkUntil == 0f;
                     Hit resumePause = null; var pausePoint = new Vector2(640f * U, (H - 315f) * U);
@@ -6606,7 +6606,7 @@ namespace Maeda
                         if (hit.layer == Layer.Panel && hit.active() && hit.rect().Contains(pausePoint)) resumePause = hit;
                     resumePause?.tap();
                     bool pauseResumed = _mode == Mode.Playing && _panel == null;
-                    first.talkUntil = Time.time + 10f;
+                    first.talkUntil = Now + 10f;
                     ShowRecipe(first);
                     bool recipeOpened = first.talkUntil == 0f && _mode == Mode.Paused && _panel != null && _panel.name == "web order help";
                     Hit resumeRecipe = null; var resumePoint = new Vector2(422f * U, (H - 249f) * U);

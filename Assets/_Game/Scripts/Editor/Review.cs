@@ -29,20 +29,46 @@ namespace Maeda.EditorTools
                     var game = new GameObject("Game").AddComponent(type);
                     type.GetMethod("ReviewSetup").Invoke(game, new object[] { name });
                     type.GetMethod("ReviewSettle").Invoke(game, null);
-                    var cam = Camera.main;
-                    var rt = new RenderTexture(3376, 1560, 24, RenderTextureFormat.ARGB32);
-                    cam.targetTexture = rt; cam.Render(); cam.Render();   // the first batch-mode render can bind the wrong textures
-                    RenderTexture.active = rt;
-                    var tex = new Texture2D(3376, 1560, TextureFormat.RGB24, false);
-                    tex.ReadPixels(new Rect(0, 0, 3376, 1560), 0, 0); tex.Apply();
-                    File.WriteAllBytes($"Logs/Review/{name}.jpg", tex.EncodeToJPG(90));
+                    Shoot($"Logs/Review/{name}.jpg", name.StartsWith("ipad_") ? 2080 : 3376, 90, name.StartsWith("wide_") ? 3466 : 0);
                     File.WriteAllText($"Logs/Review/{name}.txt", (string)type.GetMethod("ReviewHits").Invoke(game, null));
-                    RenderTexture.active = null; cam.targetTexture = null;
-                    UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(rt);
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{name}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + name + ": " + e); }
             }
+            foreach (string motion in (string[])type.GetField("ReviewMotions").GetValue(null))
+            {
+                var part = motion.Split(' ');
+                float gap = float.Parse(part[2], System.Globalization.CultureInfo.InvariantCulture);
+                try
+                {
+                    PlayerPrefs.DeleteAll();
+                    ForgetPictures(type.Assembly);
+                    EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                    var game = new GameObject("Game").AddComponent(type);
+                    type.GetMethod("ReviewSetup").Invoke(game, new object[] { part[0] });
+                    for (int i = 0; i < int.Parse(part[1]); i++)
+                    {
+                        type.GetMethod("ReviewStep").Invoke(game, new object[] { i == 0 ? 1f / 30f : gap });
+                        Shoot($"Logs/Review/{part[0]}_{i:00}.jpg", 3376, 60);
+                    }
+                }
+                catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
+            }
             PlayerPrefs.DeleteAll();
+        }
+
+        static void Shoot(string file, int w, int quality, int wide = 0)
+        {
+            const int h = 1560;
+            if (wide > 0) w = wide;
+            var cam = Camera.main;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt; cam.Render(); cam.Render();   // the first batch-mode render can bind the wrong textures
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            File.WriteAllBytes(file, tex.EncodeToJPG(quality));
+            RenderTexture.active = null; cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(rt);
         }
 
         /// <summary>

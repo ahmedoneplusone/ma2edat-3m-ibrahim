@@ -10,13 +10,39 @@ namespace Maeda
     // progress into PlayerPrefs, so it only runs in the cloud check or from the editor menu, which puts the saves back.
     public sealed partial class Game
     {
+        /// <summary>The game's clock. The review photographs motion outside play mode, where Unity's own clock stands still.</summary>
+        internal static float ReviewNow = -1f;
+        internal static float Now => ReviewNow >= 0f ? ReviewNow : Time.time;
+
         public static readonly string[] ReviewScreens =
         {
             "home", "home_new", "today", "today_taken", "notebook", "notebook_new", "goals", "achievements", "friend", "finish", "finish_locked", "book",
             "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
             "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
             "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn",
+            "play_4", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
+            "kitchen_cooking", "kitchen_ready", "kitchen_burnt", "kitchen_empty", "kitchen_plates", "kitchen_plates_expanded", "mood_low", "mood_dots", "time_low",
+            "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_max", "shop_expanded", "finish_need",
+            "win_2", "win_hood", "win_final", "win_ad", "lose_ad", "friend_new", "book_0", "book_3", "book_10", "book_12",
+            "days_0", "days_1", "days_3", "days_4", "days_5", "days_6",
+            "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
+            "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
+            "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
         };
+
+        /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
+        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15" };
+
+        public void ReviewStep(float seconds)
+        {
+            for (float t = 0f; t < seconds - .001f; t += 1f / 30f)
+            {
+                ReviewNow += 1f / 30f; Fx.Step(1f / 30f);
+                if (_mode == Mode.Playing) Step(1f / 30f);
+                LateUpdate();
+            }
+        }
+
 
         static void ReviewProgress(int day, int coins, int stars, int visits)
         {
@@ -28,7 +54,8 @@ namespace Maeda
 
         public void ReviewSetup(string name)
         {
-            bool fresh = name == "home_new" || name == "notebook_new" || name == "shop_poor" || name == "expansion_locked" || name == "lesson_1" || name == "finish_locked" || name == "play_1";
+            bool fresh = name == "home_new" || name == "notebook_new" || name == "shop_poor" || name == "expansion_locked" || name == "lesson_1" || name == "finish_locked" || name == "play_1" || name == "friend_new" || name == "coach_1" || name == "finish_need";
+            ReviewNow = name.StartsWith("move_") ? 0f : -1f;
             if (fresh) ReviewProgress(1, 0, 0, 0); else ReviewProgress(20, 1240, 0, 9);
             Init();
             _cam.orthographicSize = H * U / 2f;
@@ -50,8 +77,70 @@ namespace Maeda
                 _hintIdle = 5f; TickHint(.02f);
                 RefreshKitchen(); RefreshHud();
             }
+            void Fill(CookState state)
+            {
+                foreach (var c in new[] { _boil, _taameya, _fries })
+                {
+                    if (!c.unlocked) continue;
+                    c.state = state; c.inPot = state == CookState.Burnt ? 0 : c.batch; c.t = (state == CookState.Cooking ? c.cookTime : c.burnTime) * .6f;
+                }
+                RefreshKitchen();
+            }
+            void Plates()
+            {
+                var foods = new[] { Item.Half(Maeda.Fill.Foul), Item.Half(Maeda.Fill.Taameya | Maeda.Fill.Fries), Item.MakeDish(DishKind.Foul), Item.Half(0) };
+                for (int i = 0; i < _plates.Count; i++) if (_plates[i].open) _plates[i].content = foods[i % 4];
+                if (_slots[2] != null) { _slots[2].items = new List<Item> { Item.Half(Maeda.Fill.Foul) }; _slots[2].served = new bool[1]; BuildTicket(_slots[2]); }
+                RefreshKitchen();
+            }
+            void Won(int day, int stars)
+            {
+                Shift(day); _mode = Mode.Won; _fed = _def.total - (3 - stars); _coins = 88; ShowWin(stars);
+            }
+            if (name.StartsWith("ipad_") || name.StartsWith("wide_"))
+            {
+                float aspect = name[0] == 'i' ? 4f / 3f : 20f / 9f;
+                _cam.aspect = aspect; _cam.orthographicSize = Mathf.Max(H * U / 2f, W * U / 2f / aspect);
+                name = name.Substring(5); if (name == "play") name = "play_20";
+                if (name == "home") { ShowHome(); LayoutBleed(); return; }
+                LayoutBleed();
+            }
             switch (name)
             {
+                case "kitchen_cooking": Shift(21); Fill(CookState.Cooking); _shiftStarted = true; _heat = Upgrades.TeaTime * .5f; _refill = Upgrades.FoulRefillTime * .5f; _beans = 0; RefreshSupplies(); for (int i = 0; i < 20; i++) TickKitchen(.05f); break;
+                case "kitchen_ready": Shift(21); Fill(CookState.Ready); _cups = Upgrades.TeaBatch; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_burnt": Shift(21); Fill(CookState.Burnt); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_empty": Shift(21); _beans = 0; _tomato.left = _lettuce.left = 0; RefreshTray(_tomato); RefreshTray(_lettuce); RefreshSupplies(); break;
+                case "kitchen_plates": Shift(21); Plates(); break;
+                case "kitchen_plates_expanded": PlayerPrefs.SetInt("maeda.expanded", 1); Shift(25); Plates(); break;
+                case "mood_low": Shift(21); for (int i = 0; i < 3; i++) if (_slots[i] != null) { _slots[i].patience = _slots[i].patienceMax * (.12f + .13f * i); _slots[i].patienceBar.Set(_slots[i].patience / _slots[i].patienceMax); UpdateEmote(_slots[i]); } break;
+                case "mood_dots": Shift(8); foreach (var c in _slots) if (c != null) Emote(c, c.slot == 1 ? "heart" : "dots", 9f); break;
+                case "time_low": Shift(12); _shiftStarted = true; _timeLeft = 8f; RefreshClock(); break;
+                case "coach_1": case "coach_9":
+                    Shift(name == "coach_1" ? 1 : 9); BeginCoach(); _hintIdle = 5f; TickHint(.02f); break;
+                case "toast_ach": Shift(12); AchToast(Extras.Achievements[0]); break;
+                case "toast_task": Shift(12); TaskToast(0); break;
+                case "toast_coins": Shift(12); FloatCoins(14, 480f, 140f); FloatCoins(3, 690f, 140f, true); break;
+                case "shop_pending": _marketFromHome = true; PlayerPrefs.SetInt("maeda.up_fpan", 1); Upgrades.Buy(Array.Find(Upgrades.All, u => u.key == "up_fpan")); _shopPage = 0; ShowShop(); break;
+                case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
+                case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
+                case "finish_need": ShowFinish(4, true); break;
+                case "win_2": Won(12, 2); break;
+                case "win_hood": Won(16, 3); break;
+                case "win_final": Won(56, 3); break;
+                case "win_ad": Shift(12); _mode = Mode.Won; _fed = 7; _coins = 63; ShowWinLegacy(2); break;
+                case "lose_ad": Shift(12); _mode = Mode.Lost; _fed = 4; _coins = 31; ShowLoseLegacy(); break;
+                case "friend_new": ShowFriends(3); break;
+                case "book_0": case "book_3": case "book_10": case "book_12": ShowBook(int.Parse(name.Substring(5))); break;
+                case "days_0": case "days_1": case "days_3": case "days_4": case "days_5": case "days_6": ReviewProgress(56, 900, 0, 9); _journeyHood = name[5] - '0'; ShowJourney(true); break;
+                case "move_arrive": StartLevel(12); ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; break;
+                case "move_serve": Shift(12); _shiftStarted = true; Plates(); Serve(_plates[0]); break;
+                case "move_angry": Shift(12); _shiftStarted = true; if (_slots[2] != null) { _angry++; Leave(_slots[2], false); } break;
+                case "move_combo": Shift(12); _shiftStarted = true; _streak = 3; _lastServe = _clock; if (_slots[1] != null) Combo(_slots[1]); break;
+                case "move_fill": Shift(12); _shiftStarted = true; _selected = 0; _plates[0].content = Item.Half(0); RefreshKitchen(); TapFoul(); break;
+                case "move_sheet": ShowNotebook(0); break;
+                case "move_home": break;
+                case "move_win": Won(12, 3); break;
                 case "home": case "home_new": break;
                 case "notebook": case "notebook_new": ShowNotebook(0); break;
                 case "goals": Weekly.Record(2); ShowNotebook(1); break;
@@ -79,8 +168,6 @@ namespace Maeda
                 case "help_pause": Shift(20); _mode = Mode.Paused; ShowHelp(true, true); break;
                 case "leave": Shift(20); _shiftStarted = true; RequestLeave(false); break;
                 case "retry": Shift(20); _shiftStarted = true; RequestLeave(true); break;
-                case "lesson_1": PlayerPrefs.DeleteKey("maeda.lesson.1"); StartLevel(1); break;
-                case "lesson_9": PlayerPrefs.DeleteKey("maeda.lesson.9"); StartLevel(9); break;
                 case "win_1": case "win_3": case "receipt":
                     Shift(12); _mode = Mode.Won; _fed = 7; _coins = 63; _tips = 9; _serviceTime = 61f; _wasted = 1; _perfect = 3;
                     _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
@@ -94,6 +181,8 @@ namespace Maeda
                 case "rush_end": case "endless_end":
                     Shift(20, name == "rush_end" ? PlayVariant.Rush : PlayVariant.Endless); _fed = 14; _coins = 92; _tips = 6; _serviceTime = 90f; FinishVariant(); break;
                 case "finish_worn": Weekly.Wear(3); ShowFinish(3, true); Weekly.Wear(0); break;
+                case string lesson when lesson.StartsWith("lesson_"):
+                    PlayerPrefs.DeleteKey("maeda.lesson." + lesson.Substring(7)); StartLevel(int.Parse(lesson.Substring(7))); break;
                 default: Shift(int.Parse(name.Substring(5), CultureInfo.InvariantCulture)); break;
             }
         }
