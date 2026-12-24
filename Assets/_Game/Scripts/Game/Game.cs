@@ -4564,7 +4564,7 @@ namespace Maeda
         const float BookTitleY = 68.28f;
         /// <summary>One class at a time: the friend sheet is the first screen moved to its own web box, and the
         /// other twelve still draw the 380 Text/panel until a build can show the rest.</summary>
-        static readonly bool[] SheetOn = { false, true, true, false, false, false, false };
+        static readonly bool[] SheetOn = { false, true, true, false, false, true, false };
         /// <summary>The friend sheet's own numbers, from the live page (main.ts:365). The name is the sheet's h2,
         /// centre (421.98, 83.02). The rank, 35.83 x 27, sits at cx 510.13 and the bio, 176.3 x 27, at cx 404.07,
         /// both on the line whose centre is 135.34. Three story paragraphs are 508.8 wide, centres 173.18, 218.4
@@ -6565,39 +6565,38 @@ namespace Maeda
         void ShowAudioSettings(bool fromPause)
         {
             var p = OpenPanel(PanelSheet.Prefs);
-            FitCenter(Spr(p, "Text/title_audio", OPanelItem), W / 2f, PanelTitleY, 300f);
-            var effects = Center(Spr(p, Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off", OPanelItem), W / 2f, 128f, 36f);
-            AddHit(Layer.Panel, effects, () =>
+            FitCenter(Spr(p, "Text/title_audio", OPanelItem), 422f, 72.98f, 300f);
+            var close = Center(Spr(p, "Web/prefs-close", OPanelItem + 1), 672.49f, 89.48f, 43f);
+            AddHit(Layer.Panel, 672.49f - 29f, 89.48f - 29f, 58f, 58f, () =>
             {
-                Sound.SoundOn = !Sound.SoundOn;
-                effects.sprite = Art(Sound.SoundOn ? "Text/tog_sound_on" : "Text/tog_sound_off");
-                Sound.Play("button", ClickVolume); Fx.Pop(effects.transform, .08f);
-            });
-            var voice = Center(Spr(p, Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off", OPanelItem), W / 2f, 168f, 36f);
-            AddHit(Layer.Panel, voice, () =>
-            {
-                Sound.VoiceOn = !Sound.VoiceOn;
-                voice.sprite = Art(Sound.VoiceOn ? "Text/tog_voice_on" : "Text/tog_voice_off");
-                Sound.Play("button", ClickVolume); Fx.Pop(voice.transform, .08f);
-            });
-            PanelButton(p, "Text/btn_volume", W / 2f + 150f, 168f, () => ShowVolumeSettings(fromPause));
-            var street = Center(Spr(p, Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off", OPanelItem), W / 2f, 208f, 36f);
-            AddHit(Layer.Panel, street, () =>
-            {
-                Sound.StreetOn = !Sound.StreetOn;
-                street.sprite = Art(Sound.StreetOn ? "Text/tog_street_on" : "Text/tog_street_off");
-                Sound.Play("button", ClickVolume); Fx.Pop(street.transform, .08f);
-            });
-            var battery = Center(Spr(p, FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off", OPanelItem), W / 2f, 248f, 36f);
-            AddHit(Layer.Panel, battery, () =>
-            {
-                FrameRate.Battery = !FrameRate.Battery;
-                battery.sprite = Art(FrameRate.Battery ? "Text/tog_battery_on" : "Text/tog_battery_off");
-                Sound.Play("button", ClickVolume); Fx.Pop(battery.transform, .08f);
-            });
-            PanelButton(p, "Text/btn_cloud_settings", W / 2f + 150f, 248f, () => ShowCloudSettings(fromPause));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowSettings(fromPause));
+                Sound.Play("button", ClickVolume); Fx.Pop(close.transform, -0.08f, 0.12f); ShowSettings(fromPause);
+            }, null, 9);
+            // The page's own five toggles, each drawn from its own button bake at the rect the page gives it:
+            // 203.41 x 35.88 on two columns at cx 310.55 and 533.45, rows at cy 134.7, 191.56 and 253.88. The
+            // music toggle is new here: the port had no way to mute the menu track from the settings sheet.
+            Toggle(p, "voice", 533.45f, 134.7f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
+            Toggle(p, "street", 310.55f, 134.7f, () => Sound.StreetOn, v => Sound.StreetOn = v);
+            Toggle(p, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
+            Toggle(p, "sfx", 310.55f, 191.56f, () => Sound.SoundOn, v => Sound.SoundOn = v);
+            Toggle(p, "battery", 533.45f, 253.88f, () => FrameRate.Battery, v => FrameRate.Battery = v);
+            // the page's foot row: الوصفات 105.22 x 42.38 on (349.89, 296.89), طريقة اللعب 134.86 x 42.38 on (479.29, 296.89)
+            var book = Center(Spr(p, "Web/prefs-book", OPanelItem), 349.89f, 296.89f, 44f);
+            AddHit(Layer.Panel, book, () => { Sound.Play("button", ClickVolume); ShowBook(0, fromPause, true); }, null, 3, 4f);
+            var help = Center(Spr(p, "Web/prefs-help", OPanelItem), 479.29f, 296.89f, 44f);
+            AddHit(Layer.Panel, help, () => { Sound.Play("button", ClickVolume); ShowHelp(fromPause, true); }, null, 3, 4f);
             Pop(p);
+        }
+
+        /// <summary>One of the page's own toggle buttons: its bake for the state, and a tap that flips it.</summary>
+        void Toggle(Transform p, string key, float cx, float cy, Func<bool> get, Action<bool> set)
+        {
+            var sprite = Center(Spr(p, "Web/prefs-" + key + (get() ? "-on" : "-off"), OPanelItem), cx, cy, 36.9f);
+            AddHit(Layer.Panel, sprite, () =>
+            {
+                set(!get());
+                sprite.sprite = Art("Web/prefs-" + key + (get() ? "-on" : "-off"));
+                Sound.Play("button", ClickVolume); Fx.Pop(sprite.transform, .08f);
+            }, null, 2);
         }
 
         void ShowVolumeSettings(bool fromPause)
