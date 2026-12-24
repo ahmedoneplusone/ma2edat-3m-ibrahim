@@ -4550,11 +4550,24 @@ namespace Maeda
         /// size; the px here are getBoundingClientRect on the open sheet, and the em is the CSS rule that set it.
         ///   class        em    px width x height        build screens
         ///   .book        140   546      x 269.36        ShowModes, ShowWeekly (295.66 with four customer cards)
-        ///   .workshop    142   553.8    x 239.89        ShowFriends (decorate sheet is 333.28, drawn by FinishVariant)
-        ///   .result      110   429      x 265.2         ShowWinLegacy, ShowLoseLegacy (won shifts 44.85 right)
-        ///   .leave       110   429      x 166.56        RequestLeave
+        ///   .workshop    142   553.8    x 239.89        ShowFriends, and the receipt: .sheet.workshop measured
+        ///                                                today at 553.8 x 260.44 on (421.99, 210.59), h2 241.86 at
+        ///                                                cy 72.73, body 508.8 x 207.66, close 42.89 at (690.04, 89.23)
+        ///   .result      110   429      x 265.2         ShowWinLegacy, ShowLoseLegacy. Measured again today on the
+        ///                                                live page through the dev hook: .sheet.result.won is
+        ///                                                429 x 265.2 at (466.84, 210.6) - 44.84 right of centre -
+        ///                                                with its h2 207.94 at cy 70.36, its body 384 x 198.77 at
+        ///                                                (466.84, 213.52), the receipt tab 72.63 x 27.95 at
+        ///                                                (633.58, 110.52), home and retry 46.8 square at
+        ///                                                (350.93, 288.96) and (417.23, 288.96), and اليوم التالي
+        ///                                                146.02 x 47.89 at (533.13, 288.96).
+        ///   .leave       110   429      x 166.56        RequestLeave. Measured today: .sheet.leave is 429 x 166.56
+        ///                                                on (422, 210.59), h2 252.61 at cy 119.67, body 384 x 107.92
+        ///                                                at (422, 217.41), close 42.89 at (627.65, 136.16), اخرج
+        ///                                                98.36 x 47.89 at (337.63, 247.43), كمّل اللعب 149.22 x 47.89
+        ///                                                at (480.92, 247.43).
         ///   .prefs       133   518.69   x 259.95        ShowAudioSettings, ShowVolumeSettings, ShowCloudSettings
-        ///   .support     131   510.89   x 259.02        no screen yet
+        ///   .support     131   510.89   x 215.14        the coin packs sheet (.support.bundles)
         ///   .brief       150   585      x 215.94        the day card, not an OpenPanel screen
         ///   .journey     174   678.59   x 271.19        the route sheet, not an OpenPanel screen
         ///   .store       200   780      x 347.11        the upgrade shop, not an OpenPanel screen

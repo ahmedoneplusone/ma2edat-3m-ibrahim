@@ -75,11 +75,11 @@ namespace Maeda
 
         void KitBar(Transform p, float left, float cy, float width, float part)
         {
-            Slice(p, "bar", left + width / 2f, cy, width, 11f, OPanelItem);
+            Slice(p, "bar", left + width / 2f, cy, width, 11f, OPanelItem + 1);     // above the card it sits on
             part = Mathf.Clamp01(part);
             if (part <= 0f) return;
             float w = Mathf.Max(12f, width * part);
-            Slice(p, "bar_fill", left + width - w / 2f, cy, w, 11f, OPanelItem + 1);      // fills from the right, as Arabic reads
+            Slice(p, "bar_fill", left + width - w / 2f, cy, w, 11f, OPanelItem + 2);      // fills from the right, as Arabic reads
         }
 
         /// <summary>Opens the shared sheet: blurred game behind, banner on the top edge, X on the corner.</summary>
@@ -146,7 +146,7 @@ namespace Maeda
                 int done = Mathf.Min(Extras.Progress(i), t.goal);
                 Slice(p, Extras.Claimed(i) ? "card_dim" : "card", W / 2f, cy, 592f, 37f, OPanelItem);
                 WordRight(p, "task_" + t.id, 706f, cy, OPanelItem + 1, 200f);
-                KitBar(p, 348f, cy, 140f, (float)done / t.goal);
+                KitBar(p, 358f, cy, 130f, (float)done / t.goal);
                 SheetNumber(p, done + "/" + t.goal, 314f, cy, OPanelItem + 1, 14f);
                 Price(p, t.coins, 250f, cy, 15f);
                 RewardState(p, Extras.Claimed(i), Extras.Claimable(i), 175f, cy, () =>
