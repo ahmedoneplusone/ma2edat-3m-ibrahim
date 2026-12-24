@@ -6530,61 +6530,53 @@ namespace Maeda
         /// taller, carrying كمّل and the leave/retry row, and that layout is measured but not yet rebuilt.</summary>
         void ShowSettingsFromPause()
         {
+            // The pause row is .sheet.prefs.paused: 518.69 x 265.58 at (422, 210.6), 5.63 taller than settings because
+            // it carries the foot row. Its five toggles sit at cy 131.89, 188.75 and 251.06, its four sliders at cy
+            // 159.58 and 216.44, كمّل is 274.06 x 48 at (322.19, 296.89) and the four round buttons 40.55 square at
+            // (488.85, 538.76, 588.66, 638.57) on cy 296.88, with the corner X at (672.49, 86.66).
             ClosePanel();
             TakeDownPanel();
-            _panel = new GameObject("web settings").transform;
+            _panel = new GameObject("web pause row").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
             Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-pause-" + name, order), 422f, 195f, 554f, 390f);
-            ScreenArt("base", OPanel); ScreenArt("labels", OPanel + 1); ScreenArt("actions", OPanel + 2);
-            PanelDismiss(panel, () => { ResumeFromPause(); }, 145f, 0f, 554f, 390f);
-            float[] xs = { 453f, 230f, 453f, 230f, 453f, 230f, 453f };
-            float[] ys = { 108f, 108f, 165f, 165f, 227f, 227f, 268f };
-            bool Value(int index)
+            Stretch(Spr(panel, "Web/pause-sheet", OPanel), 422f, 210.6f, 518.69f, 265.58f);
+            Fit(Spr(panel, "Web/pause-title", OPanel + 5), 422f, 70.17f, 167.53f, 49.84f);
+            Toggle(panel, "voice", 533.45f, 131.89f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
+            Toggle(panel, "street", 310.55f, 131.89f, () => Sound.StreetOn, v => Sound.StreetOn = v);
+            Toggle(panel, "music", 533.45f, 188.75f, () => Sound.MusicOn, v => Sound.MusicOn = v);
+            Toggle(panel, "sfx", 310.55f, 188.75f, () => Sound.SoundOn, v => Sound.SoundOn = v);
+            Toggle(panel, "battery", 533.45f, 251.06f, () => FrameRate.Battery, v => FrameRate.Battery = v);
+            var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
+            for (int i = 0; i < channels.Length; i++)
             {
-                switch (index)
-                {
-                    case 0: return Sound.VoiceOn;
-                    case 1: return Sound.StreetOn;
-                    case 2: return Sound.MusicOn;
-                    case 3: return Sound.SoundOn;
-                    case 4: return FrameRate.Battery;
-                    case 5: return Haptics.On;
-                    default: return CloudSave.Enabled;
-                }
-            }
-            void ToggleState(int index)
-            {
-                switch (index)
-                {
-                    case 0: Sound.VoiceOn = !Sound.VoiceOn; break;
-                    case 1: Sound.StreetOn = !Sound.StreetOn; break;
-                    case 2: Sound.MusicOn = !Sound.MusicOn; break;
-                    case 3: Sound.SoundOn = !Sound.SoundOn; break;
-                    case 4: FrameRate.Battery = !FrameRate.Battery; break;
-                    case 5: Haptics.On = !Haptics.On; Haptics.Play(Haptics.Kind.Light); break;
-                    case 6: CloudSave.Enabled = !CloudSave.Enabled; break;
-                }
-            }
-            for (int i = 0; i < xs.Length; i++)
-            {
-                int index = i; float x = xs[i], y = ys[i] - 12.5625f;
-                var sw = Stretch(Spr(panel, Value(i) ? "Web/settings-switch-on" : "Web/settings-switch-off", OPanel + 3), x, y, 50f, 30f);
-                float rowLeft = x > 300f ? 431f : 208f;
-                AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
-                {
-                    ToggleState(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
-                    Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", ClickVolume);
-                }, null, 2);
+                float scx = i % 2 == 0 ? 533.45f : 310.55f;
+                float scy = i < 2 ? 159.58f : 216.44f;
+                float left = scx - 187.13f / 2f, width = 187.13f;
+                var channel = channels[i];
+                Block(panel, left, scy - 3f, width, 6f, Hex(0xc2ad94), OPanel + 2);
+                var slider = new VolumeSlider { channel = channel, panel = panel, left = left, y = scy, width = width,
+                    value = Sound.Volume(channel), reversed = true, knobSize = 14f };
+                slider.fill = Block(panel, left, scy - 3f, 1f, 6f, Hex(0x097867), OPanel + 3);
+                slider.knob = Spr(panel, null, OPanel + 4);
+                slider.knob.sprite = RoundedSprite(14f, 14f, 7f, Hex(0x097867), Hex(0x097867), null, 0f, Hex(0x097867), 0f);
+                DrawVolume(slider);
+                AddHit(Layer.Panel, left - 9f, scy - 10f, width + 18f, 20f, () => BeginVolumeDrag(slider), null, 3);
             }
             Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
-            AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
-            AddHit(Layer.Panel, 239f, 286f, 48f, 58f, Tap(() => RequestLeave(true)), null, 3);
-            AddHit(Layer.Panel, 298f, 286f, 140f, 58f, Tap(() => ShowBook(0, true, true)), null, 3);
-            AddHit(Layer.Panel, 450f, 275f, 154f, 80f, Tap(() => ShowHelp(true, true)), null, 3);
-            AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Tap(ResumeFromPause), null, 3);
-            AddHit(Layer.Panel, 646f, 19f, 53f, 53f, Tap(ResumeFromPause), null, 4);
+            var resume = Center(Spr(panel, "Web/pause-resume", OPanelItem), 322.19f, 296.89f, 47.9f);
+            AddHit(Layer.Panel, resume, Tap(ResumeFromPause), null, 3, 4f);
+            var help = Center(Spr(panel, "Web/pause-help", OPanelItem), 488.85f, 296.88f, 40.4f);
+            AddHit(Layer.Panel, help, Tap(() => ShowHelp(true, true)), null, 3, 4f);
+            var book = Center(Spr(panel, "Web/pause-book", OPanelItem), 538.76f, 296.88f, 40.4f);
+            AddHit(Layer.Panel, book, Tap(() => ShowBook(0, true, true)), null, 3, 4f);
+            var home = Center(Spr(panel, "Web/pause-home", OPanelItem), 588.66f, 296.88f, 40.4f);
+            AddHit(Layer.Panel, home, Tap(() => RequestLeave(false)), null, 3, 4f);
+            var retry = Center(Spr(panel, "Web/pause-retry", OPanelItem), 638.57f, 296.88f, 40.4f);
+            AddHit(Layer.Panel, retry, Tap(() => RequestLeave(true)), null, 3, 4f);
+            var close = Center(Spr(panel, "Web/pause-close", OPanelItem + 1), 672.49f, 86.66f, 43f);
+            AddHit(Layer.Panel, close, Tap(ResumeFromPause), null, 9);
+            PanelDismiss(panel, ResumeFromPause, 162.66f, 77.81f, 518.69f, 265.58f);
         }
 
         void ResumeFromPause()
