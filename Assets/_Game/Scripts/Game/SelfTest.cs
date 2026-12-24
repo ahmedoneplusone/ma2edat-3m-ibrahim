@@ -791,7 +791,7 @@ namespace Maeda
         {
             foreach (string path in new[] { "rays", "table", "hero", "brand", "pot", "basket", "tea", "play", "levels", "shop", "journal", "decorate", "spark", "steam", "icon" })
                 Check("web home artwork " + path, Game.Load("Web/home-" + path) != null);
-            Check("web home day label", Game.Load("Text/home_day") != null);
+            Check("web home day label", Game.Load("Kit/home_day") != null && Game.Load("Kit/home_play") != null);
             Check("web shift receipt artwork", Game.Load("Web/receipt-frame") != null);
             foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
             {

@@ -5001,13 +5001,20 @@ namespace Maeda
             HomeImage("tea", 726f, 256f, 118f, 134f, OWall + 6);
             var brand = HomeImage("brand", 358f, 32f, 438f, 240f, OWall + 7);
             if (arriving) Fx.SpringIn(brand.transform, .55f, .35f);
-            var play = HomeImage("play", 466f, 249f, 225f, 123f, OStation + 4);
-            var levels = HomeImage("levels", 380f, 255f, 94f, 102f, OStation + 4);
-            var shop = HomeImage("shop", 682f, 255f, 94f, 102f, OStation + 4);
+            // the play button is one object: its face, the word and the day breathe together around its middle
+            var play = new GameObject("home play").transform; play.SetParent(_mapRoot, false); play.localPosition = D(PlayX, PlayY);
+            var playFace = new GameObject("face").transform; playFace.SetParent(play, false); playFace.localPosition = -D(PlayX, PlayY);
+            Stretch(Spr(playFace, "Kit/home_play", OStation + 4), PlayX, PlayY, 220f, 110f);
+            var day = Stretch(Spr(playFace, "Kit/home_day", OStation + 5), PlayX, PlayY + 18.3f, 44f, 20.2f);
+            var number = Number(playFace, Save.Unlocked.ToString(), PlayX, PlayY + 18.3f, OStation + 5, 16f);
+            foreach (var digit in number.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0xffd93a);
+            const float DayWord = 27f, DayGap = 6f; float digits = GroupWidth(number);
+            day.transform.localPosition += new Vector3((digits + DayGap) / 2f * U, 0f, 0f);
+            number.localPosition -= new Vector3((DayWord + DayGap) / 2f * U, 0f, 0f);
+            var levels = Stretch(Spr(_mapRoot, "Kit/home_levels", OStation + 4), 419f, 317f, 88f, 109f);
+            var shop = Stretch(Spr(_mapRoot, "Kit/home_shop", OStation + 4), 713f, 317f, 88f, 109f);
             var journal = HomeImage("journal", 346f, 0f, 152f, 71f, OStation + 4);
             var decorate = HomeImage("decorate", 678f, 0f, 149f, 71f, OStation + 4);
-            var dayLabel = Fit(Spr(_mapRoot, "Text/home_day", OStation + 5), 610f, 324f, 48f, 17f);
-            var dayNumber = Number(_mapRoot, Save.Unlocked.ToString(), 580f, 324f, OStation + 5, 20f);
 
             var gear = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 5), 70.6f, 37.4f, 46.8f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 6), 70.6f, 37.4f, 26f);
@@ -5029,14 +5036,15 @@ namespace Maeda
             _homeCoins = Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
             var plus = Center(Spr(_mapRoot, "Kit/round_plus", OStation + 6), 518f, 31f, 33f);
             AddHit(Layer.Map, 499f, 9f, 145f, 44f, () => HomeAction(() => { Fx.Pop(plus.transform, -.07f, .14f); ShowCoins(BackHome); }), null, 3);
-            AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
-            AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { Fx.Pop(levels.transform, -.07f, .14f); _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); }), null, 2);
-            AddHit(Layer.Map, 698f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = true; Fx.Pop(shop.transform, -.07f, .14f); ShowShop(); }), null, 2);
+            AddHit(Layer.Map, PlayX - 104f, PlayY - 50f, 208f, 100f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
+            AddHit(Layer.Map, 381f, 264f, 77f, 106f, () => HomeAction(() => { Fx.Pop(levels.transform, -.07f, .14f); _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); }), null, 2);
+            AddHit(Layer.Map, 674f, 264f, 77f, 106f, () => HomeAction(() => { _marketFromHome = true; Fx.Pop(shop.transform, -.07f, .14f); ShowShop(); }), null, 2);
             AddHit(Layer.Map, 362f, 11f, 120f, 36f, () => HomeAction(() => { Fx.Pop(journal.transform, -.07f, .14f); ShowModes(); }), null, 2);
             AddHit(Layer.Map, 694f, 11f, 116f, 36f, () => HomeAction(() => { Fx.Pop(decorate.transform, -.07f, .14f); ShowFinish(Weekly.Finish, true); }), null, 2);
-            AnimateHome(heroRoot, play, dayLabel, dayNumber);
+            AnimateHome(heroRoot, play);
         }
 
+        const float PlayX = 566f, PlayY = 310f;
         static float _homeTime;       // carries on when the home is redrawn behind a closing sheet
 
         void HomeAction(Action action) { Sound.Play("button", ClickVolume); action(); }
@@ -5053,7 +5061,7 @@ namespace Maeda
         }
         void ShowSettingsFromHome() => HomeAction(() => ShowSettings());
 
-        void AnimateHome(Transform heroRoot, SpriteRenderer play, SpriteRenderer dayLabel, Transform dayNumber)
+        void AnimateHome(Transform heroRoot, Transform play)
         {
             var sparks = new List<SpriteRenderer>();
             var sparkScales = new List<Vector3>();
@@ -5085,9 +5093,6 @@ namespace Maeda
                     steamRects.Add(new Vector4(boxX + positions[i] * boxW + sw / 2f, boxY + boxH - sh / 2f, sw, sh));
                 }
             }
-            Vector3 playScale = play.transform.localScale;
-            Vector3 labelScale = dayLabel.transform.localScale, labelPosition = dayLabel.transform.localPosition;
-            Vector3 dayPivot = D(578.5f, 310.5f);
             Fx.Run(dt =>
             {
                 if (!_homeActive || heroRoot == null || play == null) return false;
@@ -5096,18 +5101,9 @@ namespace Maeda
                 heroRoot.localScale = new Vector3(1f, 1f - .019f * breathe, 1f);
                 heroRoot.localRotation = Quaternion.Euler(0f, 0f, -.55f * breathe);
                 float invite = .5f - .5f * Mathf.Cos(2f * Mathf.PI * time / 2.5f);
-                float pulse = 1f + .035f * invite;
-                play.transform.localScale = playScale * pulse;
-                if (dayLabel != null)
-                {
-                    dayLabel.transform.localScale = labelScale * pulse;
-                    dayLabel.transform.localPosition = dayPivot + (labelPosition - dayPivot) * pulse;
-                }
-                if (dayNumber != null)
-                {
-                    dayNumber.localScale = Vector3.one * pulse;
-                    dayNumber.localPosition = dayPivot * (1f - pulse);
-                }
+                // a soft cushion: it swells, and every few seconds it gives a small wobble to call the finger
+                float beat = Mathf.Repeat(time, 5f), wobble = beat < .9f ? Mathf.Sin(beat * 14f) * (1f - beat / .9f) : 0f;
+                play.localScale = new Vector3(1f + .03f * invite + .022f * wobble, 1f + .03f * invite - .03f * wobble, 1f);
                 for (int i = 0; i < sparks.Count; i++)
                 {
                     if (sparks[i] == null) continue;
