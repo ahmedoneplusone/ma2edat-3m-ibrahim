@@ -2615,22 +2615,23 @@ namespace Maeda
         {
             Steam(dt);
             AnimateKettle();
-            if (_coaching) NextHint();
-            TickTray(_tomato, CoachTimerRuns(_coaching, _coachWaitKey, "tomato") ? dt : 0f);
-            TickTray(_lettuce, CoachTimerRuns(_coaching, _coachWaitKey, "lettuce") ? dt : 0f);
-            if (!_coaching && _expanded && _reserve.Remaining > 0f)
+            // A lesson stops the day's clock, the customers' patience and the burning, never the kitchen itself. It used to
+            // run only the timer the arrow was waiting for, and a player who cooked ahead of the arrow saw a dead game.
+            TickTray(_tomato, dt);
+            TickTray(_lettuce, dt);
+            if (_expanded && _reserve.Remaining > 0f)
             {
                 bool ready = _reserve.Tick(dt);
                 _reserveBar.Set(1f - _reserve.Remaining / Upgrades.TeaTime, Teal);
                 if (ready) { RefreshSupplies(); Sound.Play("tap", .7f); }
             }
-            if (_heat > 0 && CoachTimerRuns(_coaching, _coachWaitKey, "tea"))
+            if (_heat > 0)
             {
                 _heat = Mathf.Max(0, _heat - dt);
                 _teaBar.Set(1 - _heat / Upgrades.TeaTime, Teal);
                 if (_heat == 0) { _cups = Upgrades.TeaBatch; RefreshSupplies(); Sound.Play("tap"); }
             }
-            if (_refill > 0 && CoachTimerRuns(_coaching, _coachWaitKey, "foul"))
+            if (_refill > 0)
             {
                 _refill = Mathf.Max(0, _refill - dt);
                 _foulBar.Set(1 - _refill / Upgrades.FoulRefillTime, Orange);
@@ -2641,8 +2642,7 @@ namespace Maeda
                 if (!c.unlocked) continue;
                 if (c.state == CookState.Cooking)
                 {
-                    string station = c == _boil ? "egg" : c == _taameya ? "falafel" : "fries";
-                    if (CoachTimerRuns(_coaching, _coachWaitKey, station)) c.t += dt;
+                    c.t += dt;
                     if (c.t >= c.cookTime) { c.state = CookState.Ready; c.t = 0f; Sound.Play("ready", 0.7f); }
                     c.fxT -= dt;
                     if (c.fxT <= 0f)
@@ -4331,6 +4331,59 @@ namespace Maeda
         /// </summary>
         public static Action<string> SimLog;
 
+        /// <summary>What a finger presses when it goes for the arrow: the arrow sits on an object's top edge, so a little lower counts too.</summary>
+        Hit HintHit(Vector2 t)
+        {
+            foreach (float dy in new[] { 0f, 10f, 20f, 32f })
+            {
+                Hit best = null;
+                var w = new Vector2(t.x * U, (H - t.y - dy) * U);
+                foreach (var h in _hits)
+                    if (h.layer == Layer.Play && h.active() && h.rect().Contains(w) && (best == null || h.priority > best.priority)) best = h;
+                if (best != null) return best;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Plays a day's lesson the way a real player may: everything is put on the fire at once and the arrow is ignored
+        /// for a while. All of it must be done by then, and following the arrow afterwards must still finish the lesson.
+        /// </summary>
+        public string LessonCheck(int level)
+        {
+            Init();
+            Random.InitState(level);
+            StartLevel(level);
+            ClosePanel();
+            _layer = Layer.Play; _mode = Mode.Playing;
+            BeginCoach(); _shiftStarted = true;
+            const float dt = 1f / 30f;
+            for (int i = 0; i < 60; i++) { Fx.Step(dt); Step(dt); }
+            foreach (var c in new[] { _fries, _taameya, _boil }) if (c.unlocked) TapCooker(c);
+            if (_def.tea) TapKettle();
+            TapBasket(); TapFoul(); _selected = 0; RefreshKitchen();
+            float clock = _timeLeft;
+            for (int i = 0; i < 30 * 12; i++) { Fx.Step(dt); Step(dt); }
+            var stuck = new List<string>();
+            foreach (var c in new[] { _fries, _taameya, _boil }) if (c.unlocked && c.state != CookState.Ready) stuck.Add(c.name + " " + c.state);
+            if (_def.tea && _cups == 0) stuck.Add("tea");
+            if (!Mathf.Approximately(clock, _timeLeft) && _coaching) stuck.Add("the clock ran");
+            string last = "";
+            for (int i = 0; i < 30 * 90 && _coaching; i++)
+            {
+                Fx.Step(dt); Step(dt);
+                if (i % 18 != 0) continue;
+                var t = NextHint();
+                last = _hintKey;
+                if (t == null) continue;
+                if (_hintKey == "discard") { if (Selected != null) { Selected.content = null; RefreshKitchen(); } continue; }
+                var hit = HintHit(t.Value);
+                if (hit != null) hit.tap(); else last += " (nothing under the arrow)";
+            }
+            if (_coaching) stuck.Add("lesson never ends, last step " + last);
+            return stuck.Count == 0 ? "ok" : string.Join("; ", stuck);
+        }
+
         public string Simulate(int level, float reaction, int seed)
         {
             Init();
@@ -4353,18 +4406,7 @@ namespace Maeda
                 next = reaction * Random.Range(0.8f, 1.25f);
                 var t = NextHint();
                 if (t == null) continue;
-                // the arrow sits on an object's top edge; a finger lands on the object, so try a little lower too
-                Hit best = null;
-                foreach (float dy in new[] { 0f, 10f, 20f, 32f })
-                {
-                    var w = new Vector2(t.Value.x * U, (H - t.Value.y - dy) * U);
-                    foreach (var h in _hits)
-                    {
-                        if (h.layer != Layer.Play || !h.active() || !h.rect().Contains(w)) continue;
-                        if (best == null || h.priority > best.priority) best = h;
-                    }
-                    if (best != null) break;
-                }
+                Hit best = HintHit(t.Value);
                 if (SimLog != null)
                 {
                     var cust = new System.Text.StringBuilder();
@@ -5339,13 +5381,11 @@ namespace Maeda
         // ---------------------------------------------------------------- the helping arrow
 
         float _hintIdle, _arrowT;
-        string _coachWaitKey = "";
-        internal static bool CoachTimerRuns(bool coaching, string waitKey, string station)
-            => !coaching || (!string.IsNullOrEmpty(waitKey) && waitKey == station);
+        float _coachLost;        // how long a lesson has had nothing to point at
 
         void BeginCoach()
         {
-            _coaching = true;
+            _coaching = true; _coachLost = 0f;
             _hintIdle = 0f;
             _coachSkip.gameObject.SetActive(true);
             Guide("");
@@ -5372,6 +5412,9 @@ namespace Maeda
             float wait = _level <= 2 ? 0.6f : guided != null || _level <= 6 ? 4f : 9f;
             _hintKey = "";
             Vector2? target = _coaching || _hintIdle > wait ? NextHint() : null;
+            // a lesson with nothing left to show must hand the day back, or the clock would stand still for good
+            _coachLost = _coaching && !target.HasValue && _hintKey == "" ? _coachLost + dt : 0f;
+            if (_coachLost > 6f) { EndCoach(); return; }
             string say = Now < _guideFlashUntil ? _guideFlash
                 : _hintKey == "discard" && target.HasValue ? "discard"
                 : _coaching && (target.HasValue || _hintKey == "wait" || _hintKey == "wait_fill") ? _hintKey
@@ -5459,7 +5502,7 @@ namespace Maeda
             }
             Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 44f, pl.y - PlateH / 2f + 4f);
 
-            _hintKey = ""; _coachWaitKey = "";
+            _hintKey = "";
             Customer c = null; int i = -1;
             if (_coaching)
             {
@@ -5487,7 +5530,7 @@ namespace Maeda
                 string recipe = Specials.Base(want.special);
                 if (recipe == "tea")
                 {
-                    if (_heat > 0) { _hintKey = "wait"; _coachWaitKey = "tea"; return null; }
+                    if (_heat > 0) { _hintKey = "wait"; return null; }
                     _hintKey = _cups > 0 ? "feature" : "boil_tea";
                     return Top(_cups > 0 ? _feature : _kettle, 8f);
                 }
@@ -5508,7 +5551,7 @@ namespace Maeda
             }
             if (want.kind == Kind.Tea)
             {
-                if (_heat > 0) { _hintKey = "wait"; _coachWaitKey = "tea"; return null; }
+                if (_heat > 0) { _hintKey = "wait"; return null; }
                 _hintKey = _cups > 0 ? "tea" : "boil_tea"; return Top(_kettle, 10f);
             }
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
@@ -5574,7 +5617,7 @@ namespace Maeda
         Vector2? SupplyHint(SpriteRenderer station, int left, float timer, string ingredient)
         {
             _hintKey = SupplyGuide(left, timer, ingredient);
-            if (_hintKey == "wait_fill") { _coachWaitKey = ingredient; return null; }
+            if (_hintKey == "wait_fill") { return null; }
             var bounds = station.bounds;
             return new Vector2(bounds.center.x / U, H - bounds.max.y / U + 14f);
         }
@@ -5586,7 +5629,7 @@ namespace Maeda
             if (ck.state == CookState.Burnt) { _hintKey = ""; return pan; }
             if (ck.state == CookState.Cooking)
             {
-                _hintKey = "wait"; _coachWaitKey = ck == _boil ? "egg" : ck == _taameya ? "falafel" : "fries";
+                _hintKey = "wait";
                 return null;
             }
             _hintKey = ck == _boil ? "egg" : ck == _taameya ? "taameya" : "fries";
@@ -6377,7 +6420,7 @@ namespace Maeda
                     float timeBefore = _timeLeft;
                     Step(.25f);
                     bool frozen = Mathf.Approximately(timeBefore, _timeLeft);
-                    bool isolatedTimer = _heat < 3f && Mathf.Approximately(_fries.t, 0f);
+                    bool kitchenRuns = _heat < 3f && _fries.t > 0f;
                     var refillPoint = SupplyHint(_stations[_foulStation].sr, 0, 0f, "foul");
                     bool refillHint = refillPoint.HasValue && _hintKey == "refill";
                     var waitingPoint = SupplyHint(_stations[_foulStation].sr, 0, 1f, "foul");
@@ -6415,7 +6458,7 @@ namespace Maeda
                         && (_plates[1].content.top & Topping.Lettuce) != 0;
                     EndCoach();
                     Step(.25f);
-                    if (frozen && isolatedTimer && refillHint && waitingHint && breadSelection && rejectedMix && acceptedMix
+                    if (frozen && kitchenRuns && refillHint && waitingHint && breadSelection && rejectedMix && acceptedMix
                         && rejectedEgg && acceptedEgg && bowlUnchanged && movedToNextPlate && _timeLeft < timeBefore && !_coaching)
                         Debug.Log("[Maeda] coach flow passed");
                     return false;

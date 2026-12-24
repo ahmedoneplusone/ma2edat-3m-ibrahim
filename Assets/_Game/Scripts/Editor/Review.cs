@@ -83,6 +83,20 @@ namespace Maeda.EditorTools
                     }
                     catch (Exception e) { log.AppendLine($"{day} {who} error {e.InnerException?.Message ?? e.Message}"); }
                 }
+            log.AppendLine("lessons");
+            foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
+            {
+                string result;
+                try
+                {
+                    PlayerPrefs.DeleteAll();
+                    ForgetPictures(type.Assembly);
+                    EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                    result = (string)type.GetMethod("LessonCheck").Invoke(new GameObject("Game").AddComponent(type), new object[] { day });
+                }
+                catch (Exception e) { result = "error " + (e.InnerException ?? e); }
+                log.AppendLine(day + " " + result);
+            }
             File.WriteAllText("Logs/Review/bot.txt", log.ToString()); File.WriteAllText("Logs/Review/bot_day20.txt", trace.ToString());
         }
 
