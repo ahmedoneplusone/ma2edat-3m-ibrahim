@@ -4557,7 +4557,11 @@ namespace Maeda
         ///                                                (633.58, 110.52), home and retry 46.8 square at
         ///                                                (350.93, 288.96) and (417.23, 288.96), and اليوم التالي
         ///                                                146.02 x 47.89 at (533.13, 288.96).
-        ///   .leave       110   429      x 166.56        RequestLeave
+        ///   .leave       110   429      x 166.56        RequestLeave. Measured today: .sheet.leave is 429 x 166.56
+        ///                                                on (422, 210.59), h2 252.61 at cy 119.67, body 384 x 107.92
+        ///                                                at (422, 217.41), close 42.89 at (627.65, 136.16), اخرج
+        ///                                                98.36 x 47.89 at (337.63, 247.43), كمّل اللعب 149.22 x 47.89
+        ///                                                at (480.92, 247.43).
         ///   .prefs       133   518.69   x 259.95        ShowAudioSettings, ShowVolumeSettings, ShowCloudSettings
         ///   .support     131   510.89   x 215.14        the coin packs sheet (.support.bundles)
         ///   .brief       150   585      x 215.94        the day card, not an OpenPanel screen
