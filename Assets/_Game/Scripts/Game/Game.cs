@@ -1993,12 +1993,25 @@ namespace Maeda
         }
 
         /// <summary>Idle life for the hero: slow breathing, and a head shake while he is upset.</summary>
-        float _cookSway, _cookJoy;
+        float _cookSway, _cookJoy, _blinkAt = -1f;
+
+        /// <summary>He blinks every few seconds, now and then twice (art approved by Ahmed, 2026-12-24).</summary>
+        void Blink(float t)
+        {
+            if (_blinkAt < 0f) { _blinkAt = t + 1.2f; Art("Web/host_blink"); Art("Web/host_blink_half"); }
+            float into = t - _blinkAt;
+            string face = into < 0f ? "Web/host" : into < .045f ? "Web/host_blink_half" : into < .125f ? "Web/host_blink" : into < .175f ? "Web/host_blink_half" : "Web/host";
+            var art = Art(face);
+            if (art != null && _cook.sprite != art) _cook.sprite = art;
+            if (into >= .175f) _blinkAt = t + (Random.value < .2f ? .16f : Random.Range(2.2f, 4.8f));
+        }
+
 
         void TickCook()
         {
             if (_cook == null) return;
             float t = Now;
+            Blink(t);
             _cook.transform.localScale = new Vector3(_cookScale.x, _cookScale.y * (1f + 0.012f * Mathf.Sin(t * 2.3f)), 1f);
             float shake = _upsetUntil > t ? Mathf.Sin(t * 38f) * 0.025f * Mathf.Clamp01((_upsetUntil - t) / 0.5f) : 0f;
             // lean: snaps out in 0.08 s, eases back over 0.45 s
@@ -3179,16 +3192,17 @@ namespace Maeda
                 c.emoteKind = want;
                 if (want != "")
                 {
-                    c.emote = Spr(_playRoot, "Fx/emote_" + want, OBubble - 2);
+                    c.emote = Spr(_playRoot, "Kit/mood_" + want, OBubble - 2);
                     c.emoteBorn = Now;
                 }
             }
             if (c.emote == null) return;
-            // pinned to the top corner of the customer's paper, where the eye already goes
+            // On the corner of the order card nearest the customer. It used to sit 97 units past the card's middle, over
+            // the next customer's face, and for the third customer off the screen altogether.
             float bob = Mathf.Sin(Now * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
-            float hgt = c.emoteKind == "dots" ? 16f : 24f;
+            float hgt = 27f;
             float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Now - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] + 97.32f, c.ticketTop - 12f + bob, hgt * pop);
+            Center(c.emote, TicketX[c.slot] - BubbleW / 2f + 1f, c.ticketTop + 6f + bob, hgt * pop);
         }
 
         void Emote(Customer c, string kind, float seconds)
@@ -3196,7 +3210,7 @@ namespace Maeda
             c.emoteKind = "";
             c.emoteUntil = Now + seconds;
             if (c.emote != null) Kill(c.emote.gameObject);
-            c.emote = Spr(_playRoot, "Fx/emote_" + kind, OBubble - 2);
+            c.emote = Spr(_playRoot, "Kit/mood_" + kind, OBubble - 2);
             c.emoteKind = kind;
             c.emoteBorn = Now;
             UpdateEmote(c);

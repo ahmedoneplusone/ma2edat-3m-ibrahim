@@ -815,7 +815,7 @@ namespace Maeda
                 foreach (string state in new[] { "open", "locked", "selected", "selected-locked" })
                     Check("cart design button " + i + " " + state,
                         Game.Load("Web/decorate-button-" + i + "-" + state) != null);
-            foreach (string path in new[] { "Text/btn_privacy", "UI/icon_heart", "Fx/emote_heart", "Fx/emote_angry",
+            foreach (string path in new[] { "Web/host_blink", "Web/host_blink_half", "Kit/mood_dots", "Kit/mood_heart", "Kit/mood_sweat", "Kit/mood_angry", "Text/btn_privacy", "UI/icon_heart", "Fx/emote_heart", "Fx/emote_angry",
                 "Looks/deco_lantern", "Looks/deco_flowers", "Characters/AmIbrahim/Outfits/red/am_ibrahim_stand" })
                 Check("legacy LFS artwork " + path, Game.Load(path) != null);
             var voices = Resources.LoadAll<AudioClip>("Audio/Voices/People");

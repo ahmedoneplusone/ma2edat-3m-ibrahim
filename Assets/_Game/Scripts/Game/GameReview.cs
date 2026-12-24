@@ -31,7 +31,7 @@ namespace Maeda
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12" };
+        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12", "move_blink 8 .034" };
 
         public void ReviewStep(float seconds)
         {
@@ -55,7 +55,7 @@ namespace Maeda
         public void ReviewSetup(string name)
         {
             bool fresh = name == "home_new" || name == "notebook_new" || name == "shop_poor" || name == "expansion_locked" || name == "lesson_1" || name == "finish_locked" || name == "play_1" || name == "friend_new" || name == "coach_1" || name == "finish_need";
-            ReviewNow = name.StartsWith("move_") ? 0f : -1f;
+            ReviewNow = name.StartsWith("move_") ? 0f : name.StartsWith("mood_") ? 1f : -1f;
             if (fresh) ReviewProgress(1, 0, 0, 0); else ReviewProgress(20, 1240, 0, 9);
             Init();
             _cam.orthographicSize = H * U / 2f;
@@ -147,6 +147,7 @@ namespace Maeda
                 case "move_fill": Shift(12); _shiftStarted = true; _selected = 0; _plates[0].content = Item.Half(0); RefreshKitchen(); TapFoul(); break;
                 case "move_sheet": ShowNotebook(0); break;
                 case "move_home": break;
+                case "move_blink": Shift(12); _blinkAt = .06f; break;
                 case "move_goal": Shift(12); GoalBanner(); break;
                 case "move_cook": Shift(21); _shiftStarted = true; Fill(CookState.Ready); _fries.t = _fries.burnTime - 2f; Cheer(); break;
                 case "move_win": Won(12, 3); break;
@@ -203,7 +204,13 @@ namespace Maeda
         }
 
         /// <summary>Runs the opening motions out, so the picture shows the screen at rest.</summary>
-        public void ReviewSettle() { for (int i = 0; i < 60; i++) Fx.Step(.05f); }
+        public void ReviewSettle()
+        {
+            for (int i = 0; i < 60; i++) Fx.Step(.05f);
+            if (ReviewNow < 0f) return;
+            ReviewNow += 1f;
+            foreach (var c in _slots) if (c != null) UpdateEmote(c);
+        }
 
         /// <summary>The live tap areas of the layer on top, as "priority left top width height" in design units.</summary>
         public string ReviewHits()
