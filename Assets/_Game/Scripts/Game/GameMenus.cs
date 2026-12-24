@@ -333,7 +333,10 @@ namespace Maeda
             if (index > 0) Center(Spr(p, "Kit/awning_" + index, OPanelItem + 3), cx0, top + 14f, 40f);
             for (int side = -1; side <= 1 && index >= 2; side += 2)
                 Stretch(Spr(p, "Web/cart-finish-lamp", OPanelItem + 2), cx0 + side * 196f, top + 52f, 26f, 78f);
-            Stretch(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 2), cx0, top + 233f, 452f, 38.8f);
+            // The original board is anchored at its corner and the other eight at their middle, so it is placed by its own
+            // bounds: it used to land over his face.
+            var board = Stretch(Spr(p, index == 0 ? "Web/cart-front" : "Web/cart-finish-" + index, OPanelItem + 2), cx0, top + 233f, 452f, 38.8f);
+            board.transform.localPosition -= Vector3.Scale(board.sprite.bounds.center, board.transform.localScale);
 
             WordRight(p, "h_stars", 790f, 81f, OPanelItem + 1);
             Center(Spr(p, "UI/icon_star", OPanelItem + 1), 727f, 80f, 17f);

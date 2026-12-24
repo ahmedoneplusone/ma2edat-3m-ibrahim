@@ -138,8 +138,9 @@ namespace Maeda
         }
 
         // what the kitchen reads
-        public static int TeaBatch => 2 + Mathf.Clamp(Level("up_plates"), 0, 2);
-        public static float TeaTime => Level("up_plates") >= 3 ? 1.8f : 3f;
+        // Ahmed's kettle: one cup a boil; the 1st and 3rd upgrades boil faster, the 2nd is a bigger kettle that pours two.
+        public static int TeaBatch => Level("up_plates") >= 2 ? 2 : 1;
+        public static float TeaTime => new[] { 3f, 2.3f, 2.3f, 1.5f }[Level("up_plates")];
         public static int BoilBatch => 2 + Mathf.Min(2, Level("up_egg"));
         public static float BoilTime => new[] { 4.2f, 3.9f, 3.6f, 2.5f }[Level("up_egg")];
         public static float TaameyaTime(float baseTime)

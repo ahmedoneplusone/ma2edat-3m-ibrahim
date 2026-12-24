@@ -28,10 +28,11 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "coach_5", "lesson_12",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12", "move_blink 8 .034" };
+        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034" };
 
         public void ReviewStep(float seconds)
         {
@@ -116,14 +117,28 @@ namespace Maeda
                 case "mood_low": Shift(21); for (int i = 0; i < 3; i++) if (_slots[i] != null) { _slots[i].patience = _slots[i].patienceMax * (.12f + .13f * i); _slots[i].patienceBar.Set(_slots[i].patience / _slots[i].patienceMax); UpdateEmote(_slots[i]); } break;
                 case "mood_dots": Shift(8); foreach (var c in _slots) if (c != null) Emote(c, c.slot == 1 ? "heart" : "dots", 9f); break;
                 case "time_low": Shift(12); _shiftStarted = true; _timeLeft = 8f; RefreshClock(); break;
-                case "coach_1": case "coach_9":
-                    Shift(name == "coach_1" ? 1 : 9); BeginCoach(); _hintIdle = 5f; TickHint(.02f); break;
+                case "coach_1": case "coach_9": case "coach_5":
+                    Shift(name[6] - '0'); BeginCoach(); _hintIdle = 5f; TickHint(.02f); break;
                 case "toast_ach": Shift(12); AchToast(Extras.Achievements[0]); break;
                 case "toast_task": Shift(12); TaskToast(0); break;
                 case "toast_coins": Shift(12); FloatCoins(14, 480f, 140f); FloatCoins(3, 690f, 140f, true); break;
                 case "shop_pending": _marketFromHome = true; PlayerPrefs.SetInt("maeda.up_fpan", 1); Upgrades.Buy(Array.Find(Upgrades.All, u => u.key == "up_fpan")); _shopPage = 0; ShowShop(); break;
                 case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
                 case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
+                case "finish_default": Weekly.Wear(0); ShowFinish(0, true); break;
+                case "coins": ShowCoins(BackHome); break;
+                case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;
+                case "kitchen_dishes": Shift(21); _friesDish.count = 5; _falafelDish.count = 3; RefreshDish(_friesDish); RefreshDish(_falafelDish); Fill(CookState.Ready); break;
+                case "kitchen_kettle": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(21); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_eggs":
+                    Shift(23); _plates[0].content = LevelDef.Code("eggs"); _plates[1].content = LevelDef.Code("eggsA"); _plates[2].content = LevelDef.Code("foulEggA"); _selected = 2;
+                    _slots[1].items = new List<Item> { LevelDef.Code("eggsA") }; _slots[2].items = new List<Item> { LevelDef.Code("eggs"), Item.Teas(1) };
+                    for (int i = 1; i < 3; i++) { _slots[i].served = new bool[_slots[i].items.Count]; _slots[i].gift = _slots[i].driver = false; BuildTicket(_slots[i]); }
+                    RefreshKitchen(); break;
+                case "kitchen_full":
+                    PlayerPrefs.SetInt("maeda.expanded", 1); foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); Shift(28); Plates(); _friesDish.count = _falafelDish.count = 8; RefreshDish(_friesDish); RefreshDish(_falafelDish);
+                    Fill(CookState.Cooking); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "move_collect": Shift(21); _shiftStarted = true; Fill(CookState.Ready); TapCooker(_fries); TapCooker(_taameya); break;
                 case "finish_need": ShowFinish(4, true); break;
                 case "win_2": Won(12, 2); break;
                 case "win_hood": Won(16, 3); break;

@@ -189,8 +189,8 @@ namespace Maeda
     public static class Recipes
     {
         // Same unlock order as the web recipe book, including each rotating specialty once.
-        static readonly string[] BookCodes = { "foul", "fries", "tea", "foulT", "egg", "mix", "foulEgg", "bowl", "falafel", "foulA", "friesH", "falafelAH", "foulL", "falafelAL", "foulLT" };
-        static readonly int[] BookDays = { 1, 1, 2, 3, 4, 5, 6, 7, 9, 11, 14, 16, 19, 21, 22 };
+        static readonly string[] BookCodes = { "foul", "fries", "tea", "foulT", "egg", "mix", "foulEgg", "bowl", "falafel", "foulA", "eggs", "eggsA", "friesH", "falafelAH", "foulL", "falafelAL", "foulLT" };
+        static readonly int[] BookDays = { 1, 1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 12, 14, 16, 19, 21, 22 };
         public static List<string> Book(int day)
         {
             var result = new List<string>();
@@ -228,12 +228,13 @@ namespace Maeda
                 case Fill.Foul: return "foul";
                 case Fill.Fries: return "fries";
                 case Fill.Taameya: return "falafel";
+                case Fill.Egg: return "eggs";
                 case Fill.Foul | Fill.Fries: return "mix";
                 case Fill.Foul | Fill.Egg: return "foulEgg";
                 default: return null;
             }
         }
-        public static readonly string[] MasteryKeys = { "foul", "fries", "tea", "egg", "mix", "foulEgg", "bowl", "falafel", "aubergine", "cheese", "pickles", "mint", "oilbeans", "shakshuka", "stuffed", "moussaka", "alex", "sahlab" };
+        public static readonly string[] MasteryKeys = { "foul", "fries", "tea", "egg", "mix", "foulEgg", "eggs", "bowl", "falafel", "aubergine", "cheese", "pickles", "mint", "oilbeans", "shakshuka", "stuffed", "moussaka", "alex", "sahlab" };
         public static int Count(string key) => PlayerPrefs.GetInt("maeda.mastery." + key, 0);
         public static int Rank(int count) => count >= 50 ? 3 : count >= 20 ? 2 : count >= 5 ? 1 : 0;
         public static int Target(int count) => count >= 20 ? 50 : count >= 5 ? 20 : 5;
@@ -406,6 +407,7 @@ namespace Maeda
             if (kind != Kind.Half || fills == 0 || (top & add) != 0) return false;
             if ((fills & Fill.Egg) != 0 && (add & (Topping.Lettuce | Topping.Tomato)) != 0) return false;
             if ((add & ~(Topping.Tahini | Topping.Shatta | Topping.Lettuce | Topping.Tomato)) != 0) return false;
+            if (fills == Fill.Egg && add != Topping.Tahini) return false;      // an egg sandwich comes plain or with tahini
             top |= add;
             return true;
         }
@@ -413,7 +415,7 @@ namespace Maeda
         string SandwichKey()
         {
             string key = fills == 0 ? "loaf" : fills == Fill.Foul ? "foul" : fills == Fill.Fries ? "fries"
-                : fills == Fill.Taameya ? "falafel" : fills == (Fill.Foul | Fill.Fries) ? "mix"
+                : fills == Fill.Taameya ? "falafel" : fills == Fill.Egg ? "eggs" : fills == (Fill.Foul | Fill.Fries) ? "mix"
                 : fills == (Fill.Foul | Fill.Egg) ? "foulEgg" : null;
             if (key == null) return null;
             if ((top & Topping.Tahini) != 0) key += "A";
@@ -530,7 +532,7 @@ namespace Maeda
         {
             switch (n)
             {
-                case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 9: case 11:
+                case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 9: case 11: case 12:
                 case 13: case 14: case 16: case 17: case 19: case 20: case 21: case 22:
                     return true;
                 default: return false;
@@ -673,6 +675,7 @@ namespace Maeda
                 case "falafel": it = Item.Half(Fill.Taameya); break;
                 case "mix": it = Item.Half(Fill.Foul | Fill.Fries); break;
                 case "foulEgg": it = Item.Half(Fill.Foul | Fill.Egg); break;
+                case "eggs": it = Item.Half(Fill.Egg); break;
                 case "egg": return Item.MakeDish(DishKind.Eggs, 1);
                 case "bowl": return Item.MakeDish(DishKind.Foul);
                 case "tea": return Item.Teas(1);
@@ -706,13 +709,16 @@ namespace Maeda
             if (n >= 7) pool.Add("bowl");
             if (n >= 9) { pool.Add("falafel"); pool.Add("falafel"); }
 
+            if (n >= 12) pool.Add("eggs");
+
             string first = n == 2 ? "tea" : n == 3 ? "foulT" : n == 4 ? "egg" : n == 5 ? "mix"
-                : n == 6 ? "foulEgg" : n == 7 ? "bowl" : n == 9 ? "falafel" : n == 11 ? "foulA"
+                : n == 6 ? "foulEgg" : n == 7 ? "bowl" : n == 9 ? "falafel" : n == 11 ? "foulA" : n == 12 ? "eggs"
                 : n == 14 ? "friesH" : n == 16 ? "falafelAH" : n == 19 ? "foulL" : n == 20 ? "friesL"
                 : n == 21 ? "falafelAL" : n == 22 ? "foulLT" : n == 23 ? "friesHL" : n == 24 ? "falafelLT" : null;
             if (first != null)
             {
                 Single(first);
+                if (n == 12) Single("eggsA");
                 if (n >= 11) { Single("foul"); Single("fries"); }
             }
             string Pick() => pool[Random.Range(0, pool.Count)];
@@ -725,7 +731,7 @@ namespace Maeda
                 if (featured != null && list.Count == 2) { Single("fries"); continue; }
                 string main = Pick();
                 bool sandwich = main != "bowl" && main != "egg";
-                bool vegAllowed = sandwich && main != "foulEgg";
+                bool vegAllowed = sandwich && main != "foulEgg" && main != "eggs";
                 bool tomato = n >= 3 && vegAllowed && Chance(Mathf.Min(.45f, .1f + n * .016f));
                 bool leaf = n >= 19 && vegAllowed && Chance(.24f);
                 string veg = leaf ? (n >= 22 && tomato ? "LT" : "L") : tomato ? "T" : "";
@@ -734,6 +740,7 @@ namespace Maeda
                 {
                     float roll = Random.value;
                     sauce = n >= 16 && veg == "" && roll < .2f ? "AH" : n >= 14 && roll < .55f ? "H" : "A";
+                    if (main == "eggs") sauce = "A";
                 }
                 var order = new List<Item> { Code(main + sauce + veg) };
                 int extras = sauce.Length + veg.Length;

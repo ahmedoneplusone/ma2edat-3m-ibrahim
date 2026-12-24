@@ -53,7 +53,34 @@ namespace Maeda.EditorTools
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
+            Play(type);
             PlayerPrefs.DeleteAll();
+        }
+
+        /// <summary>The bot plays a spread of days with no upgrades, so a change to the kitchen's rules shows here first.</summary>
+        static void Play(Type type)
+        {
+            var log = new System.Text.StringBuilder("day player wins stars left fed/goal angry\n");
+            foreach (int day in new[] { 1, 2, 4, 6, 9, 12, 16, 20, 24, 28, 36, 44, 56 })
+                foreach (var (who, reaction) in new[] { ("quick", .55f), ("average", .9f) })
+                {
+                    float wins = 0, stars = 0, left = 0, fed = 0, angry = 0; string goal = "";
+                    try
+                    {
+                        PlayerPrefs.DeleteAll();
+                        ForgetPictures(type.Assembly);
+                        EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                        var game = new GameObject("Game").AddComponent(type);
+                        for (int run = 0; run < 3; run++)
+                        {
+                            var p = ((string)type.GetMethod("Simulate").Invoke(game, new object[] { day, reaction, day * 101 + run * 7 })).Split(' ');
+                            wins += int.Parse(p[0]); stars += int.Parse(p[1]); left += float.Parse(p[2]); fed += int.Parse(p[3]); goal = p[4]; angry += int.Parse(p[5]);
+                        }
+                        log.AppendLine($"{day} {who} {wins}/3 {stars / 3:0.0} {left / 3:0} {fed / 3:0.0}/{goal} {angry / 3:0.0}");
+                    }
+                    catch (Exception e) { log.AppendLine($"{day} {who} error {e.InnerException?.Message ?? e.Message}"); }
+                }
+            File.WriteAllText("Logs/Review/bot.txt", log.ToString());
         }
 
         static void Shoot(string file, int w, int quality, int wide = 0)

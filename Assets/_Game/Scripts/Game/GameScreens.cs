@@ -179,7 +179,7 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the lesson that opens a day
 
-        internal static bool HasLesson(int day) => Array.IndexOf(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 }, day) >= 0;
+        internal static bool HasLesson(int day) => Array.IndexOf(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 }, day) >= 0;
 
         void ShowIntro()
         {
@@ -387,7 +387,9 @@ namespace Maeda
             int revision = ++_shopRevision;
             var panel = OpenSheet("web upgrade shop", "t_shop", 780f, 334f, 204f, BackHome, true, _panel == null || _panel.name != "web upgrade shop");
             // the balance, and beside it the bigger cart: bought from this row, never from a screen of its own (Ahmed)
-            Slice(panel, "chip", 104f, 71f, 104f, 28f, OPanel + 3);
+            var wallet = Slice(panel, "chip", 104f, 71f, 104f, 28f, OPanel + 3);
+            Center(Spr(panel, "Kit/round_plus", OPanel + 5), 54f, 70f, 34f);
+            AddHit(Layer.Panel, 38f, 49f, 120f, 40f, () => { Sound.Play("button", ClickVolume); Fx.Pop(wallet.transform, -.06f, .12f); ShowCoins(ShowShop); }, null, 5);
             Center(Spr(panel, "UI/icon_coin", OPanel + 4), 139f, 71f, 19f);
             Number(panel, Save.Coins.ToString(), 94f, 71f, OPanel + 4, 21f);
             if (!Save.Expanded)
@@ -415,7 +417,8 @@ namespace Maeda
                 float cx = cardX[slot];
                 int rank = Upgrades.Level(def.key);
                 Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 248.2f, 239f, 232f);
-                Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 252.7f, 150f, 18.1f);
+                if (key == "tea") Word(panel, "tea_" + rank, cx, 252.7f, OPanel + 3, 190f);
+                else Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 252.7f, 150f, 18.1f);
                 Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 276f, 80.3f, 26f);
                 if (rank >= def.prices.Length) { KitButton(panel, "grey", "b_max", cx, 312f, 206f, 32f, null); continue; }
                 if (Upgrades.Pending(def))
@@ -452,6 +455,52 @@ namespace Maeda
                 });
                 // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets its chip.
                 if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 344.5f, 71.7f, 20.9f);
+            }
+        }
+
+        // ---------------------------------------------------------------- the coin store
+
+        /// <summary>
+        /// The three coin packs and their prices, opened from every coin counter in the menus. While no shop is
+        /// connected (all test builds) the buttons say so and charge nothing.
+        /// </summary>
+        void ShowCoins(Action back)
+        {
+            var p = OpenSheet("coin store", "t_coins", 660f, 304f, 210f, back);
+            Slice(p, "chip", W / 2f, 88f, 116f, 30f, OPanelItem);
+            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f + 38f, 88f, 21f);
+            var balance = Number(p, Save.Coins.ToString(), W / 2f - 10f, 88f, OPanelItem + 1, 21f);
+            SpriteRenderer note = Word(p, "c_free", W / 2f, 330f, OPanelItem + 1);
+            for (int i = 0; i < CoinStore.Packs.Length; i++)
+            {
+                int amount = CoinStore.Packs[i]; float cx = W / 2f + (1 - i) * 204f;
+                Slice(p, "card", cx, 210f, 192f, 196f, OPanelItem);
+                var pile = new GameObject("pile").transform; pile.SetParent(p, false);
+                // each pack is a taller pile of the game's own coin
+                int[] rows = i == 0 ? new[] { 3 } : i == 1 ? new[] { 4, 3 } : new[] { 5, 4, 3, 2 };
+                for (int row = 0; row < rows.Length; row++)
+                    for (int k = 0; k < rows[row]; k++)
+                        Center(Spr(pile, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 27f, 176f - row * 17f, 38f);
+                float n = GroupWidth(Number(p, amount.ToString(), cx - 12f, 220f, OPanelItem + 2, 30f));
+                Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 12f + n / 2f + 19f, 220f, 25f);
+                if (i == 2) { Slice(p, "btn_red", cx - 62f, 122f, 58f, 24f, OPanelItem + 6); Word(p, "c_best", cx - 62f, 121f, OPanelItem + 7, 44f); }
+                SpriteRenderer face = null;
+                face = KitButton(p, "green", "pr_" + amount, cx, 276f, 158f, 40f, () =>
+                {
+                    if (!CoinStore.Ready) { Kick(face); CoinNote("c_soon"); return; }
+                    CoinStore.Buy(amount, paid =>
+                    {
+                        if (!paid || p == null) return;
+                        Clear(balance); Number(balance, Save.Coins.ToString(), W / 2f - 10f, 88f, OPanelItem + 1, 21f);
+                        RefreshHomeCoins(); Sound.Play("coin", .8f); Haptics.Play(Haptics.Kind.Success);
+                        Fx.Confetti(p, p.TransformPoint(D(cx, 170f)), 24, OPanelItem + 8);
+                    });
+                });
+            }
+            void CoinNote(string word)
+            {
+                if (note != null) Kill(note.gameObject);
+                note = Word(p, word, W / 2f, 330f, OPanelItem + 1); Fx.Pop(note.transform, .12f, .25f);
             }
         }
 

@@ -51,7 +51,16 @@ namespace Maeda
                 Check("standalone egg", eggs?.eggs == 1 && left == 3);
                 var sandwich = Game.TakePortion(Fill.Egg, Item.Half(Fill.Foul), true, false, ref left);
                 Check("ful with egg", sandwich?.fills == (Fill.Foul | Fill.Egg) && left == 2);
-                Check("egg needs a plate or ful", Game.TakePortion(Fill.Egg, Item.Half(0), true, false, ref left) == null && left == 2);
+                Check("egg goes into empty bread, and ful after it", Game.CanAddFilling(Item.Half(0), Fill.Egg)
+                    && Game.CanAddFilling(Item.Half(Fill.Egg), Fill.Foul) && Game.CanAddFilling(LevelDef.Code("eggsA"), Fill.Foul)
+                    && !Game.CanAddFilling(Item.Half(Fill.Egg), Fill.Fries) && !Game.CanAddFilling(LevelDef.Code("foulT"), Fill.Egg));
+                Check("egg sandwich comes plain or with tahini", LevelDef.Code("eggs").Same(Item.Half(Fill.Egg)) && LevelDef.Code("eggs").Price() == 9
+                    && LevelDef.Code("eggsA").Price() == 11 && !LevelDef.Code("eggs").Dress(Topping.Shatta) && !LevelDef.Code("eggs").Dress(Topping.Tomato));
+                Check("a pan empties into its big dish until the dish is full", Game.Collected(3, 0) == 3 && Game.Collected(4, 6) == 2 && Game.Collected(2, 8) == 0);
+                int coinsBefore = Save.Coins, answers = 0; CoinStore.Provider = null;
+                CoinStore.Buy(150, ok => { if (!ok) answers++; });
+                Check("no coins without a shop", answers == 1 && Save.Coins == coinsBefore && !CoinStore.Ready);
+                foreach (int pack in CoinStore.Packs) Check("coin pack price " + pack, Game.Load("Kit/w_pr_" + pack) != null);
                 Check("do not stack eggs or serve falafel without bread", Game.TakePortion(Fill.Egg, eggs, true, true, ref left) == null
                     && Game.TakePortion(Fill.Taameya, null, true, true, ref left) == null && left == 2);
                 Check("mixes and ful with egg need a matching order",
@@ -63,8 +72,7 @@ namespace Maeda
                 Check("cannot mix falafel with fries", Game.TakePortion(Fill.Fries, Item.Half(Fill.Taameya), true, true, ref left) == null && left == 2);
                 Check("cannot mix ful with falafel", !Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul));
                 Check("finish mixed fillings before toppings", !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Fries)
-                    && !Game.CanAddFilling(LevelDef.Code("friesH"), Fill.Foul)
-                    && !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Egg));
+                    && !Game.CanAddFilling(LevelDef.Code("friesH"), Fill.Foul));
                 Check("ful and fries work in either order", Game.CanAddFilling(Item.Half(Fill.Fries), Fill.Foul)
                     && Game.TakePortion(Fill.Fries, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Fries) && left == 1);
                 CheckAds();
@@ -145,17 +153,17 @@ namespace Maeda
             var kettle = Array.Find(Upgrades.All, d => d.key == "up_plates");
             Save.Coins = 1000;
             PlayerPrefs.SetInt("maeda.unlocked", 1);
-            Check("web market allows upgrades from day one", Upgrades.Buy(kettle) && Save.Coins == 935 && Upgrades.TeaBatch == 3);
+            Check("web market allows upgrades from day one", Upgrades.Buy(kettle) && Save.Coins == 935 && Upgrades.Level("up_plates") == 1);
             PlayerPrefs.SetInt("maeda.up_plates", 0); Save.Coins = 1000;
             PlayerPrefs.SetInt("maeda.unlocked", LevelDef.Total);
-            Check("kettle begins with two cups", Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 3f));
-            Check("first kettle upgrade buys three cups", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3 && Save.Coins == 935);
-            Check("second kettle upgrade begins a 90-second wait", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 3
+            Check("kettle begins with one cup", Upgrades.TeaBatch == 1 && Mathf.Approximately(Upgrades.TeaTime, 3f));
+            Check("first kettle upgrade boils faster", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 1 && Upgrades.TeaTime < 3f && Save.Coins == 935);
+            Check("second kettle upgrade begins a 90-second wait", Upgrades.Buy(kettle) && Upgrades.TeaBatch == 1
                 && Upgrades.Pending(kettle) && Upgrades.Remaining(kettle) == 90 && Save.Coins == 775);
             _upgradeNow += 89;
             Check("unfinished upgrade cannot complete early", !Upgrades.Complete(kettle) && Upgrades.Remaining(kettle) == 1);
             _upgradeNow++;
-            Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 4 && !Upgrades.Pending(kettle));
+            Check("finished upgrade completes after offline time", Upgrades.Complete(kettle) && Upgrades.TeaBatch == 2 && !Upgrades.Pending(kettle));
             Check("third kettle upgrade begins a five-minute wait", Upgrades.Buy(kettle) && Upgrades.Remaining(kettle) == 300 && Save.Coins == 455);
             // The page's ladder (src/economy.ts skipCost): 300 seconds left on a rank-2 upgrade is the top band,
             // 150, plus the 50 rank fee.
@@ -167,13 +175,13 @@ namespace Maeda
             Check("skip cannot spend unavailable coins", !Upgrades.Buy(kettle) && Upgrades.Pending(kettle) && Save.Coins == 10);
             Save.Coins = 455;
             Check("coin skip completes the upgrade once", Upgrades.Buy(kettle) && !Upgrades.Pending(kettle)
-                && Mathf.Approximately(Upgrades.TeaTime, 1.8f) && Save.Coins == 255);
+                && Upgrades.TeaBatch == 2 && Mathf.Approximately(Upgrades.TeaTime, 1.5f) && Save.Coins == 255);
             Check("maxed kettle cannot charge again", !Upgrades.Buy(kettle) && Save.Coins == 255);
             Check("completed upgrade writes synced timer tombstones", PlayerPrefs.GetInt("maeda.up_plates.until", -1) == 0
                 && PlayerPrefs.GetInt("maeda.up_plates.target", -1) == 0
                 && CloudSave._keys.ContainsKey("maeda.up_plates.until") && CloudSave._keys.ContainsKey("maeda.up_plates.target"));
             PlayerPrefs.SetInt("maeda.up_plates", 99);
-            Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 4);
+            Check("kettle capacity is bounded for older saves", Upgrades.TeaBatch == 2);
             Check("kettle is available before tea arrives", kettle.openAt == 1 && !LevelDef.Get(1).tea && LevelDef.Get(2).tea);
             Check("faster kettle upgrade description exists", Game.Load("Text/up_plates_desc_2") != null);
             var fries = Array.Find(Upgrades.All, d => d.key == "up_fpan");
@@ -617,7 +625,7 @@ namespace Maeda
             }
             Check("recipe book opens with ful and fries", string.Join(",", Recipes.Book(1)) == "foul,fries");
             Check("recipe book unlocks tea and tomato", string.Join(",", Recipes.Book(3)) == "foul,fries,tea,foulT");
-            Check("recipe book adds each specialty once", Recipes.Book(56).Count == 25 && Recipes.Book(56).Contains("special:sahlab"));
+            Check("recipe book adds each specialty once", Recipes.Book(56).Count == 27 && Recipes.Book(56).Contains("special:sahlab"));
             Check("mastery thresholds", Recipes.Rank(4) == 0 && Recipes.Rank(5) == 1 && Recipes.Rank(20) == 2 && Recipes.Rank(50) == 3 && Recipes.Target(5) == 20);
             Check("mastery shows the real count after the final rank", Recipes.Progress(4) == "4/5"
                 && Recipes.Progress(20) == "20/50" && Recipes.Progress(73) == "73");
@@ -630,7 +638,7 @@ namespace Maeda
             foreach (string code in Recipes.Book(56))
             {
                 var item = Recipes.BookItem(code);
-                Check("book art " + code, Game.Load("Text/book_" + Recipes.BookName(code)) != null
+                Check("book art " + code, Game.Load("Kit/w_nm_" + Recipes.BaseKey(item)) != null
                     && Game.Load(item.OrderSprite()) != null);
             }
             foreach (string key in new[] { "btn_book", "btn_book_prev", "btn_book_next", "btn_book_close", "title_book", "mastery_0", "mastery_1", "mastery_2", "mastery_3" })
@@ -878,11 +886,12 @@ namespace Maeda
             }
             finally { UnityEngine.Random.state = random; }
 
-            foreach (string food in new[] { "foul", "fries", "falafel", "mix", "foulEgg" })
+            foreach (string food in new[] { "foul", "fries", "falafel", "mix", "foulEgg", "eggs" })
             foreach (string sauce in new[] { "", "A", "H", "AH" })
             foreach (string veg in new[] { "", "L", "T", "LT" })
             {
-                if (food == "foulEgg" && veg != "") continue;
+                if ((food == "foulEgg" || food == "eggs") && veg != "") continue;
+                if (food == "eggs" && sauce.Contains("H")) continue;
                 var key = food + sauce + veg;
                 var item = LevelDef.Code(key);
                 var plateSprite = Game.Load(item.HalfSprite());
