@@ -387,17 +387,17 @@ namespace Maeda
             int revision = ++_shopRevision;
             var panel = OpenSheet("web upgrade shop", "t_shop", 780f, 334f, 204f, BackHome, true, _panel == null || _panel.name != "web upgrade shop");
             // the balance, and beside it the bigger cart: bought from this row, never from a screen of its own (Ahmed)
-            var wallet = Slice(panel, "chip", 104f, 71f, 104f, 28f, OPanel + 3);
-            Center(Spr(panel, "Kit/round_plus", OPanel + 5), 47f, 70f, 32f);
-            AddHit(Layer.Panel, 38f, 49f, 120f, 40f, () => { Sound.Play("button", ClickVolume); Fx.Pop(wallet.transform, -.06f, .12f); ShowCoins(ShowShop); }, null, 5);
-            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 139f, 71f, 19f);
-            Number(panel, Save.Coins.ToString(), 94f, 71f, OPanel + 4, 21f);
+            var wallet = Slice(panel, "chip", 121f, 71f, 104f, 28f, OPanel + 3);
+            Center(Spr(panel, "Kit/round_plus", OPanel + 5), 64f, 70f, 32f);
+            AddHit(Layer.Panel, 45f, 49f, 130f, 40f, () => { Sound.Play("button", ClickVolume); Fx.Pop(wallet.transform, -.06f, .12f); ShowCoins(ShowShop); }, null, 5);
+            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 156f, 71f, 19f);
+            Number(panel, Save.Coins.ToString(), 111f, 71f, OPanel + 4, 21f);
             if (!Save.Expanded)
             {
                 SpriteRenderer face = null;
-                face = PricedButton(panel, Save.CanExpand && Save.Coins >= 400 ? "orange" : "grey", "b_expand", 400, 256f, 71f, 176f, 28f, () => BuyExpansion(face));
-                Center(Spr(panel, "Web/plate", OPanelItem), 390f, 74f, 19f);
-                Center(Spr(panel, "Web/kettle", OPanelItem), 369f, 73f, 24f);
+                face = PricedButton(panel, Save.CanExpand && Save.Coins >= 400 ? "orange" : "grey", "b_expand", 400, 274f, 71f, 176f, 28f, () => BuyExpansion(face));
+                Center(Spr(panel, "Web/plate", OPanelItem), 408f, 74f, 19f);
+                Center(Spr(panel, "Web/kettle", OPanelItem), 387f, 73f, 24f);
             }
             for (int i = 0; i < 2; i++)
             {
@@ -416,14 +416,14 @@ namespace Maeda
                 string key = ShopArtKeys[index];
                 float cx = cardX[slot];
                 int rank = Upgrades.Level(def.key);
-                Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 248.2f, 239f, 232f);
-                if (key == "tea") Word(panel, "tea_" + rank, cx, 252.7f, OPanel + 3, 190f);
-                else Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 252.7f, 150f, 18.1f);
-                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 276f, 80.3f, 26f);
-                if (rank >= def.prices.Length) { KitButton(panel, "grey", "b_max", cx, 312f, 206f, 32f, null); continue; }
+                Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 241.5f, 229f, 222f);      // ends above the sheet's own rim
+                if (key == "tea") Word(panel, "tea_" + rank, cx, 246f, OPanel + 3, 190f);
+                else Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 246f, 150f, 18.1f);
+                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 268.5f, 80.3f, 26f);
+                if (rank >= def.prices.Length) { KitButton(panel, "grey", "b_max", cx, 303f, 198f, 32f, null); continue; }
                 if (Upgrades.Pending(def))
                 {
-                    KitButton(panel, "orange", null, cx, 312f, 206f, 32f, () => ShowUpgradeSkip(def));
+                    KitButton(panel, "orange", null, cx, 303f, 198f, 32f, () => ShowUpgradeSkip(def));
                     var timer = new GameObject("shop timer").transform; timer.SetParent(panel, false);
                     int shown = -1;
                     Fx.Run(dt =>
@@ -435,14 +435,14 @@ namespace Maeda
                             if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
                             ShowShop(); return false;
                         }
-                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 312f, OPanelItem + 2, 19f); }
+                        if (left != shown) { shown = left; Clear(timer); Number(timer, $"{left / 60}:{left % 60:00}", cx, 303f, OPanelItem + 2, 19f); }
                         return true;
                     });
-                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 344.5f, 71.7f, 20.9f);
+                    Fit(Spr(panel, "Web/store-chip-rush", OPanel + 4), cx, 334.5f, 71.7f, 20.9f);
                     continue;
                 }
                 SpriteRenderer buy = null;
-                buy = PricedButton(panel, Save.Coins >= def.prices[rank] ? "green" : "grey", null, def.prices[rank], cx, 312f, 206f, 32f, () =>
+                buy = PricedButton(panel, Save.Coins >= def.prices[rank] ? "green" : "grey", null, def.prices[rank], cx, 303f, 198f, 32f, () =>
                 {
                     if (Time.unscaledTime - _lastShopPurchase < .5f) return;
                     if (!Upgrades.Buy(def)) { ShopNotice(buy); return; }
@@ -454,7 +454,7 @@ namespace Maeda
                     if (_panel != null) Fx.Confetti(_panel, _panel.TransformPoint(D(cx, 200f)), 16, OPanelItem + 5);
                 });
                 // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets its chip.
-                if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 344.5f, 71.7f, 20.9f);
+                if (rank == 0) Fit(Spr(panel, "Web/store-chip-instant", OPanel + 4), cx, 334.5f, 71.7f, 20.9f);
             }
         }
 
@@ -467,23 +467,25 @@ namespace Maeda
         void ShowCoins(Action back)
         {
             var p = OpenSheet("coin store", "t_coins", 660f, 304f, 210f, back);
-            Slice(p, "chip", W / 2f, 88f, 116f, 30f, OPanelItem);
-            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), W / 2f + 38f, 88f, 21f);
-            var balance = Number(p, Save.Coins.ToString(), W / 2f - 10f, 88f, OPanelItem + 1, 21f);
+            // the balance in the sheet's own corner, clear of the title
+            const float BalanceX = 178f, BalanceY = 86f;
+            Slice(p, "chip", BalanceX, BalanceY, 116f, 28f, OPanelItem);
+            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), BalanceX + 38f, BalanceY, 21f);
+            var balance = Number(p, Save.Coins.ToString(), BalanceX - 10f, BalanceY, OPanelItem + 1, 21f);
             SpriteRenderer note = Word(p, "c_free", W / 2f, 330f, OPanelItem + 1);
             for (int i = 0; i < CoinStore.Packs.Length; i++)
             {
                 int amount = CoinStore.Packs[i]; float cx = W / 2f + (1 - i) * 204f;
                 Slice(p, "card", cx, 210f, 192f, 196f, OPanelItem);
                 var pile = new GameObject("pile").transform; pile.SetParent(p, false);
-                // each pack is a taller pile of the game's own coin
-                int[] rows = i == 0 ? new[] { 3 } : i == 1 ? new[] { 4, 3 } : new[] { 5, 4, 3, 2 };
+                // each pack is a taller pile of the game's own coin; the tallest still ends below the "best" tag, all inside the card
+                int[] rows = i == 0 ? new[] { 3 } : i == 1 ? new[] { 4, 3 } : new[] { 5, 4, 3 };
                 for (int row = 0; row < rows.Length; row++)
                     for (int k = 0; k < rows[row]; k++)
-                        Center(Spr(pile, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 27f, 176f - row * 17f, 38f);
-                float n = SheetNumber(p, amount.ToString(), cx - 12f, 220f, OPanelItem + 2, 28f);
-                Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 12f + n / 2f + 19f, 220f, 25f);
-                if (i == 2) { Slice(p, "btn_red", cx - 62f, 122f, 58f, 24f, OPanelItem + 6); Word(p, "c_best", cx - 62f, 121f, OPanelItem + 7, 44f); }
+                        Center(Spr(pile, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 26f, 187f - row * 14f, 34f);
+                float n = SheetNumber(p, amount.ToString(), cx - 12f, 228f, OPanelItem + 2, 28f);
+                Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 12f + n / 2f + 19f, 228f, 25f);
+                if (i == 2) { Slice(p, "btn_red", cx, 129f, 62f, 24f, OPanelItem + 6); Word(p, "c_best", cx, 128f, OPanelItem + 7, 44f); }
                 SpriteRenderer face = null;
                 face = KitButton(p, "green", "pr_" + amount, cx, 276f, 158f, 40f, () =>
                 {
@@ -491,7 +493,7 @@ namespace Maeda
                     CoinStore.Buy(amount, paid =>
                     {
                         if (!paid || p == null) return;
-                        Clear(balance); Number(balance, Save.Coins.ToString(), W / 2f - 10f, 88f, OPanelItem + 1, 21f);
+                        Clear(balance); Number(balance, Save.Coins.ToString(), BalanceX - 10f, BalanceY, OPanelItem + 1, 21f);
                         RefreshHomeCoins(); Sound.Play("coin", .8f); Haptics.Play(Haptics.Kind.Success);
                         Fx.Confetti(p, p.TransformPoint(D(cx, 170f)), 24, OPanelItem + 8);
                     });
@@ -513,7 +515,9 @@ namespace Maeda
             if (!Ads.RewardedReady || (won ? _coins <= 0 : !extend)) return;
             var g = new GameObject("reward").transform; g.SetParent(p, false);
             bool used = false;
-            KitButton(g, "orange", won ? "b_double" : "b_minute", centre, 352f, 220f, 42f, () =>
+            // the result is one picture; a drawer of the same sheet comes out under it, so the button has a box of its own
+            Slice(g, "sheet", centre, 340f, 264f, 76f, OPanel - 1);
+            KitButton(g, "orange", won ? "b_double" : "b_minute", centre, 351f, 220f, 36f, () =>
             {
                 if (used) return;
                 used = true;
@@ -534,7 +538,7 @@ namespace Maeda
                     Sound.Uncle("yalla", "ya_waly");
                 }, () => used = false);
             });
-            Fit(Spr(g, "UI/icon_ad", OPanelItem + 3), centre - 86f, 351f, 28f, 24f);
+            Fit(Spr(g, "UI/icon_ad", OPanelItem + 3), centre - 86f, 350f, 28f, 24f);
         }
     }
 }
