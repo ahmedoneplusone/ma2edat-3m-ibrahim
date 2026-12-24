@@ -12,9 +12,9 @@ namespace Maeda
     {
         public static readonly string[] ReviewScreens =
         {
-            "home", "home_new", "notebook", "notebook_new", "friend", "weekly", "finish", "finish_locked", "book", "journey", "journey_days",
-            "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause", "audio", "volume", "cloud",
-            "help", "help_pause", "leave", "retry", "gift", "gift_taken", "tasks", "achievements", "map", "looks", "lesson_1", "lesson_9",
+            "home", "home_new", "today", "today_taken", "notebook", "notebook_new", "goals", "achievements", "friend", "finish", "finish_locked", "book",
+            "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
+            "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
             "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless",
         };
 
@@ -53,9 +53,14 @@ namespace Maeda
             switch (name)
             {
                 case "home": case "home_new": break;
-                case "notebook": case "notebook_new": ShowModes(); break;
+                case "notebook": case "notebook_new": ShowNotebook(0); break;
+                case "goals": Weekly.Record(2); ShowNotebook(1); break;
+                case "achievements": PlayerPrefs.SetInt("maeda.life.serve", 64); PlayerPrefs.SetInt("maeda.ach.hood_2", 1); ShowNotebook(2); break;
+                case "today": PlayerPrefs.SetInt("maeda.daily.streak", 2); PlayerPrefs.SetInt("maeda.daily.last", Extras.Today - 1); ShowToday(); break;
+                case "today_taken":
+                    Extras.ClaimGift(); foreach (var t in Extras.TodayTasks) Extras.Report(t.stat, t.goal); Extras.ClaimTask(0);
+                    ShowToday(); break;
                 case "friend": ShowFriends(1); break;
-                case "weekly": ShowWeekly(); break;
                 case "finish": ShowFinish(1, true); break;
                 case "finish_locked": ShowFinish(6, true); break;
                 case "book": ShowBook(6); break;
@@ -70,19 +75,10 @@ namespace Maeda
                     PlayerPrefs.SetInt("maeda.up_egg", 1); Upgrades.Buy(egg); ShowUpgradeSkip(egg); break;
                 case "settings": ShowSettings(); break;
                 case "pause": Shift(20); Pause(); break;
-                case "audio": ShowAudioSettings(false); break;
-                case "volume": ShowVolumeSettings(false); break;
-                case "cloud": ShowCloudSettings(false); break;
                 case "help": ShowHelp(false, true); break;
                 case "help_pause": Shift(20); _mode = Mode.Paused; ShowHelp(true, true); break;
                 case "leave": Shift(20); _shiftStarted = true; RequestLeave(false); break;
                 case "retry": Shift(20); _shiftStarted = true; RequestLeave(true); break;
-                case "gift": ShowGift(); break;
-                case "gift_taken": Extras.ClaimGift(); ShowGift(); break;
-                case "tasks": ShowTasks(); break;
-                case "achievements": ShowAchievements(); break;
-                case "map": ShowMap(); break;
-                case "looks": ShowLooks(); break;
                 case "lesson_1": PlayerPrefs.DeleteKey("maeda.lesson.1"); StartLevel(1); break;
                 case "lesson_9": PlayerPrefs.DeleteKey("maeda.lesson.9"); StartLevel(9); break;
                 case "win_1": case "win_3": case "receipt":
@@ -98,6 +94,9 @@ namespace Maeda
                 default: Shift(int.Parse(name.Substring(5), CultureInfo.InvariantCulture)); break;
             }
         }
+
+        /// <summary>Runs the opening motions out, so the picture shows the screen at rest.</summary>
+        public void ReviewSettle() { for (int i = 0; i < 60; i++) Fx.Step(.05f); }
 
         /// <summary>The live tap areas of the layer on top, as "priority left top width height" in design units.</summary>
         public string ReviewHits()

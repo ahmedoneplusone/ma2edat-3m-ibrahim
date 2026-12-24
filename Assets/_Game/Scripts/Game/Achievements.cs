@@ -25,10 +25,8 @@ namespace Maeda
             new Achievement { id = "stars_40", goal = 40, coins = 200 },
             new Achievement { id = "hood_2", goal = 1, coins = 100 },
             new Achievement { id = "hood_3", goal = 1, coins = 150 },
-            new Achievement { id = "all_72", goal = 72, coins = 500 },
+            new Achievement { id = "all_56", goal = 56, coins = 500 },
             new Achievement { id = "tea_50", goal = 50, coins = 80 },
-            new Achievement { id = "cheese_30", goal = 30, coins = 80 },
-            new Achievement { id = "outfit", goal = 1, coins = 40 },
             new Achievement { id = "streak_7", goal = 7, coins = 100 },
         };
 
@@ -69,12 +67,8 @@ namespace Maeda
                 case "stars_10": case "stars_40": return StarsThree();
                 case "hood_2": return Save.Unlocked > LevelDef.Count ? 1 : 0;
                 case "hood_3": return Save.Unlocked > LevelDef.Count * 2 ? 1 : 0;
-                case "all_72": return LevelsDone();
+                case "all_56": return LevelsDone();
                 case "tea_50": return Life("tea");
-                case "cheese_30": return Life("cheese");
-                case "outfit":
-                    foreach (var o in Outfits) if (o.price > 0 && Owns(o)) return 1;
-                    return 0;
                 case "streak_7": return Mathf.Max(Life("streak"), PlayerPrefs.GetInt("maeda.daily.streak", 0));
                 default: return 0;
             }

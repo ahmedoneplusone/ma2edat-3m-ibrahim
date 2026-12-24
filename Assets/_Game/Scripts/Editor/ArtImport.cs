@@ -21,7 +21,7 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -211,6 +211,17 @@ namespace Maeda.EditorTools
             s.spriteGenerateFallbackPhysicsShape = false;
             ti.SetTextureSettings(s);
             ti.spritePivot = pivot;
+            if (rel.StartsWith("Kit/")) ti.spriteBorder = KitBorder(Path.GetFileNameWithoutExtension(rel));
+        }
+
+        /// <summary>The nine-slice borders of the menu kit, in pixels at 4 per design unit (padding plus rounded corner).</summary>
+        static Vector4 KitBorder(string name)
+        {
+            if (name == "sheet") return Vector4.one * 42f * 4f;
+            if (name == "card" || name == "card_dim") return Vector4.one * 15f * 4f;
+            float side = name.StartsWith("btn_") ? 28f : name == "title" ? 32f : name == "tab_on" || name == "tab_off" ? 16f
+                : name == "bar" || name == "bar_fill" ? 8f : name == "chip" ? 17f : name == "ring" ? 24f : 0f;
+            return new Vector4(side, 0f, side, 0f) * 4f;
         }
 
         [MenuItem("Maeda/Reimport Art", priority = 20)]

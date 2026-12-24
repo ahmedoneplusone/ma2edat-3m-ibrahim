@@ -357,8 +357,8 @@ namespace Maeda
         /// 43-unit target is a hard one on a phone.</summary>
         SpriteRenderer PanelClose(Transform p, Action close)
         {
-            var art = Spr(p, "Web/sheet-close", OPanelItem + 3);
-            Center(art, CloseX, CloseY, CloseSize);
+            var art = Spr(p, "Kit/round_close", OPanelItem + 3);
+            Center(art, CloseX, CloseY, 56f);
             AddHit(Layer.Panel, CloseX - CloseHit / 2f, CloseY - CloseHit / 2f, CloseHit, CloseHit, () =>
             {
                 Sound.Play("button", ClickVolume);
@@ -500,7 +500,8 @@ namespace Maeda
                 parts.Add(Spr(group, path, order));
             }
             float k = 1f;
-            if (height > 0f && parts.Count > 0 && parts[0].sprite != null) k = height * U / parts[0].sprite.bounds.size.y;
+            var first = parts.Count > 1 && text[0] == '+' ? parts[1] : parts.Count > 0 ? parts[0] : null;
+            if (height > 0f && first != null && first.sprite != null) k = height * U / first.sprite.bounds.size.y;
             // the Latin glyphs carry their own advance width, cropped to it, so they sit flush; the Arabic-Indic
             // sprites were drawn with side margins and need the 1.5 tuck
             float gap = latin ? 0f : 1.5f;
@@ -3328,12 +3329,12 @@ namespace Maeda
             {
                 Sound.Play("button", ClickVolume);
                 ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
-            }, 125f, 0f, 594f, 390f);
+            }, 152f, rows == 1 ? 82f : 35f, 542f, rows == 1 ? 232f : 326f);
             for (int row = 0; row < rows; row++)
             {
                 var item = items[row];
-                float labelY = rows == 1 ? 144f : 97f + row * 93.5f;
-                float imageY = rows == 1 ? 176f : 129f + row * 93.5f;
+                float labelY = rows == 1 ? 160f : 113f + row * 93.5f;
+                float imageY = rows == 1 ? 189f : 142f + row * 93.5f;
                 string code = item.BookCode(), name = code == null ? null : Recipes.BookName(code);
                 string label;
                 if (item.kind == Kind.Tea) label = "Web/order-note-" + (_heat > 0 ? "tea_wait" : _cups > 0 ? "tea_ready" : "tea_empty");
@@ -3359,8 +3360,8 @@ namespace Maeda
             {
                 ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
             }
-            AddHit(Layer.Panel, 655f, rows == 1 ? 79f : 32f, 60f, 60f, ResumeRecipe, null, 3);
-            AddHit(Layer.Panel, 368f, rows == 1 ? 220f : 267f, 108f, 58f, ResumeRecipe, null, 3);
+            AddHit(Layer.Panel, 653f, rows == 1 ? 93f : 46f, 58f, 58f, ResumeRecipe, null, 5);
+            AddHit(Layer.Panel, 364f, rows == 1 ? 236f : 283f, 116f, 56f, ResumeRecipe, null, 5);
         }
 
         /// <summary>Scales a sprite to sit inside a design box without distorting it, centred on (cx, cy).</summary>
@@ -4027,7 +4028,6 @@ namespace Maeda
             RefreshHud();
             _pose = "";                 // the outfit may have changed in the market
             CookPose("point");
-            ApplyDecos();
             Sound.StartShift();
             Sound.Street(true);
             _hintIdle = 0f;
@@ -4762,22 +4762,6 @@ namespace Maeda
             ShowSettings(true);
         }
 
-        void RequestLeave(bool retry)
-        {
-            void LeaveShift()
-            {
-                if (retry) { var mode = _variant; ClosePanel(); StartLevel(_level, mode); }
-                else Go(ShowHome);
-            }
-            if (!_shiftStarted) { LeaveShift(); return; }
-            var p = OpenPanel(PanelSheet.Leave);
-            FitCenter(Spr(p, retry ? "Text/title_leave_retry" : "Text/title_leave_map", OPanelItem), W / 2f, PanelTitleY, 300f);
-            FitCenter(Spr(p, retry ? "Text/leave_note_retry" : "Text/leave_note_map", OPanelItem), W / 2f, 164f, 350f);
-            PanelButton(p, retry ? "Text/btn_leave_retry" : "Text/btn_leave_map", W / 2f + 78f, 255f, LeaveShift);
-            PanelButton(p, "Text/btn_leave_continue", W / 2f - 78f, 255f,
-                () => { ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true); });
-            Pop(p);
-        }
 
         void ShowWin(int stars)
         {
@@ -5024,7 +5008,6 @@ namespace Maeda
             var p = _panel;
             Backdrop(p);
             Stretch(Spr(p, "Web/receipt-frame", OPanel), 422f, 195f, 594f, 390f);
-            PanelDismiss(p, () => { Sound.Play("button", ClickVolume); Go(ShowHome); }, 125f, 0f, 594f, 390f);
             SaleEntry best = null;
             foreach (var entry in _sales) if (best == null || entry.count > best.count) best = entry;
             if (best == null) Fit(Spr(p, "Text/receipt_empty", OPanelItem), 422f, 128f, 320f, 21f);
@@ -5036,7 +5019,7 @@ namespace Maeda
                 string name = code == null ? (best.item.kind == Kind.Bread ? "recipe_bread" : "recipe_cheese") : "book_" + Recipes.BookName(code);
                 if (Game.Load("Text/" + name) == null) name = "book_" + Recipes.BaseKey(best.item);
                 Fit(Spr(p, "Text/" + name, OPanelItem), 330f, 127f, 110f, 18f);
-                Number(p, best.count.ToString(), 264f, 127f, OPanelItem, 17f);
+                SheetNumber(p, best.count.ToString(), 258f, 127f, OPanelItem, 17f);
                 if ((best.item.top & Topping.Tahini) != 0) Fit(Spr(p, "Web/tahini_art", OPanelItem + 1), 584f, 116f, 15f, 22f);
                 if ((best.item.top & Topping.Shatta) != 0) Fit(Spr(p, "Web/chili_art", OPanelItem + 1), 584f, 140f, 15f, 22f);
             }
@@ -5053,7 +5036,7 @@ namespace Maeda
                     if (i == 1) Fit(Spr(p, "Text/receipt_seconds", OPanelItem), x - 18f, y, 10f, 15f);
                 }
             }
-            AddHit(Layer.Panel, 660f, 47f, 60f, 58f, () =>
+            void BackToResult()
             {
                 Sound.Play("button", ClickVolume);
                 ClosePanel();
@@ -5061,7 +5044,9 @@ namespace Maeda
                 _panel = result; _panelBody = resultBody; _layer = Layer.Panel;
                 result.gameObject.SetActive(true);
                 _hits.AddRange(resultHits);
-            }, null, 3);
+            }
+            PanelDismiss(p, BackToResult, 142f, 45f, 560f, 290f);
+            AddHit(Layer.Panel, 660f, 47f, 58f, 58f, BackToResult, null, 5);
         }
 
         // ---------------------------------------------------------------- map
@@ -5087,31 +5072,6 @@ namespace Maeda
         const float NoteModeH = 44f, NoteModeY = 330f;
         const float NoteBody = 12f, NoteLabel = 13f, NoteSmall = 10f, NoteTiny = 10f;
 
-        void ShowModes()
-        {
-            var p = OpenPanel(PanelSheet.Book);
-            FitCenter(Spr(p, "Text/note_title", OPanelItem), NoteMid, NoteTitleY, 320f);
-
-            // زباينك: the cards are the only way into a customer's story
-            RightEdge(FitCenter(Spr(p, "Text/note_customers", OPanelItem), NoteMid, NoteH1, 460f), NoteRight, NoteH1);
-            RightEdge(FitCenter(Spr(p, "Text/note_hint_friends", OPanelItem), NoteMid, NoteHint1, NoteWide), NoteRight, NoteHint1);
-            var regular = Regulars(4);
-            if (regular.Count == 0)
-                RightEdge(FitCenter(Spr(p, "Text/note_empty", OPanelItem), NoteMid, NoteCardY, NoteWide), NoteRight, NoteCardY);
-            for (int i = 0; i < regular.Count; i++) FriendCard(p, 611.63f - i * NoteCardPitch, regular[i]);
-
-            // التحديات: the weekly challenge keeps its own card, so its screen is still one tap from here
-            RightEdge(FitCenter(Spr(p, "Text/note_challenges", OPanelItem), NoteMid, NoteH2, 460f), NoteRight, NoteH2);
-            WeeklyGoal(p, 548.42f);
-            DailyGoal(p, 295.59f);
-
-            // ورديات زيادة
-            RightEdge(FitCenter(Spr(p, "Text/note_modes", OPanelItem), NoteMid, NoteH3, 460f), NoteRight, NoteH3);
-            RightEdge(FitCenter(Spr(p, "Text/note_hint_modes", OPanelItem), NoteMid, NoteHint3, NoteWide), NoteRight, NoteHint3);
-            ModeButton(p, 548.42f, false);
-            ModeButton(p, 295.59f, true);
-            Pop(p);
-        }
 
         /// <summary>Puts a sized sprite's right edge on <paramref name="right"/> without touching its scale.</summary>
         static SpriteRenderer RightEdge(SpriteRenderer sr, float right, float cy)
@@ -5132,161 +5092,11 @@ namespace Maeda
             return list;
         }
 
-        /// <summary>
-        /// A customer card. The page packs the name, «جالك N مرات» and the rank into 40.64 units of height and they
-        /// collide at phone size, so the card is 54 tall here and each fact gets its own line: name at +14, visits at
-        /// +30, rank at +44, with the face on the right of them.
-        /// </summary>
-        void FriendCard(Transform p, float cx, int id)
-        {
-            Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteCardY, NoteCardW, NoteCardH);
-            float top = NoteCardY - NoteCardH / 2f;
-            var tex = GaitFigure.Render(id, 0f);
-            if (tex != null)
-            {
-                _cardTex.Add(tex);
-                var sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(.5f, .5f), 100f);
-                _cardSprites.Add(sprite);
-                var face = Spr(p, null, OPanelItem + 1);
-                face.sprite = sprite;
-                Stretch(face, cx + 33f, NoteCardY + 1f, 23f, 27f);
-            }
-            int visits = Friends.Visits(id);
-            float right = cx + 46f;
-            RightEdge(Center(Spr(p, "Text/friend_name_" + id, OPanelItem + 2), 0f, top + 14f, NoteLabel), right, top + 14f);
-            var seen = Center(Spr(p, "Text/friend_card_seen", OPanelItem + 2), 0f, top + 30f, NoteSmall);
-            RightEdge(seen, right, top + 30f);
-            float x = right - WidthOf(seen) - 3f;
-            var word = Center(Spr(p, "Text/" + (visits == 1 ? "friend_card_once" : "friend_card_times"), OPanelItem + 2), 0f, top + 30f, NoteSmall);
-            RightEdge(word, x, top + 30f);
-            x -= WidthOf(word) + 1f;
-            SheetNumber(p, visits.ToString(), x - 4f, top + 30f, OPanelItem + 2, NoteSmall);
-            RightEdge(Center(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem + 2), 0f, top + 44f, NoteSmall), right, top + 44f);
-            AddHit(Layer.Panel, cx - NoteCardW / 2f, NoteCardY - NoteCardH / 2f, NoteCardW, NoteCardH,
-                () => { Sound.Play("button", ClickVolume); ShowFriends(id); }, null, 2);
-        }
 
-        /// <summary>
-        /// The weekly goal. The page puts the label, the count and the bar in one 45-unit band, so the count sits on
-        /// the bar; here the label and the count share the top line, the bar gets its own band under them, and the
-        /// reward and its link sit on the two lines below that.
-        /// </summary>
-        void WeeklyGoal(Transform p, float cx)
-        {
-            int challenge = Weekly.Challenge, count = Weekly.Progress, goal = Weekly.Goals[challenge];
-            Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteGoalY, NoteGoalW, NoteGoalH);
-            float top = NoteGoalY - NoteGoalH / 2f;
-            float right = cx + 116f;
-            RightEdge(Center(Spr(p, "Text/note_weekly_label", OPanelItem + 1), 0f, top + 10f, NoteLabel), right, top + 10f);
-            SheetNumber(p, count + "/" + goal, cx - 100f, top + 10f, OPanelItem + 2, NoteBody);
-            Block(p, cx - 116f, top + 20f, 232f, 7f, Track, OPanelItem + 1);
-            Block(p, cx - 116f, top + 20f, 232f * Mathf.Clamp01((float)count / Mathf.Max(1, goal)), 7f, Green, OPanelItem + 2);
-            var rewardLabel = Center(Spr(p, "Text/note_reward_weekly", OPanelItem + 1), 0f, top + 38f, NoteBody);
-            RightEdge(rewardLabel, right, top + 38f);
-            var reward = Center(Spr(p, "Text/weekly_reward_" + challenge, OPanelItem + 1), 0f, top + 38f, NoteBody);
-            RightEdge(reward, right - WidthOf(rewardLabel) - 4f, top + 38f);
-            var see = Center(Spr(p, "Text/note_see", OPanelItem + 2), 0f, top + 56f, NoteBody);
-            RightEdge(see, right, top + 56f);
-            AddHit(Layer.Panel, see, () => { Sound.Play("button", ClickVolume); ShowWeekly(); }, null, 3, 2f);
-        }
 
-        void DailyGoal(Transform p, float cx)
-        {
-            int goal = 2 + (int)System.DateTime.Now.DayOfWeek % 4;
-            Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteGoalY, NoteGoalW, NoteGoalH);
-            float top = NoteGoalY - NoteGoalH / 2f;
-            float right = cx + 116f;
-            RightEdge(Center(Spr(p, "Text/note_daily_label", OPanelItem + 1), 0f, top + 10f, NoteLabel), right, top + 10f);
-            RightEdge(Center(Spr(p, "Text/note_daily_goal_" + goal, OPanelItem + 1), 0f, top + 30f, NoteBody), right, top + 30f);
-            RightEdge(Center(Spr(p, "Text/note_reward_daily", OPanelItem + 1), 0f, top + 50f, NoteBody), right, top + 50f);
-            var prize = Center(Spr(p, "Text/note_prize", OPanelItem + 1), 0f, top + 50f, NoteBody);
-            RightEdge(prize, cx - 10f, top + 50f);
-        }
 
-        /// <summary>A shift card: its name on one line, what it is on the next, the player's best on the right.</summary>
-        void ModeButton(Transform p, float cx, bool rush)
-        {
-            string key = rush ? "rush" : "endless";
-            Stretch(Spr(p, "Text/card", OPanelItem), cx, NoteModeY, NoteGoalW, NoteModeH);
-            float top = NoteModeY - NoteModeH / 2f;
-            float right = cx + 116f;
-            RightEdge(Center(Spr(p, "Text/note_mode_" + key, OPanelItem + 1), 0f, top + 13f, NoteLabel), right, top + 13f);
-            RightEdge(Center(Spr(p, "Text/note_mode_" + key + "_sub", OPanelItem + 1), 0f, top + 31f, NoteSmall), right, top + 31f);
-            int best = Save.Best(rush ? PlayVariant.Rush : PlayVariant.Endless);
-            Center(Spr(p, "Text/note_best", OPanelItem + 1), cx - 96f, top + 31f, NoteTiny);
-            if (best > 0) SheetNumber(p, best.ToString(), cx - 96f, top + 13f, OPanelItem + 2, NoteLabel);
-            AddHit(Layer.Panel, cx - NoteGoalW / 2f, NoteModeY - NoteModeH / 2f, NoteGoalW, NoteModeH,
-                () => { ClosePanel(); StartLevel(Save.Unlocked, rush ? PlayVariant.Rush : PlayVariant.Endless); }, null, 2);
-        }
 
-        void ShowWeekly()
-        {
-            int challenge = Weekly.Challenge, count = Weekly.Progress, goal = Weekly.Goals[challenge];
-            var p = OpenPanel(PanelSheet.Book);
-            FitCenter(Spr(p, "Text/title_weekly", OPanelItem), W / 2f, PanelTitleY, 300f);
-            FitCenter(Spr(p, "Text/weekly_name_" + challenge, OPanelItem), W / 2f, 126f, 330f);
-            Number(p, count + "/" + goal, W / 2f, 153f, OPanelItem + 1, 22f);
-            Block(p, W / 2f - 125f, 169f, 250f, 8f, Hex(0x876b47), OPanelItem);
-            Block(p, W / 2f - 125f, 169f, 250f * Mathf.Clamp01((float)count / goal), 8f, Hex(0xf4c653), OPanelItem + 1);
-            FitCenter(Spr(p, "Text/weekly_reward_" + challenge, OPanelItem), W / 2f, 200f, 300f);
-            PanelButton(p, "Text/btn_finish_preview", W / 2f, 245f, () => ShowFinish(5 + challenge));
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, ShowModes);
-            Pop(p);
-        }
 
-        void ShowFinish(int index, bool fromHome = false)
-        {
-            index = (index % 9 + 9) % 9;
-            ClosePanel();
-            var p = new GameObject("cart finishes").transform;
-            TakeDownPanel();
-            p.SetParent(_overlayRoot, false); _panel = _panelBody = p; _layer = Layer.Panel;
-            Backdrop(p);
-            // Everything below is the live page's own rect for the same element, in design units:
-            // .sheet 553.8 x 333.28 centred on (421.99, 210.59); h2 210.23 x 49.84 centred on (421.99, 36.31);
-            // .exit 42.89 square centred on (690.03, 52.8); .cartSample 508.8 x 91.64 at (167.59, 78.14);
-            // .choices 3 columns at x 193.86 / 349.2 / 504.55, 3 rows at y 181.47 / 223.27 / 265.06, each
-            // 145.59 x 34; .row 508.8 x 47.89 at (167.59, 310.75) with the green اختيار 104.45 x 47.89 at
-            // (417.58, 310.75).
-            Stretch(Spr(p, "Web/decorate-sheet", OPanel), 421.99f, 210.59f, 553.8f, 333.28f);
-            Fit(Spr(p, "Web/decorate-sample-" + index, OPanel + 1), 421.99f, 123.96f, 508.8f, 91.64f);
-            Fit(Spr(p, "Web/decorate-title", OPanel + 2), 421.99f, 36.31f, 210.23f, 49.84f);
-            Fit(Spr(p, "Web/decorate-close", OPanel + 2), 690.03f, 52.8f, 42.89f, 42.89f);
-            float[] xs = { 504.55f, 349.2f, 193.86f };
-            float[] ys = { 181.47f, 223.27f, 265.06f };
-            for (int i = 0; i < 9; i++)
-            {
-                int choice = i;
-                bool allowed = Weekly.CanWear(i), selected = i == index;
-                string state = selected ? (allowed ? "selected" : "selected-locked") : (allowed ? "open" : "locked");
-                Fit(Spr(p, "Web/decorate-button-" + i + "-" + state, OPanelItem),
-                    xs[i % 3] + 72.8f, ys[i / 3] + 17f, 145.59f, 34f);
-                AddHit(Layer.Panel, xs[i % 3], ys[i / 3], 145.59f, 34f, () => ShowFinish(choice, fromHome), null, 2);
-            }
-            // «معاك ٦ نجمة»: the words are the page's own bakes, the count is the player's, and the page sets all
-            // three as one line of brown Baloo centred on 361.95. Drawing the count with the HUD's white digits
-            // (what this screen did) made it a heavier, brighter glyph wedged between two thin brown words.
-            DecorateRow(p, Save.TotalStars);
-            if (Weekly.CanWear(index))
-            {
-                Fit(Spr(p, "Web/decorate-apply-new", OPanelItem), 469.8f, 334.7f, 104.45f, 47.89f);
-                AddHit(Layer.Panel, 417.58f, 310.75f, 104.45f, 47.89f, () =>
-                {
-                    Sound.Play("button", ClickVolume);
-                    if (Weekly.Wear(index)) { if (fromHome) ShowHome(); else ShowFinish(index); }
-                }, null, 3);
-            }
-            else
-            {
-                string note = index >= 5 ? "finish_locked_prize" : "finish_need_" + (index == 2 ? 6 : index == 3 ? 18 : 40);
-                Fit(Spr(p, "Text/" + note, OPanelItem), 469.8f, 334.7f, 190f, 20f);
-            }
-            AddHit(Layer.Panel, 668.59f, 31.36f, 42.89f, 42.89f, () =>
-            {
-                Sound.Play("button", ClickVolume);
-                if (fromHome) { ClosePanel(); _layer = Layer.Map; } else ShowWeekly();
-            }, null, 3);
-        }
 
         /// <summary>
         /// A run of digits in the sheet's own brown face, centred on (cx, cy) and scaled to <paramref name="height"/>.
@@ -5317,54 +5127,7 @@ namespace Maeda
             return total;
         }
 
-        /// <summary>The «معاك … نجمة» line: page bakes for the two words, the sheet's own digits for the count.</summary>
-        void DecorateRow(Transform p, int stars)
-        {
-            const float cx = 361.95f, cy = 334.7f, gap = 4f;
-            var najma = Spr(p, "Web/decorate-najma", OPanelItem);
-            var maak = Spr(p, "Web/decorate-maak", OPanelItem);
-            float najW = najma.sprite != null ? najma.sprite.bounds.size.x / U : 33.9f;
-            float maakW = maak.sprite != null ? maak.sprite.bounds.size.x / U : 35.9f;
-            var digits = new List<SpriteRenderer>();
-            foreach (char ch in stars.ToString())
-                if (ch >= '0' && ch <= '9') digits.Add(Spr(p, "Text/sheetdigit_" + ch, OPanelItem + 1));
-            float digW = 0f;
-            foreach (var d in digits) if (d.sprite != null) digW += d.sprite.bounds.size.x / U;
-            float x = cx - (najW + gap + digW + gap + maakW) / 2f;
-            Fit(najma, x + najW / 2f, cy, najW, 19.1f);
-            x += najW + gap;
-            foreach (var d in digits)
-            {
-                if (d.sprite == null) continue;
-                float w = d.sprite.bounds.size.x / U, h = d.sprite.bounds.size.y / U;
-                Center(d, x + w / 2f, cy, h);
-                x += w;
-            }
-            x += gap;
-            Fit(maak, x + maakW / 2f, cy, maakW, 19.1f);
-        }
 
-        void ShowFriends(int id)
-        {
-            id = (id % Friends.Count + Friends.Count) % Friends.Count;
-            var p = OpenPanel(PanelSheet.Workshop, () => ShowModes());
-            int visits = Friends.Visits(id);
-            FitCenter(Spr(p, "Text/friend_name_" + id, OPanelItem), FriendNameX, FriendNameY, 300f);
-            FitCenter(Spr(p, "Text/friend_rank_" + Friends.Rank(visits), OPanelItem), FriendRankX, FriendLineY, 130f);
-            FitCenter(Spr(p, "Text/friend_bio_" + id, OPanelItem), FriendBioX, FriendLineY, 330f);
-            for (int story = 0; story < 3; story++)
-            {
-                string label = Friends.StoryOpen(visits, story) ? "friend_story_" + id + "_" + story : "friend_locked_" + story;
-                FitCenter(Spr(p, "Text/" + label, OPanelItem), FriendStoryX, FriendStoryY + story * FriendStoryGap, FriendStoryW);
-            }
-            // the closing line: the heart once every story is open, else how many visits until the next one
-            int left = Friends.Left(visits);
-            FitCenter(Spr(p, left > 0 ? "Text/friend_left_" + Mathf.Min(left, 4) : "Text/friend_family", OPanelItem),
-                FriendFootX, FriendFootY, 300f);
-            // The close is the shared one now, in the same place on every sheet: the friend sheet used to put its own
-            // 47 units lower because its sheet is shorter, which is exactly the inconsistency he asked to end.
-            Pop(p);
-        }
 
         void ShowBook(int index, bool fromPause = false, bool fromSettings = false)
         {
@@ -5400,8 +5163,8 @@ namespace Maeda
             {
                 if (fromSettings) ShowSettings(fromPause);
                 else if (fromPause) Pause();
-                else { ClosePanel(); _layer = Layer.Map; }
-            }, 125f, 0f, 594f, 390f);
+                else ShowNotebook(_noteTab);
+            }, 138f, 45f, 570f, 296f);
             string name = Recipes.BookName(code), webName = "Web/book-name-" + name;
             if (Load(webName) != null) Fit(Spr(p, webName, OPanelItem), 422f, 145f, 480f, 18f);
             else
@@ -5426,8 +5189,8 @@ namespace Maeda
             Center(Spr(p, "Web/book-rank-" + rank, OPanelItem), 530f, 113f, rank == 3 ? 36f : 23f);
             Block(p, 315f, 109f, 172f, 7f, Hex(0xd4d9df), OPanelItem);
             Block(p, 316f, 110f, 170f * Mathf.Clamp01((float)count / Recipes.Target(count)), 5f, Hex(0xf4c653), OPanelItem + 1);
-            Number(p, Recipes.Progress(count), 295f, 112f, OPanelItem + 1, 16f);
-            Number(p, (index + 1) + "/" + entries.Count, 430f, 282f, OPanelItem + 1, 18f);
+            SheetNumber(p, Recipes.Progress(count), 291f, 112f, OPanelItem + 1, 15f);
+            SheetNumber(p, (index + 1) + "/" + entries.Count, 430f, 282f, OPanelItem + 1, 17f);
             int current = index;
             AddHit(Layer.Panel, 282f, 252f, 124f, 59f, () => ShowBook(current - 1, fromPause, fromSettings), null, 3);
             AddHit(Layer.Panel, 454f, 252f, 108f, 59f, () => ShowBook(current + 1, fromPause, fromSettings), null, 3);
@@ -5435,8 +5198,8 @@ namespace Maeda
             {
                 if (fromSettings) ShowSettings(fromPause);
                 else if (fromPause) Pause();
-                else { ClosePanel(); _layer = Layer.Map; }
-            }, null, 3);
+                else ShowNotebook(_noteTab);
+            }, null, 5);
         }
 
         SpriteRenderer HomeImage(string name, float x, float y, float w, float h, int order)
@@ -5485,6 +5248,17 @@ namespace Maeda
             var gear = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 5), 70.6f, 37.4f, 46.8f);
             Center(Spr(_mapRoot, "Fx/gear", OStation + 6), 70.6f, 37.4f, 26f);
             AddHit(Layer.Map, gear, ShowSettingsFromHome, null, 2, 3f);
+            var today = Center(Spr(_mapRoot, "Kit/round_gift", OStation + 5), 70.6f, 92f, 60f);
+            AddHit(Layer.Map, 42f, 65f, 57f, 55f, () => HomeAction(() => ShowToday()), null, 2);
+            if (TodayWaiting) Fx.Pop(Center(Spr(_mapRoot, "Kit/dot", OStation + 6), 87f, 76f, 18f).transform, .3f, .5f);
+            if (Extras.AnyAchClaimable) Center(Spr(_mapRoot, "Kit/dot", OStation + 6), 366f, 17f, 18f);
+            // the gift opens by itself once a day, but never over a brand new player's first look at the game
+            if (Extras.GiftWaiting && !_giftShown && Save.Unlocked > 1 && Application.isPlaying && !AutoPlay)
+                Later(1.1f, () =>
+                {
+                    if (_giftShown || !_homeActive || _panel != null || _mode != Mode.Map || _fading) return;
+                    _giftShown = true; ShowToday();
+                });
             // The web overlaps the coin counter and decoration button; the counter sits in the open space here.
             Center(Spr(_mapRoot, "Text/chip_dark", OStation + 4), 584f, 31f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
@@ -5619,7 +5393,7 @@ namespace Maeda
             _panel.SetParent(_overlayRoot, false);
             _panelBody = _panel;
             _layer = Layer.Panel;
-            Block(_panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(_panel);
             // The capture is a 714 x 330 region at 1.5 px per unit; the page puts the sheet's paper at y 75 and ours
             // landed at 67, so the whole panel sits 8 units lower than it used to.
             Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 195f, 714f, 330f);
@@ -5656,9 +5430,6 @@ namespace Maeda
                     Stretch(Spr(_panel, "Web/journey-stop-" + i + "-" + state, OPanel + 3), xs[i] + widths[i] / 2f, ys[i] + 55.5f, widths[i], 111f);
                     AddHit(Layer.Panel, xs[i], ys[i], widths[i], 100f, () => { _journeyHood = hood; Sound.Play("button", ClickVolume); ShowJourney(true); }, null, 2);
                 }
-                // The port's extra tools remain available from the established map screen.
-                var tools = Center(Spr(_panel, "Text/btn_map", OPanelItem), 58f, 350f, 32f);
-                AddHit(Layer.Panel, tools, () => { ClosePanel(); _layer = Layer.Map; Go(ShowMap); }, null, 3, 4f);
             }
             else
             {
@@ -5700,290 +5471,17 @@ namespace Maeda
             Later(1.8f, () => { if (note != null) Kill(note.gameObject); });
         }
 
-        void ShowMap()
-        {
-            _homeActive = false;
-            _shopRevision++;
-            ClosePanel();
-            ClearCustomers();
-            _mode = Mode.Map;
-            _layer = Layer.Map;
-            StopSpeech();
-            _playRoot.gameObject.SetActive(false);
-            _hudRoot.gameObject.SetActive(false);
-            _mapRoot.gameObject.SetActive(true);
-            Clear(_mapRoot);
-            _hits.RemoveAll(h => h.layer == Layer.Map);
+        // The old map repeated the journey on art this game no longer has. Home is the one place everything returns to.
+        void ShowMap() => ShowHome();
 
-            Sound.Music("menu");
-            Sound.Street(false);
-            // the street of the neighbourhood the board shows, in its own light (the board itself stays bright)
-            SetBleed(WallOf(_hood), "Backgrounds/map_ground");
-            Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
-            Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
-            SpriteRenderer mapTint = null;
-            HoodLight(_mapRoot, ref mapTint, _hood, OStation + 1);
-            var cart = Box(_mapRoot, "Cart/foul_cart", 24f, 372f, 1f, OStation);
-            // the cart rocks gently, the pot steams
-            float rock = 0f, steam = 0f;
-            var cartT = cart.transform;
-            Vector3 cartHome = cartT.localPosition;
-            Fx.Run(dt =>
-            {
-                if (cartT == null || _mode != Mode.Map) return false;
-                rock += dt;
-                cartT.localPosition = cartHome + new Vector3(0f, Mathf.Abs(Mathf.Sin(rock * 1.6f)) * 0.012f, 0f);
-                steam -= dt;
-                if (steam <= 0f)
-                {
-                    steam = 0.5f;
-                    Fx.Puffs(_mapRoot, _mapRoot.TransformPoint(D(176f, 168f)), new Color(1f, 1f, 1f, 0.5f), 1, 0.16f, 0.4f, 1.3f, OStation + 1, 0.06f);
-                }
-                return true;
-            });
-            var hoodTitle = Center(Spr(_mapRoot, HoodTitle(_hood), OStation + 7), 650f, 72f, 44f);
-            if (WidthOf(hoodTitle) > 235f) Center(hoodTitle, 650f, 72f, 44f * 235f / WidthOf(hoodTitle));
-            // arrows between the neighbourhoods that are open (in Arabic reading, «next» points left)
-            int openHoods = LevelDef.HoodOf(Save.Unlocked) + 1;
-            if (_hood + 1 < openHoods)
-            {
-                var nx = Center(Spr(_mapRoot, "Text/hood_prev", OStation + 7), 516f, 72f, 34f);
-                AddHit(Layer.Map, nx, () => { Sound.Play("whoosh", 0.6f); _hood++; ShowMap(); }, null, 1, 6f);
-                Fx.Pop(nx.transform, 0.15f, 0.5f);
-            }
-            if (_hood > 0)
-            {
-                var pv = Center(Spr(_mapRoot, "Text/hood_next", OStation + 7), 784f, 72f, 34f);
-                AddHit(Layer.Map, pv, () => { Sound.Play("whoosh", 0.6f); _hood--; ShowMap(); }, null, 1, 6f);
-            }
-            var homeBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 36f, 82f, 40f);
-            Center(Spr(_mapRoot, "Web/home-icon", OStation + 5), 36f, 82f, 23f);
-            AddHit(Layer.Map, homeBg, () => Go(ShowHome), null, 1, 4f);
-            // settings
-            var gearBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 806f, 30f, 40f);
-            Center(Spr(_mapRoot, "Fx/gear", OStation + 5), 806f, 30f, 24f);
-            AddHit(Layer.Map, gearBg, () => { Sound.Play("button", ClickVolume); ShowSettings(); }, null, 1, 4f);
-            if (Save.Unlocked >= 3)
-            {
-                var shopBtn = Center(Spr(_mapRoot, "Text/btn_shop", OStation + 4), 720f, 30f);
-                AddHit(Layer.Map, shopBtn, () => { _marketFromHome = false; Sound.Play("button", ClickVolume); Go(ShowShop); }, null, 1, 4f);
-                // coins in the same cream pill as the market's, left of the market button
-                Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 566f, 32f, 30f);
-                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 604f, 32f, 18f);
-                Number(_mapRoot, Save.Coins.ToString(), 552f, 33f, OStation + 4, 30f);
-            }
-            // today's tasks, with a red dot while a finished one waits to be collected
-            var achBg = Center(Spr(_mapRoot, "Text/round_btn_dark", OStation + 4), 36f, 30f, 40f);
-            AddHit(Layer.Map, achBg, () => { Sound.Play("button", ClickVolume); ShowAchievements(); }, null, 1, 4f);
-            if (Extras.AnyAchClaimable)
-            {
-                var adot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 6), 52f, 14f, 14f);
-                adot.color = new Color(1f, 0.35f, 0.3f, 1f);
-            }
-            var tasksBtn = Center(Spr(_mapRoot, "Text/btn_tasks", OStation + 4), 172f, 32f, 40f);
-            AddHit(Layer.Map, tasksBtn, () => { Sound.Play("button", ClickVolume); ShowTasks(); }, null, 1, 4f);
-            var recipeBook = Center(Spr(_mapRoot, "Text/btn_book", OStation + 4), 262f, 32f, 38f);
-            AddHit(Layer.Map, recipeBook, () => ShowBook(0), null, 1, 3f);
-            var modes = Center(Spr(_mapRoot, "Text/btn_modes", OStation + 4), 350f, 32f, 38f);
-            AddHit(Layer.Map, modes, ShowModes, null, 1, 3f);
-            if (Extras.AnyClaimable)
-            {
-                var dot = Center(Spr(_mapRoot, "UI/count_badge", OStation + 5), 172f + WidthOf(tasksBtn) / 2f - 6f, 16f, 16f);
-                dot.color = new Color(1f, 0.35f, 0.3f, 1f);
-                Fx.Pop(dot.transform, 0.3f, 0.5f);
-            }
-            if (Extras.GiftWaiting && !_giftShown)
-            {
-                _giftShown = true;
-                Later(0.5f, () => { if (_mode == Mode.Map && _panel == null) ShowGift(); });
-            }
-
-            int unlocked = Save.Unlocked;
-            for (int i = 0; i < LevelDef.Count; i++)
-            {
-                int n = _hood * LevelDef.Count + i + 1;
-                int col = i % 6, row = i / 6;
-                float cx = 785f - col * 54f, cy = 132f + row * 63f;
-                bool open = n <= unlocked;
-                string bg = !open ? "Text/lvl_locked" : n == unlocked ? "Text/lvl_next" : "Text/lvl_open";
-                var b = Center(Spr(_mapRoot, bg, OStation + 4), cx, cy, 56f);
-                if (open)
-                {
-                    Number(_mapRoot, (i + 1).ToString(), cx, cy - 1f, OStation + 6, 30f);
-                    int stars = Save.StarsOf(n);
-                    // three stars sitting on the tile's bottom lip in a small arc, the middle one bigger and higher
-                    for (int s = 0; s < 3; s++)
-                    {
-                        var st = Center(Spr(_mapRoot, s < stars ? "UI/icon_star" : "UI/icon_star_empty", OStation + 6),
-                                        cx + (1 - s) * 14f, cy + (s == 1 ? 23f : 26f), s == 1 ? 18f : 15f);
-                        if (s >= stars) st.color = new Color(1f, 1f, 1f, 0.75f);
-                    }
-                    AddHit(Layer.Map, b, () => { Sound.Play("button", ClickVolume); Go(() => StartLevel(n)); });
-                    if (n == unlocked)
-                    {
-                        // the next level to play breathes
-                        var bt = b.transform;
-                        Vector3 bs = bt.localScale;
-                        float ph = 0f;
-                        Fx.Run(dt =>
-                        {
-                            if (bt == null || _mode != Mode.Map) { if (bt != null) bt.localScale = bs; return false; }
-                            ph += dt * 3f;
-                            bt.localScale = bs * (1f + 0.06f * Mathf.Sin(ph));
-                            return true;
-                        });
-                    }
-                }
-            }
-        }
 
         // ---------------------------------------------------------------- the market
 
-        /// <summary>The market's top row: back to the map, the two tabs (upgrades / looks), and the coins.</summary>
-        void MarketHeader(bool looks)
-        {
-            var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
-            AddHit(Layer.Map, back, () => { Sound.Play("button", ClickVolume); if (_marketFromHome) Go(ShowHome); else Go(ShowMap); }, null, 1, 4f);
-            if (!looks)
-            {
-                var expansion = Center(Spr(_mapRoot, "Text/btn_expand_menu", OStation + 4), 225f, 34f, 38f);
-                AddHit(Layer.Map, expansion, ShowExpansion, null, 1, 3f);
-            }
-            var up = Center(Spr(_mapRoot, looks ? "Text/tab_upgrades_off" : "Text/tab_upgrades_on", OStation + 4), W / 2f + 72f, 34f, 42f);
-            var lk = Center(Spr(_mapRoot, looks ? "Text/tab_looks_on" : "Text/tab_looks_off", OStation + 4), W / 2f - 72f, 34f, 42f);
-            if (looks) AddHit(Layer.Map, up, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 1, 3f);
-            else AddHit(Layer.Map, lk, () => { Sound.Play("button", ClickVolume); ShowLooks(); }, null, 1, 3f);
-            Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 744f, 34f, 30f);
-            Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
-            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
-        }
 
-        /// <summary>«الشكل»: outfits for عم إبراهيم on the top row, decorations for the cart below.</summary>
-        void ShowLooks()
-        {
-            _shopRevision++;
-            ClosePanel();
-            _mode = Mode.Map;
-            _layer = Layer.Map;
-            StopSpeech();
-            _playRoot.gameObject.SetActive(false);
-            _hudRoot.gameObject.SetActive(false);
-            _mapRoot.gameObject.SetActive(true);
-            Clear(_mapRoot);
-            _hits.RemoveAll(h => h.layer == Layer.Map);
-            SetBleed("Backgrounds/play_wall", "Backgrounds/map_ground");
-            Box(_mapRoot, "Backgrounds/play_wall", 0f, H, 1f, OWall);
-            Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
-            MarketHeader(true);
-
-            void Card(Extras.Look l, float cx, float cy)
-            {
-                var card = Center(Spr(_mapRoot, "Text/card", OStation + 3), cx, cy, 120f);
-                bool owned = Extras.Owns(l);
-                if (!l.deco)
-                {
-                    var prev = Spr(_mapRoot, l.id == "orig" ? "Characters/AmIbrahim/am_ibrahim_stand" : $"Characters/AmIbrahim/Outfits/{l.id}/am_ibrahim_stand", OStation + 4);
-                    Center(prev, cx, cy - 20f, 64f);
-                }
-                else
-                {
-                    bool strip = l.id == "lights" || l.id == "flowers";
-                    var icon = Spr(_mapRoot, (strip ? "Looks/icon_" : "Looks/deco_") + l.id, OStation + 4);
-                    if (icon.sprite != null)
-                    {
-                        Center(icon, cx, cy - 20f, strip ? 40f : 60f);
-                        if (WidthOf(icon) > 116f) FitCenter(icon, cx, cy - 20f, 116f);
-                    }
-                }
-                FitCenter(Spr(_mapRoot, "Text/look_" + l.id, OStation + 4), cx, cy + 20f, 120f);
-                SpriteRenderer btn;
-                if (!owned)
-                {
-                    bool afford = Save.Coins >= l.price;
-                    btn = Center(Spr(_mapRoot, afford ? "Text/price_btn" : "Text/price_btn_off", OStation + 4), cx, cy + 44f, 26f);
-                    Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), cx + 20f, cy + 44f, 14f);
-                    Number(_mapRoot, l.price.ToString(), cx - 8f, cy + 45f, OStation + 5, 24f, afford);
-                    if (!afford) { card.color = new Color(0.9f, 0.88f, 0.85f, 1f); }
-                }
-                else if (!l.deco)
-                    btn = Extras.Outfit == l.id ? Center(Spr(_mapRoot, "Text/look_wearing", OStation + 4), cx, cy + 44f)
-                                                : Center(Spr(_mapRoot, "Text/btn_wear", OStation + 4), cx, cy + 44f, 26f);
-                else btn = Center(Spr(_mapRoot, Extras.DecoOn(l) ? "Text/btn_remove" : "Text/btn_put", OStation + 4), cx, cy + 44f, 26f);
-                AddHit(Layer.Map, card, () =>
-                {
-                    if (!Extras.Owns(l))
-                    {
-                        if (!Extras.Buy(l)) { Kick(btn); Sound.Play("wrong", 0.6f); return; }
-                        Sound.Play("unlock", 0.9f); Sound.Play("coin", 0.6f);
-                        Haptics.Play(Haptics.Kind.Success);
-                        Fx.Confetti(_mapRoot, _mapRoot.TransformPoint(D(cx, cy)), 20, OStation + 6);
-                        if (!l.deco) Sound.Uncle("ya_waly", "kol_elneam");
-                    }
-                    else if (!l.deco) { if (Extras.Outfit == l.id) return; Extras.Wear(l); Sound.Play("place", 0.8f); }
-                    else { Extras.ToggleDeco(l); Sound.Play("place", 0.8f); }
-                    Later(0.25f, () => { if (_mode == Mode.Map) ShowLooks(); });
-                });
-            }
-            for (int i = 0; i < Extras.Outfits.Length; i++) Card(Extras.Outfits[i], W / 2f + 2f * 150f - i * 150f, 142f);
-            for (int i = 0; i < Extras.Decos.Length; i++) Card(Extras.Decos[i], W / 2f + 1.5f * 170f - i * 170f, 290f);
-        }
 
         // ---------------------------------------------------------------- the cart's decorations in play
 
-        Transform _decoRoot;
 
-        /// <summary>Hangs the decorations that are switched on: lantern, Ramadan lights, jasmine garland, flag.</summary>
-        void ApplyDecos()
-        {
-            if (_decoRoot != null) Kill(_decoRoot.gameObject);
-            _decoRoot = new GameObject("decos").transform;
-            _decoRoot.SetParent(_playRoot, false);
-            foreach (var d in Extras.Decos)
-            {
-                if (!Extras.DecoOn(d)) continue;
-                switch (d.id)
-                {
-                    case "lights":
-                    {
-                        var sr = Center(Spr(_decoRoot, "Looks/deco_lights", OFront + 1), W / 2f, 60f, 38f);
-                        // the bulbs breathe a little
-                        float ph = 0f;
-                        Fx.Run(dt => { if (sr == null) return false; ph += dt * 2f; sr.color = new Color(1f, 1f, 1f, 0.85f + 0.15f * Mathf.Sin(ph)); return true; });
-                        break;
-                    }
-                    case "flowers":
-                        Center(Spr(_decoRoot, "Looks/deco_flowers", OFront + 1), W / 2f, 322f, 30f);
-                        break;
-                    case "lantern":
-                    {
-                        // hangs from the canopy between the last customer and the cook, swinging gently
-                        var hook = new GameObject("lanternHook").transform;
-                        hook.SetParent(_decoRoot, false);
-                        hook.localPosition = D(640f, 44f);
-                        var sr = Spr(hook, "Looks/deco_lantern", OFront + 1);
-                        if (sr.sprite != null)
-                        {
-                            float k = 92f * U / sr.sprite.bounds.size.y;
-                            sr.transform.localScale = new Vector3(k, k, 1f);
-                            sr.transform.localPosition = new Vector3(-sr.sprite.bounds.center.x * k, -46f * U - sr.sprite.bounds.center.y * k, 0f);
-                        }
-                        float ph = Random.value * 6f;
-                        Fx.Run(dt => { if (hook == null) return false; ph += dt * 1.6f; hook.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(ph) * 5f); return true; });
-                        break;
-                    }
-                    case "flag":
-                    {
-                        // planted at the left end of the rail, clear of the street lamp and the first order
-                        var sr = Center(Spr(_decoRoot, "Looks/deco_flag", OFront + 1), 22f, 200f, 60f);
-                        var t = sr.transform;
-                        Vector3 s0 = t.localScale;
-                        float ph = 0f;
-                        Fx.Run(dt => { if (t == null) return false; ph += dt * 3f; t.localScale = new Vector3(s0.x * (1f + 0.04f * Mathf.Sin(ph)), s0.y, 1f); return true; });
-                        break;
-                    }
-                }
-            }
-        }
 
         int _shopPage;
         int _shopRevision;
@@ -5996,11 +5494,12 @@ namespace Maeda
             _panel = new GameObject("web cart expansion").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
-            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Backdrop(panel);
             bool open = Save.CanExpand;
+            PanelDismiss(panel, () => { Sound.Play("button", ClickVolume); ShowShop(); }, 144f, 54f, 562f, 300f);
             void ArtAtScreen(string name, int order) => Stretch(Spr(panel, "Web/expansion-" + name, order), 422f, 195f, 584f, 390f);
             ArtAtScreen(open ? "open-base" : "locked-base", OPanel);
-            AddHit(Layer.Panel, 664f, 50f, 50f, 70f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 3);
+            AddHit(Layer.Panel, 660f, open ? 48f : 63f, 58f, 58f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 5);
             if (open)
             {
                 ArtAtScreen(Save.Expanded ? "button-shrink" : "button-open", OPanel + 2);
@@ -6037,46 +5536,29 @@ namespace Maeda
             else ClosePanel();
             _shopPage = Mathf.Clamp(_shopPage, 0, 1);
             int revision = ++_shopRevision;
-            TakeDownPanel();
-            _panel = new GameObject("web upgrade shop").transform;
-            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
-            var panel = _panel;
-            Backdrop(panel);
-            // The page's own store sheet, re-baked at 3.09 px per design unit from the page at 844x390: 780 x 347.1
-            // centred on (422, 210.55), with its title pill 212.1 x 51.1 at (422, 36.9) and its exit 44 square at
-            // (785.2, 63.9). The chip sits at 362.45 instead of the page's 371.8 so it clears the sheet's bottom edge by 11.2
-            // units, and everything else inside is placed from the page's measured rects - tabs 249 x 33 at y 127.3 on
-            // x 172.4 / 422 / 671.6, the balance 79.9 x 33 at (95.95, 85.5), cards 239 x 245 at x 166.35 / 422.05 /
-            // 678.25 - and the card is drawn 232 tall instead of 245 so the chip stays inside the sheet, because the
-            // page scrolls its body and ours cannot.
-            Stretch(Spr(panel, "Web/store-sheet", OPanel), 422f, 210.55f, 780f, 347.1f);
-            Fit(Spr(panel, "Web/store-title", OPanel + 5), 422f, 36.9f, 212.1f, 51.1f);
-            var close = Spr(panel, "Web/store-close", OPanelItem + 3);
-            Center(close, 785.2f, 63.9f, 44f);
-            AddHit(Layer.Panel, 785.2f - 29f, 63.9f - 29f, 58f, 58f, () =>
-            {
-                Sound.Play("button", ClickVolume);
-                Fx.Pop(close.transform, -0.08f, 0.12f);
-                ClosePanel(); _layer = Layer.Map;
-                if (_marketFromHome) ShowHome(); else Go(ShowMap);
-            }, null, 9);
+            var panel = OpenSheet("web upgrade shop", "t_shop", 780f, 334f, 204f, BackHome, true, _panel == null);
             float[] tabX = { 172.4f, 422f, 671.6f };
             for (int i = 0; i < 3; i++)
                 Fit(Spr(panel, "Web/store-tab-" + i + "-" + (i == _shopPage ? "on" : "off"), OPanel + 4), tabX[i], 127.3f, 249f, 33f);
             AddHit(Layer.Panel, 298.1f, 111.3f, 247.8f, 32f, () => { if (_shopPage != 1) { _shopPage = 1; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
             AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => { if (_shopPage != 0) { _shopPage = 0; Sound.Play("button", ClickVolume); ShowShop(); } }, null, 3);
             // the balance, live: the page's own button art carries a coin and a number that would go stale
-            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 74f, 85.5f, 17f);
-            Number(panel, Save.Coins.ToString(), 104f, 85.5f, OPanel + 4, 17f);
+            Slice(panel, "chip", 104f, 84f, 104f, 28f, OPanel + 3);
+            Center(Spr(panel, "UI/icon_coin", OPanel + 4), 139f, 84f, 19f);
+            Number(panel, Save.Coins.ToString(), 94f, 84f, OPanel + 4, 21f);
 
             // The expansion sits in this row as two small icons and its price, the page's extensionCost (Ahmed,
             // 2026-12-23): no separate screen, no prose. The star gate still opens the old sheet, which is the only
             // thing that can say how many stars are missing.
-            var plateIcon = Center(Spr(panel, "Web/plate", OPanelItem), 168f, 85.5f, 20f);
-            Center(Spr(panel, "Web/kettle", OPanelItem), 202f, 85.5f, 20f);
-            Center(Spr(panel, "UI/icon_coin", OPanelItem), 226f, 85.5f, 15f);
-            Number(panel, "400", 250f, 85.5f, OPanelItem, 15f);
-            AddHit(Layer.Panel, 140f, 68f, 140f, 36f, () => BuyExpansion(plateIcon), null, 3);
+            SpriteRenderer plateIcon = null;
+            if (!Save.Expanded)
+            {
+                Slice(panel, "card", 252f, 84f, 168f, 30f, OPanel + 3);
+                plateIcon = Center(Spr(panel, "Web/plate", OPanelItem), 308f, 84f, 21f);
+                Center(Spr(panel, "Web/kettle", OPanelItem), 268f, 84f, 25f);
+                Price(panel, 400, 215f, 84f, 16f);
+            }
+            if (!Save.Expanded) AddHit(Layer.Panel, 168f, 62f, 168f, 44f, () => BuyExpansion(plateIcon), null, 3);
             AddHit(Layer.Panel, 547.7f, 111.3f, 247.8f, 32f, () => BuyExpansion(plateIcon), null, 4);
 
             float[] cardX = { 678.25f, 422.05f, 166.35f };
@@ -6120,7 +5602,8 @@ namespace Maeda
                 }
                 else
                 {
-                    Fit(Spr(panel, "Web/store-button-green-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
+                    bool afford = Save.Coins >= def.prices[rank];
+                    Fit(Spr(panel, afford ? "Web/store-button-green-plain" : "Web/store-button-locked-plain", OPanel + 4), cx, 329f, 226.9f, 34f);
                     Center(Spr(panel, "UI/icon_coin", OPanel + 5), cx - 16f, 329f, 18f);
                     Number(panel, def.prices[rank].ToString(), cx + 16f, 329f, OPanel + 5, 18f);
                     // The build time is not shown before the upgrade is bought (Ahmed): only the instant step gets
@@ -6158,76 +5641,7 @@ namespace Maeda
         static readonly float[] SkipTimerX = { 377.66f, 374.66f, 371.45f, 373.34f, 382.04f, 360.84f };
         // The web buttons shift as the price text changes; keep the touch boundary in their visible gap.
         internal static float SkipButtonSplit(int cost) => cost <= 0 ? 401f : cost < 10 ? 389f : cost <= 29 ? 385f : 406f;
-        internal static bool SkipQuoteValid(int shown, int actual) => actual <= shown;
 
-        void ShowUpgradeSkip(Upgrades.Def def)
-        {
-            if (!Upgrades.Pending(def) || Upgrades.Remaining(def) == 0)
-            { Upgrades.Complete(def); ShowShop(); return; }
-            int index = Array.IndexOf(ShopKeys, def.key);
-            if (index < 0) { ShowShop(); return; }
-            ClosePanel();
-            TakeDownPanel();
-            _panel = new GameObject("web upgrade time skip").transform;
-            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
-            var panel = _panel;
-            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/skip-" + name, order), 422f, 195f, 584f, 390f);
-            ScreenArt("base", OPanel); ScreenArt("label-" + ShopArtKeys[index], OPanel + 1);
-            var row = Stretch(Spr(panel, "Web/skip-row-0", OPanel + 2), 422f, 195f, 584f, 390f);
-            var highCost = new GameObject("large skip cost").transform; highCost.SetParent(panel, false);
-            Center(Spr(highCost, "Text/btn_upgrade_wait", OPanel + 2), 338f, 248f, 40f);
-            Center(Spr(highCost, "Text/btn_upgrade_skip", OPanel + 2), 475f, 248f, 40f);
-            Center(Spr(highCost, "UI/icon_coin", OPanel + 3), 430f, 281f, 17f);
-            var costDigits = new GameObject("large skip price").transform; costDigits.SetParent(highCost, false);
-            highCost.gameObject.SetActive(false);
-            var timer = new GameObject("skip timer").transform; timer.SetParent(panel, false);
-            AddHit(Layer.Panel, 642f, 83f, 52f, 52f, () => { Sound.Play("button", ClickVolume); ShowShop(); }, null, 4);
-            int quotedCost = Upgrades.SkipCost(def), shown = -1;
-            float split = SkipButtonSplit(quotedCost);
-            _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
-                rect = () => new UnityEngine.Rect(270f * U, (H - 276f) * U, (split - 270f) * U, 54f * U),
-                tap = () => { Sound.Play("button", ClickVolume); ShowShop(); } });
-            _hits.Add(new Hit { layer = Layer.Panel, priority = 3, active = () => _panel == panel,
-                rect = () => new UnityEngine.Rect(split * U, (H - 276f) * U, (573f - split) * U, 54f * U),
-                tap = () =>
-                {
-                    if (!SkipQuoteValid(quotedCost, Upgrades.SkipCost(def)))
-                    { Sound.Play("wrong", .5f); Paint(Upgrades.Remaining(def)); return; }
-                    if (Upgrades.Buy(def)) { Sound.Play("unlock", .9f); Haptics.Play(Haptics.Kind.Success); ShowShop(); }
-                    else { Sound.Play("wrong", .5f); ShopNotice(null); }
-                } });
-            void Paint(int left)
-            {
-                shown = left; Clear(timer);
-                var digits = Number(timer, $"{left / 60}:{left % 60:00}", SkipTimerX[index], 165f, OPanel + 2, 21f);
-                foreach (var glyph in digits.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
-                int cost = Upgrades.SkipCost(def);
-                quotedCost = cost; split = SkipButtonSplit(cost);
-                row.enabled = cost <= 29; highCost.gameObject.SetActive(cost > 29);
-                if (cost <= 29) row.sprite = Art("Web/skip-row-" + cost);
-                else
-                {
-                    Clear(costDigits);
-                    float size = cost >= 100000 ? 12f : cost >= 10000 ? 15f : 19f;
-                    var amount = Number(costDigits, cost.ToString(), 490f, 281f, OPanel + 3, size);
-                    foreach (var glyph in amount.GetComponentsInChildren<SpriteRenderer>()) glyph.color = new Color(.42f, .19f, .08f, 1f);
-                }
-            }
-            Paint(Upgrades.Remaining(def));
-            Fx.Run(dt =>
-            {
-                if (panel == null || _panel != panel) return false;
-                int left = Upgrades.Remaining(def);
-                if (!Upgrades.Pending(def) || left == 0)
-                {
-                    if (Upgrades.Complete(def)) Sound.Play("unlock", .9f);
-                    ShowShop(); return false;
-                }
-                if (left != shown) Paint(left);
-                return true;
-            });
-        }
 
         static SpriteRenderer FitCenter(SpriteRenderer sr, float cx, float cy, float maxW)
         {
@@ -6251,7 +5665,7 @@ namespace Maeda
             _fading = true;
             if (_fader == null)
             {
-                _fader = Block(_root, -400f, -400f, W + 800f, H + 800f, Hex(0x165030), 300);
+                _fader = Block(_root, -400f, -400f, W + 800f, H + 800f, Hex(0x2a140c), 300);
                 _fader.name = "fader";
             }
             _fader.gameObject.SetActive(true);
@@ -6274,161 +5688,8 @@ namespace Maeda
 
         bool _giftShown;
 
-        /// <summary>The daily gift: seven days in a row (day 1 on the right), today's lit, taken days ticked.</summary>
-        void ShowGift()
-        {
-            var p = OpenPanel(PanelSheet.None);
-            Center(Spr(p, "Text/title_daily", OPanelItem), W / 2f, PanelTitleY, 42f);
-            int cur = Extras.GiftDay;
-            bool waiting = Extras.GiftWaiting;
-            SpriteRenderer todayTile = null;
-            for (int i = 0; i < 7; i++)
-            {
-                float cx = W / 2f + 3f * 48f - i * 48f, cy = 148f;
-                bool taken = i < cur || (i == cur && !waiting);
-                bool today = i == cur && waiting;
-                var tile = Center(Spr(p, today ? "Text/lvl_next" : "Text/lvl_open", OPanelItem), cx, cy, i == 6 ? 58f : 52f);
-                if (!taken && !today) tile.color = new Color(1f, 1f, 1f, 0.55f);
-                if (today) todayTile = tile;
-                Number(p, (i + 1).ToString(), cx, cy - 4f, OPanelItem + 1, 28f);
-                Center(Spr(p, "UI/icon_coin", OPanelItem + 1), cx + 13f, cy + 34f, 13f);
-                Number(p, Extras.DayCoins[i].ToString(), cx - 6f, cy + 35f, OPanelItem + 1, 22f);
-            }
-            if (todayTile != null)
-            {
-                var tt = todayTile.transform;
-                Vector3 s0 = tt.localScale;
-                float ph = 0f;
-                Fx.Run(dt => { if (tt == null) return false; ph += dt * 4f; tt.localScale = s0 * (1f + 0.05f * Mathf.Sin(ph)); return true; });
-            }
-            Center(Spr(p, "Text/daily_note", OPanelItem), W / 2f, 214f);
-            if (waiting)
-                PanelButton(p, "Text/btn_take", W / 2f, 270f, () =>
-                {
-                    int coins = Extras.ClaimGift();
-                    Sound.Play("coin", 0.8f);
-                    Sound.Play("combo_4", 0.7f, 0f);
-                    Haptics.Play(Haptics.Kind.Success);
-                    Fx.Confetti(p, p.TransformPoint(D(W / 2f, 150f)), 30, OPanelItem + 3);
-                    if (Random.value < 0.7f) Sound.Uncle("ya_waly", "bilhana");
-                    Later(0.7f, () => { if (_panel == p) ShowGift(); });
-                });
-            else PanelButton(p, "Text/btn_ok", W / 2f, 270f, () => { ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); });
-            Pop(p);
-        }
 
-        /// <summary>Today's three tasks: what to do, how far along, the coins, and a button to collect.</summary>
-        void ShowTasks()
-        {
-            var p = OpenPanel(PanelSheet.None);
-            Center(Spr(p, "Text/title_tasks", OPanelItem), W / 2f, PanelTitleY, 42f);
-            var tasks = Extras.TodayTasks;
-            for (int i = 0; i < Extras.TaskCount; i++)
-            {
-                var t = tasks[i];
-                int idx = i;
-                float cy = 142f + i * 46f;
-                // the task in words, right-aligned
-                var tx = Spr(p, "Text/task_" + t.id, OPanelItem);
-                if (tx.sprite != null)
-                {
-                    FitCenter(tx, 0f, cy, 168f);
-                    Center(tx, W / 2f + 172f - WidthOf(tx) / 2f, cy, tx.sprite.bounds.size.y / U * tx.transform.localScale.y);
-                }
-                Number(p, $"{Mathf.Min(Extras.Progress(i), t.goal)}/{t.goal}", W / 2f - 22f, cy + 1f, OPanelItem, 26f);
-                Center(Spr(p, "UI/icon_coin", OPanelItem), W / 2f - 66f, cy, 15f);
-                Number(p, t.coins.ToString(), W / 2f - 88f, cy + 1f, OPanelItem, 24f);
-                if (Extras.Claimed(i)) Center(Spr(p, "Text/done_stamp", OPanelItem), W / 2f - 145f, cy);
-                else if (Extras.Claimable(i))
-                {
-                    var b = Center(Spr(p, "Text/btn_claim", OPanelItem), W / 2f - 145f, cy, 32f);
-                    var bt = b.transform;
-                    Vector3 s0 = bt.localScale;
-                    float ph = 0f;
-                    Fx.Run(dt => { if (bt == null) return false; ph += dt * 5f; bt.localScale = s0 * (1f + 0.06f * Mathf.Sin(ph)); return true; });
-                    AddHit(Layer.Panel, b, () =>
-                    {
-                        if (Extras.ClaimTask(idx) <= 0) return;
-                        Sound.Play("coin", 0.8f);
-                        Sound.Play("unlock", 0.6f);
-                        Haptics.Play(Haptics.Kind.Success);
-                        Fx.Confetti(p, p.TransformPoint(D(W / 2f - 145f, cy)), 16, OPanelItem + 3);
-                        Later(0.5f, () => { if (_panel == p) ShowTasks(); });
-                    }, null, 0, 3f);
-                }
-                else Center(Spr(p, "Text/btn_claim_off", OPanelItem), W / 2f - 145f, cy, 32f);
-            }
-            Center(Spr(p, "Text/tasks_note", OPanelItem), W / 2f, 260f);
-            PanelButton(p, "Text/btn_ok", W / 2f, 294f, () => { ClosePanel(); _layer = Layer.Map; ShowMap(); });
-            Pop(p);
-        }
 
-        /// <summary>«الإنجازات»: every long-term goal as a card (medal, words, progress, coins, collect).</summary>
-        void ShowAchievements()
-        {
-            ClosePanel();
-            _mode = Mode.Map;
-            _layer = Layer.Map;
-            StopSpeech();
-            _playRoot.gameObject.SetActive(false);
-            _hudRoot.gameObject.SetActive(false);
-            _mapRoot.gameObject.SetActive(true);
-            Clear(_mapRoot);
-            _hits.RemoveAll(h => h.layer == Layer.Map);
-            SetBleed(WallOf(_hood), "Backgrounds/map_ground");
-            Box(_mapRoot, WallOf(_hood), 0f, H, 1f, OWall);
-            Box(_mapRoot, "Backgrounds/map_ground", 0f, H, 1f, OWall);
-            SpriteRenderer tint = null;
-            HoodLight(_mapRoot, ref tint, _hood, OStation + 1);
-            var back = Center(Spr(_mapRoot, "Text/btn_map", OStation + 4), 92f, 34f, 38f);
-            AddHit(Layer.Map, back, () => { Sound.Play("button", ClickVolume); Go(ShowMap); }, null, 1, 4f);
-            Center(Spr(_mapRoot, "Text/title_achievements", OStation + 4), W / 2f, 34f, 44f);
-            Center(Spr(_mapRoot, "Text/chip_dark", OStation + 3), 744f, 34f, 30f);
-            Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), 782f, 34f, 18f);
-            Number(_mapRoot, Save.Coins.ToString(), 730f, 35f, OStation + 4, 30f);
-
-            var list = Extras.Achievements;
-            for (int i = 0; i < list.Length; i++)
-            {
-                var a = list[i];
-                int col = i % 2, row = i / 2;
-                float cx = W / 2f + 200f - col * 400f, cy = 92f + row * 42f;
-                var card = Center(Spr(_mapRoot, "Text/chip_wide", OStation + 3), cx, cy, 38f);
-                card.transform.localScale = new Vector3(380f * U / card.sprite.bounds.size.x, card.transform.localScale.y, 1f);
-                bool claimed = Extras.AchClaimed(a), done = Extras.AchDone(a);
-                var tx = Spr(_mapRoot, "Text/ach_" + a.id, OStation + 4);
-                if (tx.sprite != null)
-                {
-                    FitCenter(tx, 0f, cy, 150f);
-                    Center(tx, cx + 148f - WidthOf(tx) / 2f, cy, tx.sprite.bounds.size.y / U * tx.transform.localScale.y);
-                }
-                int prog = Mathf.Min(Extras.AchProgress(a), a.goal);
-                if (a.goal > 1) Number(_mapRoot, $"{prog}/{a.goal}", cx - 52f, cy + 1f, OStation + 4, 24f);
-                Center(Spr(_mapRoot, "UI/icon_coin", OStation + 4), cx - 104f, cy, 13f);
-                Number(_mapRoot, a.coins.ToString(), cx - 126f, cy + 1f, OStation + 4, 22f);
-                float bx = cx - 162f;
-                if (claimed) Center(Spr(_mapRoot, "Text/done_stamp", OStation + 4), bx, cy);
-                else if (done)
-                {
-                    var b = Center(Spr(_mapRoot, "Text/btn_claim", OStation + 4), bx, cy, 28f);
-                    var bt = b.transform;
-                    Vector3 s0 = bt.localScale;
-                    float ph = 0f;
-                    Fx.Run(dt => { if (bt == null) return false; ph += dt * 5f; bt.localScale = s0 * (1f + 0.06f * Mathf.Sin(ph)); return true; });
-                    float fx = bx, fy = cy;
-                    AddHit(Layer.Map, b, () =>
-                    {
-                        if (Extras.ClaimAch(a) <= 0) return;
-                        Sound.Play("coin", 0.8f);
-                        Sound.Play("combo_4", 0.7f, 0f);
-                        Haptics.Play(Haptics.Kind.Success);
-                        Fx.Confetti(_mapRoot, _mapRoot.TransformPoint(D(fx, fy)), 20, OStation + 6);
-                        Later(0.5f, () => { if (_mode == Mode.Map) ShowAchievements(); });
-                    }, null, 2, 3f);
-                }
-                else Center(Spr(_mapRoot, "Text/btn_claim_off", OStation + 4), bx, cy, 28f);
-            }
-        }
 
         /// <summary>An achievement reached during play: the medal and its words drop in at the top.</summary>
         void AchToast(Extras.Achievement a)
@@ -6437,7 +5698,7 @@ namespace Maeda
             g.SetParent(_overlayRoot, false);
             var chip = Center(Spr(g, "Text/chip_wide", OOverlay + 5), W / 2f, 116f, 40f);
             chip.transform.localScale = new Vector3(chip.transform.localScale.x * 1.6f, chip.transform.localScale.y, 1f);
-            var tx = Spr(g, "Text/ach_" + a.id, OOverlay + 6);
+            var tx = Spr(g, "Kit/w_ach_" + a.id, OOverlay + 6);
             if (tx.sprite != null) FitCenter(tx, W / 2f - 6f, 116f, 220f);
             Fx.SpringIn(g, 0.35f, 0.4f);
             Sound.Play("combo_4", 0.6f, 0f);
@@ -6452,200 +5713,19 @@ namespace Maeda
             g.SetParent(_overlayRoot, false);
             var chip = Center(Spr(g, "Text/chip_wide", OOverlay + 5), W / 2f, 72f, 40f);
             chip.transform.localScale = new Vector3(chip.transform.localScale.x * 1.6f, chip.transform.localScale.y, 1f);
-            var tx = Spr(g, "Text/task_" + Extras.TodayTasks[i].id, OOverlay + 6);
+            var tx = Spr(g, "Kit/w_task_" + Extras.TodayTasks[i].id, OOverlay + 6);
             if (tx.sprite != null) FitCenter(tx, W / 2f + 10f, 72f, 230f);
             Fx.SpringIn(g, 0.35f, 0.4f);
             Sound.Play("unlock", 0.7f);
             Later(1.9f, () => { if (g != null) Fx.FloatAway(g, 0.3f, 0.6f); });
         }
 
-        void ShowSettings(bool fromPause = false)
-        {
-            // The home settings screen is the page's own sheet, laid out on the page's own rects: .prefs is
-            // 518.69 x 259.95 at (422, 210.6), its title 188.23 x 49.84 at (422, 72.98), five toggles 203.41 x 35.88
-            // on two columns at cx 310.55 and 533.45 with rows at cy 134.7, 191.56 and 253.88, and the foot row at
-            // 296.89 with الوصفات at 349.89 and طريقة اللعب at 479.29. The port's extra haptics and cloud toggles stay
-            // as the two small corner icons; the four volume sliders live in the volume panel (Ahmed, 2026-12-24).
-            if (fromPause) { ShowSettingsFromPause(); return; }
-            ClosePanel(); TakeDownPanel();
-            _panel = new GameObject("web settings").transform;
-            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
-            var panel = _panel;
-            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            Stretch(Spr(panel, "Web/sheet-prefs", OPanel), 422f, 210.6f, 518.69f, 259.95f);
-            Fit(Spr(panel, "Web/prefs-title", OPanel + 5), 422f, 72.98f, 188.23f, 49.84f);
-            Toggle(panel, "voice", 533.45f, 134.7f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
-            Toggle(panel, "street", 310.55f, 134.7f, () => Sound.StreetOn, v => Sound.StreetOn = v);
-            Toggle(panel, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
-            Toggle(panel, "sfx", 310.55f, 191.56f, () => Sound.SoundOn, v => Sound.SoundOn = v);
-            Toggle(panel, "battery", 533.45f, 253.88f, () => FrameRate.Battery, v => FrameRate.Battery = v);
-            var book = Center(Spr(panel, "Web/prefs-book", OPanelItem), 349.89f, 296.89f, 44f);
-            AddHit(Layer.Panel, book, () => { Sound.Play("button", ClickVolume); ShowBook(0, false, true); }, null, 3, 4f);
-            var help = Center(Spr(panel, "Web/prefs-help", OPanelItem), 479.29f, 296.89f, 44f);
-            AddHit(Layer.Panel, help, () => { Sound.Play("button", ClickVolume); ShowHelp(false, true); }, null, 3, 4f);
-            var close = Center(Spr(panel, "Web/prefs-close", OPanelItem + 1), 672.49f, 89.48f, 43f);
-            AddHit(Layer.Panel, 672.49f - 29f, 89.48f - 29f, 58f, 58f, () =>
-            {
-                Sound.Play("button", ClickVolume); Fx.Pop(close.transform, -0.08f, 0.12f);
-                ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap();
-            }, null, 9);
-            PanelDismiss(panel, () =>
-            {
-                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
-                if (_homeActive) ShowHome(); else ShowMap();
-            }, 162.66f, 80.63f, 518.69f, 259.95f);
-            // the port's two extra switches, kept as small corner icons as before
-            Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
-            var haptics = Center(Spr(panel, Haptics.On ? "Text/tog_haptics_on" : "Text/tog_haptics_off", OPanelItem), 196f, 331f, 26f);
-            AddHit(Layer.Panel, haptics, Tap(() => { Haptics.On = !Haptics.On; haptics.sprite = Art(Haptics.On ? "Text/tog_haptics_on" : "Text/tog_haptics_off"); Haptics.Play(Haptics.Kind.Light); }), null, 2, 4f);
-            var cloudInfo = Center(Spr(panel, CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off", OPanelItem), 648f, 331f, 26f);
-            AddHit(Layer.Panel, cloudInfo, Tap(() => { CloudSave.Enabled = !CloudSave.Enabled; cloudInfo.sprite = Art(CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off"); }), null, 2, 4f);
-            var privacy = Center(Spr(panel, "Text/btn_privacy", OPanelItem), 78f, 352f, 28f);
-            AddHit(Layer.Panel, privacy, Tap(() => Application.OpenURL(PrivacyUrl)), null, 2, 4f);
-            var volume = Center(Spr(panel, "Text/btn_volume", OPanelItem), 767f, 352f, 28f);
-            AddHit(Layer.Panel, volume, Tap(() => ShowVolumeSettings(false)), null, 2, 4f);
-            Pop(panel);
-        }
 
-        /// <summary>The pause row keeps its capture until it is re-laid the same way; it is a .prefs sheet 5.63 units
-        /// taller, carrying كمّل and the leave/retry row, and that layout is measured but not yet rebuilt.</summary>
-        void ShowSettingsFromPause()
-        {
-            ClosePanel();
-            TakeDownPanel();
-            _panel = new GameObject("web settings").transform;
-            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
-            var panel = _panel;
-            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-pause-" + name, order), 422f, 195f, 554f, 390f);
-            ScreenArt("base", OPanel); ScreenArt("labels", OPanel + 1); ScreenArt("actions", OPanel + 2);
-            PanelDismiss(panel, () => { ResumeFromPause(); }, 145f, 0f, 554f, 390f);
-            float[] xs = { 453f, 230f, 453f, 230f, 453f, 230f, 453f };
-            float[] ys = { 108f, 108f, 165f, 165f, 227f, 227f, 268f };
-            bool Value(int index)
-            {
-                switch (index)
-                {
-                    case 0: return Sound.VoiceOn;
-                    case 1: return Sound.StreetOn;
-                    case 2: return Sound.MusicOn;
-                    case 3: return Sound.SoundOn;
-                    case 4: return FrameRate.Battery;
-                    case 5: return Haptics.On;
-                    default: return CloudSave.Enabled;
-                }
-            }
-            void ToggleState(int index)
-            {
-                switch (index)
-                {
-                    case 0: Sound.VoiceOn = !Sound.VoiceOn; break;
-                    case 1: Sound.StreetOn = !Sound.StreetOn; break;
-                    case 2: Sound.MusicOn = !Sound.MusicOn; break;
-                    case 3: Sound.SoundOn = !Sound.SoundOn; break;
-                    case 4: FrameRate.Battery = !FrameRate.Battery; break;
-                    case 5: Haptics.On = !Haptics.On; Haptics.Play(Haptics.Kind.Light); break;
-                    case 6: CloudSave.Enabled = !CloudSave.Enabled; break;
-                }
-            }
-            for (int i = 0; i < xs.Length; i++)
-            {
-                int index = i; float x = xs[i], y = ys[i] - 12.5625f;
-                var sw = Stretch(Spr(panel, Value(i) ? "Web/settings-switch-on" : "Web/settings-switch-off", OPanel + 3), x, y, 50f, 30f);
-                float rowLeft = x > 300f ? 431f : 208f;
-                AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
-                {
-                    ToggleState(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
-                    Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", ClickVolume);
-                }, null, 2);
-            }
-            Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
-            AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
-            AddHit(Layer.Panel, 239f, 286f, 48f, 58f, Tap(() => RequestLeave(true)), null, 3);
-            AddHit(Layer.Panel, 298f, 286f, 140f, 58f, Tap(() => ShowBook(0, true, true)), null, 3);
-            AddHit(Layer.Panel, 450f, 275f, 154f, 80f, Tap(() => ShowHelp(true, true)), null, 3);
-            AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Tap(ResumeFromPause), null, 3);
-            AddHit(Layer.Panel, 646f, 19f, 53f, 53f, Tap(ResumeFromPause), null, 4);
-        }
 
-        void ResumeFromPause()
-        {
-            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
-        }
 
-        void ShowAudioSettings(bool fromPause)
-        {
-            var p = OpenPanel(PanelSheet.Prefs);
-            FitCenter(Spr(p, "Text/title_audio", OPanelItem), 422f, 72.98f, 300f);
-            var close = Center(Spr(p, "Web/prefs-close", OPanelItem + 1), 672.49f, 89.48f, 43f);
-            AddHit(Layer.Panel, 672.49f - 29f, 89.48f - 29f, 58f, 58f, () =>
-            {
-                Sound.Play("button", ClickVolume); Fx.Pop(close.transform, -0.08f, 0.12f); ShowSettings(fromPause);
-            }, null, 9);
-            // The page's own five toggles, each drawn from its own button bake at the rect the page gives it:
-            // 203.41 x 35.88 on two columns at cx 310.55 and 533.45, rows at cy 134.7, 191.56 and 253.88. The
-            // music toggle is new here: the port had no way to mute the menu track from the settings sheet.
-            Toggle(p, "voice", 533.45f, 134.7f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
-            Toggle(p, "street", 310.55f, 134.7f, () => Sound.StreetOn, v => Sound.StreetOn = v);
-            Toggle(p, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
-            Toggle(p, "sfx", 310.55f, 191.56f, () => Sound.SoundOn, v => Sound.SoundOn = v);
-            Toggle(p, "battery", 533.45f, 253.88f, () => FrameRate.Battery, v => FrameRate.Battery = v);
-            // the page's foot row: الوصفات 105.22 x 42.38 on (349.89, 296.89), طريقة اللعب 134.86 x 42.38 on (479.29, 296.89)
-            var book = Center(Spr(p, "Web/prefs-book", OPanelItem), 349.89f, 296.89f, 44f);
-            AddHit(Layer.Panel, book, () => { Sound.Play("button", ClickVolume); ShowBook(0, fromPause, true); }, null, 3, 4f);
-            var help = Center(Spr(p, "Web/prefs-help", OPanelItem), 479.29f, 296.89f, 44f);
-            AddHit(Layer.Panel, help, () => { Sound.Play("button", ClickVolume); ShowHelp(fromPause, true); }, null, 3, 4f);
-            Pop(p);
-        }
 
-        /// <summary>One of the page's own toggle buttons: its bake for the state, and a tap that flips it.</summary>
-        void Toggle(Transform p, string key, float cx, float cy, Func<bool> get, Action<bool> set)
-        {
-            var sprite = Center(Spr(p, "Web/prefs-" + key + (get() ? "-on" : "-off"), OPanelItem), cx, cy, 36.9f);
-            AddHit(Layer.Panel, sprite, () =>
-            {
-                set(!get());
-                sprite.sprite = Art("Web/prefs-" + key + (get() ? "-on" : "-off"));
-                Sound.Play("button", ClickVolume); Fx.Pop(sprite.transform, .08f);
-            }, null, 2);
-        }
 
-        void ShowVolumeSettings(bool fromPause)
-        {
-            var p = OpenPanel(PanelSheet.Prefs);
-            FitCenter(Spr(p, "Text/title_volume", OPanelItem), W / 2f, PanelTitleY, 300f);
-            var channels = new[] { Sound.Channel.Music, Sound.Channel.Voice, Sound.Channel.Effects, Sound.Channel.Street };
-            for (int row = 0; row < channels.Length; row++)
-            {
-                float y = 128f + row * 42f, left = W / 2f - 160f, width = 220f;
-                var channel = channels[row];
-                FitCenter(Spr(p, "Text/volume_" + channel.ToString().ToLowerInvariant(), OPanelItem), W / 2f + 126f, y, 105f);
-                Block(p, left, y - 3f, width, 6f, Hex(0x876b47), OPanelItem);
-                var slider = new VolumeSlider { channel = channel, panel = p, left = left, y = y, width = width, value = Sound.Volume(channel) };
-                slider.fill = Block(p, left, y - 3f, 1f, 6f, Hex(0xf4c653), OPanelItem + 1);
-                slider.knob = Spr(p, "Text/pip_on", OPanelItem + 2);
-                DrawVolume(slider);
-                AddHit(Layer.Panel, left - 10f, y - 19f, width + 20f, 38f, () => BeginVolumeDrag(slider), null, 1);
-            }
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowAudioSettings(fromPause));
-            Pop(p);
-        }
 
-        void ShowCloudSettings(bool fromPause)
-        {
-            var p = OpenPanel(PanelSheet.Prefs);
-            FitCenter(Spr(p, "Text/title_cloud", OPanelItem), W / 2f, PanelTitleY, 300f);
-            FitCenter(Spr(p, "Text/cloud_note", OPanelItem), W / 2f, 140f, 320f);
-            var cloud = Center(Spr(p, CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off", OPanelItem), W / 2f, 200f, 42f);
-            AddHit(Layer.Panel, cloud, () =>
-            {
-                CloudSave.Enabled = !CloudSave.Enabled;
-                cloud.sprite = Art(CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off");
-                Sound.Play("button", ClickVolume); Fx.Pop(cloud.transform, .08f);
-            });
-            PanelButton(p, "Text/btn_book_close", W / 2f, 310f, () => ShowAudioSettings(fromPause));
-            Pop(p);
-        }
 
         void ShowHelp(bool fromPause, bool fromSettings = false)
         {
@@ -6658,12 +5738,13 @@ namespace Maeda
             // The help capture is a 594 x 390 region at 1.5 px per unit; its paper read 62 to 342 where the page's
             // help sheet (.sheet.how, 542.09 x 290.77) reads 81 to 355, so the frame moves down 19.
             Stretch(Spr(p, "Web/help-sheet", OPanel), 422f, 214f, 594f, 390f);
-            AddHit(Layer.Panel, 655f, 27f, 60f, 60f, () =>
+            void CloseHelp()
             {
-                if (fromSettings) ShowSettings(fromPause);
-                else if (fromPause) Pause();
-                else ShowSettings();
-            }, null, 3);
+                Sound.Play("button", ClickVolume);
+                if (fromPause || fromSettings || _mode == Mode.Paused) ShowSettings(fromPause || _mode == Mode.Paused); else BackHome();
+            }
+            PanelDismiss(p, CloseHelp, 148f, 50f, 548f, 312f);
+            AddHit(Layer.Panel, 655f, 45f, 58f, 58f, CloseHelp, null, 5);
         }
 
         // ---------------------------------------------------------------- the helping arrow
@@ -6754,17 +5835,17 @@ namespace Maeda
         {
             if (_guide == null)
             {
-                _guide = Spr(_playRoot, "Text/guide_bread", OBubble + 4);
+                _guide = Spr(_playRoot, "Kit/guide_bread", OBubble + 4);
                 _guide.gameObject.SetActive(false);
             }
             if (key == _guideShown) return;
             _guideShown = key;
-            var art = key == "" ? null : Art("Text/guide_" + key);
+            var art = key == "" ? null : Art("Kit/guide_" + key);
             _guide.gameObject.SetActive(art != null);
             if (art == null) return;
             _guide.sprite = art;
-            float w = art.bounds.size.x / U;
-            Center(_guide, 744f - w / 2f, 168f);
+            FitCenter(_guide, 0f, 78f, 136f);
+            Center(_guide, 154f + WidthOf(_guide) / 2f, 78f, art.bounds.size.y / U * _guide.transform.localScale.y);
             Fx.Pop(_guide.transform, 0.1f, 0.2f);
         }
 
@@ -7630,10 +6711,7 @@ namespace Maeda
                     ShowBook(0, true);
                     bool bookPaused = _mode == Mode.Paused && _panel != null && _layer == Layer.Panel;
                     ShowSettings(true);
-                    ShowAudioSettings(true);
-                    ShowVolumeSettings(true);
                     bool volumePaused = _mode == Mode.Paused && _panel != null;
-                    ShowCloudSettings(true);
                     bool settingsPaused = _mode == Mode.Paused && _panel != null;
                     _shiftStarted = true;
                     float beforeLeave = _timeLeft;
@@ -7800,7 +6878,7 @@ namespace Maeda
                 foreach (var d in Extras.Decos) { bool on = screen == 12 || d.id != "flag"; PlayerPrefs.SetInt("maeda.look.own." + d.id, on ? 1 : 0); PlayerPrefs.SetInt("maeda.look.on." + d.id, on && d.id != "flowers" || screen == 12 ? 1 : 0); }
                 if (screen == 11)
                 {
-                    ShowLooks();
+                    ShowFinish(0, true);
                     foreach (var kv in old) PlayerPrefs.SetInt(kv.Key, kv.Value);
                     return;
                 }
@@ -7817,8 +6895,8 @@ namespace Maeda
                 PlayerPrefs.SetInt("maeda.unlocked", u);
                 return;
             }
-            if (screen == 9) { ShowGift(); return; }
-            if (screen == 10) { ShowTasks(); return; }
+            if (screen == 9) { ShowToday(); return; }
+            if (screen == 10) { ShowToday(); return; }
             if (screen == 15) { Entrance(LevelDef.HoodOf(level), () => { }, true); return; }
             if (screen == 14)
             {
