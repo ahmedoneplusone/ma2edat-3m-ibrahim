@@ -6461,22 +6461,65 @@ namespace Maeda
 
         void ShowSettings(bool fromPause = false)
         {
+            // The home settings screen is the page's own sheet, laid out on the page's own rects: .prefs is
+            // 518.69 x 259.95 at (422, 210.6), its title 188.23 x 49.84 at (422, 72.98), five toggles 203.41 x 35.88
+            // on two columns at cx 310.55 and 533.45 with rows at cy 134.7, 191.56 and 253.88, and the foot row at
+            // 296.89 with الوصفات at 349.89 and طريقة اللعب at 479.29. The port's extra haptics and cloud toggles stay
+            // as the two small corner icons; the four volume sliders live in the volume panel (Ahmed, 2026-12-24).
+            if (fromPause) { ShowSettingsFromPause(); return; }
+            ClosePanel(); TakeDownPanel();
+            _panel = new GameObject("web settings").transform;
+            _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
+            var panel = _panel;
+            Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
+            Stretch(Spr(panel, "Web/sheet-prefs", OPanel), 422f, 210.6f, 518.69f, 259.95f);
+            Fit(Spr(panel, "Web/prefs-title", OPanel + 5), 422f, 72.98f, 188.23f, 49.84f);
+            Toggle(panel, "voice", 533.45f, 134.7f, () => Sound.VoiceOn, v => Sound.VoiceOn = v);
+            Toggle(panel, "street", 310.55f, 134.7f, () => Sound.StreetOn, v => Sound.StreetOn = v);
+            Toggle(panel, "music", 533.45f, 191.56f, () => Sound.MusicOn, v => Sound.MusicOn = v);
+            Toggle(panel, "sfx", 310.55f, 191.56f, () => Sound.SoundOn, v => Sound.SoundOn = v);
+            Toggle(panel, "battery", 533.45f, 253.88f, () => FrameRate.Battery, v => FrameRate.Battery = v);
+            var book = Center(Spr(panel, "Web/prefs-book", OPanelItem), 349.89f, 296.89f, 44f);
+            AddHit(Layer.Panel, book, () => { Sound.Play("button", ClickVolume); ShowBook(0, false, true); }, null, 3, 4f);
+            var help = Center(Spr(panel, "Web/prefs-help", OPanelItem), 479.29f, 296.89f, 44f);
+            AddHit(Layer.Panel, help, () => { Sound.Play("button", ClickVolume); ShowHelp(false, true); }, null, 3, 4f);
+            var close = Center(Spr(panel, "Web/prefs-close", OPanelItem + 1), 672.49f, 89.48f, 43f);
+            AddHit(Layer.Panel, 672.49f - 29f, 89.48f - 29f, 58f, 58f, () =>
+            {
+                Sound.Play("button", ClickVolume); Fx.Pop(close.transform, -0.08f, 0.12f);
+                ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap();
+            }, null, 9);
+            PanelDismiss(panel, () =>
+            {
+                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
+                if (_homeActive) ShowHome(); else ShowMap();
+            }, 162.66f, 80.63f, 518.69f, 259.95f);
+            // the port's two extra switches, kept as small corner icons as before
+            Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
+            var haptics = Center(Spr(panel, Haptics.On ? "Text/tog_haptics_on" : "Text/tog_haptics_off", OPanelItem), 196f, 331f, 26f);
+            AddHit(Layer.Panel, haptics, Tap(() => { Haptics.On = !Haptics.On; haptics.sprite = Art(Haptics.On ? "Text/tog_haptics_on" : "Text/tog_haptics_off"); Haptics.Play(Haptics.Kind.Light); }), null, 2, 4f);
+            var cloudInfo = Center(Spr(panel, CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off", OPanelItem), 648f, 331f, 26f);
+            AddHit(Layer.Panel, cloudInfo, Tap(() => { CloudSave.Enabled = !CloudSave.Enabled; cloudInfo.sprite = Art(CloudSave.Enabled ? "Text/tog_cloud_on" : "Text/tog_cloud_off"); }), null, 2, 4f);
+            var privacy = Center(Spr(panel, "Text/btn_privacy", OPanelItem), 78f, 352f, 28f);
+            AddHit(Layer.Panel, privacy, Tap(() => Application.OpenURL(PrivacyUrl)), null, 2, 4f);
+            var volume = Center(Spr(panel, "Text/btn_volume", OPanelItem), 767f, 352f, 28f);
+            AddHit(Layer.Panel, volume, Tap(() => ShowVolumeSettings(false)), null, 2, 4f);
+            Pop(panel);
+        }
+
+        /// <summary>The pause row keeps its capture until it is re-laid the same way; it is a .prefs sheet 5.63 units
+        /// taller, carrying كمّل and the leave/retry row, and that layout is measured but not yet rebuilt.</summary>
+        void ShowSettingsFromPause()
+        {
             ClosePanel();
             TakeDownPanel();
             _panel = new GameObject("web settings").transform;
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var panel = _panel;
             Block(panel, -400f, -400f, W + 800f, H + 800f, new Color(.16f, .05f, .16f, .42f), OOverlay);
-            string mode = fromPause ? "pause" : "home";
-            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-" + mode + "-" + name, order), 422f, 195f, 554f, 390f);
+            void ScreenArt(string name, int order) => Stretch(Spr(panel, "Web/settings-pause-" + name, order), 422f, 195f, 554f, 390f);
             ScreenArt("base", OPanel); ScreenArt("labels", OPanel + 1); ScreenArt("actions", OPanel + 2);
-            PanelDismiss(panel, () =>
-            {
-                if (fromPause) { Resume(); return; }
-                Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map;
-                if (_homeActive) ShowHome(); else ShowMap();
-            }, 145f, 0f, 554f, 390f);
-            float dy = fromPause ? -12.5625f : 0f;
+            PanelDismiss(panel, () => { ResumeFromPause(); }, 145f, 0f, 554f, 390f);
             float[] xs = { 453f, 230f, 453f, 230f, 453f, 230f, 453f };
             float[] ys = { 108f, 108f, 165f, 165f, 227f, 227f, 268f };
             bool Value(int index)
@@ -6492,7 +6535,7 @@ namespace Maeda
                     default: return CloudSave.Enabled;
                 }
             }
-            void Toggle(int index)
+            void ToggleState(int index)
             {
                 switch (index)
                 {
@@ -6507,59 +6550,27 @@ namespace Maeda
             }
             for (int i = 0; i < xs.Length; i++)
             {
-                int index = i; float x = xs[i], y = ys[i] + dy;
+                int index = i; float x = xs[i], y = ys[i] - 12.5625f;
                 var sw = Stretch(Spr(panel, Value(i) ? "Web/settings-switch-on" : "Web/settings-switch-off", OPanel + 3), x, y, 50f, 30f);
                 float rowLeft = x > 300f ? 431f : 208f;
                 AddHit(Layer.Panel, rowLeft, y - 18f, 204f, 36f, () =>
                 {
-                    Toggle(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
+                    ToggleState(index); sw.sprite = Art(Value(index) ? "Web/settings-switch-on" : "Web/settings-switch-off");
                     Fx.Pop(sw.transform, .08f, .24f); Sound.Play("button", ClickVolume);
                 }, null, 2);
             }
-            var channels = new[] { Sound.Channel.Voice, Sound.Channel.Street, Sound.Channel.Music, Sound.Channel.Effects };
-            for (int i = 0; i < channels.Length; i++)
-            {
-                float left = i % 2 == 0 ? 448f : 225f, y = (i < 2 ? 136f : 193f) + dy, width = 171f;
-                var channel = channels[i];
-                Block(panel, left, y - 3f, width, 6f, Hex(0xc2ad94), OPanel + 2);
-                var slider = new VolumeSlider { channel = channel, panel = panel, left = left, y = y, width = width,
-                    value = Sound.Volume(channel), reversed = true, knobSize = 14f };
-                slider.fill = Block(panel, left, y - 3f, 1f, 6f, Hex(0x097867), OPanel + 3);
-                slider.knob = Spr(panel, null, OPanel + 4);
-                slider.knob.sprite = RoundedSprite(14f, 14f, 7f, Hex(0x097867), Hex(0x097867), null, 0f, Hex(0x097867), 0f);
-                DrawVolume(slider);
-                AddHit(Layer.Panel, left - 9f, y - 10f, width + 18f, 20f, () => BeginVolumeDrag(slider), null, 3);
-            }
-            void Resume()
-            {
-                Sound.Play("button", ClickVolume);
-                ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
-            }
-            AddHit(Layer.Panel, 646f, fromPause ? 19f : 31f, 53f, 53f, () =>
-            {
-                if (fromPause) Resume();
-                else { Sound.Play("button", ClickVolume); ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else ShowMap(); }
-            }, null, 4);
-            // Every button on this screen clicks; the volume sliders above deliberately do not, because a click on
-            // a slider is the start of a drag.
             Action Tap(Action act) => () => { Sound.Play("button", ClickVolume); act(); };
-            if (fromPause)
-            {
-                AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
-                AddHit(Layer.Panel, 239f, 286f, 48f, 58f, Tap(() => RequestLeave(true)), null, 3);
-                AddHit(Layer.Panel, 298f, 286f, 140f, 58f, Tap(() => ShowBook(0, true, true)), null, 3);
-                AddHit(Layer.Panel, 450f, 275f, 154f, 80f, Tap(() => ShowHelp(true, true)), null, 3);
-                AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Tap(Resume), null, 3);
-            }
-            else
-            {
-                AddHit(Layer.Panel, 258f, 286f, 142f, 58f, Tap(() => ShowBook(0, false, true)), null, 3);
-                AddHit(Layer.Panel, 410f, 286f, 176f, 58f, Tap(() => ShowHelp(false, true)), null, 3);
-            }
-            var privacy = Center(Spr(panel, "Text/btn_privacy", OPanelItem), 78f, 352f, 28f);
-            AddHit(Layer.Panel, privacy, Tap(() => Application.OpenURL(PrivacyUrl)), null, 2, 4f);
-            var cloudInfo = Center(Spr(panel, "Text/btn_cloud_settings", OPanelItem), 767f, 352f, 28f);
-            AddHit(Layer.Panel, cloudInfo, Tap(() => ShowCloudSettings(fromPause)), null, 2, 4f);
+            AddHit(Layer.Panel, 180f, 286f, 48f, 58f, Tap(() => RequestLeave(false)), null, 3);
+            AddHit(Layer.Panel, 239f, 286f, 48f, 58f, Tap(() => RequestLeave(true)), null, 3);
+            AddHit(Layer.Panel, 298f, 286f, 140f, 58f, Tap(() => ShowBook(0, true, true)), null, 3);
+            AddHit(Layer.Panel, 450f, 275f, 154f, 80f, Tap(() => ShowHelp(true, true)), null, 3);
+            AddHit(Layer.Panel, 616f, 286f, 50f, 58f, Tap(ResumeFromPause), null, 3);
+            AddHit(Layer.Panel, 646f, 19f, 53f, 53f, Tap(ResumeFromPause), null, 4);
+        }
+
+        void ResumeFromPause()
+        {
+            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
         }
 
         void ShowAudioSettings(bool fromPause)
