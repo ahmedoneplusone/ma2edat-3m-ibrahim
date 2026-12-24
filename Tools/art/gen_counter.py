@@ -1,11 +1,11 @@
-"""The worktop of the new kitchen (Kit/counter: 1164 x 193 design units at 3 px, 160 units spare on each side for wide
+"""The worktop of the new kitchen (Kit/counter: 1164 x 210 design units at 3 px, 160 units spare on each side for wide
 phones), the big enamel dish, the red count badge and the soft shadow under everything that stands on the worktop.
 Drawn in the game's own cartoon style: ink outline, fat highlights, saturated colours.
 Usage: python3 Tools/art/gen_counter.py"""
 import os, random
 from playwright.sync_api import sync_playwright
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "_Game", "Resources", "Art", "Kit"))
-B=160; W=844+2*B; H=193
+B=160; W=844+2*B; H=210
 INK='#3a1a0c'
 o=[]
 a=o.append
@@ -33,20 +33,20 @@ def board(x,y,w,h):
         yy=y+13+i*(h-20)/4.6
         a(f'<path d="M{x+16+rnd.random()*30} {yy}q{w*.25} {rnd.uniform(-5,5)} {w*.45} 0t{w*.3} 1" fill="none" stroke="#a85a20" stroke-width="1.7" stroke-linecap="round" opacity=".5"/>')
     a(f'<path d="M{x+16} {y+6.5}q{w/2-16} -4.5 {w-34} 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>')
-board(361,8,264,104)
+board(361,7,264,98)
 # the stove shelf along the front
-a(f'<rect x="-9" y="117" width="{W+18}" height="6" fill="#04383f" opacity=".25"/>')
-S0=121
-a(f'<rect x="-9" y="{S0}" width="{W+18}" height="90" fill="url(#stove)" stroke="{INK}" stroke-width="2.6"/><rect y="{S0+2.5}" width="{W}" height="3" fill="#fff" opacity=".5"/>')
+a(f'<rect x="-9" y="109" width="{W+18}" height="6" fill="#04383f" opacity=".25"/>')
+S0=112
+a(f'<rect x="-9" y="{S0}" width="{W+18}" height="110" fill="url(#stove)" stroke="{INK}" stroke-width="2.6"/><rect y="{S0+2.5}" width="{W}" height="3" fill="#fff" opacity=".5"/>')
 for i in range(-1,30):
     a(f'<path d="M{i*44+6} {S0+15}l13 0 -13 26 -13 0Z" fill="#fff" opacity=".0"/>')
 # burners under the pans
 for cx in (337,463,589):
     X=cx+B
-    a(f'<ellipse cx="{X}" cy="152" rx="45" ry="11.5" fill="{INK}" opacity=".35"/><ellipse cx="{X}" cy="149" rx="43" ry="10.5" fill="#4a3a3c" stroke="{INK}" stroke-width="2.4"/><ellipse cx="{X}" cy="147.4" rx="36" ry="7.4" fill="#2a2023"/><path d="M{X-38} 146q4-5 14-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>')
+    a(f'<ellipse cx="{X}" cy="180" rx="44" ry="11" fill="{INK}" opacity=".35"/><ellipse cx="{X}" cy="177" rx="42" ry="10" fill="#4a3a3c" stroke="{INK}" stroke-width="2.4"/><ellipse cx="{X}" cy="175.6" rx="35" ry="7" fill="#2a2023"/><path d="M{X-37} 174q4-5 14-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>')
 # a tea towel thrown over the edge at the right, a little crooked
 X=778+B
-a(f'<g transform="rotate(-3 {X} 160)"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="{INK}" opacity=".3" transform="translate(0 4)"/><clipPath id="tw"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z"/></clipPath><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="#fff6e0"/><g clip-path="url(#tw)">'+''.join(f'<rect x="{X-44+i*18}" y="120" width="9" height="80" fill="#e8402f" opacity=".72"/>' for i in range(6))+''.join(f'<rect x="{X-50}" y="{126+i*18}" width="100" height="9" fill="#e8402f" opacity=".5"/>' for i in range(5))+f'</g><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="none" stroke="{INK}" stroke-width="2.6"/></g>')
+a(f'<g transform="translate(0 18) rotate(-3 {X} 160)"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="{INK}" opacity=".3" transform="translate(0 4)"/><clipPath id="tw"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z"/></clipPath><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="#fff6e0"/><g clip-path="url(#tw)">'+''.join(f'<rect x="{X-44+i*18}" y="120" width="9" height="80" fill="#e8402f" opacity=".72"/>' for i in range(6))+''.join(f'<rect x="{X-50}" y="{126+i*18}" width="100" height="9" fill="#e8402f" opacity=".5"/>' for i in range(5))+f'</g><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="none" stroke="{INK}" stroke-width="2.6"/></g>')
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'+''.join(o)+'</svg>'
 I='#2a1420'
 DISH=f'''<svg xmlns="http://www.w3.org/2000/svg" width="520" height="262" viewBox="0 0 520 262"><defs>

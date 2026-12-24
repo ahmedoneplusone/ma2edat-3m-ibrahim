@@ -60,6 +60,7 @@ namespace Maeda.EditorTools
         /// <summary>The bot plays a spread of days with no upgrades, so a change to the kitchen's rules shows here first.</summary>
         static void Play(Type type)
         {
+            var trace = new System.Text.StringBuilder();
             var log = new System.Text.StringBuilder("day player wins stars left fed/goal angry\n");
             foreach (int day in new[] { 1, 2, 4, 6, 9, 12, 16, 20, 24, 28, 36, 44, 56 })
                 foreach (var (who, reaction) in new[] { ("quick", .55f), ("average", .9f) })
@@ -71,16 +72,18 @@ namespace Maeda.EditorTools
                         ForgetPictures(type.Assembly);
                         EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
                         var game = new GameObject("Game").AddComponent(type);
+                        if (day == 20 && who == "quick") type.GetField("SimLog").SetValue(null, (Action<string>)(m => trace.AppendLine(m)));
                         for (int run = 0; run < 3; run++)
                         {
                             var p = ((string)type.GetMethod("Simulate").Invoke(game, new object[] { day, reaction, day * 101 + run * 7 })).Split(' ');
                             wins += int.Parse(p[0]); stars += int.Parse(p[1]); left += float.Parse(p[2]); fed += int.Parse(p[3]); goal = p[4]; angry += int.Parse(p[5]);
                         }
+                        type.GetField("SimLog").SetValue(null, null);
                         log.AppendLine($"{day} {who} {wins}/3 {stars / 3:0.0} {left / 3:0} {fed / 3:0.0}/{goal} {angry / 3:0.0}");
                     }
                     catch (Exception e) { log.AppendLine($"{day} {who} error {e.InnerException?.Message ?? e.Message}"); }
                 }
-            File.WriteAllText("Logs/Review/bot.txt", log.ToString());
+            File.WriteAllText("Logs/Review/bot.txt", log.ToString()); File.WriteAllText("Logs/Review/bot_day20.txt", trace.ToString());
         }
 
         static void Shoot(string file, int w, int quality, int wide = 0)

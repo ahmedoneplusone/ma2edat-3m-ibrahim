@@ -481,7 +481,7 @@ namespace Maeda
                 for (int row = 0; row < rows.Length; row++)
                     for (int k = 0; k < rows[row]; k++)
                         Center(Spr(pile, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 27f, 176f - row * 17f, 38f);
-                float n = GroupWidth(Number(p, amount.ToString(), cx - 12f, 220f, OPanelItem + 2, 30f));
+                float n = SheetNumber(p, amount.ToString(), cx - 12f, 220f, OPanelItem + 2, 28f);
                 Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 12f + n / 2f + 19f, 220f, 25f);
                 if (i == 2) { Slice(p, "btn_red", cx - 62f, 122f, 58f, 24f, OPanelItem + 6); Word(p, "c_best", cx - 62f, 121f, OPanelItem + 7, 44f); }
                 SpriteRenderer face = null;
