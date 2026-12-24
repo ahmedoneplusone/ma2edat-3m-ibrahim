@@ -3321,7 +3321,9 @@ namespace Maeda
             Backdrop(p);
             int rows = Mathf.Min(items.Count, 2);
             string frame = "Web/order-help-" + (customer.gift ? "gift-" : "") + rows;
-            Stretch(Spr(p, frame, OPanel), 422f, 195f, 594f, 390f);
+            // The lesson capture is a 594 x 390 region at 2 px per unit, and it was taken when the card sat 16
+            // units higher: measured against the page today its paper runs 92 to 297 and the page's 108 to 313.
+            Stretch(Spr(p, frame, OPanel), 422f, 211f, 594f, 390f);
             PanelDismiss(p, () =>
             {
                 Sound.Play("button", ClickVolume);
@@ -5389,7 +5391,10 @@ namespace Maeda
             _panel.SetParent(_overlayRoot, false); _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
             Backdrop(p);
-            void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 195f, 594f, 390f);
+            // The recipe book capture is a 594 x 390 region at 1.5 px per unit; its card starts at 82 where the page's
+            // starts at 87, so the frame moves down 5. The card inside the capture is 240 tall against the page's 261
+            // today, which is content height: a longer recipe will look shorter than the page's until it is re-baked.
+            void ScreenArt(string art, int order) => Stretch(Spr(p, "Web/book-" + art, order), 422f, 200f, 594f, 390f);
             ScreenArt("frame", OPanel);
             PanelDismiss(p, () =>
             {
