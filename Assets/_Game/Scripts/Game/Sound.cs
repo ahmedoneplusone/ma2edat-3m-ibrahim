@@ -207,17 +207,17 @@ namespace Maeda
             sound.PlayMusic("play");
         }
 
-        /// <summary>Alternate the two approved web tracks for shifts; the web home screen has no music.</summary>
+        /// <summary>"menu" on the map and home, the two approved web tracks for shifts. The web home screen has no
+        /// music; the menu track is the port's own and is kept deliberately.</summary>
         public static void Music(string name) => I.PlayMusic(name);
 
         void PlayMusic(string name)
         {
             if (!Application.isPlaying) return;
-            if (name == "menu")
-            {
-                _music.Stop(); _musicB.Stop(); _musicName = null; _fade = 1f;
-                return;
-            }
+            // The menu track plays on the map and the home screen (Ahmed, 2026-12-24: "there was a main menu music and
+            // no longer is there"). The web has no menu music - audio.ts only starts a bayati theme once inStreet - so
+            // this is the port keeping the track it always had, not a parity change. The file is Music/menu.ogg as it
+            // sits on disk, untouched.
             if (name == "play") { _theme = NextTheme(_theme); name = "bayati" + _theme; }
             if (_musicName == name) return;
             var clip = Clip("Music/" + name);
@@ -235,7 +235,9 @@ namespace Maeda
         void UpdateMusicTransport()
         {
             if (_music.clip == null) return;
-            if (_inStreet && MusicOn) { if (!_music.isPlaying) _music.UnPause(); }
+            // The menu track is not tied to the street: it plays on the map, where _inStreet is false.
+            bool audible = _inStreet || _musicName == "menu";
+            if (audible && MusicOn) { if (!_music.isPlaying) _music.UnPause(); }
             else { _music.Pause(); _musicB.Pause(); }
         }
 
