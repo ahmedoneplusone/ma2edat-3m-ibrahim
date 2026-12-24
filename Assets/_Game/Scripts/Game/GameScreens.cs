@@ -303,7 +303,7 @@ namespace Maeda
             result.gameObject.SetActive(false);
             _hits.RemoveAll(hit => hit.layer == Layer.Panel);
             _panel = null;          // kept aside, not taken down: the result comes back exactly as it was
-            var p = OpenSheet("web receipt", "t_receipt", 660f, 296f, 212f, () =>
+            var p = OpenSheet("web receipt", "t_receipt", 660f, 258f, 193f, () =>
             {
                 ClosePanel();
                 if (result == null) return;

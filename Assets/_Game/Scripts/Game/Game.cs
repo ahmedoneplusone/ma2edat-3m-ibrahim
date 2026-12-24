@@ -3327,7 +3327,7 @@ namespace Maeda
                 float cx = cellLeft + cellW / 2f;
                 // A lone sandwich overhangs its ticket by 4.5% on each side. Keep shared columns separate.
                 // the sandwich pictures carry a margin of about a fifth, which a shared card cannot spare
-                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : it.kind == Kind.Half ? 1.24f : 1f;
+                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : it.kind == Kind.Half && !stack ? 1.24f : 1f;
                 bool tahini = it.kind == Kind.Half && (it.top & Topping.Tahini) != 0;
                 bool shatta = it.kind == Kind.Half && (it.top & Topping.Shatta) != 0;
                 if ((tahini || shatta) && it.HalfSprite().StartsWith("Sandwich/plate_"))

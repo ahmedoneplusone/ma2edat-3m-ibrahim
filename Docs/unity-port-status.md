@@ -34,6 +34,13 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - The compile check photographs every screen with a software renderer (`Editor/Review.cs`, `GameReview.cs`) and saves the pictures and tap areas in the run's `frames` artifact. It costs Linux minutes only.
 - The simulator flows in `StartScreenshotFlow` (settings, shop, weekly) still tap the old layouts and need updating before that workflow is used again.
 
+## Full review (24 December 2026, evening)
+
+- `GameReview.cs` now opens every state the game has: all seven districts, kitchen stages, every lesson, both result kinds with and without a video offer, tablets and wide phones, plus motions as rows of frames (`ReviewMotions`). Motion runs on `Game.Now`, which the review can drive.
+- Lessons, the order card, the recipe book, help, the receipt, the expansion and the shop are drawn by `GameScreens.cs` on the kit. Their old captures under `Resources/Art/Web` are only still loaded by the self tests.
+- Sheets open with `SheetIn` and close with `SheetOut`. Food flies to plates with `Toss`: the order counts from the tap and only the picture waits.
+- Notices (tasks, achievements) belong on the cart's front board, never over the customers' orders.
+
 ## Remaining work
 
 - Validate the new seven-neighborhood journey and eight-day route on phones, including locked levels, saved stars and the link to the existing map’s tasks, achievements and recipe book. Its artwork and round day buttons follow the web route; locked days use a smaller, legible lock icon.
