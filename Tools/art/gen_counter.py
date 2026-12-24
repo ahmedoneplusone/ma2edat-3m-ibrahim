@@ -44,9 +44,6 @@ for i in range(-1,30):
 for cx in (337,463,589):
     X=cx+B
     a(f'<ellipse cx="{X}" cy="180" rx="44" ry="11" fill="{INK}" opacity=".35"/><ellipse cx="{X}" cy="177" rx="42" ry="10" fill="#4a3a3c" stroke="{INK}" stroke-width="2.4"/><ellipse cx="{X}" cy="175.6" rx="35" ry="7" fill="#2a2023"/><path d="M{X-37} 174q4-5 14-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>')
-# a tea towel thrown over the edge at the right, a little crooked
-X=778+B
-a(f'<g transform="translate(0 18) rotate(-3 {X} 160)"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="{INK}" opacity=".3" transform="translate(0 4)"/><clipPath id="tw"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z"/></clipPath><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="#fff6e0"/><g clip-path="url(#tw)">'+''.join(f'<rect x="{X-44+i*18}" y="120" width="9" height="80" fill="#e8402f" opacity=".72"/>' for i in range(6))+''.join(f'<rect x="{X-50}" y="{126+i*18}" width="100" height="9" fill="#e8402f" opacity=".5"/>' for i in range(5))+f'</g><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="none" stroke="{INK}" stroke-width="2.6"/></g>')
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'+''.join(o)+'</svg>'
 I='#2a1420'
 DISH=f'''<svg xmlns="http://www.w3.org/2000/svg" width="520" height="262" viewBox="0 0 520 262"><defs>
@@ -59,11 +56,15 @@ DISH=f'''<svg xmlns="http://www.w3.org/2000/svg" width="520" height="262" viewBo
 <ellipse cx="260" cy="96" rx="253" ry="89" fill="url(#r)" stroke="{I}" stroke-width="9"/><ellipse cx="260" cy="97" rx="222" ry="68" fill="url(#w)" stroke="#123f96" stroke-width="5"/>
 <path d="M34 78Q70 26 196 16" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".85"/><circle cx="226" cy="15.500" r="5" fill="#fff" opacity=".85"/><path d="M78 118q30 28 96 38" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".9"/></svg>'''
 
+# a tea towel thrown over the edge at the right, a little crooked; the dish of the day takes its place
+X=60; o=[]; a=o.append
+a(f'<g transform="translate(0 -118) rotate(-3 {X} 160)"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="{INK}" opacity=".3" transform="translate(0 4)"/><clipPath id="tw"><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z"/></clipPath><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="#fff6e0"/><g clip-path="url(#tw)">'+''.join(f'<rect x="{X-44+i*18}" y="120" width="9" height="80" fill="#e8402f" opacity=".72"/>' for i in range(6))+''.join(f'<rect x="{X-50}" y="{126+i*18}" width="100" height="9" fill="#e8402f" opacity=".5"/>' for i in range(5))+f'</g><path d="M{X-41} 131q38-7 80 1q5 30 1 62h-80q-5-32-1-63Z" fill="none" stroke="{INK}" stroke-width="2.6"/></g>')
+TOWEL='<svg xmlns="http://www.w3.org/2000/svg" width="120" height="76" viewBox="0 0 120 76">'+''.join(o)+'</svg>'
 BADGE='<svg xmlns="http://www.w3.org/2000/svg" width="112" height="116" viewBox="0 0 28 29"><circle cx="14" cy="15" r="13" fill="#3a1a0c"/><circle cx="14" cy="13.4" r="11.6" fill="#fff"/><circle cx="14" cy="13.4" r="9.7" fill="#f0402f"/><path d="M7.500 10Q10 5.500 15 5.400" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></svg>'
 SHADE='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="96" viewBox="0 0 120 48"><defs><radialGradient id="s"><stop offset=".35" stop-color="#0b1c26" stop-opacity=".62"/><stop offset="1" stop-color="#0b1c26" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="24" rx="60" ry="24" fill="url(#s)"/></svg>'
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-    for name, art, w, h, k in (("counter", svg, W, H, 3), ("big_dish", DISH, 520, 262, 1), ("badge", BADGE, 112, 116, 1), ("shade", SHADE, 240, 96, 1)):
+    for name, art, w, h, k in (("counter", svg, W, H, 3), ("big_dish", DISH, 520, 262, 1), ("badge", BADGE, 112, 116, 1), ("towel", TOWEL, 120, 76, 4), ("shade", SHADE, 240, 96, 1)):
         g = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=k)
         g.set_content(f'<body style="margin:0;background:transparent">{art}'); g.screenshot(path=os.path.join(OUT, name + ".png"), omit_background=True); g.close()
     b.close()

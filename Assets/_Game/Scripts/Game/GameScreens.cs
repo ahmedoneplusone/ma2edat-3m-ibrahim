@@ -388,7 +388,7 @@ namespace Maeda
             var panel = OpenSheet("web upgrade shop", "t_shop", 780f, 334f, 204f, BackHome, true, _panel == null || _panel.name != "web upgrade shop");
             // the balance, and beside it the bigger cart: bought from this row, never from a screen of its own (Ahmed)
             var wallet = Slice(panel, "chip", 104f, 71f, 104f, 28f, OPanel + 3);
-            Center(Spr(panel, "Kit/round_plus", OPanel + 5), 54f, 70f, 34f);
+            Center(Spr(panel, "Kit/round_plus", OPanel + 5), 47f, 70f, 32f);
             AddHit(Layer.Panel, 38f, 49f, 120f, 40f, () => { Sound.Play("button", ClickVolume); Fx.Pop(wallet.transform, -.06f, .12f); ShowCoins(ShowShop); }, null, 5);
             Center(Spr(panel, "UI/icon_coin", OPanel + 4), 139f, 71f, 19f);
             Number(panel, Save.Coins.ToString(), 94f, 71f, OPanel + 4, 21f);

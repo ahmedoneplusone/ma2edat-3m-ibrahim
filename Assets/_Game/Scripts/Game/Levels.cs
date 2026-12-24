@@ -579,6 +579,7 @@ namespace Maeda
             d.total = 5 + Mathf.Min(28, n) / 2;
             d.goal = d.total - (n < 4 ? 1 : 2);
             d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);
+            if (n >= 9) d.time += 8f;      // the walk of fries and falafel through their big dishes
             d.patience = Mathf.Max(19f, 32f - n * .67f);
             d.slots = 3;
             d.plates = 3;

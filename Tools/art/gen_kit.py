@@ -39,6 +39,7 @@ CSS = FONT + """
 .w{padding:3px 5px 5px;line-height:1.32}
 .wt{font-size:27px;text-shadow:0 2.2px #911608}.wb{font-size:16px;text-shadow:0 1.7px 1px #0007}.ws{font-size:12.5px;text-shadow:0 1.3px 1px #0007}
 .h{font-size:16px;color:#713212}.n{font-size:13.5px;color:#713212}.s{font-size:12px;color:#8d5a34}.g{font-size:13px;color:#00725f}.r{font-size:13px;color:#c02d12}
+.tl{font-size:13px;color:#a4693c}
 .guide{font-size:12.5px;line-height:1.25;color:#2b1a10;background:#fff8e6;border:2px solid #2b1a10;border-radius:12px;padding:4px 10px 5px;text-align:center;white-space:pre}
 .guide:before{content:'';position:absolute;left:-9px;top:50%;margin-top:-2px;border:7px solid transparent;border-right:9px solid #2b1a10;border-left:0;border-top-width:5px}
 .guide:after{content:'';position:absolute;left:-5.5px;top:50%;margin-top:0;border:4.6px solid transparent;border-right:7px solid #fff8e6;border-left:0;border-top-width:3px}
@@ -110,7 +111,7 @@ words("h", rt_gift="قدّم طلب الصدقة عشان تكمّل اليوم"
       x_what="طبق رابع وبرّاد احتياطي"); words("n", x_how="لما البرّاد الكبير يفضى، الصغير هيملّاه لوحده")
 words("n", lk_0="الحكاية بتتفتح بعد أول زيارة", lk_1="الحكاية بتتفتح بعد 3 زيارات", lk_2="الحكاية بتتفتح بعد 7 زيارات", fl_1="فاضل زيارة واحدة على الحكاية الجاية", fl_2="فاضل زيارتين على الحكاية الجاية", fl_3="فاضل 3 زيارات على الحكاية الجاية", fl_4="فاضل 4 زيارات على الحكاية الجاية")
 
-words("n", tea_0="كوباية واحدة، ويغلي أسرع", tea_1="برّاد أكبر يصبّ كوبايتين", tea_2="كوبايتين، ويغلي أسرع كمان", tea_3="كوبايتين وغليان سريع", c_free="تقدر تكسب نفس العملات من اللعب", c_soon="الشراء لسه مقفول في نسخة التجربة")
+words("tl", tea_0="كوباية واحدة، ويغلي أسرع", tea_1="برّاد أكبر يصبّ كوبايتين", tea_2="كوبايتين، ويغلي أسرع كمان", tea_3="كوبايتين وغليان سريع",); words("n", c_free="تقدر تكسب نفس العملات من اللعب", c_soon="الشراء لسه مقفول في نسخة التجربة")
 words("wt", t_coins="عملات العربية"); words("wb", pr_150="$0.99", pr_400="$1.99", pr_900="$3.99"); words("ws", c_best="أوفر")
 LINES.update({"take_pan": "استوى! دوس عليه\nينزل في الطبق الكبير", "dish_fries": "خد بطاطس\nمن الطبق الكبير", "dish_falafel": "خد طعمية\nمن الطبق الكبير"})
 

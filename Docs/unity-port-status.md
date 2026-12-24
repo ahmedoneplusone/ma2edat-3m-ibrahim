@@ -52,3 +52,15 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Verify the shift receipt, order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
 - Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.
+
+## The new kitchen (Ahmed's layout, 24 Dec 2026)
+
+It no longer follows the web's play screen. All positions are in `Game.cs` near `StationBottom` and `PlateSpot`; the worktop art is `Kit/counter` (`Tools/art/gen_counter.py`), so the wooden board and the three burners must move together with the code.
+
+- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** kettle (far left), ful, bread, fries pan, falafel pan, egg pot, reserve kettle, dish of the day. Nothing may overlap, and a station keeps its place from its first day.
+- **Big dishes:** a ready pan is emptied into its dish by a tap (`Collect`); the dish holds 8 portions, does not burn, and shows its count. A tap on the dish gives one portion to a plate (`Portion`). A pan that does not fit stays in the pan and can still burn.
+- **Eggs** go into empty bread; ful and egg mix in either order. New sandwiches `eggs` and `eggsA` (tahini) from day 12. An egg tap looks at the orders to choose bread or an empty plate.
+- **Kettle:** 1 cup a boil. Upgrade 1 boils faster, 2 is the bigger kettle with 2 cups, 3 boils faster again.
+- **Station names** are gone; a note appears only when something is empty, filling or must be cleaned.
+- **Coin store:** `ShowCoins`, opened from the coin counter on the home screen and in the market. `CoinStore.Provider` is null in test builds, so the buttons only say that buying is closed.
+- The review also writes `bot.txt`: a bot plays 13 days at two speeds with no upgrades.

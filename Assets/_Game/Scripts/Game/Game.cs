@@ -901,7 +901,7 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _bin, _basket, _cook, _ladleFront, _wall, _kettle, _burner, _cheese, _cartBand, _plateGhost, _plateLock;
+        SpriteRenderer _bin, _basket, _cook, _ladleFront, _wall, _kettle, _burner, _cheese, _cartBand, _plateGhost, _plateLock, _towel;
         readonly SpriteRenderer[] _cartBands = new SpriteRenderer[6];
         SpriteRenderer _cartFringe, _cartLampLeft, _cartLampRight;
         SpriteRenderer _feature, _featureArt, _featureLabel;
@@ -1204,6 +1204,7 @@ namespace Maeda
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
 
             // Featured dishes sit on the cart's lower rail, clear of the worktop and all ingredient hit targets.
+            _towel = Stretch(Spr(_playRoot, "Kit/towel", OFront), 778f, 332f, 120f, 76f);
             _feature = Slice(_playRoot, "btn_orange", 778f, 329f, 108f, 58f, OStationTop);
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
@@ -2313,6 +2314,7 @@ namespace Maeda
             _reserve = new ReserveKettle();
             bool hasFeature = _def.featured != null;
             _feature.gameObject.SetActive(hasFeature);
+            _towel.gameObject.SetActive(!hasFeature);
             _featureArt.gameObject.SetActive(hasFeature);
             _featureLabel.gameObject.SetActive(hasFeature);
             if (hasFeature)
@@ -5025,8 +5027,8 @@ namespace Maeda
             Center(Spr(_mapRoot, "Text/chip_dark", OStation + 4), 584f, 31f, 30f);
             Center(Spr(_mapRoot, "UI/icon_coin", OStation + 5), 620f, 31f, 19f);
             _homeCoins = Number(_mapRoot, Save.Coins.ToString(), 570f, 32f, OStation + 5, 25f);
-            var plus = Center(Spr(_mapRoot, "Kit/round_plus", OStation + 6), 541f, 31f, 33f);
-            AddHit(Layer.Map, 526f, 9f, 118f, 44f, () => HomeAction(() => { Fx.Pop(plus.transform, -.07f, .14f); ShowCoins(BackHome); }), null, 3);
+            var plus = Center(Spr(_mapRoot, "Kit/round_plus", OStation + 6), 518f, 31f, 33f);
+            AddHit(Layer.Map, 499f, 9f, 145f, 44f, () => HomeAction(() => { Fx.Pop(plus.transform, -.07f, .14f); ShowCoins(BackHome); }), null, 3);
             AddHit(Layer.Map, 481f, 264f, 195f, 83f, () => HomeAction(() => Go(() => StartLevel(Save.Unlocked))), null, 2);
             AddHit(Layer.Map, 396f, 271f, 62f, 72f, () => HomeAction(() => { Fx.Pop(levels.transform, -.07f, .14f); _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); }), null, 2);
             AddHit(Layer.Map, 698f, 271f, 62f, 72f, () => HomeAction(() => { _marketFromHome = true; Fx.Pop(shop.transform, -.07f, .14f); ShowShop(); }), null, 2);
