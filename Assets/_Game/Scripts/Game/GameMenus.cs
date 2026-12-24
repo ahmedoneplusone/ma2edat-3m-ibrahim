@@ -103,11 +103,15 @@ namespace Maeda
             AddHit(Layer.Panel, left, top - 30f, w, h + 36f, () => { }, null, 1);
             if (dismiss) AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, () => { Sound.Play("button", ClickVolume); close(); }, null, 0);
             KitRound(p, "close", left + w - 8f, top + 8f, close, 9);
-            if (sound) Sound.Play("whoosh", .5f);
+            if (sound)
+            {
+                Sound.Play("whoosh", .5f);
+                SheetIn(p);
+            }
             return p;
         }
 
-        void BackHome() { ClosePanel(); _layer = Layer.Map; if (_homeActive) ShowHome(); else Go(ShowHome); }
+        void BackHome() { if (!_homeActive) { Go(ShowHome); return; } SheetOut(); ShowHome(false); }
 
         // ---------------------------------------------------------------- today: the daily gift and the three tasks
 
@@ -308,9 +312,9 @@ namespace Maeda
                 bool open = Friends.StoryOpen(visits, story);
                 float cy = 154f + story * 48f;
                 Slice(p, open ? "card" : "card_dim", 496f, cy, 420f, 42f, OPanelItem);
-                FitCenter(Spr(p, "Text/" + (open ? "friend_story_" + id + "_" + story : "friend_locked_" + story), OPanelItem + 1), 496f, cy, 396f);
+                FitCenter(Spr(p, open ? "Text/friend_story_" + id + "_" + story : "Kit/w_lk_" + story, OPanelItem + 1), 496f, cy, 396f);
             }
-            FitCenter(Spr(p, left > 0 ? "Text/friend_left_" + Mathf.Min(left, 4) : "Text/friend_family", OPanelItem + 1), 496f, 312f, 400f);
+            FitCenter(Spr(p, left > 0 ? "Kit/w_fl_" + Mathf.Min(left, 4) : "Text/friend_family", OPanelItem + 1), 496f, 312f, 400f);
         }
 
         // ---------------------------------------------------------------- the cart's designs
@@ -463,7 +467,7 @@ namespace Maeda
 
         void ResumeFromPause()
         {
-            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+            SheetOut(); _layer = Layer.Play; _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
         }
 
         void RequestLeave(bool retry)

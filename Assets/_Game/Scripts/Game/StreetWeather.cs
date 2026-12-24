@@ -94,7 +94,8 @@ namespace Maeda
             foreach (var sr in _rain) sr.gameObject.SetActive(rain);
             foreach (var sr in _ripples) sr.gameObject.SetActive(rain);
             var hazeArt = haze ? Art("haze-" + kind) : null;
-            foreach (var sr in _haze) { sr.sprite = hazeArt; sr.gameObject.SetActive(haze); }
+            // the haze is weather, not a curtain: at full strength it greyed the customers and their faces
+            foreach (var sr in _haze) { sr.sprite = hazeArt; sr.gameObject.SetActive(haze); sr.color = new Color(1f, 1f, 1f, kind == "mist" ? .4f : .55f); }
             for (int i = 0; i < _leaves.Length; i++)
             {
                 _leaves[i].sprite = kind == "spring" ? _spring : i % 2 == 1 ? _gold : _green;

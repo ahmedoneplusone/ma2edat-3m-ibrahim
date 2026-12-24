@@ -55,12 +55,30 @@ namespace Maeda
         public static float EaseOutBack(float t) { const float c = 1.70158f; t -= 1f; return 1f + (c + 1f) * t * t * t + c * t * t; }
         public static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
 
+        /// <summary>
+        /// A group is a bare transform at the screen's corner with its pictures placed by their own positions, so scaling
+        /// it slid everything out of that corner. This moves the group's origin to the middle of what it draws, and the
+        /// pictures stay exactly where they were.
+        /// </summary>
+        static void Recentre(Transform tr)
+        {
+            if (tr.TryGetComponent<SpriteRenderer>(out _) || tr.childCount == 0) return;
+            var parts = tr.GetComponentsInChildren<SpriteRenderer>();
+            Bounds b = default; bool any = false;
+            foreach (var p in parts) { if (p.sprite == null) continue; if (any) b.Encapsulate(p.bounds); else { b = p.bounds; any = true; } }
+            if (!any) return;
+            var at = new Vector3[tr.childCount];
+            for (int i = 0; i < at.Length; i++) at[i] = tr.GetChild(i).position;
+            tr.position = new Vector3(b.center.x, b.center.y, tr.position.z);
+            for (int i = 0; i < at.Length; i++) tr.GetChild(i).position = at[i];
+        }
+
         /// <summary>A quick bounce in size around the object's current scale.</summary>
         public static void Pop(Transform tr, float amount = 0.14f, float dur = 0.26f)
         {
             if (tr == null) return;
             if (!tr.TryGetComponent<PopBase>(out var holder)) holder = tr.gameObject.AddComponent<PopBase>();
-            if (!holder.busy) holder.baseScale = tr.localScale;
+            if (!holder.busy) { Recentre(tr); holder.baseScale = tr.localScale; }
             holder.busy = true;
             holder.token++;
             int token = holder.token;
@@ -83,6 +101,7 @@ namespace Maeda
         public static void SpringIn(Transform tr, float dur = 0.32f, float from = 0.7f)
         {
             if (tr == null) return;
+            Recentre(tr);
             Vector3 b = tr.localScale;
             float t = 0f;
             tr.localScale = b * from;
@@ -136,6 +155,47 @@ namespace Maeda
                 if (k >= 1f) { Kill(tr.gameObject); return false; }
                 return true;
             });
+        }
+
+        /// <summary>Tucks a group or picture away to nothing around its middle, then removes it.</summary>
+        public static void ShrinkAway(Transform tr, float dur = .16f)
+        {
+            if (tr == null) return;
+            Recentre(tr);
+            Vector3 b = tr.localScale; float t = 0f;
+            Run(dt =>
+            {
+                if (tr == null) return false;
+                t += dt; float k = Mathf.Clamp01(t / dur);
+                tr.localScale = b * Mathf.Max(.001f, 1f - k * k);
+                if (k >= 1f) { Kill(tr.gameObject); return false; }
+                return true;
+            });
+        }
+
+        /// <summary>A few drops of colour thrown along an arc: food going from its station onto a plate.</summary>
+        public static void Drops(Transform parent, Vector3 from, Vector3 to, Color color, int count, float size, int order, float dur = .2f)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var sr = new GameObject("drop").AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(parent, false);
+                sr.sprite = Dot(); sr.sortingOrder = order;
+                sr.color = Color.Lerp(color, Color.white, UnityEngine.Random.value * .25f);
+                float s = size * UnityEngine.Random.Range(.6f, 1.15f) / Mathf.Max(.01f, sr.sprite != null ? sr.sprite.bounds.size.x : 1f);
+                sr.transform.localScale = new Vector3(s, s, 1f);
+                sr.transform.position = from;
+                var end = to + (Vector3)(UnityEngine.Random.insideUnitCircle * .16f);
+                var tr = sr.transform; float t = -i * .012f, lift = UnityEngine.Random.Range(.25f, .5f);
+                Run(dt =>
+                {
+                    if (tr == null) return false;
+                    t += dt; float k = Mathf.Clamp01(t / dur);
+                    tr.position = Vector3.Lerp(from, end, k) + new Vector3(0f, Mathf.Sin(k * Mathf.PI) * lift, 0f);
+                    if (k >= 1f) { Kill(tr.gameObject); return false; }
+                    return true;
+                });
+            }
         }
 
         static Sprite _puff, _dot;

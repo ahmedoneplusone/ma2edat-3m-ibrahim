@@ -19,7 +19,7 @@ namespace Maeda
             "home", "home_new", "today", "today_taken", "notebook", "notebook_new", "goals", "achievements", "friend", "finish", "finish_locked", "book",
             "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
             "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
-            "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn",
+            "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn", "goal", "recipe_2", "tickets",
             "play_4", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
             "kitchen_cooking", "kitchen_ready", "kitchen_burnt", "kitchen_empty", "kitchen_plates", "kitchen_plates_expanded", "mood_low", "mood_dots", "time_low",
             "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_max", "shop_expanded", "finish_need",
@@ -31,7 +31,7 @@ namespace Maeda
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15" };
+        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12" };
 
         public void ReviewStep(float seconds)
         {
@@ -128,8 +128,15 @@ namespace Maeda
                 case "win_2": Won(12, 2); break;
                 case "win_hood": Won(16, 3); break;
                 case "win_final": Won(56, 3); break;
-                case "win_ad": Shift(12); _mode = Mode.Won; _fed = 7; _coins = 63; ShowWinLegacy(2); break;
-                case "lose_ad": Shift(12); _mode = Mode.Lost; _fed = 4; _coins = 31; ShowLoseLegacy(); break;
+                case "win_ad": case "lose_ad":
+                    Shift(12); Ads.Provider = new ReviewAds(); _mode = name == "win_ad" ? Mode.Won : Mode.Lost; _fed = 7; _coins = 63; _timeLeft = 0f;
+                    ShowWebResult(name == "win_ad", name == "win_ad" ? 2 : 0); Ads.Provider = null; break;
+                case "goal": Shift(12); GoalBanner(); break;
+                case "recipe_2": Shift(13); _slots[2].items = new List<Item> { LevelDef.Code("falafelAH"), Item.Teas(1) }; _slots[2].served = new bool[2]; BuildTicket(_slots[2]); ShowRecipe(_slots[2]); break;
+                case "tickets":
+                    Shift(23); var pairs = new[] { new[] { "falafelAH", "tea" }, new[] { "foulEgg", "friesH" }, new[] { "foulEgg" } };
+                    for (int i = 0; i < 3; i++) if (_slots[i] != null) { _slots[i].items = new List<Item>(); foreach (var k in pairs[i]) _slots[i].items.Add(LevelDef.Code(k)); _slots[i].served = new bool[_slots[i].items.Count]; _slots[i].gift = _slots[i].driver = false; BuildTicket(_slots[i]); }
+                    break;
                 case "friend_new": ShowFriends(3); break;
                 case "book_0": case "book_3": case "book_10": case "book_12": ShowBook(int.Parse(name.Substring(5))); break;
                 case "days_0": case "days_1": case "days_3": case "days_4": case "days_5": case "days_6": ReviewProgress(56, 900, 0, 9); _journeyHood = name[5] - '0'; ShowJourney(true); break;
@@ -140,6 +147,8 @@ namespace Maeda
                 case "move_fill": Shift(12); _shiftStarted = true; _selected = 0; _plates[0].content = Item.Half(0); RefreshKitchen(); TapFoul(); break;
                 case "move_sheet": ShowNotebook(0); break;
                 case "move_home": break;
+                case "move_goal": Shift(12); GoalBanner(); break;
+                case "move_cook": Shift(21); _shiftStarted = true; Fill(CookState.Ready); _fries.t = _fries.burnTime - 2f; Cheer(); break;
                 case "move_win": Won(12, 3); break;
                 case "home": case "home_new": break;
                 case "notebook": case "notebook_new": ShowNotebook(0); break;
@@ -172,7 +181,7 @@ namespace Maeda
                     Shift(12); _mode = Mode.Won; _fed = 7; _coins = 63; _tips = 9; _serviceTime = 61f; _wasted = 1; _perfect = 3;
                     _sales.Clear(); RecordSale(LevelDef.Code("falafelAH"));
                     ShowWin(name == "win_1" ? 1 : 3); if (name == "receipt") ShowReceipt(); break;
-                case "lose": Shift(12); _mode = Mode.Lost; _fed = 4; _coins = 31; ShowLose(); break;
+                case "lose": Shift(12); _mode = Mode.Lost; _fed = 4; _coins = 31; ShowWebResult(false, 0); break;
                 case "recipe": Shift(20); ShowRecipe(_slots[2]); break;
                 case "play_expanded":
                     PlayerPrefs.SetInt("maeda.expanded", 1); Shift(25); PlayerPrefs.SetInt("maeda.expanded", 0); break;
@@ -185,6 +194,12 @@ namespace Maeda
                     PlayerPrefs.DeleteKey("maeda.lesson." + lesson.Substring(7)); StartLevel(int.Parse(lesson.Substring(7))); break;
                 default: Shift(int.Parse(name.Substring(5), CultureInfo.InvariantCulture)); break;
             }
+        }
+
+        sealed class ReviewAds : Ads.IRewardedProvider
+        {
+            public bool Ready => true;
+            public void Show(string placement, Action<bool> done) { }
         }
 
         /// <summary>Runs the opening motions out, so the picture shows the screen at rest.</summary>
