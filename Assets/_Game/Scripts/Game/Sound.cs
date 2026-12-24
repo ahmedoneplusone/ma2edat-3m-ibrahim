@@ -221,7 +221,9 @@ namespace Maeda
             if (name == "play") { _theme = NextTheme(_theme); name = "bayati" + _theme; }
             if (_musicName == name) return;
             var clip = Clip("Music/" + name);
-            if (clip == null) return;
+            // A missing menu track used to mean a silent menu with nothing said. Any of the game's own tracks beats that.
+            if (clip == null && name == "menu") clip = Clip("Music/bayati1");
+            if (clip == null) { Debug.LogError("[Maeda] no music for " + name); return; }
             _musicName = name;
             (_music, _musicB) = (_musicB, _music);
             _music.clip = clip;

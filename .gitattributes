@@ -365,3 +365,6 @@ Assets/_Game/Resources/Art/UI/ticket_paper.png filter=lfs diff=lfs merge=lfs -te
 Assets/_Game/Resources/Art/UI/ticket_paper_guest.png filter=lfs diff=lfs merge=lfs -text
 Assets/_Game/Resources/Art/UI/timer_done.png filter=lfs diff=lfs merge=lfs -text
 Assets/_Game/Resources/Art/UI/timer_track.png filter=lfs diff=lfs merge=lfs -text
+
+# The menu track, kept out of LFS so a build can never ship a pointer in its place
+Assets/_Game/Resources/Audio/Music/menu.ogg binary -filter -lfs

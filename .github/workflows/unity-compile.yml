@@ -15,7 +15,7 @@ name: Unity compile check
 on:
   workflow_dispatch:
   push:
-    branches: [unity/parity]
+    branches: [unity/parity, claude/ui-pass]
 
 permissions:
   contents: read
@@ -105,6 +105,7 @@ jobs:
           name: frames-${{ github.run_number }}
           path: |
             Logs/Shots
+            Logs/Review
             Logs/selftest.txt
             Logs/shots.log
             Logs/activate.log

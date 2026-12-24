@@ -18,7 +18,7 @@ namespace Maeda
     /// designs); D() turns them into world units (0.01 per design unit, y up). Sprites drawn in a design box have
     /// their pivot on the box's bottom-left corner (see ArtImport), so Box() places them by (left, bottom).
     /// </summary>
-    public sealed class Game : MonoBehaviour
+    public sealed partial class Game : MonoBehaviour
     {
         // ---------------------------------------------------------------- boot
 

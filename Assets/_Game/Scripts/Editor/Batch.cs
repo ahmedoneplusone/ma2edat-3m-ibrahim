@@ -28,6 +28,10 @@ namespace Maeda.EditorTools
                         if (line.StartsWith("FAIL", StringComparison.Ordinal)) Debug.LogError(line);
                     code = 1;
                 }
+                // The runner has a software renderer, so the same licensed process can photograph every screen.
+                // A screen that throws is logged and skipped: a picture is evidence, not a gate.
+                try { Review.Render(); }
+                catch (Exception e) { Debug.LogWarning("[Maeda] review frames failed: " + e); }
             }
             catch (Exception e)
             {
