@@ -393,7 +393,7 @@ namespace Maeda
             }
             Price(p, _coins, 278f, 180f, 18f);
             if (_weeklyPrizeEarned || _dailyFastBonus)
-                Fit(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Text/fast_daily_bonus", OPanelItem), W / 2f, 249f, 330f, 19f);
+                Fit(Spr(p, _weeklyPrizeEarned ? "Text/weekly_prize_earned" : "Kit/w_rt_fast", OPanelItem), W / 2f, 249f, 330f, 19f);
             KitButton(p, "green", "b_again", W / 2f + 46f, 294f, 190f, 42f, () => { var mode = _variant; ClosePanel(); StartLevel(_level, mode); });
             KitRound(p, "home", W / 2f - 92f, 294f, home);
         }
