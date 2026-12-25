@@ -191,6 +191,13 @@ workflows:
           BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")
           # The name the build number in Version.cs asks for: ibrahim<NN>-Unsigned.ipa
           NAME="ibrahim${BUNDLE_VERSION}-Unsigned.ipa"
+          # Xcode leaves every private symbol in when signing is off: 43 MB of names the phone never reads. They are
+          # kept apart, for reading crash reports, and taken out of the app.
+          CORE="$APP/Frameworks/UnityFramework.framework/UnityFramework"
+          ditto -c -k "$CORE" UnityFramework-symbols.zip
+          xcrun strip -x -S "$CORE"
+          lipo "$CORE" -verify_arch arm64
+          ls -la "$CORE"
           rm -rf Payload && mkdir -p Payload
           ditto "$APP" "Payload/$(basename "$APP")"
           ditto -c -k --sequesterRsrc --keepParent Payload "$NAME"

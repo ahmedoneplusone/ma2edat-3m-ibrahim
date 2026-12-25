@@ -19,6 +19,10 @@ namespace Maeda.EditorTools
             var screens = (string[])type.GetField("ReviewScreens").GetValue(null);
             Directory.CreateDirectory("Logs/Review");
             GameSetup.CreateMainScene();
+            // Anything the screens, the bot or the lessons ask for that is not in the project ends up in one file.
+            var missing = new System.Collections.Generic.SortedSet<string>();
+            Application.LogCallback watch = (text, stack, kind) => { if (text.Contains("missing sprite") || text.Contains("no atlas at")) missing.Add(text); };
+            Application.logMessageReceived += watch;
             foreach (string name in screens)
             {
                 try
@@ -54,6 +58,8 @@ namespace Maeda.EditorTools
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
             Play(type);
+            Application.logMessageReceived -= watch;
+            File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
             PlayerPrefs.DeleteAll();
         }
 

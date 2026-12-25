@@ -21,10 +21,21 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
+
+        /// <summary>Small detailed pictures under 36 dB in ASTC 4x4 (see OnPreprocessTexture).</summary>
+        static readonly HashSet<string> KeepRaw = new HashSet<string>
+        {
+            "Sandwich/plate_falafelAHLT.png", "Sandwich/ticket_falafelAHL.png", "Sandwich/ticket_falafelAHLT.png",
+            "Sandwich/ticket_falafelAL.png", "Sandwich/ticket_falafelALT.png", "Sandwich/ticket_falafelHL.png",
+            "Sandwich/ticket_falafelHLT.png", "Sandwich/ticket_falafelL.png", "Sandwich/ticket_falafelLT.png",
+            "Sandwich/ticket_foulEggH.png", "Web/journey-stop-3-current.png", "Web/journey-stop-3-past.png",
+            "Web/journey-stop-4-current.png", "Web/journey-stop-4-past.png", "Web/journey-stop-5-current.png",
+            "Web/journey-stop-5-past.png", "Web/journey-stop-6-current.png", "Web/journey-stop-6-past.png",
+        };
 
         [Serializable] class Entry { public string file; public float designW, designH, pad, scale, pixels; public string viewBox; }
         [Serializable] class ManifestFile { public Entry[] sprites; }
@@ -190,8 +201,8 @@ namespace Maeda.EditorTools
             // Quality, not layout: the art is authored at 3 to 4 source pixels per design unit and a modern phone
             // draws the 844 x 390 design at about 3.1, so most sprites are downscaled a little on screen. Without
             // mipmaps that aliases (the plate's engraving and the background art shimmer worst), and CompressedHQ
-            // puts ASTC block artefacts on top of the flat metal. Mips plus trilinear for the downscale,
-            // uncompressed so nothing is added on top of the art.
+            // puts ASTC block artefacts on top of the flat metal. Mips plus trilinear for the downscale.
+            // The master format stays uncompressed; the phone gets ASTC 4x4 at the best quality instead, below.
             ti.mipmapEnabled = true;
             ti.filterMode = FilterMode.Trilinear;
             ti.alphaIsTransparency = true;
@@ -202,6 +213,16 @@ namespace Maeda.EditorTools
             ti.maxTextureSize = rel.StartsWith("Sandwich/plate_") ? 512 : 4096;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.crunchedCompression = false;
+            // 0.7.0 shipped every picture as raw RGBA with mips: 1.4 GB on the phone and four times the memory per
+            // picture. ASTC 4x4 is a quarter of that. Measured over all the art it averages 46 dB against the
+            // original, which is not visible at the size it is drawn; the few small pictures that lose the most
+            // stay raw, because together they cost about a megabyte.
+            var ios = ti.GetPlatformTextureSettings("iPhone");
+            ios.overridden = true;
+            ios.maxTextureSize = ti.maxTextureSize;
+            ios.format = KeepRaw.Contains(rel) ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_4x4;
+            ios.compressionQuality = 100;
+            ti.SetPlatformTextureSettings(ios);
             ti.spritePixelsPerUnit = pxPerUnit / WorldPerDesignUnit;
 
             var s = new TextureImporterSettings();

@@ -72,3 +72,12 @@ It no longer follows the web's play screen. All positions are in `Game.cs` near 
 - **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule).
 - After a pause a running shift counts 3, 2, 1. The market can be opened from the result when an upgrade is affordable. The screen stays awake during a shift.
 - **Music:** `menu`, `day1`, `day2`, written in `Tools/art/gen_music.py` and rendered with the FluidR3 GM soundfont (MIT). It plays 8% faster in the last 15 seconds.
+
+## Size of the app
+
+0.7.0 was a 243 MB download and 1.48 GB on the phone. Measured from that ipa: 1.42 GB was pictures stored as raw RGBA, half of them pictures no screen asks for any more, and 43 MB was private symbols.
+
+- **Old art is gone from `Resources`.** Everything under `Resources` ships whether it is used or not, so 779 pictures that no code names (the web lesson cards, the old shop, skip and expansion sheets, the old customers...), a second copy of the sounds and five design pages were removed. They are in the history before this change. When a screen is replaced, take its old pictures out too.
+- **The phone gets ASTC 4x4** (`ArtImport`), a quarter of the memory. 46 dB on average against the original; 18 small detailed pictures stay raw (`KeepRaw`).
+- **Private symbols are stripped** while packaging the ipa. The full file is kept with the run as `unity-ios-symbols-*`, for reading crash reports.
+- The cloud check fails if a screen, the bot or a lesson asks for a picture that is not in the project (`Logs/Review/missing_art.txt`).

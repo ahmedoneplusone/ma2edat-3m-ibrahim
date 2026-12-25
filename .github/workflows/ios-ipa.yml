@@ -85,6 +85,13 @@ jobs:
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
           IPA="Ma2edat3mIbrahim-$VERSION.ipa"
           echo "IPA=$IPA" >> "$GITHUB_ENV"
+          # Xcode leaves every private symbol in when signing is off: 43 MB of names the phone never reads. They are
+          # kept apart, for reading crash reports, and taken out of the app.
+          CORE="$APP/Frameworks/UnityFramework.framework/UnityFramework"
+          ditto -c -k "$CORE" UnityFramework-symbols.zip
+          xcrun strip -x -S "$CORE"
+          lipo "$CORE" -verify_arch arm64
+          ls -la "$CORE"
           mkdir -p Payload
           ditto "$APP" "Payload/$(basename "$APP")"
           ditto -c -k --sequesterRsrc --keepParent Payload "$IPA"
@@ -98,6 +105,12 @@ jobs:
             ${{ env.IPA }}
             ${{ env.IPA }}.sha256
           retention-days: 14
+      - name: Keep the symbols for crash reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-ios-symbols-${{ github.run_id }}
+          path: UnityFramework-symbols.zip
+          retention-days: 90
       - name: Publish download to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

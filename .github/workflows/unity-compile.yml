@@ -98,6 +98,11 @@ jobs:
             exit 1
           fi
 
+      - name: Fail here if a screen asked for a picture that is not in the project
+        run: |
+          cat Logs/Review/missing_art.txt
+          head -n 1 Logs/Review/missing_art.txt | grep -q '^0 missing'
+
       - name: Keep the frames and the self-test report
         if: always()
         uses: actions/upload-artifact@v4
