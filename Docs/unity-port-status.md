@@ -77,6 +77,7 @@ It no longer follows the web's play screen. All positions are in `Game.cs` near 
 
 0.7.0 was a 243 MB download and 1.48 GB on the phone. Measured from that ipa: 1.42 GB was pictures stored as raw RGBA, half of them pictures no screen asks for any more, and 43 MB was private symbols.
 
+- **Mipmaps keep a picture raw.** Unity compresses a picture with mipmaps only when both sides are powers of two, and it says nothing otherwise; `GetPlatformTextureSettings` still reports ASTC. That is why every build up to 0.8.0 carried about 730 MB of raw pictures. Only pictures drawn at about a third of their size keep mipmaps now (`ArtImport.Shrunk`); the review writes how small each one is drawn into `scale.txt`, and the build log says how much is still raw.
 - **Old art is gone from `Resources`.** Everything under `Resources` ships whether it is used or not, so 779 pictures that no code names (the web lesson cards, the old shop, skip and expansion sheets, the old customers...), a second copy of the sounds and five design pages were removed. They are in the history before this change. When a screen is replaced, take its old pictures out too.
 - **The phone gets ASTC 4x4** (`ArtImport`), a quarter of the memory. 46 dB on average against the original; 18 small detailed pictures stay raw (`KeepRaw`).
 - **Private symbols are stripped** while packaging the ipa. The full file is kept with the run as `unity-ios-symbols-*`, for reading crash reports.

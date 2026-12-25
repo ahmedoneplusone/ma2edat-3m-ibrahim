@@ -21,7 +21,7 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -37,10 +37,15 @@ namespace Maeda.EditorTools
             "Web/journey-stop-5-past.png", "Web/journey-stop-6-current.png", "Web/journey-stop-6-past.png",
         };
 
-        /// <summary>Pictures drawn at under half their size somewhere (Logs/Review/scale.txt), see OnPreprocessTexture.</summary>
-        static readonly HashSet<string> Shrunk = new HashSet<string>
+        /// <summary>Pictures drawn at about a third of their size or less (Logs/Review/scale.txt), see OnPreprocessTexture.</summary>
+        static readonly HashSet<string> Small = new HashSet<string>
         {
+            "Web/chili_art.png", "Web/tahini_art.png", "Web/kettle.png", "Web/plate.png", "Web/pot.png", "Web/friestwo.png",
+            "Web/basket.png", "Web/greens.png", "Web/tomatoes.png", "Web/tea.png", "Web/bowl.png", "Fx/puff.png", "Fx/dot.png",
+            "Fx/gear.png", "Special/cheese.png", "Special/aubergine.png", "Kit/check.png", "Text/recipe_badge.png", "Text/signw_plus.png",
         };
+        static bool Shrunk(string rel) => Small.Contains(rel) || rel.StartsWith("UI/") || rel.StartsWith("Kit/mood_")
+            || rel.StartsWith("Text/latin_");
 
         [Serializable] class Entry { public string file; public float designW, designH, pad, scale, pixels; public string viewBox; }
         [Serializable] class ManifestFile { public Entry[] sprites; }
@@ -205,11 +210,12 @@ namespace Maeda.EditorTools
             ti.spriteImportMode = SpriteImportMode.Single;
             // Unity compresses a picture that has mipmaps only when both its sides are powers of two, and says nothing
             // when they are not: until 0.8.0 all of this art went to the phone as raw RGBA because of that (a probe on
-            // the build machine, 25 Dec 2026). Mipmaps only help a picture drawn at under half its size. The art is
+            // the build machine, 25 Dec 2026). Mipmaps only help a picture drawn at well under half its size. The art is
             // authored at 3 to 4 pixels per design unit and phones draw 2 to 3.3, so nearly everything is above that.
-            // The pictures that are drawn smaller are in Shrunk; they keep their mipmaps and stay raw. The review
-            // writes what it saw into Logs/Review/scale.txt, so the list can be checked after new art.
-            bool shrunk = Shrunk.Contains(rel) || ti.userData == "mipmaps";
+            // The ones that Shrunk names are drawn smaller; they keep their mipmaps and stay raw. The review
+            // writes what it saw into Logs/Review/scale.txt, so the list can be checked
+            // after new art. Side by side on a phone and a small phone the rest looks the same, a little sharper if anything.
+            bool shrunk = Shrunk(rel);
             ti.mipmapEnabled = shrunk;
             ti.filterMode = shrunk ? FilterMode.Trilinear : FilterMode.Bilinear;
             ti.alphaIsTransparency = true;
@@ -217,14 +223,13 @@ namespace Maeda.EditorTools
             // Sandwiches are drawn at about 105 design units wide on the prep counter. 512 source pixels
             // retains detail even on high-density phones and avoids keeping a 1700px RGBA texture for every recipe.
             // The original source files remain full resolution in the repository.
-            ti.maxTextureSize = rel.StartsWith("Sandwich/plate_") ? 512 : 4096;
+            ti.maxTextureSize = rel.StartsWith("Sandwich/plate_") || rel == "Web/chili_art.png" || rel == "Web/tahini_art.png" ? 512 : 4096;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.crunchedCompression = false;
             // 0.7.0 shipped every picture as raw RGBA with mips: 1.4 GB on the phone and four times the memory per
             // picture. ASTC 4x4 is a quarter of that. Measured over all the art it averages 46 dB against the
             // original, which is not visible at the size it is drawn; the few small pictures that lose the most
             // stay raw, because together they cost about a megabyte.
-            // The name is "iOS" since Unity 6; "iPhone", which the manual still lists, is ignored without a word.
             var ios = ti.GetPlatformTextureSettings("iOS");
             ios.overridden = true;
             ios.maxTextureSize = ti.maxTextureSize;

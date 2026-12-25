@@ -66,7 +66,7 @@ namespace Maeda.EditorTools
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             EditorUserBuildSettings.development = false;
             const string dir = "Builds/iOS/Xcode";
-            SqueezePictures();
+            CountRawPictures();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = Scenes(),
@@ -82,37 +82,25 @@ namespace Maeda.EditorTools
         }
 
         /// <summary>
-        /// The pictures must reach the phone as ASTC 4x4, a quarter of their raw size. 0.7.1 went out raw without a word,
-        /// so this says what the importer has, switches compression on if this machine imports without it, and imports
-        /// the art again when that made a difference. It never stops a build: a big game is better than none.
+        /// The pictures must reach the phone as ASTC 4x4, a quarter of their raw size. Up to 0.8.0 nearly all of them went
+        /// out raw without a word (see ArtImport), so every build now says how much is still raw and which ones. It never
+        /// stops a build: a big game is better than none.
         /// </summary>
-        static void SqueezePictures()
+        static void CountRawPictures()
         {
-            const string Pref = "kCompressTexturesOnImport";
-            string path = ArtImport.Root + "Kit/counter.png";
-            string Format() { var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path); return t == null ? "missing" : t.format.ToString(); }
-            void Say(string when)
+            long raw = 0, packed = 0; var big = new System.Collections.Generic.List<(long size, string path)>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ArtImport.Root.TrimEnd('/') }))
             {
-                var ti = (TextureImporter)AssetImporter.GetAtPath(path);
-                foreach (string name in new[] { "iOS", "iPhone" })
-                {
-                    var p = ti.GetPlatformTextureSettings(name);
-                    Debug.Log($"[Maeda] pictures {when}: {Format()}; {name} -> name {p.name} overridden {p.overridden} format {p.format} max {p.maxTextureSize}");
-                }
-                Debug.Log($"[Maeda] pictures {when}: on import {EditorPrefs.GetBool(Pref, true)} (set {EditorPrefs.HasKey(Pref)}), build override {EditorUserBuildSettings.overrideTextureCompression}, automatic {ti.GetAutomaticFormat("iOS")}, target {EditorUserBuildSettings.activeBuildTarget}");
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (t == null) continue;
+                long pixels = (long)t.width * t.height * (t.mipmapCount > 1 ? 4 : 3) / 3;
+                if (t.format == TextureFormat.ASTC_4x4) packed += pixels;
+                else { raw += pixels * 4; big.Add((pixels * 4, path.Substring(ArtImport.Root.Length) + " " + t.format)); }
             }
-            Say("before");
-            if (Format() == TextureFormat.ASTC_4x4.ToString()) return;
-            EditorPrefs.SetBool(Pref, true);
-            EditorUserBuildSettings.overrideTextureCompression = default;       // no override
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            Say("after");
-            if (Format() != TextureFormat.ASTC_4x4.ToString())
-            {
-                Debug.LogWarning("[Maeda] the pictures are still not ASTC 4x4 after a second import; the player build may still compress them, see the weight below.");
-                return;
-            }
-            AssetDatabase.ImportAsset(ArtImport.Root.TrimEnd('/'), ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            big.Sort((a, b) => b.size.CompareTo(a.size));
+            Debug.Log($"[Maeda] pictures: {packed >> 20} MB as ASTC, {raw >> 20} MB raw in {big.Count}: {string.Join(", ", big.Take(12).Select(p => p.path))}");
+            if (raw > 60 << 20) Debug.LogWarning("[Maeda] too many raw pictures: a picture with mipmaps is only compressed when both sides are powers of two, see ArtImport.");
         }
 
         static void WeighPictures(string dir)

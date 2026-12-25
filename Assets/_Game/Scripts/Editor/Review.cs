@@ -12,7 +12,7 @@ namespace Maeda.EditorTools
     /// </summary>
     public static class Review
     {
-        static readonly string[] PhoneSize = { "home", "kitchen_full", "play_20", "busy", "tickets", "shop_1", "notebook", "journey", "journey_days", "finish", "book", "coins", "win_3", "today" };
+        static readonly string[] PhoneSize = { "home", "kitchen_full", "tickets", "shop_1", "book" };
 
         public static void Render()
         {
@@ -66,7 +66,6 @@ namespace Maeda.EditorTools
             }
             Film(type, 29, 22f);
             WriteScales();
-            WithMipmaps(type);
             Play(type);
             Application.logMessageReceived -= watch;
             File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
@@ -172,32 +171,6 @@ namespace Maeda.EditorTools
                 if (k < .02f) continue;      // on its way in or out
                 path = path.Substring(ArtImport.Root.Length);
                 if (!_scales.TryGetValue(path, out var had) || k < had.scale) _scales[path] = (k, where + " " + r.name);
-            }
-        }
-
-        /// <summary>The same screens with mipmaps on, to see what turning them off does.</summary>
-        static void WithMipmaps(Type type)
-        {
-            try
-            {
-                AssetDatabase.StartAssetEditing();
-                foreach (var p in _scales.Keys)
-                {
-                    var ti = (TextureImporter)AssetImporter.GetAtPath(ArtImport.Root + p);
-                    ti.userData = "mipmaps"; ti.SaveAndReimport();
-                }
-            }
-            finally { AssetDatabase.StopAssetEditing(); }
-            foreach (string name in PhoneSize)
-            {
-                PlayerPrefs.DeleteAll();
-                ForgetPictures(type.Assembly);
-                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
-                var game = new GameObject("Game").AddComponent(type);
-                type.GetMethod("ReviewSetup").Invoke(game, new object[] { name });
-                type.GetMethod("ReviewSettle").Invoke(game, null);
-                Shoot($"Logs/Review/mips_phone_{name}.png", 2532, 100, 0, 1170);
-                Shoot($"Logs/Review/mips_small_{name}.png", 1624, 100, 0, 750);
             }
         }
 
