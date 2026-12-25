@@ -121,10 +121,10 @@ namespace Maeda
             { "Food/dish_eggs_2", "Food/half_egg" },
             { "Food/dish_eggs_3", "Food/half_egg" },
             { "Food/dish_eggs_4", "Food/half_egg" },
-            { "Food/dish_foul", "Web/foul" },
-            { "Food/dish_foul_shatta", "Web/foul" },
-            { "Food/dish_foul_tahini", "Web/foul" },
-            { "Food/dish_foul_zeit", "Web/foul" },
+            { "Food/dish_foul", "Web/bowl" },
+            { "Food/dish_foul_shatta", "Web/bowl" },
+            { "Food/dish_foul_tahini", "Web/bowl" },
+            { "Food/dish_foul_zeit", "Web/bowl" },
             { "Food/dish_pickle", "Stations/station_pickle" },
             { "Food/dish_salad", "Web/greens" },
             { "Food/food_eggplant", "Food/half_egg" },
@@ -132,10 +132,10 @@ namespace Maeda
             { "Food/food_eggs_2", "Food/half_egg" },
             { "Food/food_eggs_3", "Food/half_egg" },
             { "Food/food_eggs_4", "Food/half_egg" },
-            { "Food/food_foul", "Web/foul" },
-            { "Food/food_foul_shatta", "Web/foul" },
-            { "Food/food_foul_tahini", "Web/foul" },
-            { "Food/food_foul_zeit", "Web/foul" },
+            { "Food/food_foul", "Web/bowl" },
+            { "Food/food_foul_shatta", "Web/bowl" },
+            { "Food/food_foul_tahini", "Web/bowl" },
+            { "Food/food_foul_zeit", "Web/bowl" },
             { "Food/food_pickle", "Stations/station_pickle" },
             { "Food/food_salad", "Web/greens" },
             { "Food/food_taameya", "Food/dish_taameya" },
@@ -160,10 +160,10 @@ namespace Maeda
             { "Food/order_eggs_2", "Food/half_egg" },
             { "Food/order_eggs_3", "Food/half_egg" },
             { "Food/order_eggs_4", "Food/half_egg" },
-            { "Food/order_foul", "Web/foul" },
-            { "Food/order_foul_shatta", "Web/foul" },
-            { "Food/order_foul_tahini", "Web/foul" },
-            { "Food/order_foul_zeit", "Web/foul" },
+            { "Food/order_foul", "Web/bowl" },
+            { "Food/order_foul_shatta", "Web/bowl" },
+            { "Food/order_foul_tahini", "Web/bowl" },
+            { "Food/order_foul_zeit", "Web/bowl" },
             { "Food/order_half_egg", "Food/half_egg" },
             { "Food/order_half_egg_fries", "Web/fries" },
             { "Food/order_half_egg_taameya", "Food/dish_taameya" },
@@ -2778,6 +2778,7 @@ namespace Maeda
             // Ful behaves like every other item: the selected plate first, then the next plate that can take it and
             // does not already carry it; a foul bowl only when one is wanted and a plate is free.
             bool wantsMix = WaitingForFilling(Fill.Foul | Fill.Fries);
+            if (_def.dishes && BowlFirst(Selected != null && Selected.content == null) && ServeBowl()) return;
             var p = PlateFor(
                 q => q.content != null && CanAddFilling(q.content, Fill.Foul)
                      && CombinationRequested(q.content, Fill.Foul, wantsMix, WaitingForFilling(Fill.Foul | Fill.Egg)),
@@ -2790,18 +2791,50 @@ namespace Maeda
             }
             bool bowlRequested = OldestWanting(item => item.kind == Kind.Dish && item.dish == DishKind.Foul, out _) != null
                 || Specials.Base(_def.featured) == "bowl";
-            if (_def.dishes && bowlRequested)
-            {
-                var bowl = PlateFor(q => q.content == null,
-                    q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul);
-                if (bowl != null)
-                {
-                    bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
-                    Toss(bowl, _playRoot.TransformPoint(D(FoulCx, 262f)), Hex(0x8a4a1c), null, null); return;
-                }
-            }
+            if (_def.dishes && bowlRequested && ServeBowl()) return;
             Refuse(_stations[_foulStation].sr); SayNoRoom();
         }
+
+        /// <summary>Ful without bread, on a free plate that does not already hold it.</summary>
+        bool ServeBowl()
+        {
+            var bowl = PlateFor(q => q.content == null,
+                q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul);
+            if (bowl == null) return false;
+            bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
+            Toss(bowl, _playRoot.TransformPoint(D(FoulCx, 262f)), Hex(0x8a4a1c), null, null);
+            return true;
+        }
+
+        /// <summary>
+        /// Bread on a plate used to take the ful every time, so a customer who wanted a bowl could not be served until
+        /// the bread was gone. A bowl comes first while one is still owed and either no sandwich is, or the player has
+        /// picked an empty plate for it.
+        /// </summary>
+        bool BowlFirst(bool emptyPicked)
+        {
+            int bowls = 0, breads = 0;
+            foreach (var c in _slots)
+            {
+                if (c == null || c.leaving) continue;
+                for (int i = 0; i < c.items.Count; i++)
+                {
+                    if (c.served[i]) continue;
+                    var it = c.items[i];
+                    if ((it.kind == Kind.Dish && it.dish == DishKind.Foul) || (it.kind == Kind.Special && Specials.Base(it.special) == "bowl")) bowls++;
+                    else if (it.kind == Kind.Half && (it.fills & Fill.Foul) != 0) breads++;
+                }
+            }
+            foreach (var p in _plates)
+            {
+                if (!p.open || p.content == null) continue;
+                if (p.content.kind == Kind.Dish && p.content.dish == DishKind.Foul) bowls--;
+                else if (p.content.kind == Kind.Half && (p.content.fills & Fill.Foul) != 0) breads--;
+            }
+            return BowlFirst(bowls, breads, emptyPicked);
+        }
+
+        internal static bool BowlFirst(int bowlsOwed, int breadsOwed, bool emptyPicked) => bowlsOwed > 0 && (emptyPicked || breadsOwed <= 0);
 
         void PutDish(DishKind kind)
         {

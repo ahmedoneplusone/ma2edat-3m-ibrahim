@@ -20,7 +20,7 @@ namespace Maeda
             "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
             "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
             "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn", "goal", "recipe_2", "tickets",
-            "play_4", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
+            "play_4", "play_7", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
             "kitchen_cooking", "kitchen_ready", "kitchen_burnt", "kitchen_empty", "kitchen_plates", "kitchen_plates_expanded", "mood_low", "mood_dots", "time_low",
             "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_max", "shop_expanded", "finish_need",
             "win_2", "win_hood", "win_final", "win_ad", "lose_ad", "friend_new", "book_0", "book_3", "book_10", "book_12",

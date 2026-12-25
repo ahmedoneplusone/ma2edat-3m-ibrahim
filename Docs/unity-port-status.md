@@ -81,3 +81,7 @@ It no longer follows the web's play screen. All positions are in `Game.cs` near 
 - **The phone gets ASTC 4x4** (`ArtImport`), a quarter of the memory. 46 dB on average against the original; 18 small detailed pictures stay raw (`KeepRaw`).
 - **Private symbols are stripped** while packaging the ipa. The full file is kept with the run as `unity-ios-symbols-*`, for reading crash reports.
 - The cloud check fails if a screen, the bot or a lesson asks for a picture that is not in the project (`Logs/Review/missing_art.txt`).
+
+## Orders must not look alike
+
+The bowl of ful (from day 7) had no art of its own in `ArtAlias` and borrowed the ful sandwich, on the order card and on the plate, so a customer refused food that looked exactly like the card. It uses `Web/bowl` now, and a self test fails if two orders, or two plated foods, share a picture. The ful pot fills a bowl first when a bowl is owed and no ful sandwich is, or when an empty plate is selected (`BowlFirst`).

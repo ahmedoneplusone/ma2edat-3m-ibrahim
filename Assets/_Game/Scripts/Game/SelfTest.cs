@@ -685,6 +685,24 @@ namespace Maeda
                 && Game.ItemTarget(new bool[0], new bool[0], new bool[0], 0) == -1
                 && Game.ItemTarget(new[] { true }, new[] { true, true }, new[] { false }, 0) == -1
                 && Game.ItemTarget(null, null, null, 0) == -1);
+            Check("a bowl comes before bread only while it is owed", Game.BowlFirst(1, 0, false) && Game.BowlFirst(1, 2, true)
+                && !Game.BowlFirst(1, 1, false) && !Game.BowlFirst(0, 0, true));
+            // Two orders that look alike cannot both be served: the bowl of ful used to borrow the sandwich's picture.
+            var looks = new Dictionary<Sprite, string>(); var plated = new Dictionary<Sprite, string>();
+            var menu = new List<string> { "bowl", "egg", "eggs", "eggsA", "foulEgg", "foulEggA", "foulEggH", "tea" };
+            foreach (string food in new[] { "foul", "fries", "falafel", "mix" })
+                foreach (string dress in new[] { "", "A", "H", "AH", "L", "T", "LT", "AL", "AT", "HL", "HT" }) menu.Add(food + dress);
+            foreach (string code in menu)
+            {
+                var food = LevelDef.Code(code);
+                var card = Game.Load(food.OrderSprite());
+                Check("order card is its own picture " + code, card != null && !looks.ContainsKey(card));
+                if (card != null) looks[card] = code;
+                if (food.kind == Kind.Tea) continue;
+                var plate = Game.Load(food.kind == Kind.Half ? food.HalfSprite() : food.DishSprite("food"));
+                Check("plated food is its own picture " + code, plate != null && !plated.ContainsKey(plate));
+                if (plate != null) plated[plate] = code;
+            }
             Check("ful egg recipe", string.Join(",", Recipes.Steps(LevelDef.Code("foulEgg"))) == "bread,foul,egg");
             Check("tea recipe shows boiling and pouring", string.Join(",", Recipes.Steps(Item.Teas(1))) == "tea,pour"
                 && Recipes.Art("pour") == "Web/tea");
