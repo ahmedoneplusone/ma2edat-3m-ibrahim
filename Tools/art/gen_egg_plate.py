@@ -1,6 +1,6 @@
 """A boiled egg on a prep plate (Food/plate_egg): two halves dropped on the metal, one leaning on the other, each with
-its own angle, size and yolk. Never mirror one to make the other: Ahmed saw it at once (25 Dec 2026). Each half has the thickness of its white, a soft shadow and a faint reflection on the plate, and there is parsley and
-a pinch of cumin. Drawn over Web/plate as it stands in the kitchen: 5 px to a design unit, 96 x 47 units.
+its own angle, size and yolk. Never mirror one to make the other: Ahmed saw it at once (25 Dec 2026). Each half has the thickness of its white, a soft shadow and a faint reflection on the plate, and a
+pinch of cumin. No parsley: he asked for it to go. Drawn over Web/plate as it stands in the kitchen: 5 px to a design unit, 96 x 47 units.
 Usage: python3 Tools/art/gen_egg_plate.py"""
 import math, os, random
 import numpy as np
@@ -76,28 +76,12 @@ def half(cx, cy, a, b, tilt, crumb, turn, deep, sit, fat=1.0):
     gx, gy = -a * .5, -b * .56; g = poly(egg_shape(cx + gx * c_ - gy * s_, cy + gx * s_ + gy * c_, a * .17, b * .1, tilt - .35), 2.4); out.alpha_composite(paint((255, 255, 255), g, .95))
     return fm
 
-taam = load("Food/dish_taameya").resize((484 * 3, 305 * 3), Image.LANCZOS)
-def leaf(box, x, y, w, turn):
-    """A parsley leaf cut out of the falafel sandwich's picture by its green."""
-    global out
-    c = taam.crop(box); p = np.array(c).astype(int); green = (p[..., 1] > p[..., 0] + 14) & (p[..., 1] > p[..., 2] + 14) | (p[..., :3].sum(2) < 200) & (p[..., 1] >= p[..., 0])
-    m = Image.fromarray((green * 255).astype("uint8")).filter(ImageFilter.MedianFilter(5))
-    seed = Image.new("L", m.size); q = np.array(m) > 0; lab = np.zeros(q.shape, bool); st = [(q.shape[0] // 2, q.shape[1] // 2)]
-    while st:
-        i, j = st.pop()
-        if 0 <= i < q.shape[0] and 0 <= j < q.shape[1] and q[i, j] and not lab[i, j]: lab[i, j] = True; st += [(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]
-    c.putalpha(Image.fromarray((lab * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.2)))
-    c = c.crop(c.getchannel("A").getbbox()); h = round(c.height * w * K / c.width); c = c.resize((w * K, h), Image.LANCZOS).rotate(turn, Image.BICUBIC, expand=True)
-    one = Image.new("RGBA", S); one.alpha_composite(c, (round(x * K - c.width / 2), round(y * K - c.height / 2)))
-    out.alpha_composite(paint((18, 14, 32), ImageChops.offset(one.getchannel("A"), 2 * K, 4 * K).filter(ImageFilter.GaussianBlur(2.5 * K)), .55)); out.alpha_composite(one)
-L1, L2 = (505, 325, 655, 475), (250, 640, 400, 800)
 R = math.radians
-half(180, 97, 80, 45, R(-27), yolk2, 52, 24, (.1, .02), 1.0)            # the one behind, propped up on its thick end
-half(268, 124, 92, 56, R(13), yolk, 20, 20, (-.1, .04), .96)            # the one in front, lying over its edge
-leaf(L2, 392, 118, 32, 130); leaf(L1, 118, 160, 50, 74); leaf(L2, 151, 174, 32, 10)
+half(190, 97, 80, 45, R(-27), yolk2, 52, 24, (.1, .02), 1.0)            # the one behind, propped up on its thick end
+half(278, 124, 92, 56, R(13), yolk, 20, 20, (-.1, .04), .96)            # the one in front, lying over its edge
 # a pinch of cumin: thick where it fell, a few grains gone astray
 rnd = random.Random(12); dust = Image.new("RGBA", S); d = ImageDraw.Draw(dust)
-for cx, cy, sx, sy, n in ((258, 114, 20, 10, 34), (292, 128, 18, 8, 12), (188, 84, 16, 9, 9), (384, 146, 12, 5, 11)):
+for cx, cy, sx, sy, n in ((268, 114, 20, 10, 34), (302, 128, 18, 8, 12), (198, 84, 16, 9, 9), (392, 142, 12, 5, 11)):
     for i in range(n):
         x, y = cx + rnd.gauss(0, sx), cy + rnd.gauss(0, sy); r = rnd.uniform(.8, 1.8); d.ellipse([(x - r) * K, (y - r * .75) * K, (x + r) * K, (y + r * .75) * K], fill=rnd.choice([(150, 84, 26, 215), (120, 62, 16, 215), (178, 92, 34, 205)]))
 out.alpha_composite(dust.filter(ImageFilter.GaussianBlur(.8)))
