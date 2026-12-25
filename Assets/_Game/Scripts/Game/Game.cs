@@ -2070,7 +2070,7 @@ namespace Maeda
         SpriteRenderer _lid;
         // right of the egg pot, on the same row; the second upgrade brings the bigger kettle that pours two
         bool BigKettle => Upgrades.TeaBatch > 1;
-        float TeaHeight => BigKettle ? 76f : 66f;
+        float TeaHeight => BigKettle ? 71f : 63f;
         float TeaX => 674f;
         float TeaY => 354f - TeaHeight * .47f;
         float TeaScale => TeaHeight / 89.09f;
@@ -2394,7 +2394,7 @@ namespace Maeda
                 }
                 // the web's div.food is a fixed box over the plate and its picture is fitted inside it
                 var fb = p.food.sprite.bounds.size;
-                float fk = FoodZoom(p.food.sprite.name) * Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
+                float fk = FoodZoom(p.food.sprite.name) * (it.kind == Kind.Dish && it.dish == DishKind.Foul ? 1.25f : 1f) * Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
                 p.food.transform.localScale = Vector3.one * fk;
                 p.food.transform.localPosition = D(p.x, p.FoodY);
             }
@@ -2633,7 +2633,7 @@ namespace Maeda
             _tagFoul.sprite = Art("Text/tag_" + (_refill > 0 ? "loading" : _beans == 0 ? "refill" : "foul"));
             _tagTea.sprite = Art("Text/tag_" + (_heat > 0 ? "heating" : _cups > 0 ? "pour" : "tea"));
             _tagFoul.gameObject.SetActive(_refill > 0 || _beans == 0);
-            _tagTea.gameObject.SetActive(_def.tea && _heat <= 0 && _cups == 0 && _def.n <= 6);      // the first days only: boil the water
+            _tagTea.gameObject.SetActive(_def.tea && !_coaching && _heat <= 0 && _cups == 0 && _def.n <= 6);      // the first days only: boil the water
             Center(_tagFoul, FoulCx, TagY, 26);
             FitCenter(_tagTea, TeaX + 2f, 356f, 74f);
             bool full = _cups > 0;
@@ -3159,7 +3159,11 @@ namespace Maeda
         {
             var p = _plates[index];
             if (_guideFlash == "pick") _guideFlashUntil = 0f;
+            // A finished plate that nobody ordered used to swallow the tap without a word.
             if (_selected != index) Sound.Play("tap", 0.7f);
+            else if (p.content != null && !p.matched && !(p.content.kind == Kind.Half && p.content.fills == 0)
+                && !Array.Exists(_slots, c => WantedIndex(c, want => IsPrefix(p.content, want) || (want.kind == Kind.Special && Specials.Accepts(want.special, p.content))) >= 0))
+                Say("no_want");
             _selected = index;
             RefreshKitchen();
             Fx.Pop(p.plate.transform, 0.05f, 0.18f);
@@ -3521,7 +3525,7 @@ namespace Maeda
                 float cx = cellLeft + cellW / 2f;
                 // A lone sandwich overhangs its ticket by 4.5% on each side. Keep shared columns separate.
                 // the sandwich pictures carry a margin of about a fifth, which a shared card cannot spare
-                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : 1f) : it.kind == Kind.Half && !stack ? 1.24f : 1f;
+                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : it.kind == Kind.Dish && it.dish == DishKind.Foul ? 1.22f : 1f) : it.kind == Kind.Half && !stack ? 1.24f : 1f;
                 bool tahini = it.kind == Kind.Half && (it.top & Topping.Tahini) != 0;
                 bool shatta = it.kind == Kind.Half && (it.top & Topping.Shatta) != 0;
                 if ((tahini || shatta) && it.HalfSprite().StartsWith("Sandwich/plate_"))
@@ -5547,6 +5551,7 @@ namespace Maeda
                 case 3: return new[] { "tomato" };
                 case 4: case 6: return new[] { "egg", "take", "wait" };
                 case 5: return new[] { "fries", "foul", "take_pan", "dish_fries", "wait" };
+                case 7: return new[] { "bowl" };
                 case 9: return new[] { "taameya", "take_pan", "dish_falafel", "wait" };
                 case 12: return new[] { "egg", "take", "wait", "tahini" };
                 case 11: return new[] { "tahini" };
@@ -5556,7 +5561,7 @@ namespace Maeda
                     return new[] { "lettuce", "tomato", "tahini", "shatta" };
                 case 25: case 28: case 31: case 34: case 37:
                 case 40: case 43: case 46: case 49: case 53:
-                    return new[] { "feature", "bread", "foul", "egg", "taameya", "tea", "boil_tea", "take", "take_pan", "dish_falafel", "wait", "pick", "plate" };
+                    return new[] { "feature", "bread", "foul", "bowl", "egg", "taameya", "tea", "boil_tea", "take", "take_pan", "dish_falafel", "wait", "pick", "plate" };
                 default: return null;
             }
         }
@@ -5747,7 +5752,7 @@ namespace Maeda
             Vector2 Top(SpriteRenderer sr) { var b = sr.bounds; return new Vector2(b.center.x / U, H - b.max.y / U + 6f); }
             switch (d)
             {
-                case DishKind.Foul: return SupplyHint(_stations[_foulStation].sr, _beans, _refill, "foul");
+                case DishKind.Foul: return SupplyHint(_stations[_foulStation].sr, _beans, _refill, "bowl");
                 case DishKind.Taameya: return DishHint(_falafelDish);
                 case DishKind.Eggs: return CookerHint(_boil);
                 case DishKind.Eggplant: _hintKey = "eggplant"; return Top(_stations[0].sr);

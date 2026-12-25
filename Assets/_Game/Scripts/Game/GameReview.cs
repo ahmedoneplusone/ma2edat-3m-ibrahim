@@ -28,7 +28,7 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "coach_5", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
@@ -117,7 +117,7 @@ namespace Maeda
                 case "mood_low": Shift(21); for (int i = 0; i < 3; i++) if (_slots[i] != null) { _slots[i].patience = _slots[i].patienceMax * (.12f + .13f * i); _slots[i].patienceBar.Set(_slots[i].patience / _slots[i].patienceMax); UpdateEmote(_slots[i]); } break;
                 case "mood_dots": Shift(8); foreach (var c in _slots) if (c != null) Emote(c, c.slot == 1 ? "heart" : "dots", 9f); break;
                 case "time_low": Shift(12); _shiftStarted = true; _timeLeft = 8f; RefreshClock(); break;
-                case "coach_1": case "coach_9": case "coach_5":
+                case "coach_1": case "coach_9": case "coach_5": case "coach_7":
                     Shift(name[6] - '0'); BeginCoach(); _hintIdle = 5f; TickHint(.02f); break;
                 case "toast_ach": Shift(12); AchToast(Extras.Achievements[0]); break;
                 case "toast_task": Shift(12); TaskToast(0); break;
