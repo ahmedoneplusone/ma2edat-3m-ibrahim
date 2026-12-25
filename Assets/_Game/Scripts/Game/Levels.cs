@@ -544,7 +544,7 @@ namespace Maeda
         {
             "c50", "c75", "d5", "c80", "c85", "l6", "c95", "d9",
             "c110", "c115 !burn", "l6", "c135", "d13 !loss", "c160 !burn", "c100 @60", "l6",
-            "c175 !bin", "d11 @60", "c185", "c195 !burn", "l6 !bin", "d17 !burn", "c120 @65", "c230 !loss",
+            "c175 !bin", "d11 @60", "c185", "c195 !burn", "l5 !bin", "d17 !burn", "c120 @65", "c230 !loss",
             "c225", "d15 @70", "l9 !burn", "c270 !bin", "c150 @70", "d20 !loss", "c265", "l9",
             "c180 @60 !burn", "c265 !burn", "d12 @65", "c210 @75", "l10 !burn", "c270 !loss", "d11 @60 !bin", "c275 !burn",
             "l5 @75", "c175 @70 !burn", "d21 !loss", "c155 @70", "l10 !bin", "c280 !burn", "d12 @65 !burn", "c195 !loss",
