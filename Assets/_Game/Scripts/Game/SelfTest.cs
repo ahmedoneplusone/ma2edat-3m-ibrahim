@@ -740,10 +740,10 @@ namespace Maeda
             }
             Check("every customer has a sheet of parts", sheets);
             Check("every part lies inside its sheet", inside);
-            GaitPose Pose(float cheer = -1f, float anger = -1f, float yaw = 0f, float effort = 0f, float step = 0f)
-                => GaitPose.At(new GaitPose.Input { id = 3, clock = 2f, speech = -1f, greet = -1f, cheer = cheer, anger = anger, yaw = yaw, effort = effort, step = step });
-            var cheers = Pose(cheer: .3f); var cross = Pose(anger: .3f); var walks = Pose(yaw: 1f, effort: 1f, step: .25f); var stands = Pose();
-            Check("a served customer throws both arms up and smiles", cheers.backArm > 120f && cheers.frontArm < -120f && cheers.face == 1);
+            GaitPose Pose(float thanks = -1f, float anger = -1f, float yaw = 0f, float effort = 0f, float step = 0f)
+                => GaitPose.At(new GaitPose.Input { id = 3, clock = 2f, speech = -1f, greet = -1f, thanks = thanks, anger = anger, yaw = yaw, effort = effort, step = step });
+            var fed = Pose(thanks: .3f); var cross = Pose(anger: .3f); var walks = Pose(yaw: 1f, effort: 1f, step: .25f); var stands = Pose();
+            Check("a fed customer smiles and stays put, arms down", fed.face == 1 && Mathf.Abs(fed.backArm) < 5f && Mathf.Abs(fed.frontArm) < 5f && Mathf.Abs(fed.hipY) < 1f);
             Check("a customer who gives up looks angry", cross.face == 2 && Mathf.Abs(cross.backArm) < 60f);
             Check("walking is seen from the side with the arms swinging", walks.view == 2 && Mathf.Abs(walks.backArm) > 10f && stands.view == 0 && Mathf.Abs(stands.backArm) < 5f);
             Check("the middle of the counter fills first", Game.FillOrder(4)[0] == 1 && Game.FillOrder(3)[0] == 1 && Game.FillOrder(2).Length == 2);

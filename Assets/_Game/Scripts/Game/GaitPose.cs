@@ -18,13 +18,13 @@ namespace Maeda
             public float step;        // full strides walked
             public float effort;      // 0 standing, 1 walking
             public float speech;      // seconds into a sentence, below 0 when quiet
-            public float cheer;       // seconds since the order was complete, below 0 otherwise
+            public float thanks;      // seconds since the order was complete, below 0 otherwise
             public float anger;       // seconds since giving up, below 0 otherwise
             public float nerves;      // 0 calm, 1 about to leave
             public float greet;       // seconds since reaching the counter
         }
 
-        public const float CheerTime = 1.15f, AngerTime = .8f;
+        public const float ThanksTime = .95f, AngerTime = .8f;
 
         public int view;              // 0 front, 1 half turned, 2 side
         public int face;              // 0 calm, 1 happy, 2 angry
@@ -80,7 +80,7 @@ namespace Maeda
                 p.headY += 2.4f * spring;
             }
 
-            if (i.nerves > 0f && i.cheer < 0f && i.anger < 0f)
+            if (i.nerves > 0f && i.thanks < 0f && i.anger < 0f)
             {
                 p.headTurn += 2.6f * i.nerves * Mathf.Sin(i.clock * 27f);
                 p.hipX += .8f * i.nerves * Mathf.Sin(i.clock * 31f);
@@ -96,21 +96,8 @@ namespace Maeda
                 p.headTurn += 2f * Mathf.Sin(i.speech * 9f) * open;
             }
 
-            if (i.cheer >= 0f && i.cheer < CheerTime)
-            {
-                // both arms up and two jumps, squashed on the way down
-                float t = i.cheer, up = Ramp(0f, .13f, t) * (1f - Ramp(CheerTime - .2f, CheerTime, t));
-                float hop = t < .92f ? Mathf.Abs(Mathf.Sin(t / .46f * Mathf.PI)) : 0f;
-                p.hipY -= 11f * hop;
-                float land = Mathf.Max(0f, 1f - hop * 4f) * up;
-                p.tall += .07f * hop - .1f * land; p.wide *= 1f - .045f * hop + .08f * land;
-                p.hipTurn += 4f * Mathf.Sin(t * 13f) * up;
-                p.backArm = Mathf.Lerp(p.backArm, 152f + 14f * Mathf.Sin(t * 27f), up);
-                p.frontArm = Mathf.Lerp(p.frontArm, -152f + 14f * Mathf.Sin(t * 27f), up);
-                p.headTurn += 6f * Mathf.Sin(t * 13f - .5f) * up;
-                p.face = 1; p.mouth = 0f;
-            }
-            else if (i.cheer >= CheerTime) p.face = 1;
+            // fed: a smile, and they stand as they stood. The thank-you is said, not danced.
+            if (i.thanks >= 0f) { p.face = 1; p.mouth = 0f; }
 
             if (i.anger >= 0f)
             {

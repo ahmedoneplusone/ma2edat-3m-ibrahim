@@ -237,7 +237,7 @@ namespace Maeda
             float k = Mathf.Min(w / 110f, h / 112f);
             var body = new GameObject("face " + id).transform; body.SetParent(p, false);
             body.localPosition = D(cx, cy + 56f * k); body.localScale = new Vector3(k, k, 1f);
-            new GaitRig(body, id, OPanelItem + 1, true).Show(GaitPose.At(new GaitPose.Input { id = id, clock = 1f, speech = -1f, cheer = -1f, anger = -1f, greet = -1f }));
+            new GaitRig(body, id, OPanelItem + 1, true).Show(GaitPose.At(new GaitPose.Input { id = id, clock = 1f, speech = -1f, thanks = -1f, anger = -1f, greet = -1f }));
         }
 
         void NoteGoals(Transform p)

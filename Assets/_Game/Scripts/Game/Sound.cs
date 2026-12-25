@@ -299,6 +299,14 @@ namespace Maeda
         /// </summary>
         public static float Voice(string kind, string mood, object owner = null) => I.PlayVoice(kind, mood, owner);
 
+        /// <summary>A customer's thank-you. It cuts in on another customer's order, never on عم إبراهيم; 0 when he is talking.</summary>
+        public static float Thanks(string kind, object owner)
+        {
+            if (CustomerVoiceActive(_i != null ? _i._voiceOwner : null) && _i._voiceMood == "order") FinishCustomerVoice(_i._voiceOwner);
+            return I.PlayVoice(kind, "happy", owner);
+        }
+        string _voiceMood = "";
+
         internal static bool VoiceOwnedBy(object current, object requested, bool active)
             => active && current != null && ReferenceEquals(current, requested);
         internal static bool CustomerVoiceActive(object owner)
@@ -354,7 +362,7 @@ namespace Maeda
                 pick = (pick + 1) % takes.Count;
             var clip = takes[pick];
             if (!PlayVoiceClip(clip, .95f, 1)) return 0;
-            _voiceOwner = owner;
+            _voiceOwner = owner; _voiceMood = mood;
             _lastTake[pool] = pick;
             _duckUntil = Time.unscaledTime + clip.length;
             return clip.length;

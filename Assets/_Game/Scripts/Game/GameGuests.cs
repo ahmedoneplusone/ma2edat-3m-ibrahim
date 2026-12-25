@@ -8,7 +8,7 @@ namespace Maeda
     /// <summary>
     /// The customers: they stroll in from either side of the street, stop at their place, and their order pops out of
     /// their mouth on a tall card to their left. A served plate flies onto its line of the card and is ticked off there;
-    /// a finished order cheers, leaves coins on the counter and walks on. Everybody is moved every frame (GaitRig).
+    /// a finished order gets a smile and a thank-you, leaves coins on the counter and walks on. Everybody is moved every frame (GaitRig).
     /// </summary>
     public sealed partial class Game
     {
@@ -129,7 +129,7 @@ namespace Maeda
             {
                 id = c.gaitId, clock = c.clock, yaw = c.yaw, step = c.step, effort = c.effort, nerves = c.nerves,
                 speech = Now < c.talkUntil ? Mathf.Repeat(c.clock - c.speechStart, 1.1f) : -1f,
-                cheer = c.leaving && c.happy && c.leaveT >= 0f ? c.leaveT : -1f,
+                thanks = c.leaving && c.happy && c.leaveT >= 0f ? c.leaveT : -1f,
                 anger = c.leaving && !c.happy ? c.leaveT : -1f,
                 greet = c.here ? _clock - c.reached : -1f,
             });
@@ -683,16 +683,14 @@ namespace Maeda
             c.happy = happy;
             c.nerves = 0f;
             if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
-            c.leaveT = happy ? -Flight : 0f;       // the cheer waits for the plate to land
+            c.leaveT = happy ? -Flight : 0f;       // the thank-you waits for the plate to land
             c.lastFoot = -1;
             _slots[c.slot] = null;
             if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
             if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
             if (happy)
             {
-                if (Random.value < 0.6f) { float r = Random.value; LaterInShift(0.6f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
                 Haptics.Play(Haptics.Kind.Medium);
-                Cheer();
             }
             else
             {
@@ -784,12 +782,18 @@ namespace Maeda
                 c.leaveT += dt;
                 if (c.happy && c.leaveT >= 0f && !c.spoke)
                 {
-                    c.spoke = true;
-                    Talk(c, Sound.Voice(c.voice, "happy", c));
-                    Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 120f)), new Color(1f, 0.85f, 0.3f, 0.9f), 6, 0.1f, 0.6f, 0.7f, OBubble - 1, 0.4f);
+                    // their thank-you goes before anybody's order, and waits a moment if عم إبراهيم is still talking
+                    float said = Sound.Thanks(c.voice, c);
+                    c.spoke = said > 0f || c.leaveT > 1.8f;
+                    if (said > 0f)
+                    {
+                        ClearCustomerSpeech();
+                        Talk(c, said);
+                        if (Random.value < .35f) { float r = Random.value; LaterInShift(said + .15f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
+                    }
                 }
                 if (c.happy && before < .45f && c.leaveT >= .45f) Settle(c);
-                bool walking = c.leaveT >= (c.happy ? GaitPose.CheerTime : GaitPose.AngerTime);
+                bool walking = c.leaveT >= (c.happy ? GaitPose.ThanksTime : GaitPose.AngerTime);
                 c.yaw = Mathf.MoveTowards(c.yaw, walking ? 1f : 0f, dt / .24f);
                 c.effort = Mathf.MoveTowards(c.effort, walking ? 1f : 0f, dt / .15f);
                 c.pace = Mathf.MoveTowards(c.pace, walking ? Stroll * (c.happy ? 1f : 1.3f) : 0f, dt * 900f);
