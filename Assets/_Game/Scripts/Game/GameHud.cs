@@ -338,11 +338,10 @@ namespace Maeda
             {
                 if (gone || _panel != p) return;
                 gone = true;
-                _cook.enabled = _ladleFront.enabled = true;
                 _hits.RemoveAll(x => x.layer == Layer.Panel);
                 _panel = null; _panelBody = null;
                 _layer = Layer.Play; _mode = Mode.Playing;
-                Slide(host.transform, 0f, -3.4f, .24f, null);
+                Slide(host.transform, 0f, -3.4f, .24f, () => _cook.enabled = _ladleFront.enabled = true);      // back behind the counter
                 float t = 0f; var from = shade.color;
                 Fx.ShrinkAway(card, .2f);
                 Fx.Run(dt => { if (p == null) return false; t += dt; shade.color = new Color(from.r, from.g, from.b, from.a * (1f - Mathf.Clamp01(t / .24f))); if (t < .26f) return true; Kill(p.gameObject); return false; });

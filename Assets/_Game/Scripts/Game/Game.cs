@@ -3724,7 +3724,7 @@ namespace Maeda
             // left: how far the goal got (on a money day the coins say it, so there it is the customers served)
             bool money = _def.aim == Aim.Coins;
             string part = !won ? Progress + "/" + Target : money ? _fed + "/" + (_fed + _angry) : Progress + "/" + Target;
-            var score = Number(p, part, centre - 30f, 191f, OPanelItem, part.Length > 5 ? 20f : 23f);
+            var score = Number(p, part, centre - 30f, 191f, OPanelItem, part.Length > 4 ? 19f : 23f);
             Fit(Spr(p, "UI/icon_coin", OPanelItem), centre + 30f, 191f, 27f, 27f);
             Transform coins = null; int counted = -1;
             void ShowCoins(int n)
@@ -3749,7 +3749,7 @@ namespace Maeda
             foreach (var digit in score.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0x7b350e);
 
             bool opensHood = won && _level % LevelDef.Count == 0 && _level < LevelDef.Total;
-            string tip = _weeklyPrizeEarned ? "Text/weekly_prize_earned" : _dailyFastBonus ? "Text/fast_daily_bonus"
+            string tip = _weeklyPrizeEarned ? "Text/weekly_prize_earned" : _dailyFastBonus ? "Kit/w_rt_fast"
                 : opensHood ? "Text/hood_unlocked_" + LevelDef.HoodOf(_level + 1)
                 : "Kit/w_rt_" + (won ? SuccessTip(_angry, _burnt) : FailureTip(_broken ? _def.rule : Rule.None, _def.aim, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _angry, Timed, (float)Progress / Mathf.Max(1, Target)));
             Fit(Spr(p, tip, OPanelItem), centre, 224f, 330f, 24f);

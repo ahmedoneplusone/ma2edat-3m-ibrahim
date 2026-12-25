@@ -16,10 +16,10 @@ namespace Maeda.EditorTools
     public static class Version
     {
         /// <summary>Shown to players, in Diagnostics and on the stores. Raise it with <see cref="Build"/>.</summary>
-        public const string Number = "0.7.1";
+        public const string Number = "0.8.0";
 
         /// <summary>Android versionCode and iOS CFBundleVersion.</summary>
-        public const int Build = 71;
+        public const int Build = 80;
 
         [InitializeOnLoadMethod]
         static void CheckProjectSettings()
