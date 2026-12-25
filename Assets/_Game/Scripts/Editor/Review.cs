@@ -12,7 +12,7 @@ namespace Maeda.EditorTools
     /// </summary>
     public static class Review
     {
-        static readonly string[] PhoneSize = { "home", "kitchen_full", "tickets", "shop_1", "book" };
+        static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "tickets", "shop_1", "book" };
 
         public static void Render()
         {

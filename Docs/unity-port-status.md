@@ -55,9 +55,11 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 
 ## The new kitchen (Ahmed's layout, 24 Dec 2026)
 
-It no longer follows the web's play screen. All positions are in `Game.cs` near `StationBottom` and `PlateSpot`; the worktop art is `Kit/counter` (`Tools/art/gen_counter.py`), so the wooden board and the three burners must move together with the code.
+It no longer follows the web's play screen. All positions are in `Game.cs` near `StationBottom` and `PlateSpot`; the worktop art is `Kit/counter` (`Tools/art/gen_counter.py`), so the wooden board must move together with the code.
 
-- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** ful, bread, fries pan, falafel pan, egg pot, kettle, then the towel, the reserve kettle or the dish of the day (`PlaceRight`). The kettle stood at the far left in 0.7.0; it crowded عم إبراهيم and left the right side bare. Nothing may overlap, and a station keeps its place from its first day.
+- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** ful, bread, fries pan, the free place, egg pot, kettle, falafel pan. Bread is the second thing after the ful pot (Ahmed, 25 Dec 2026). The free place holds the dish of the day or a bigger cart's spare kettle (`PlaceSpare`); while it is empty the fries pan stands in the middle of the gap (`FriesX`). The towel that used to fill it did nothing and is gone. Nothing may overlap.
+- **The stove** (`GameStove.cs`, art from `Tools/art/gen_stove.py`): one burner design for everything that takes time, also the ful pot and the spare kettle, all on one gas pipe. The fire is lit exactly while the timer runs, and while ready food can still burn. Pans stand at `PanY`; the front flames lick over a pan's edge, so portion dots sit on the pan, not under it.
+- **The boiled egg** on a plate is its own picture (`Food/plate_egg`, `Tools/art/gen_egg_plate.py`). It used to be the order's icon, which hangs from its corner and so landed at the plate's top right.
 - **Big dishes:** a ready pan is emptied into its dish by a tap (`Collect`); the dish holds 8 portions, does not burn, and shows its count. A tap on the dish gives one portion to a plate (`Portion`). A pan that does not fit stays in the pan and can still burn.
 - **Eggs** go into empty bread; ful and egg mix in either order. New sandwiches `eggs` and `eggsA` (tahini) from day 12. An egg tap looks at the orders to choose bread or an empty plate.
 - **Kettle:** 1 cup a boil. Upgrade 1 boils faster, 2 is the bigger kettle with 2 cups, 3 boils faster again.

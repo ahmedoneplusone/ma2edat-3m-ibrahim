@@ -367,6 +367,11 @@ namespace Maeda
                 var ambience = Resources.Load<AudioClip>("Audio/Ambience/" + name);
                 Check("Cairo street ambience " + name, ambience != null && ambience.length > 20f);
             }
+            foreach (string part in new[] { "burner", "pipe", "clamp", "back_0", "back_5", "front_0", "front_5" })
+                Check("stove picture " + part, Game.Load("Kit/stove_" + part) != null);
+            var eggPlate = Game.Load(Item.MakeDish(DishKind.Eggs, 1).DishSprite("food"));
+            Check("the boiled egg lies in the middle of its plate", eggPlate != null && eggPlate.name == "plate_egg"
+                && ((Vector2)eggPlate.bounds.center).magnitude < .01f);
             Check("the menus take turns between two tracks", Sound.MenuTrack(0) == "menu" && Sound.MenuTrack(1) == "menu2"
                 && Sound.MenuTrack(2) == "menu");
             foreach (string name in new[] { "day1", "day2", "menu", "menu2" })
