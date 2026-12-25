@@ -16,7 +16,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - The end-of-shift receipt shows sales, service time, waste, tips and earnings. Order prices, patience tips, fast-service and combo payouts follow the web shift; cooking upgrades also extend the burn window, and earned coins are banked even after a loss. On-screen ingredient counters, long-press plate clearing, and voice priority for the full burn warning are implemented.
 - Animated seasonal street weather uses the web game’s rain, haze and drifting leaves. Customer visit milestones and their journal stories have cloud-synced progress. The web’s weekly challenge rotation unlocks cart finishes; existing cart artwork is recolored using the web’s own filters and matching fringe and lamps.
 - Daily gifts, tasks and achievements, the web game’s once-per-day fast-service bonus, and the web-style settings/pause screen with independent channel switches, right-to-left volume sliders, battery saving and optional cloud syncing. Rewarded-ad hooks remain inactive.
-- The web game’s recorded footsteps, Cairo ambience and core cooking and interface effects, plus the two user-selected music tracks, are imported for Unity. Walking customers share a quiet, rotating and rate-limited footstep channel. Music and ambience alternate between shifts, pause with the game and are ducked under speech; the final mix still needs listening tests on an iPhone. Credits are in `sound-credits.md`.
+- The web game’s recorded footsteps, Cairo ambience and core cooking and interface effects, plus the music, are imported for Unity. Walking customers share a quiet, rotating and rate-limited footstep channel. Music and ambience alternate between shifts, pause with the game and are ducked under speech; the final mix still needs listening tests on an iPhone. Credits are in `sound-credits.md`.
 
 - The original iOS icon and Arabic display name are restored. The prototype neighborhood entrance is skipped, the cart-finish sheet and story results/receipt use web-derived layouts, and first-visit lesson cards use the web's actual day-specific instructions. These changes need physical-device visual and accessibility checks.
 - Customer atlases warm up across menu frames, and the compositor reuses clip and scanline buffers. Walking redraws target 20 Hz and speaking/eating 30 Hz; this is not a claim of 60 fps. Measure frame times and interaction latency on real iPhones before claiming smoothness or parity.
@@ -71,7 +71,7 @@ It no longer follows the web's play screen. All positions are in `Game.cs` near 
 - **Taps:** every finger counts, and a near miss goes to the nearest target. A refused tap says why (`Say`).
 - **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule).
 - After a pause a running shift counts 3, 2, 1. The market can be opened from the result when an upgrade is affordable. The screen stays awake during a shift.
-- **Music:** `menu`, `day1`, `day2`, written in `Tools/art/gen_music.py` and rendered with the FluidR3 GM soundfont (MIT). It plays 8% faster in the last 15 seconds.
+- **Music:** two calm hummed takes take turns on the menus (`menu`, `menu2`) and two livelier ones in the kitchen (`day1`, `day2`). Where they come from, how they were cleaned and the rights still to confirm: `sound-credits.md`. It plays 8% faster in the last 15 seconds.
 
 ## Size of the app
 

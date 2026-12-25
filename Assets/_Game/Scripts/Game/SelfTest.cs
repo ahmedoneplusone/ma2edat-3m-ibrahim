@@ -367,10 +367,12 @@ namespace Maeda
                 var ambience = Resources.Load<AudioClip>("Audio/Ambience/" + name);
                 Check("Cairo street ambience " + name, ambience != null && ambience.length > 20f);
             }
-            foreach (string name in new[] { "day1", "day2" })
+            Check("the menus take turns between two tracks", Sound.MenuTrack(0) == "menu" && Sound.MenuTrack(1) == "menu2"
+                && Sound.MenuTrack(2) == "menu");
+            foreach (string name in new[] { "day1", "day2", "menu", "menu2" })
             {
                 var track = Resources.Load<AudioClip>("Audio/Music/" + name);
-                Check("music track " + name, track != null && track.length > 60f);
+                Check("music track " + name, track != null && track.length > 40f);
             }
             Check("one frying loop ducks under speech and stops on pause",
                 Mathf.Approximately(Game.FryLoopLevel(true, true, true, false), .22f)

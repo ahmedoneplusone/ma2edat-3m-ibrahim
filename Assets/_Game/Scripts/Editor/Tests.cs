@@ -14,7 +14,7 @@ namespace Maeda.EditorTools
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Icon/app_icon.png");
             if (icon == null || icon.width != 1024 || icon.height != 1024 || AppName.Display != "عربية عم إبراهيم")
                 throw new InvalidOperationException("The original home-screen icon or Arabic app name is missing.");
-            foreach (string path in new[] { "Assets/_Game/Resources/Audio/Music/menu.ogg", "Assets/_Game/Resources/Audio/Music/day1.ogg", "Assets/_Game/Resources/Audio/Music/day2.ogg",
+            foreach (string path in new[] { "Assets/_Game/Resources/Audio/Music/menu.ogg", "Assets/_Game/Resources/Audio/Music/menu2.ogg", "Assets/_Game/Resources/Audio/Music/day1.ogg", "Assets/_Game/Resources/Audio/Music/day2.ogg",
                 "Assets/_Game/Resources/Audio/Ambience/khan.ogg", "Assets/_Game/Resources/Audio/Ambience/garden.ogg" })
             {
                 var importer = AssetImporter.GetAtPath(path) as AudioImporter;

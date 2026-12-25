@@ -196,6 +196,8 @@ namespace Maeda
         int _theme;
         bool _inStreet;
         internal static int NextTheme(int current) => current == 1 ? 2 : 1;
+        int _menuTurn;
+        internal static string MenuTrack(int turn) => (turn & 1) == 0 ? "menu" : "menu2";
         internal static int NextStreet(int current) => current == 0 ? 1 : 0;
         internal static bool InStreet => _i != null && _i._inStreet;
         internal static string CurrentMusic => _i == null ? null : _i._musicName;
@@ -214,13 +216,12 @@ namespace Maeda
         void PlayMusic(string name)
         {
             if (!Application.isPlaying) return;
-            // The menu track plays on the map and the home screen (Ahmed, 2026-12-24: "there was a main menu music and
-            // no longer is there"). The web has no menu music - audio.ts only starts a bayati theme once inStreet - so
-            // this is the port keeping the track it always had, not a parity change. The file is Music/menu.ogg as it
-            // sits on disk, untouched.
+            // The menu music plays on the map and the home screen (Ahmed, 2026-12-24: "there was a main menu music and
+            // no longer is there"). Four hummed takes of his since 2026-12-25: two calm ones take turns on the menus and
+            // two livelier ones take turns in the kitchen. Docs/music.md says how they were cleaned.
             if (name == "play") { _theme = NextTheme(_theme); name = "day" + _theme; }
             if (_musicName == name) return;
-            var clip = Clip("Music/" + name);
+            var clip = Clip("Music/" + (name == "menu" ? MenuTrack(_menuTurn++) : name));
             // A missing menu track used to mean a silent menu with nothing said. Any of the game's own tracks beats that.
             if (clip == null && name == "menu") clip = Clip("Music/day1");
             if (clip == null) { Debug.LogError("[Maeda] no music for " + name); return; }

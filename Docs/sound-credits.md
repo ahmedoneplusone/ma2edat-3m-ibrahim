@@ -45,9 +45,16 @@ The 14 customer voices use Gemini Flash TTS and Gemini Flash-Lite TTS with origi
 
 Run `python scripts/cast.py` for the cast script. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.
 
-## Private preview soundtrack
+## Soundtrack
 
-Two user-selected Suno recordings titled Maqam Bayati Morning. Captured from player playback, level matched and encoded for offline use. Confirm commercial rights for both tracks before monetized distribution.
+Four hummed a cappella takes that Ahmed made with Suno (Maqam Bayati Morning) and sent on 25 Dec 2026.
+**Rights:** Suno gives commercial use only for songs made, and since September 2026 downloaded, on a paid plan; paying later does not cover earlier songs. Confirm the plan for all four before the game earns money.
 
-- bayati1 — https://suno.com/song/794c6540-d073-4c1b-b874-1b2715b17f32
-- bayati2 — https://suno.com/song/01d3b47c-0bf9-4230-bfe5-6ae190d956cf
+| File | Take | Where | Length |
+|---|---|---|---|
+| menu.ogg | 3 | menus, first turn | 68 s |
+| menu2.ogg | 2 | menus, second turn | 82 s |
+| day1.ogg | 4 | kitchen, odd shifts | 41 s |
+| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 121 s |
+
+Cleaning: `Tools/audio/music/remove_drums.py` takes away only what the drums and bass models of htdemucs_ft (Demucs 4, MIT) hear. Vocal extractors were tried first and threw away good humming, because they take it for an instrument. Takes 1 and 4 had low drum hits, under 90 Hz, 5 to 7 dB below the voices; takes 2 and 3 had none. A second pass found nothing more. `cut_loops.py` then finds the join, lifts the voices to where a phone speaker can play them and evens the loudness. Whether a soft held pad hides under takes 2 and 3 can't be settled by measuring.
