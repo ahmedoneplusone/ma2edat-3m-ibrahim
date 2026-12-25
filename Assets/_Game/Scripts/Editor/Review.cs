@@ -57,7 +57,7 @@ namespace Maeda.EditorTools
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
-            Film(type, 29, 30f);
+            Film(type, 29, 22f);
             Play(type);
             Application.logMessageReceived -= watch;
             File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
@@ -82,9 +82,17 @@ namespace Maeda.EditorTools
                 var heard = new System.Text.StringBuilder(); int frame = 0;
                 var ear = type.Assembly.GetType("Maeda.Sound").GetField("Heard");
                 ear.SetValue(null, (Action<string, float>)((name, volume) => heard.AppendLine(FormattableString.Invariant($"{frame / 30f:0.000} {name} {volume}"))));
-                for (int i = 0; i < seconds * 30f && watch.Elapsed.TotalMinutes < 7; i++)
+                // the opening and the first rush, then a cut to the last seconds and the result
+                int cut = Mathf.RoundToInt(seconds * 30f); bool jumped = false; const float Closing = 11f;
+                for (int i = 0; i < cut + Closing * 30f && watch.Elapsed.TotalMinutes < 9; i++)
                 {
                     frame = i;
+                    if (i >= cut && !jumped)
+                    {
+                        jumped = true; var keep = ear.GetValue(null); ear.SetValue(null, null);
+                        for (int k = 0; k < 3000 && (float)type.GetMethod("FilmLeft").Invoke(game, null) > 4f; k++) type.GetMethod("FilmFrame").Invoke(game, new object[] { 1f / 30f, .5f });
+                        ear.SetValue(null, keep);
+                    }
                     type.GetMethod("FilmFrame").Invoke(game, new object[] { 1f / 30f, .5f });
                     cam.Render(); if (i == 0) cam.Render();
                     RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 888), 0, 0); tex.Apply();

@@ -914,10 +914,7 @@ namespace Maeda
                 float wait = i * .06f; bool last = i == n - 1;
                 FlyCoin(coin, to, wait, () => { _coinsAir = Mathf.Max(0, _coinsAir - share); CoinsPop(last); });
             }
-            // what it was worth, over the empty place
-            var g = new GameObject("worth").transform; g.SetParent(_playRoot, false);
-            Number(g, "+" + p.amount, p.x, PileY - 18f, OBubble + 2, 26f, true);
-            Fx.SpringIn(g, .2f, .5f); Fx.FloatAway(g, .3f, .8f);
+            Later(.58f, () => Worth(p.amount));       // said where the money goes, never over the next customer's face
             Kill(p.group.gameObject);
         }
 

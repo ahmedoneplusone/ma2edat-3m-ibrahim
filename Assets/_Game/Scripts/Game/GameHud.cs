@@ -141,6 +141,15 @@ namespace Maeda
             if (last) Haptics.Play(Haptics.Kind.Light);
         }
 
+        /// <summary>"+17" just under the bar, as the coins drop into it.</summary>
+        void Worth(int amount)
+        {
+            if (_hudRoot == null || !_hudRoot.gameObject.activeInHierarchy || _mode != Mode.Playing) return;
+            var g = new GameObject("worth").transform; g.SetParent(_hudRoot, false);
+            Number(g, "+" + amount, (Aims(Aim.Coins) ? GoalX : CoinPillX - 28f) + 14f, HudY + 27f, OHud + 6, 25f, true);
+            Fx.SpringIn(g, .2f, .5f); Fx.FloatAway(g, -.08f, .9f);
+        }
+
         int _shownSeconds = -1;
 
         /// <summary>The middle of the bar: seconds on a clock day, otherwise how many customers are still to be served.</summary>

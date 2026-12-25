@@ -241,8 +241,11 @@ namespace Maeda
         {
             ReviewSetup("play_" + day);
             ReviewNow = 0f; ClearCustomers(); _arrived = 0; _def = LevelDef.Get(day); _nextSpawn = _clock + .2f; _filmTap = 1.2f;
-            _shiftStarted = true; _hintIdle = -999f;
+            _hintIdle = -999f;
+            GoalCard(() => _shiftStarted = true);       // the whole opening, as a player sees it
         }
+
+        public float FilmLeft() => _timeLeft;
 
         public void FilmFrame(float seconds, float reaction)
         {
