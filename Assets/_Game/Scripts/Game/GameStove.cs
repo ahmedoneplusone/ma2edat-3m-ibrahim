@@ -10,9 +10,9 @@ namespace Maeda
     /// </summary>
     public sealed partial class Game
     {
-        const float PipeY = 360.4f;          // the middle of the gas pipe
-        const float PanY = 348f;             // where the bottom of a pan stands: the grate of a burner of size 1
-        const float BurnerW = 88f, BurnerH = 32f, BurnerPipe = 8.4f, BurnerGrate = 12.4f, BurnerRing = 5f;   // in the burner's picture, from its middle
+        const float PipeY = 343f;            // the middle of the gas pipe and of every burner on it
+        const float PanY = 353.5f;           // where the bottom of a pan ends on the grate, seen a little from above
+        const float BurnerW = 90f, BurnerH = 64.8f, BurnerPipe = 0f, BurnerGrate = -10.5f, BurnerRing = 8f;   // in the burner's picture, from its middle
         const int FlameFrames = 6;
         const float FlameRate = 13f;
 
@@ -33,7 +33,7 @@ namespace Maeda
         void BuildStove()
         {
             for (int i = 0; i < FlameFrames; i++) { _flameBack[i] = Art("Kit/stove_back_" + i); _flameFront[i] = Art("Kit/stove_front_" + i); }
-            Stretch(Spr(_kit, "Kit/stove_pipe", OStation - 4), W / 2f, PipeY + .2f, W + 320f, 9f);
+            Stretch(Spr(_kit, "Kit/stove_pipe", OStation - 4), FoulCx + 440f, PipeY, 880f, 9f);      // from the ful pot's burner, out of the picture at the right
             for (int i = 0; i < _pipeClamps.Length; i++) _pipeClamps[i] = Spr(_kit, "Kit/stove_clamp", OStation - 3);
             _foulBurner = MakeBurner(OStation);
             _teaBurner = MakeBurner(OStation + Front + 1);
@@ -57,7 +57,7 @@ namespace Maeda
             for (int i = 0; i < _pipeClamps.Length; i++)
             {
                 Center(_pipeClamps[i], at[i], PipeY, 12.5f);
-                _pipeClamps[i].enabled = i != 2 || !SpareUsed;
+                _pipeClamps[i].enabled = i != 0 && (i != 2 || !SpareUsed);
             }
         }
 

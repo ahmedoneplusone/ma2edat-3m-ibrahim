@@ -922,7 +922,7 @@ namespace Maeda
         // station is 103.16 wide and 71.59 tall and its picture, friesidle.webp, is square, so object-fit: contain
         // draws it 71.59 by 71.59. The old 111.4 by 91.3 came from a prep row the stylesheet no longer has.
         // The square pan is contained in its box, then CSS scales the horizontal axis by 1.08.
-        const float StationArtH = 68f, StationArtW = StationArtH * 1.08f;
+        const float StationArtH = 74f, StationArtW = StationArtH * 1.08f;
         // the foul pot's own station box in .kitchen, and its centre
         // The pot, put where the host's ladle actually reaches rather than where the flex arithmetic says.
         // The ladle's bowl in host.webp sits at 47% across and 57% down the picture, which on his box is
@@ -940,7 +940,7 @@ namespace Maeda
         // (55.7, 224.27), so its centre is 115.72, 280.62 and its bottom sits on 336.97 with every other station.
         // The 118 by 127 this replaces was fitted to the rim's pixels in a screenshot, which is why it stood 6.97
         // units high and 14.3 too tall against the element the browser actually lays out.
-        const float FoulW = 102f, FoulH = 98f, FoulCx = 127f, FoulCy = 301f;   // its foot on its burner's grate
+        const float FoulW = 106f, FoulH = 102f, FoulCx = 127f, FoulCy = 303f;   // its foot on its burner's grate
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
@@ -1805,9 +1805,9 @@ namespace Maeda
         SpriteRenderer _lid;
         // right of the egg pot, on the same row; the second upgrade brings the bigger kettle that pours two
         bool BigKettle => Upgrades.TeaBatch > 1;
-        float TeaHeight => BigKettle ? 66f : 61f;
+        float TeaHeight => BigKettle ? 71f : 63f;
         float TeaX => 674f;
-        float TeaY => PanY + 1f - TeaHeight * .47f;
+        float TeaY => PanY + .5f - TeaHeight * .47f;
         float TeaScale => TeaHeight / 89.09f;
 
         static readonly AnimationCurve LidAngle = new AnimationCurve(new Keyframe(0, 0), new Keyframe(.19f, 7),
@@ -2070,7 +2070,7 @@ namespace Maeda
             ResetTray(_tomato, _def.n >= 3, 212f);
             ResetTray(_lettuce, _def.n >= 19, 263f);
             _fries.potX = FriesX; _taameya.potX = FalafelX; _boil.potX = EggX;
-            foreach (var c in new[] { _fries, _boil, _taameya }) c.bar.Place(c.potX - 35f, 299f);
+            foreach (var c in new[] { _fries, _boil, _taameya }) c.bar.Place(c.potX - 37f, 298f);
             LayClamps();
             foreach (var d in new[] { _friesDish, _falafelDish }) { d.count = 0; d.plate.gameObject.SetActive(d.pan.unlocked); RefreshDish(d); }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
@@ -2246,7 +2246,7 @@ namespace Maeda
             c.pot.gameObject.SetActive(c.unlocked);
             bool stocked = c.unlocked && (c.state == CookState.Ready || c.state == CookState.Cooking);
             float foot = PanFoot(c);
-            ShowSlots(c.slots, c.potX, c == _boil ? 337f : 343f, stocked ? c.batch : 0, c.inPot);
+            ShowSlots(c.slots, c.potX, c == _boil ? 339f : 344f, stocked ? c.batch : 0, c.inPot);
             c.tag.gameObject.SetActive(c.unlocked && c.state == CookState.Burnt);
             c.overlay.enabled = false;
             if (c.shells != null)
@@ -2379,10 +2379,10 @@ namespace Maeda
             Stretch(_kettle, TeaX, TeaY, TeaHeight * .95f, full ? TeaHeight : TeaHeight * .95f);
             _lid.enabled = full;
             Stretch(_lid, TeaX, TeaY, TeaHeight * .95f, TeaHeight);
-            _teaBar.Place(TeaX - 31f, 300f);
+            _teaBar.Place(TeaX - 33f, 304f);
             AnimateKettle();
-            ShowSlots(_foulSlots, FoulCx, 334f, Upgrades.FoulCapacity, _beans);
-            ShowSlots(_teaSlots, TeaX + 2f, 336f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
+            ShowSlots(_foulSlots, FoulCx, 336f, Upgrades.FoulCapacity, _beans);
+            ShowSlots(_teaSlots, TeaX + 2f, 338f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
             _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
             RefreshReserve();
