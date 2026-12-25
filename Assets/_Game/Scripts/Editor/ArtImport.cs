@@ -21,7 +21,7 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -217,7 +217,8 @@ namespace Maeda.EditorTools
             // picture. ASTC 4x4 is a quarter of that. Measured over all the art it averages 46 dB against the
             // original, which is not visible at the size it is drawn; the few small pictures that lose the most
             // stay raw, because together they cost about a megabyte.
-            var ios = ti.GetPlatformTextureSettings("iPhone");
+            // The name is "iOS" since Unity 6; "iPhone", which the manual still lists, is ignored without a word.
+            var ios = ti.GetPlatformTextureSettings("iOS");
             ios.overridden = true;
             ios.maxTextureSize = ti.maxTextureSize;
             ios.format = KeepRaw.Contains(rel) ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_4x4;

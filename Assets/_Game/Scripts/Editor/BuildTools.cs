@@ -66,6 +66,14 @@ namespace Maeda.EditorTools
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             EditorUserBuildSettings.development = false;
             const string dir = "Builds/iOS/Xcode";
+            // 0.7.1 went out with raw pictures because a renamed platform was ignored in silence. Never again.
+            var sample = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImport.Root + "Kit/counter.png");
+            Debug.Log("[Maeda] iPhone picture format: " + (sample == null ? "missing" : sample.format.ToString()));
+            if (sample == null || sample.format != TextureFormat.ASTC_4x4)
+            {
+                Debug.LogError("[Maeda] the pictures are not ASTC 4x4 on the iPhone: see ArtImport.");
+                return null;
+            }
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = Scenes(),

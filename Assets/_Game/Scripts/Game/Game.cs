@@ -4245,6 +4245,7 @@ namespace Maeda
             _coaching = true; _coachLost = 0f;
             _hintIdle = 0f;
             _coachSkip.gameObject.SetActive(true);
+            if (_tagTea != null) _tagTea.gameObject.SetActive(false);      // the board at the top says it already
             Guide("");
         }
 
