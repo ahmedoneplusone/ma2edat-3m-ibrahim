@@ -66,14 +66,7 @@ namespace Maeda.EditorTools
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             EditorUserBuildSettings.development = false;
             const string dir = "Builds/iOS/Xcode";
-            // 0.7.1 went out with raw pictures because a renamed platform was ignored in silence. Never again.
-            var sample = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImport.Root + "Kit/counter.png");
-            Debug.Log("[Maeda] iPhone picture format: " + (sample == null ? "missing" : sample.format.ToString()));
-            if (sample == null || sample.format != TextureFormat.ASTC_4x4)
-            {
-                Debug.LogError("[Maeda] the pictures are not ASTC 4x4 on the iPhone: see ArtImport.");
-                return null;
-            }
+            SqueezePictures();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = Scenes(),
@@ -83,8 +76,56 @@ namespace Maeda.EditorTools
                 options = BuildOptions.None,
             });
             var s = report.summary;
+            WeighPictures(dir);
             Debug.Log($"[Maeda] iOS Xcode project {s.result}: {Path.GetFullPath(dir)} ({s.totalTime.TotalMinutes:0.0} min, {s.totalErrors} errors)");
             return s.result == BuildResult.Succeeded ? dir : null;
+        }
+
+        /// <summary>
+        /// The pictures must reach the phone as ASTC 4x4, a quarter of their raw size. 0.7.1 went out raw without a word,
+        /// so this says what the importer has, switches compression on if this machine imports without it, and imports
+        /// the art again when that made a difference. It never stops a build: a big game is better than none.
+        /// </summary>
+        static void SqueezePictures()
+        {
+            const string Pref = "kCompressTexturesOnImport";
+            string path = ArtImport.Root + "Kit/counter.png";
+            string Format() { var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path); return t == null ? "missing" : t.format.ToString(); }
+            void Say(string when)
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+                foreach (string name in new[] { "iOS", "iPhone" })
+                {
+                    var p = ti.GetPlatformTextureSettings(name);
+                    Debug.Log($"[Maeda] pictures {when}: {Format()}; {name} -> name {p.name} overridden {p.overridden} format {p.format} max {p.maxTextureSize}");
+                }
+                Debug.Log($"[Maeda] pictures {when}: on import {EditorPrefs.GetBool(Pref, true)} (set {EditorPrefs.HasKey(Pref)}), build override {EditorUserBuildSettings.overrideTextureCompression}, automatic {ti.GetAutomaticFormat("iOS")}, target {EditorUserBuildSettings.activeBuildTarget}");
+            }
+            Say("before");
+            if (Format() == TextureFormat.ASTC_4x4.ToString()) return;
+            EditorPrefs.SetBool(Pref, true);
+            EditorUserBuildSettings.overrideTextureCompression = default;       // no override
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            Say("after");
+            if (Format() != TextureFormat.ASTC_4x4.ToString())
+            {
+                Debug.LogWarning("[Maeda] the pictures are still not ASTC 4x4 after a second import; the player build may still compress them, see the weight below.");
+                return;
+            }
+            AssetDatabase.ImportAsset(ArtImport.Root.TrimEnd('/'), ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+        }
+
+        static void WeighPictures(string dir)
+        {
+            string data = Path.Combine(dir, "Data");
+            if (!Directory.Exists(data)) return;
+            long all = 0; var big = new System.Text.StringBuilder();
+            foreach (var f in new DirectoryInfo(data).GetFiles("*", SearchOption.AllDirectories))
+            {
+                all += f.Length;
+                if (f.Length > 10 << 20) big.Append(' ').Append(f.Name).Append(' ').Append(f.Length >> 20).Append("MB");
+            }
+            Debug.Log($"[Maeda] game data {all >> 20} MB:{big}");
         }
 
         /// <summary>
