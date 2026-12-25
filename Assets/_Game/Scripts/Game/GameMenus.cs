@@ -180,7 +180,7 @@ namespace Maeda
         int _noteTab;
         static readonly string[] NoteTabs = { "friends", "goals", "ach", "recipes" };
 
-        void ShowModes() => ShowNotebook(_noteTab);
+        void ShowModes() => ShowNotebook(Extras.AnyAchClaimable ? 2 : _noteTab);      // the red dot leads to what it is about
         void ShowWeekly() => ShowNotebook(1);
         void ShowAchievements() => ShowNotebook(2);
 

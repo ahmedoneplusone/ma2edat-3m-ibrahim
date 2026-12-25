@@ -64,3 +64,11 @@ It no longer follows the web's play screen. All positions are in `Game.cs` near 
 - **Station names** are gone; a note appears only when something is empty, filling or must be cleaned.
 - **Coin store:** `ShowCoins`, opened from the coin counter on the home screen and in the market. `CoinStore.Provider` is null in test builds, so the buttons only say that buying is closed.
 - The review also writes `bot.txt`: a bot plays 13 days at two speeds with no upgrades.
+
+## Lessons, taps and music (25 Dec 2026)
+
+- **Lessons** (`GameCoach.cs`): the screen goes dark except the thing to tap and the order it is for; a hand taps on it; one sentence (`Kit/w_ls_*`) says what to do. Only the lit thing, pause and «تخطّي الشرح» answer. A lesson stops the clock, patience and burning, **never the cooking**. `LessonCheck` in the review plays every lesson out of order.
+- **Taps:** every finger counts, and a near miss goes to the nearest target. A refused tap says why (`Say`).
+- **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule).
+- After a pause a running shift counts 3, 2, 1. The market can be opened from the result when an upgrade is affordable. The screen stays awake during a shift.
+- **Music:** `menu`, `day1`, `day2`, written in `Tools/art/gen_music.py` and rendered with the FluidR3 GM soundfont (MIT). It plays 8% faster in the last 15 seconds.

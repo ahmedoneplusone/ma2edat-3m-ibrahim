@@ -94,7 +94,7 @@ namespace Maeda
             Rect order = default; bool hasOrder = false;
             foreach (var guest in _slots)
                 if (guest != null && guest.arrivalId == LessonTargetArrival(_level) && guest.ticketHit != null && guest.ticketHit.active())
-                { order = Grown(Design(guest.ticketHit.rect()), 5f); hasOrder = true; }
+                { order = Grown(Design(guest.ticketHit.rect()), -7f); hasOrder = true; }
             _ringT += dt; _ringKick = Mathf.Max(0f, _ringKick - dt * 2.6f);
             for (int i = 0; i < 2; i++)
             {
@@ -120,8 +120,8 @@ namespace Maeda
             if (_banner != null) { Kill(_banner.gameObject); _banner = null; }
             if (key == "" || Art("Kit/w_" + key) == null) return;
             _banner = new GameObject("lesson banner").transform; _banner.SetParent(_playRoot, false);
-            var word = Spr(_banner, "Kit/w_" + key, OLesson + 4); FitCenter(word, W / 2f, 29f, 420f);
-            Slice(_banner, "sheet", W / 2f, 29f, WidthOf(word) + 58f, 47f, OLesson + 3);
+            var word = Spr(_banner, "Kit/w_" + key, OLesson + 4); FitCenter(word, W / 2f, 24f, 420f);
+            Slice(_banner, "sheet", W / 2f, 25f, WidthOf(word) + 54f, 40f, OLesson + 3);
             Fx.Pop(_banner, .12f, .28f);
         }
 
@@ -183,6 +183,14 @@ namespace Maeda
             if (_count != null) { Kill(_count.gameObject); _count = null; }
             if (_mode != Mode.Paused) return;
             _mode = Mode.Playing; _hintIdle = 0f; Sound.Street(true);
+        }
+
+        bool _awake;
+        /// <summary>The phone must not dim or lock in the middle of a shift, even while the player only watches a pan.</summary>
+        void KeepAwake(bool on)
+        {
+            if (_awake == on) return;
+            _awake = on; Screen.sleepTimeout = on ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
         }
 
         // ---------------------------------------------------------------- something new can be bought

@@ -1217,7 +1217,7 @@ namespace Maeda
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
-            _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OLesson + 5), 668f, 370f, 138f, 34f);
+            _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OLesson + 5), 770f, 374f, 128f, 29f);
             _coachSkip.gameObject.SetActive(false);
             Spotlight(null, 0f);
             AddHit(Layer.Play, _coachSkip, EndCoach, () => _coaching, 6, 4f);
@@ -4274,6 +4274,7 @@ namespace Maeda
             FitCamera();
             // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
             if (!_layoutLogged && Now > 3f && _playRoot != null && _playRoot.gameObject.activeInHierarchy) LogLayout();
+            KeepAwake(_mode == Mode.Playing);
             TickPlateHold();
             HandleTaps();
             TickVolumeDrag();
