@@ -910,7 +910,7 @@ namespace Maeda
         // i.pin, the marker on the selected plate: a 26.83 by 16.27 box clipped to a downward triangle. The web
         // draws it cyan, #02dfff, pinned to the plate's top edge at centre 191.4 and still; see the departures
         // block above RingColour for what Ahmed changed about it.
-        const float PinW = 26.83f, PinH = 16.27f;
+        const float PinW = 20f, PinH = 12f;
         // AHMED'S DEPARTURE, not the web's placement: the arrow rests PinGap above the ring's top edge and its bob
         // must never bring it within reach of the ring. The web pins it with .selected .pin { top: -18% } inside the
         // plate's own button, which the live page measures at y 183.61 for the box and 191.75 for its centre, so the
@@ -1002,7 +1002,7 @@ namespace Maeda
             // art is only the SVG's <image>, and the flags are vector groups drawn over it. Baked from the web's own
             // SVG at 1 px per design unit (Web/street_bunting.png, 861 by 231) and drawn at that SVG's own box,
             // 860.88 by 230.71 at -8.44, -2.26, so the wire lands on the same pixels.
-            Stretch(Spr(_playRoot, "Web/street_bunting", OWall + 3), 422.0f, 113.1f, 860.88f, 230.71f);
+            Stretch(Spr(_playRoot, "Web/street_bunting", OWall + 3), 422.0f, 110f, 860.88f, 230.71f);
             // StreetActors owns the moving microbus. A second static copy used to sit behind it.
             // The rider is not a still: in the web the bread bike is the group traffic() draws inside the SVG,
             // 116.9 by 150.7 design units with its wheels on the road edge at 215 and its tray top at 64, moving
@@ -1412,7 +1412,7 @@ namespace Maeda
         static readonly Color32 PinColour = new Color32(0xff, 0xdb, 0x00, 255);
         // rest 8 above the ring's top edge, so with the 3 unit bob its lowest point is 5 clear of the ring at all
         // times; the clearance is printed at start-up rather than assumed
-        const float PinGap = 8f, PinBob = 3f, PinLoop = 2f;
+        const float PinGap = 5.5f, PinBob = 2.5f, PinLoop = 2f;
         // how far the generated texture reaches: the shadow's edge plus three sigma, where it has faded to nothing
         const float RingGlowEdge = 18.2f;
 
@@ -3129,7 +3129,7 @@ namespace Maeda
             _hintArrow.gameObject.SetActive(false);
             StopSpeech();
             ClearCustomers();
-            _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
+            _cook.enabled = _ladleFront.enabled = true; _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
             _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.clock;
             _audioWave = 1;
@@ -3661,14 +3661,14 @@ namespace Maeda
             => lost + burnt == 0 ? "perfect" : lost == 0 ? "all_burn" : burnt == 0 ? "serve_all" : "no_burn";
 
         /// <summary>Why the day was lost, the most useful reason first.</summary>
-        internal static string FailureTip(Rule broken, Aim aim, int lastBurnFill, int missedTea, int teaRank, int lost, bool clock)
+        internal static string FailureTip(Rule broken, Aim aim, int lastBurnFill, int missedTea, int teaRank, int lost, bool clock, float part)
         {
             if (broken != Rule.None) return broken == Rule.NoBurn ? "rule_burn" : broken == Rule.NoBin ? "rule_bin" : "rule_loss";
             if (lastBurnFill == Fill.Fries) return "burn_fries";
             if (lastBurnFill == Fill.Taameya) return "burn_falafel";
             if (missedTea > 0 && teaRank < 3) return "tea";
             if (lost > 1) return "lost";
-            return aim == Aim.Likes ? "likes" : clock ? "timeout" : "short";
+            return aim == Aim.Likes ? "likes" : part >= .75f ? "short" : clock ? "timeout" : aim == Aim.Coins ? "combo" : "timeout";
         }
 
         void ShowWebResult(bool won, int stars)
@@ -3751,7 +3751,7 @@ namespace Maeda
             bool opensHood = won && _level % LevelDef.Count == 0 && _level < LevelDef.Total;
             string tip = _weeklyPrizeEarned ? "Text/weekly_prize_earned" : _dailyFastBonus ? "Text/fast_daily_bonus"
                 : opensHood ? "Text/hood_unlocked_" + LevelDef.HoodOf(_level + 1)
-                : "Kit/w_rt_" + (won ? SuccessTip(_angry, _burnt) : FailureTip(_broken ? _def.rule : Rule.None, _def.aim, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _angry, Timed));
+                : "Kit/w_rt_" + (won ? SuccessTip(_angry, _burnt) : FailureTip(_broken ? _def.rule : Rule.None, _def.aim, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _angry, Timed, (float)Progress / Mathf.Max(1, Target)));
             Fit(Spr(p, tip, OPanelItem), centre, 224f, 330f, 24f);
             ResultReward(p, won, centre, ShowCoins);
             if (CanBuyUpgrade())

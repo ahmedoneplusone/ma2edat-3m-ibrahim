@@ -135,7 +135,7 @@ namespace Maeda
             });
             c.rig.Show(pose, c.leaving && !c.happy ? new Color(1f, .82f, .78f, 1f) : Color.white);
             c.rig.Order = !c.here ? OCustomer : c.leaving && c.effort > 0f ? OCustomer + 1 : OCustomer + 2;    // walkers pass behind
-            c.body.localPosition = D(c.x, CustomerFeet);
+            c.body.localPosition = D(c.x, CustomerFeet) + new Vector3(0f, 0f, -GaitRig.Between * (c.arrivalId % 12));
             c.body.localScale = new Vector3(CustomerScale * c.way, CustomerScale, 1f);
         }
 
@@ -849,21 +849,21 @@ namespace Maeda
             public Hit hit;
         }
         readonly List<Pile> _piles = new List<Pile>();
-        const float PileY = 180f, PileWait = 2.4f;
+        const float PileY = 177f, PileWait = 2.4f;
 
         /// <summary>A little heap of coins in front of where the customer stood. A tap takes it, and so does a short wait.</summary>
         void DropCoins(int amount, float x)
         {
             var p = new Pile { amount = amount, x = x, group = new GameObject("coins").transform };
             p.group.SetParent(_playRoot, false);
-            int n = Mathf.Clamp(1 + amount / 5, 2, 6);
+            int n = Mathf.Clamp(2 + amount / 5, 3, 6);
             p.coins = new SpriteRenderer[n];
             for (int i = 0; i < n; i++)
             {
                 int row = i < 3 ? 0 : i < 5 ? 1 : 2, inRow = Mathf.Min(row == 0 ? 3 : row == 1 ? 2 : 1, n - (row == 0 ? 0 : row == 1 ? 3 : 5)), at = i - (row == 0 ? 0 : row == 1 ? 3 : 5);
                 var coin = p.coins[i] = Spr(p.group, "UI/icon_coin", OCook + 1 + i);
-                float cx = x + (at - (inRow - 1) / 2f) * 12.5f, cy = PileY - row * 8f, t = -i * .035f;
-                Center(coin, cx, cy, 17f); coin.enabled = false;
+                float cx = x + (at - (inRow - 1) / 2f) * 15.5f, cy = PileY - row * 9.5f, t = -i * .035f;
+                Center(coin, cx, cy, 21.5f); coin.enabled = false;
                 var home = coin.transform.localPosition;
                 Fx.Run(dt =>
                 {

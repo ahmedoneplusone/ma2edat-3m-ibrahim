@@ -57,7 +57,7 @@ namespace Maeda.EditorTools
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
-            Film(type, 29, 26f);
+            Film(type, 29, 30f);
             Play(type);
             Application.logMessageReceived -= watch;
             File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
@@ -77,6 +77,8 @@ namespace Maeda.EditorTools
                 type.GetMethod("FilmStart").Invoke(game, new object[] { day });
                 Directory.CreateDirectory("Logs/Review/film");
                 var watch = System.Diagnostics.Stopwatch.StartNew();
+                var cam = Camera.main; var rt = new RenderTexture(1920, 888, 24, RenderTextureFormat.ARGB32); cam.targetTexture = rt;
+                var tex = new Texture2D(1920, 888, TextureFormat.RGB24, false);
                 var heard = new System.Text.StringBuilder(); int frame = 0;
                 var ear = type.Assembly.GetType("Maeda.Sound").GetField("Heard");
                 ear.SetValue(null, (Action<string, float>)((name, volume) => heard.AppendLine(FormattableString.Invariant($"{frame / 30f:0.000} {name} {volume}"))));
@@ -84,9 +86,12 @@ namespace Maeda.EditorTools
                 {
                     frame = i;
                     type.GetMethod("FilmFrame").Invoke(game, new object[] { 1f / 30f, .5f });
-                    Shoot($"Logs/Review/film/{i:0000}.jpg", 1688, 84, 0, 780);
+                    cam.Render(); if (i == 0) cam.Render();
+                    RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 888), 0, 0); tex.Apply();
+                    File.WriteAllBytes($"Logs/Review/film/{i:0000}.jpg", tex.EncodeToJPG(84));
                 }
                 ear.SetValue(null, null);
+                RenderTexture.active = null; cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(rt);
                 File.WriteAllText("Logs/Review/film/sounds.txt", heard.ToString());
             }
             catch (Exception e) { File.WriteAllText("Logs/Review/film.error.txt", e.ToString()); }

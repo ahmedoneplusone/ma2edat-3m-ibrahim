@@ -34,7 +34,7 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the bar
 
-        const float BarX = 422f, HudY = 27f, BarW = 392f, BarLeft = BarX - BarW / 2f;
+        const float BarX = 422f, HudY = 30f, BarW = 392f, BarLeft = BarX - BarW / 2f;
         const float GoalX = BarLeft + 21f, SlotLeft = BarLeft + 39.5f, SlotW = 139f, SlotMid = SlotLeft + SlotW / 2f;
         const float NextX = BarLeft + 211f, NextNumX = BarLeft + 247f, DialX = BarLeft + 295f, PipX = BarLeft + 317f, PipGap = 15.5f;
         const float PauseX = 811f, CoinPillX = BarX + BarW / 2f + 58f, RuleX = BarLeft - 26f;
@@ -293,13 +293,14 @@ namespace Maeda
             Stretch(shade, W / 2f, H / 2f, W + 1200f, H + 1200f); shade.color = new Color(.05f, .03f, .12f, .62f);
 
             var card = new GameObject("card").transform; card.SetParent(p, false);
-            bool rule = _def.rule != Rule.None;
-            const float cx = 492f; float h = rule ? 216f : 172f, cy = 200f, top = cy - h / 2f;
+            bool rule = _def.rule != Rule.None, likes = _def.aim == Aim.Likes;
+            float more = likes ? 24f : 0f;       // a line on how to please somebody
+            const float cx = 492f; float h = (rule ? 216f : 172f) + more, cy = 200f, top = cy - h / 2f;
             Slice(card, "sheet", cx, cy, 428f, h, OPanel);
             var name = new GameObject("day").transform; name.SetParent(card, false);
             float nameW = DayName(name, cx, top - 7f, OPanel + 6);
             Slice(card, "title", cx, top - 6f, nameW + 52f, 45f, OPanel + 5);
-            Slice(card, "card", cx, top + 76f, 392f, 92f, OPanelItem);
+            Slice(card, "card", cx, top + 76f + more / 2f, 392f, 92f + more, OPanelItem);
             Word(card, "gl_today", cx, top + 45f, OPanelItem + 1);
             bool few = _def.target <= 10;
             string a = _def.aim == Aim.Coins ? "gl_coins_a" : _def.aim == Aim.Dishes ? "gl_dishes_a" : "gl_likes_a";
@@ -308,24 +309,27 @@ namespace Maeda
             float wide = Phrase(big, a, _def.target, b, cx - 24f, top + 86f, OPanelItem + 1, 27f);
             var icon = Spr(card, AimIcon(_def.aim), OPanelItem + 1);
             if (_def.aim == Aim.Dishes) FitFood(icon, cx + wide / 2f + 9f, top + 85f, 62f, 40f); else Center(icon, cx + wide / 2f + 6f, top + 84f, 40f);
-            if (_def.aim == Aim.Likes) Word(card, "gl_likes_how", cx, top + 113f, OPanelItem + 1, 370f);
+            if (likes) Word(card, "gl_likes_how", cx, top + 121f, OPanelItem + 1, 370f);
             var small = new GameObject("how long").transform; small.SetParent(card, false);
-            float row = top + 143f, w2;
+            float row = top + 143f + more, w2;
             if (_def.clock > 0f) w2 = Phrase(small, "gl_clock_a", Mathf.RoundToInt(_def.clock), "gl_clock_b", cx - 14f, row, OPanelItem + 1, 16f);
             else w2 = Phrase(small, "gl_guests_a", _def.total, _def.total <= 10 ? "gl_guests_few" : "gl_guests_many", cx - 14f, row, OPanelItem + 1, 16f);
             Center(Spr(card, _def.clock > 0f ? "UI/icon_clock" : "Kit/hud_guest", OPanelItem + 1), cx + w2 / 2f + 4f, row, 27f);
             if (rule)
             {
-                var line = Word(card, _def.rule == Rule.NoBurn ? "gl_no_burn" : _def.rule == Rule.NoBin ? "gl_no_bin" : "gl_no_loss", cx - 20f, top + 184f, OPanelItem + 1);
-                Center(Spr(card, RuleIcon(_def.rule), OPanelItem + 1), cx + WidthOf(line) / 2f + 4f, top + 184f, 42f);
+                var line = Word(card, _def.rule == Rule.NoBurn ? "gl_no_burn" : _def.rule == Rule.NoBin ? "gl_no_bin" : "gl_no_loss", cx - 20f, top + 184f + more, OPanelItem + 1);
+                Center(Spr(card, RuleIcon(_def.rule), OPanelItem + 1), cx + WidthOf(line) / 2f + 4f, top + 184f + more, 42f);
             }
+            // it is the same man, so the one behind the counter steps out while he holds the card
             var host = Center(Spr(p, "Web/host", OPanel + 8), 176f, 262f, 292f);
+            _cook.enabled = _ladleFront.enabled = false;
 
             bool gone = false;
             void Close()
             {
                 if (gone || _panel != p) return;
                 gone = true;
+                _cook.enabled = _ladleFront.enabled = true;
                 _hits.RemoveAll(x => x.layer == Layer.Panel);
                 _panel = null; _panelBody = null;
                 _layer = Layer.Play; _mode = Mode.Playing;
@@ -336,7 +340,7 @@ namespace Maeda
                 then();
             }
             AddHit(Layer.Panel, -600f, -600f, W + 1200f, H + 1200f, () => { Sound.Play("button", ClickVolume); Close(); }, null, 1);
-            if (ReviewNow >= 0f || !Application.isPlaying) return;       // the picture tool keeps it up
+            if (!Application.isPlaying && ReviewNow < 0f) return;       // the picture tool keeps it up
             Slide(host.transform, -3.4f, 0f, .34f, null);
             Fx.SpringIn(card, .38f, .3f);
             Sound.Play("whoosh", .5f);
@@ -370,6 +374,7 @@ namespace Maeda
             Fx.SpringIn(g, .32f, 1.9f);
             Sound.Play("whoosh", .5f);
             Haptics.Play(Haptics.Kind.Medium);
+            if (!Application.isPlaying && ReviewNow < 0f) return;
             Later(1.5f, () => { if (g != null) Fx.ShrinkAway(g, .2f); });
         }
     }

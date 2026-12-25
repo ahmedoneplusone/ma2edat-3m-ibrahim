@@ -119,7 +119,7 @@ words("wt", t_coins="عملات العربية"); words("wb", pr_150="$0.99", pr
 words("tl", gl_today="النهارده مطلوب منك"); W["gl_today"] = ("n", "النهارده مطلوب منك")
 words("st", gl_coins_a="اجمع", gl_coins_b="جنيه", gl_dishes_a="قدّم", gl_dishes_few="طلبات", gl_dishes_many="طلب", gl_likes_a="فرّح", gl_likes_few="زباين", gl_likes_many="زبون")
 words("h", gl_guests_a="هييجي لك", gl_guests_few="زباين", gl_guests_many="زبون", gl_clock_a="معاك", gl_clock_b="ثانية", gl_no_burn="من غير ما أي أكل يتحرق", gl_no_bin="من غير ما ترمي أي أكل", gl_no_loss="من غير ما زبون يمشي زعلان",
-      rt_short="قرّبت! فاضل لك حاجة بسيطة على الهدف", rt_likes="قدّم الطلب والقلب لسه عليه عشان يتحسب", rt_rule_burn="النهارده ممنوع أي أكل يتحرق!", rt_rule_bin="النهارده ممنوع ترمي أكل!", rt_rule_loss="النهارده ممنوع زبون يمشي زعلان!",
+      rt_combo="قدّم الطلبات ورا بعض، الكومبو بيزوّد الفلوس", rt_short="قرّبت! فاضل لك حاجة بسيطة على الهدف", rt_likes="قدّم الطلب والقلب لسه عليه عشان يتحسب", rt_rule_burn="النهارده ممنوع أي أكل يتحرق!", rt_rule_bin="النهارده ممنوع ترمي أكل!", rt_rule_loss="النهارده ممنوع زبون يمشي زعلان!",
       gl_likes_how="قدّم الطلب قبل ما القلب اللي عليه يختفي")
 words("wt", end_day="خلصنا النهارده!", end_time="الوقت خلص!", end_rule="يا خسارة!")
 LINES.update({"take_pan": "استوى! دوس عليه\nينزل في الطبق الكبير", "dish_fries": "خد بطاطس\nمن الطبق الكبير", "dish_falafel": "خد طعمية\nمن الطبق الكبير"})

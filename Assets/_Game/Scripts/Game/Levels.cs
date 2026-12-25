@@ -542,13 +542,13 @@ namespace Maeda
         /// </summary>
         static readonly string[] Days =
         {
-            "c40", "c50", "d5", "c65", "c70", "l5", "c80", "d8",
-            "c90", "c100 !burn", "l7", "c115", "d12 !loss", "c135 !burn", "c100 @60", "l9",
-            "c160 !bin", "d12 @60", "c165", "c175 !burn", "l10 !bin", "d17 !burn", "c115 @65", "c200 !loss",
-            "c190", "d14 @70", "l12 !burn", "c215 !bin", "c125 @70", "d20 !loss", "c220", "l12",
-            "c110 @60 !burn", "c220 !burn", "d14 @65", "c140 @75", "l13 !burn", "c225 !loss", "d13 @60 !bin", "c230 !burn",
-            "l10 @75", "c135 @70 !burn", "d21 !loss", "c140 @70", "l14 !bin", "c225 !burn", "d15 @65 !burn", "c170 !loss",
-            "l15", "c150 @75 !bin", "d21 !burn", "c145 @70 !burn", "l15 !loss", "c165 @80 !loss", "d17 @70 !burn", "c190 @90 !burn",
+            "c50", "c75", "d5", "c80", "c85", "l6", "c95", "d9",
+            "c110", "c115 !burn", "l6", "c135", "d13 !loss", "c160 !burn", "c100 @60", "l7",
+            "c175 !bin", "d11 @60", "c185", "c195 !burn", "l7 !bin", "d17 !burn", "c120 @65", "c230 !loss",
+            "c225", "d15 @70", "l9 !burn", "c270 !bin", "c150 @70", "d20 !loss", "c265", "l9",
+            "c165 @60 !burn", "c265 !burn", "d12 @65", "c190 @75", "l10 !burn", "c270 !loss", "d11 @60 !bin", "c275 !burn",
+            "l6 @75", "c175 @70 !burn", "d21 !loss", "c155 @70", "l10 !bin", "c280 !burn", "d13 @65 !burn", "c195 !loss",
+            "l11", "c190 @75 !bin", "d21 !burn", "c185 @70 !burn", "l11 !loss", "c200 @80 !loss", "d14 @70 !burn", "c200 @90 !burn",
         };
 
         static void SetGoal(LevelDef d, string text)
@@ -618,7 +618,7 @@ namespace Maeda
             d.total = 5 + Mathf.Min(28, n) / 2;
             SetGoal(d, Days[n - 1]);
             // Plenty of time at first, then less of it, never none: the pressure comes from how many wait at once.
-            d.patience = Mathf.Max(27f, 48f - n * .72f);
+            d.patience = Mathf.Max(30f, 48f - n * .6f);
             d.slots = n == 1 ? 2 : n < 10 ? 3 : 4;
             d.plates = 3;
             d.spawnGap = 1.4f;

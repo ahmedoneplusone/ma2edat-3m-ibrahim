@@ -159,7 +159,7 @@ namespace Maeda
                 // the counter in the middle of a rush: one served and ticked, coins on the counter, a combo running
                 case "busy":
                     Shift(29); _shiftStarted = true; Fill(CookState.Cooking); _fries.state = CookState.Ready; _fries.t = _fries.burnTime * .4f; Plates(); _friesDish.count = 3; RefreshDish(_friesDish);
-                    _streak = 3; _lastServe = _clock - 2f; _coins = 74; _coinsAir = 14; ShowCombo(); TickHud(0f);
+                    _streak = 3; _lastServe = _clock - 2f; _coins = 74; _coinsAir = 14; RefreshHud(); ShowCombo(); TickHud(0f);
                     foreach (var guest in _slots) if (guest != null && guest.items.Count == 2) { guest.served[0] = guest.landed[0] = true; BuildTicket(guest); break; }
                     { var gone = _slots[2]; if (gone != null) { ReleaseFigure(gone); Kill(gone.ticket.gameObject); _hits.Remove(gone.ticketHit); _hits.Remove(gone.recipeHit); _slots[2] = null; } }
                     DropCoins(14, GuestX(2)); RefreshHud(); RefreshKitchen(); break;

@@ -616,14 +616,15 @@ namespace Maeda
                 Check("shift receipt artwork " + key, Game.Load("Text/" + key) != null);
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
-            Check("a lost day names the most useful reason", Game.FailureTip(Rule.NoBurn, Aim.Coins, Fill.Fries, 1, 0, 3, true) == "rule_burn"
-                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Fries, 1, 0, 3, true) == "burn_fries"
-                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Taameya, 0, 0, 0, false) == "burn_falafel"
-                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 2, 0, true) == "tea"
-                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 3, 2, true) == "lost"
-                && Game.FailureTip(Rule.None, Aim.Likes, 0, 0, 0, 0, false) == "likes"
-                && Game.FailureTip(Rule.None, Aim.Dishes, 0, 0, 0, 0, true) == "timeout"
-                && Game.FailureTip(Rule.None, Aim.Coins, 0, 0, 0, 0, false) == "short");
+            Check("a lost day names the most useful reason", Game.FailureTip(Rule.NoBurn, Aim.Coins, Fill.Fries, 1, 0, 3, true, .5f) == "rule_burn"
+                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Fries, 1, 0, 3, true, .5f) == "burn_fries"
+                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Taameya, 0, 0, 0, false, .5f) == "burn_falafel"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 2, 0, true, .5f) == "tea"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 3, 2, true, .5f) == "lost"
+                && Game.FailureTip(Rule.None, Aim.Likes, 0, 0, 0, 0, false, .5f) == "likes"
+                && Game.FailureTip(Rule.None, Aim.Dishes, 0, 0, 0, 0, true, .5f) == "timeout"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 0, 0, 0, false, .9f) == "short"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 0, 0, 0, false, .3f) == "combo");
             foreach (string tip in new[] { "gift", "burn_fries", "burn_falafel", "tea", "timeout", "lost" })
                 Check("failure advice artwork " + tip, Game.Load("Text/result_tip_" + tip) != null);
             Check("success advice explains the next star", Game.SuccessTip(0, 0) == "perfect" && Game.SuccessTip(0, 1) == "all_burn"

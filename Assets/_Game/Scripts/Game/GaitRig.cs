@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Maeda
 {
@@ -41,20 +40,21 @@ namespace Maeda
         readonly int _id;
         readonly bool _bust;
         readonly Transform _hip, _neck;
-        readonly SortingGroup _group;
         readonly SpriteRenderer _back, _torso, _front, _head, _lids, _mouth;
+        readonly SpriteRenderer[] _all;
+        int _order = int.MinValue;
         int _view = -1, _face = -1;
         Color _tint = Color.white;
 
         public GaitRig(Transform root, int id, int order, bool bust = false)
         {
             _bust = bust; _id = Mathf.Clamp(id, 0, People - 1);
-            // everything of one person sorts as one picture, so two people never interleave
-            _group = root.gameObject.AddComponent<SortingGroup>(); _group.sortingOrder = order;
             _hip = Node(root, "hip");
             _back = Add(_hip, "back arm", 0); _torso = Add(_hip, "torso", 1); _front = Add(_hip, "front arm", 2);
             _neck = Node(_hip, "neck");
             _head = Add(_neck, "head", 3); _lids = Add(_neck, "lids", 4); _mouth = Add(_neck, "mouth", 4);
+            _all = new[] { _back, _torso, _front, _head, _lids, _mouth };
+            Order = order;
         }
 
         static Transform Node(Transform parent, string name)
@@ -62,10 +62,18 @@ namespace Maeda
             var t = new GameObject(name).transform; t.SetParent(parent, false); return t;
         }
 
-        static SpriteRenderer Add(Transform parent, string name, int order)
+        /// <summary>
+        /// All the parts share one sorting order and are told apart by their depth, a thousandth of a unit each, so a whole
+        /// person can be put behind or in front of something with one number. The caller gives each person a depth of
+        /// their own (Between apart), or two people passing would mix their arms.
+        /// </summary>
+        public const float Between = .01f;
+        static SpriteRenderer Add(Transform parent, string name, int layer)
         {
-            var sr = Node(parent, name).gameObject.AddComponent<SpriteRenderer>(); sr.sortingOrder = order; return sr;
+            var sr = Node(parent, name).gameObject.AddComponent<SpriteRenderer>();
+            sr.transform.localPosition = new Vector3(0f, 0f, -.001f * layer); return sr;
         }
+        static Vector3 Flat(Vector3 at, Transform keep) => new Vector3(at.x, at.y, keep.localPosition.z);
 
         /// <summary>A part's joint, from the point the figure stands on.</summary>
         Vector3 At(int part, int view)
@@ -74,7 +82,7 @@ namespace Maeda
             return new Vector3((p.boxX - FeetX) * U, (FeetY - p.boxY) * U, 0f);
         }
 
-        public int Order { set { if (_group != null) _group.sortingOrder = value; } }
+        public int Order { set { if (value == _order || _hip == null) return; _order = value; foreach (var part in _all) part.sortingOrder = value; } }
 
         public void Show(in GaitPose p) => Show(p, Color.white);
 
@@ -88,10 +96,10 @@ namespace Maeda
                 _back.sprite = Get(_id, BackArm, view, _bust); _torso.sprite = Get(_id, Torso, view, _bust); _front.sprite = Get(_id, FrontArm, view, _bust);
                 _head.sprite = Get(_id, view != 0 || _face == 0 ? Head : _face == 1 ? Joy : Anger, view);
                 if (_lids.sprite == null) { _lids.sprite = Get(_id, Lids, 0); _mouth.sprite = Get(_id, Mouth, 0); }
-                _back.transform.localPosition = At(BackArm, view);
-                _torso.transform.localPosition = At(Torso, view);
-                _front.transform.localPosition = At(FrontArm, view);
-                _mouth.transform.localPosition = At(Mouth, 0) - At(Head, 0);
+                _back.transform.localPosition = Flat(At(BackArm, view), _back.transform);
+                _torso.transform.localPosition = Flat(At(Torso, view), _torso.transform);
+                _front.transform.localPosition = Flat(At(FrontArm, view), _front.transform);
+                _mouth.transform.localPosition = Flat(At(Mouth, 0) - At(Head, 0), _mouth.transform);
             }
             _hip.localPosition = new Vector3(p.hipX * U, -p.hipY * U, 0f);
             _hip.localRotation = Quaternion.Euler(0f, 0f, p.hipTurn);
