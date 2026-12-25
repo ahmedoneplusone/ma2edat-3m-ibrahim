@@ -1170,7 +1170,7 @@ namespace Maeda
             _burner.sprite = BurnerSprite();
             _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 266.82f, 84.63f, 84.63f);
             _kettle.sortingOrder = OStation + Front + 1;
-            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea, 0, 10);
+            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea, 0, 5);
             _reserveBg = Spr(_kit, null, OStationTop);
             _reserveBg.sprite = RoundedSprite(66, 46, 16, Hex(0xf9dd90), Hex(0x92613a), null, 0, Hex(0xffdd73), 2);
             Center(_reserveBg, 687f, 330f, 46f);
@@ -1204,7 +1204,7 @@ namespace Maeda
             _teaSlots = Slots(2);
             foreach (var dot in _teaSlots) dot.sortingOrder += Front;
             _foulBar = MakeBar(_kit, FoulCx - 25f, 318f, 50f, 6.5f, OStationTop);
-            _teaBar = MakeBar(_kit, 20f, 344f, 50f, 6.5f, OStationTop + Front);
+            _teaBar = MakeBar(_kit, 649f, 358f, 50f, 6.5f, OStationTop + Front);
             Stretch(_stations[_foulStation].sr, FoulCx, FoulCy, FoulW, FoulH);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
@@ -2068,10 +2068,10 @@ namespace Maeda
 
         SpriteRenderer[] _steam, _foulSlots, _teaSlots, _flames;
         SpriteRenderer _lid;
-        // far left, in front of everything; the second upgrade brings the bigger kettle that pours two
+        // right of the egg pot, on the same row; the second upgrade brings the bigger kettle that pours two
         bool BigKettle => Upgrades.TeaBatch > 1;
-        float TeaHeight => BigKettle ? 76f : 62f;
-        float TeaX => BigKettle ? 38f : 35f;
+        float TeaHeight => BigKettle ? 76f : 66f;
+        float TeaX => 674f;
         float TeaY => 354f - TeaHeight * .47f;
         float TeaScale => TeaHeight / 89.09f;
 
@@ -2329,16 +2329,14 @@ namespace Maeda
             _reserve = new ReserveKettle();
             bool hasFeature = _def.featured != null;
             _feature.gameObject.SetActive(hasFeature);
-            _towel.gameObject.SetActive(!hasFeature);
             _featureArt.gameObject.SetActive(hasFeature);
             _featureLabel.gameObject.SetActive(hasFeature);
             if (hasFeature)
             {
                 _featureArt.sprite = Art("Special/" + _def.featured);
                 _featureLabel.sprite = Art("Kit/w_sp_" + _def.featured);
-                Fit(_featureArt, 778f, 318f, 78f, 40f);
-                Fit(_featureLabel, 778f, 344.5f, 92f, 20f);
             }
+            _rightFor = null;
             Steam(0);
             RefreshSupplies();
             // every station has its own place from the first day, so the hands learn it once
@@ -2586,18 +2584,47 @@ namespace Maeda
             _reserveKettle.gameObject.SetActive(visible);
             _reserveTag.gameObject.SetActive(visible);
             _reserveBar.Show(visible && _reserve.Remaining > 0f);
-            if (!visible) return;
+            if (!visible) { PlaceRight(); return; }
             _reserveBg.color = _reserve.Full ? Hex(0x8cffb0) : Color.white;
             _reserveTag.sprite = Art("Text/reserve_" + (_reserve.Full ? "full" : _reserve.Remaining > 0f ? "boiling" : "empty"));
-            Fit(_reserveTag, 687f, 346f, 53f, 13f);
+            PlaceRight();
+            Fit(_reserveTag, _reserveX, 346f, 53f * _reserveK, 13f * _reserveK);
+        }
+
+        float _reserveX, _reserveK;
+        string _rightFor;
+
+        /// <summary>
+        /// What stands right of the kettle: the towel, the dish of the day or, on a bigger cart, the spare kettle. When a
+        /// bigger cart has a dish of the day too, both are a size smaller so that nothing touches.
+        /// </summary>
+        void PlaceRight()
+        {
+            bool spare = _expanded && _def.tea, dish = _def.featured != null;
+            string state = spare + " " + dish + " " + _def.featured;
+            if (_rightFor == state) return;
+            _rightFor = state;
+            float k = spare && dish ? .77f : 1f, x = spare && dish ? 797f : 778f;
+            _towel.gameObject.SetActive(!dish && !spare);
+            _feature.transform.localScale = new Vector3(1f, 1f, 0f) * (k * 58f / KitBox["btn"].y) + Vector3.forward;
+            _feature.transform.localPosition = D(x, 329f);
+            if (dish)
+            {
+                Fit(_featureArt, x, 329f - 11f * k, 78f * k, 40f * k);
+                Fit(_featureLabel, x, 329f + 15.5f * k, 92f * k, 20f * k);
+            }
+            _reserveK = dish ? .72f : 1f; _reserveX = dish ? 730.5f : 768f;
+            Center(_reserveBg, _reserveX, 332f, 46f * _reserveK);
+            Fit(_reserveKettle, _reserveX, 332f - 5f * _reserveK, 47f * _reserveK, 35f * _reserveK);
+            _reserveBar.Place(_reserveX - 24f, 361f);
         }
 
         void TapReserve()
         {
             if (!_expanded || !_def.tea || !_reserve.Start(Upgrades.TeaTime)) { Kick(_reserveBg); return; }
             Sound.Play("boil", .7f);
-            Fx.Pop(_reserveKettle.transform, .06f);
             RefreshReserve();
+            Fx.Pop(_reserveKettle.transform, .06f);
         }
 
         void RefreshSupplies()

@@ -28,7 +28,7 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "coach_5", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "coach_5", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
@@ -141,6 +141,7 @@ namespace Maeda
                 case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;
                 case "kitchen_dishes": Shift(21); _friesDish.count = 5; _falafelDish.count = 3; RefreshDish(_friesDish); RefreshDish(_falafelDish); Fill(CookState.Ready); break;
                 case "kitchen_kettle": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(21); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); PlayerPrefs.SetInt("maeda.up_plates", 3); Shift(13); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "kitchen_eggs":
                     Shift(23); _plates[0].content = LevelDef.Code("eggs"); _plates[1].content = LevelDef.Code("eggsA"); _plates[2].content = LevelDef.Code("foulEggA"); _selected = 2;
                     _slots[1].items = new List<Item> { LevelDef.Code("eggsA") }; _slots[2].items = new List<Item> { LevelDef.Code("eggs"), Item.Teas(1) };

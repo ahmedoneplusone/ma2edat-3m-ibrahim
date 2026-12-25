@@ -57,7 +57,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 
 It no longer follows the web's play screen. All positions are in `Game.cs` near `StationBottom` and `PlateSpot`; the worktop art is `Kit/counter` (`Tools/art/gen_counter.py`), so the wooden board and the three burners must move together with the code.
 
-- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** kettle (far left), ful, bread, fries pan, falafel pan, egg pot, reserve kettle, dish of the day. Nothing may overlap, and a station keeps its place from its first day.
+- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** ful, bread, fries pan, falafel pan, egg pot, kettle, then the towel, the reserve kettle or the dish of the day (`PlaceRight`). The kettle stood at the far left in 0.7.0; it crowded عم إبراهيم and left the right side bare. Nothing may overlap, and a station keeps its place from its first day.
 - **Big dishes:** a ready pan is emptied into its dish by a tap (`Collect`); the dish holds 8 portions, does not burn, and shows its count. A tap on the dish gives one portion to a plate (`Portion`). A pan that does not fit stays in the pan and can still burn.
 - **Eggs** go into empty bread; ful and egg mix in either order. New sandwiches `eggs` and `eggsA` (tahini) from day 12. An egg tap looks at the orders to choose bread or an empty plate.
 - **Kettle:** 1 cup a boil. Upgrade 1 boils faster, 2 is the bigger kettle with 2 cups, 3 boils faster again.
