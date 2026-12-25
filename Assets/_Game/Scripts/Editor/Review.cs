@@ -12,6 +12,8 @@ namespace Maeda.EditorTools
     /// </summary>
     public static class Review
     {
+        static readonly string[] PhoneSize = { "home", "kitchen_full", "play_20", "busy", "tickets", "shop_1", "notebook", "journey", "journey_days", "finish", "book", "coins", "win_3", "today" };
+
         public static void Render()
         {
             if (!Application.isBatchMode) { Debug.LogWarning("[Maeda] review frames are for the cloud check only"); return; }
@@ -34,6 +36,11 @@ namespace Maeda.EditorTools
                     type.GetMethod("ReviewSetup").Invoke(game, new object[] { name });
                     type.GetMethod("ReviewSettle").Invoke(game, null);
                     Shoot($"Logs/Review/{name}.jpg", name.StartsWith("ipad_") ? 2080 : 3376, 90, name.StartsWith("wide_") ? 3466 : 0);
+                    if (System.Array.IndexOf(PhoneSize, name) >= 0)
+                    {
+                        Shoot($"Logs/Review/phone_{name}.png", 2532, 100, 0, 1170);
+                        Shoot($"Logs/Review/small_{name}.png", 1624, 100, 0, 750);
+                    }
                     File.WriteAllText($"Logs/Review/{name}.txt", (string)type.GetMethod("ReviewHits").Invoke(game, null));
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{name}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + name + ": " + e); }
@@ -58,6 +65,8 @@ namespace Maeda.EditorTools
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
             Film(type, 29, 22f);
+            WriteScales();
+            WithMipmaps(type);
             Play(type);
             Application.logMessageReceived -= watch;
             File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
@@ -94,6 +103,7 @@ namespace Maeda.EditorTools
                         ear.SetValue(null, keep);
                     }
                     type.GetMethod("FilmFrame").Invoke(game, new object[] { 1f / 30f, .5f });
+                    if (i % 15 == 0) NoteScales("film");
                     cam.Render(); if (i == 0) cam.Render();
                     RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 888), 0, 0); tex.Apply();
                     File.WriteAllBytes($"Logs/Review/film/{i:0000}.jpg", tex.EncodeToJPG(84));
@@ -148,16 +158,68 @@ namespace Maeda.EditorTools
             File.WriteAllText("Logs/Review/bot.txt", log.ToString()); File.WriteAllText("Logs/Review/bot_day20.txt", trace.ToString());
         }
 
+        // How small each picture is ever drawn: phone pixels per picture pixel on a 2532 x 1170 iPhone (3 to a design unit).
+        static readonly System.Collections.Generic.Dictionary<string, (float scale, string where)> _scales = new System.Collections.Generic.Dictionary<string, (float, string)>();
+
+        static void NoteScales(string where)
+        {
+            foreach (var r in Resources.FindObjectsOfTypeAll<SpriteRenderer>())
+            {
+                if (!r.gameObject.scene.IsValid() || !r.gameObject.activeInHierarchy || r.sprite == null || r.sprite.texture == null || !r.enabled || r.color.a < .05f) continue;
+                string path = AssetDatabase.GetAssetPath(r.sprite.texture);
+                if (!path.StartsWith(ArtImport.Root)) continue;
+                var s = r.transform.lossyScale; float k = Mathf.Min(Mathf.Abs(s.x), Mathf.Abs(s.y)) / r.sprite.pixelsPerUnit * 100f * 3f;
+                if (k < .02f) continue;      // on its way in or out
+                path = path.Substring(ArtImport.Root.Length);
+                if (!_scales.TryGetValue(path, out var had) || k < had.scale) _scales[path] = (k, where + " " + r.name);
+            }
+        }
+
+        /// <summary>The same screens with mipmaps on, to see what turning them off does.</summary>
+        static void WithMipmaps(Type type)
+        {
+            try
+            {
+                AssetDatabase.StartAssetEditing();
+                foreach (var p in _scales.Keys)
+                {
+                    var ti = (TextureImporter)AssetImporter.GetAtPath(ArtImport.Root + p);
+                    ti.userData = "mipmaps"; ti.SaveAndReimport();
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            foreach (string name in PhoneSize)
+            {
+                PlayerPrefs.DeleteAll();
+                ForgetPictures(type.Assembly);
+                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                var game = new GameObject("Game").AddComponent(type);
+                type.GetMethod("ReviewSetup").Invoke(game, new object[] { name });
+                type.GetMethod("ReviewSettle").Invoke(game, null);
+                Shoot($"Logs/Review/mips_phone_{name}.png", 2532, 100, 0, 1170);
+                Shoot($"Logs/Review/mips_small_{name}.png", 1624, 100, 0, 750);
+            }
+        }
+
+        static void WriteScales()
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var p in _scales) lines.Add(FormattableString.Invariant($"{p.Value.scale:0.000} {p.Key} | {p.Value.where}"));
+            lines.Sort(StringComparer.Ordinal);
+            File.WriteAllLines("Logs/Review/scale.txt", lines);
+        }
+
         static void Shoot(string file, int w, int quality, int wide = 0, int h = 1560)
         {
             if (wide > 0) w = wide;
+            NoteScales(Path.GetFileNameWithoutExtension(file));
             var cam = Camera.main;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt; cam.Render(); cam.Render();   // the first batch-mode render can bind the wrong textures
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
-            File.WriteAllBytes(file, tex.EncodeToJPG(quality));
+            File.WriteAllBytes(file, file.EndsWith(".png") ? tex.EncodeToPNG() : tex.EncodeToJPG(quality));
             RenderTexture.active = null; cam.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(rt);
         }

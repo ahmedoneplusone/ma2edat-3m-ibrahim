@@ -21,7 +21,7 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -35,6 +35,11 @@ namespace Maeda.EditorTools
             "Sandwich/ticket_foulEggH.png", "Web/journey-stop-3-current.png", "Web/journey-stop-3-past.png",
             "Web/journey-stop-4-current.png", "Web/journey-stop-4-past.png", "Web/journey-stop-5-current.png",
             "Web/journey-stop-5-past.png", "Web/journey-stop-6-current.png", "Web/journey-stop-6-past.png",
+        };
+
+        /// <summary>Pictures drawn at under half their size somewhere (Logs/Review/scale.txt), see OnPreprocessTexture.</summary>
+        static readonly HashSet<string> Shrunk = new HashSet<string>
+        {
         };
 
         [Serializable] class Entry { public string file; public float designW, designH, pad, scale, pixels; public string viewBox; }
@@ -198,13 +203,15 @@ namespace Maeda.EditorTools
 
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            // Quality, not layout: the art is authored at 3 to 4 source pixels per design unit and a modern phone
-            // draws the 844 x 390 design at about 3.1, so most sprites are downscaled a little on screen. Without
-            // mipmaps that aliases (the plate's engraving and the background art shimmer worst), and CompressedHQ
-            // puts ASTC block artefacts on top of the flat metal. Mips plus trilinear for the downscale.
-            // The master format stays uncompressed; the phone gets ASTC 4x4 at the best quality instead, below.
-            ti.mipmapEnabled = true;
-            ti.filterMode = FilterMode.Trilinear;
+            // Unity compresses a picture that has mipmaps only when both its sides are powers of two, and says nothing
+            // when they are not: until 0.8.0 all of this art went to the phone as raw RGBA because of that (a probe on
+            // the build machine, 25 Dec 2026). Mipmaps only help a picture drawn at under half its size. The art is
+            // authored at 3 to 4 pixels per design unit and phones draw 2 to 3.3, so nearly everything is above that.
+            // The pictures that are drawn smaller are in Shrunk; they keep their mipmaps and stay raw. The review
+            // writes what it saw into Logs/Review/scale.txt, so the list can be checked after new art.
+            bool shrunk = Shrunk.Contains(rel) || ti.userData == "mipmaps";
+            ti.mipmapEnabled = shrunk;
+            ti.filterMode = shrunk ? FilterMode.Trilinear : FilterMode.Bilinear;
             ti.alphaIsTransparency = true;
             ti.wrapMode = TextureWrapMode.Clamp;
             // Sandwiches are drawn at about 105 design units wide on the prep counter. 512 source pixels
@@ -221,7 +228,7 @@ namespace Maeda.EditorTools
             var ios = ti.GetPlatformTextureSettings("iOS");
             ios.overridden = true;
             ios.maxTextureSize = ti.maxTextureSize;
-            ios.format = KeepRaw.Contains(rel) ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_4x4;
+            ios.format = shrunk || KeepRaw.Contains(rel) ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_4x4;
             ios.compressionQuality = 100;
             ti.SetPlatformTextureSettings(ios);
             ti.spritePixelsPerUnit = pxPerUnit / WorldPerDesignUnit;
