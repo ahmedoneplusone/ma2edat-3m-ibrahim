@@ -42,8 +42,8 @@ CSS = FONT + """
 .tl{font-size:13px;color:#a4693c}
 .st{font-size:19px;color:#5a2410}
 .guide{font-size:12.5px;line-height:1.25;color:#2b1a10;background:#fff8e6;border:2px solid #2b1a10;border-radius:12px;padding:4px 10px 5px;text-align:center;white-space:pre}
-.guide:before{content:'';position:absolute;left:-9px;top:50%;margin-top:-2px;border:7px solid transparent;border-right:9px solid #2b1a10;border-left:0;border-top-width:5px}
-.guide:after{content:'';position:absolute;left:-5.5px;top:50%;margin-top:0;border:4.6px solid transparent;border-right:7px solid #fff8e6;border-left:0;border-top-width:3px}
+.guide:before{content:'';position:absolute;bottom:-9.5px;left:50%;margin-left:-3px;border:7px solid transparent;border-top:10px solid #2b1a10;border-bottom:0;border-left-width:4px}
+.guide:after{content:'';position:absolute;bottom:-5.5px;left:50%;margin-left:-1px;border:4.6px solid transparent;border-top:7px solid #fff8e6;border-bottom:0;border-left-width:2.4px}
 svg{width:58%;height:58%;filter:drop-shadow(0 1.6px .6px #0005)}
 """
 S = 'fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"'
@@ -109,12 +109,19 @@ words("n", help_0="دوس على العيش عشان تفتح رغيف في طب
       help_3="اغلي البرّاد وصبّ الشاي، وبعدها اغليه من جديد", help_4="الخس والطماطم والصوصات بعد الحشو، بأي ترتيب", help_5="لما الأكل يخلص دوس عليه تاني عشان يتملي", help_6="دوس على الطلب عشان تشوف مكوناته أو تقدّمه لو جاهز")
 words("n", rc_0="طلبات كاملة", rc_1="متوسط وقت التقديم", rc_2="حصص اتحرقت أو اترمت", rc_3="البقشيش", rc_4="طلبات سريعة", rc_5="إجمالي الفلوس", rc_top="أكتر حاجة اتباعت", rc_empty="مفيش مبيعات المرة دي", rc_sec="ثانية")
 words("h", rt_gift="قدّم طلب الصدقة عشان تكمّل اليوم", rt_burn_fries="البطاطس اتحرقت! شيلها أول ما تستوي", rt_burn_falafel="الطعمية اتحرقت! شيلها أول ما تستوي", rt_tea="زبون مشي مستني الشاي! اغلي الميّه بدري", rt_timeout="الوقت خلص! حضّر الطاسات من بدري",
-      rt_lost="فيه زباين مشيوا! ابدأ باللي شريطه أحمر", rt_perfect="كل الزباين مبسوطة!", rt_all_burn="لـ 3 نجوم، شيل الأكل قبل ما يتحرق", rt_no_burn="لـ 3 نجوم، خلّص كل الطلبات من غير حرق", rt_serve_all="لـ 3 نجوم، قدّم لكل الزباين قبل ما يمشوا",
+      rt_lost="فيه زباين مشيوا! ابدأ باللي شريطه أحمر", rt_perfect="كل الزباين مبسوطة!", rt_all_burn="لـ 3 نجوم، شيل الأكل قبل ما يتحرق", rt_no_burn="لـ 3 نجوم، من غير زعل ومن غير حرق", rt_serve_all="لـ 3 نجوم، ولا زبون يمشي زعلان",
       x_what="طبق رابع وبرّاد احتياطي"); words("n", x_how="لما البرّاد الكبير يفضى، الصغير هيملّاه لوحده")
 words("n", lk_0="الحكاية بتتفتح بعد أول زيارة", lk_1="الحكاية بتتفتح بعد 3 زيارات", lk_2="الحكاية بتتفتح بعد 7 زيارات", fl_1="فاضل زيارة واحدة على الحكاية الجاية", fl_2="فاضل زيارتين على الحكاية الجاية", fl_3="فاضل 3 زيارات على الحكاية الجاية", fl_4="فاضل 4 زيارات على الحكاية الجاية")
 
 words("tl", tea_0="كوباية واحدة، ويغلي أسرع", tea_1="برّاد أكبر يصبّ كوبايتين", tea_2="كوبايتين، ويغلي أسرع كمان", tea_3="كوبايتين وغليان سريع",); words("n", c_free="تقدر تكسب نفس العملات من اللعب", c_soon="الشراء لسه مقفول في نسخة التجربة")
 words("wt", t_coins="عملات العربية"); words("wb", pr_150="$0.99", pr_400="$1.99", pr_900="$3.99"); words("ws", c_best="أوفر")
+# the goal card, the stamps a day ends on and why a day was lost
+words("tl", gl_today="النهارده مطلوب منك"); W["gl_today"] = ("n", "النهارده مطلوب منك")
+words("st", gl_coins_a="اجمع", gl_coins_b="جنيه", gl_dishes_a="قدّم", gl_dishes_few="طلبات", gl_dishes_many="طلب", gl_likes_a="فرّح", gl_likes_few="زباين", gl_likes_many="زبون")
+words("h", gl_guests_a="هييجي لك", gl_guests_few="زباين", gl_guests_many="زبون", gl_clock_a="معاك", gl_clock_b="ثانية", gl_no_burn="من غير ما أي أكل يتحرق", gl_no_bin="من غير ما ترمي أي أكل", gl_no_loss="من غير ما زبون يمشي زعلان",
+      rt_short="قرّبت! فاضل لك حاجة بسيطة على الهدف", rt_likes="قدّم الطلب والقلب لسه عليه عشان يتحسب", rt_rule_burn="النهارده ممنوع أي أكل يتحرق!", rt_rule_bin="النهارده ممنوع ترمي أكل!", rt_rule_loss="النهارده ممنوع زبون يمشي زعلان!",
+      gl_likes_how="قدّم الطلب قبل ما القلب اللي عليه يختفي")
+words("wt", end_day="خلصنا النهارده!", end_time="الوقت خلص!", end_rule="يا خسارة!")
 LINES.update({"take_pan": "استوى! دوس عليه\nينزل في الطبق الكبير", "dish_fries": "خد بطاطس\nمن الطبق الكبير", "dish_falafel": "خد طعمية\nمن الطبق الكبير"})
 
 # one clear sentence for every step of a lesson, and why a tap was refused

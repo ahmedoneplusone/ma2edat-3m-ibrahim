@@ -70,7 +70,7 @@ namespace Maeda
         static Vector3 D(float x, float y) => new Vector3(x * U, (H - y) * U, 0f);
 
         static readonly Color InkC = Hex(0x2b1a10), Cream = Hex(0xfff4dc), Green = Hex(0x2e9e5b), Orange = Hex(0xf08a2e),
-            Red = Hex(0xd23a26), Teal = Hex(0x0f8f8a), Track = new Color(0.17f, 0.10f, 0.06f, 0.55f);
+            Red = Hex(0xe5321f), Teal = Hex(0x0f8f8a), Cooked = Hex(0x55bf12), Track = new Color(0.17f, 0.10f, 0.06f, 0.55f);
         /// <summary>Blends b over a by t, keeping a's alpha.</summary>
         static Color32 Mix(Color32 a, Color32 b, float t)
         {
@@ -592,6 +592,7 @@ namespace Maeda
             if (held < .52f) return;
             _heldPlate.content = null;
             _wasted++;
+            Break(Rule.NoBin);
             CancelPlateHold();
             Sound.Play("trash");
             Haptics.Play(Haptics.Kind.Light);
@@ -712,28 +713,6 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the kitchen
 
-        class Bar
-        {
-            public SpriteRenderer track, fill;
-            public float left, top, w, h, x, y;
-            public void Place(float left, float middle)
-            {
-                x = left; y = middle;
-                track.transform.localPosition = D(left + w / 2f, middle);
-                fill.transform.localPosition = D(left + w / 2f, middle);
-            }
-            public void Set(float t, Color c)
-            {
-                t = Mathf.Clamp01(t);
-                fill.color = c;
-                fill.enabled = t > .001f;
-                float k = h / 11f, wide = Mathf.Max(h, w * t);
-                fill.size = new Vector2((wide / k + 4f) * U, 15f * U);
-                fill.transform.localPosition = D(x + wide / 2f, y);
-            }
-            public void Show(bool on) { track.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
-        }
-
         static readonly System.Collections.Generic.Dictionary<string, Sprite> _rounds =
             new System.Collections.Generic.Dictionary<string, Sprite>();
 
@@ -846,21 +825,6 @@ namespace Maeda
             return b;
         }
 
-        Bar MakeBar(Transform parent, float left, float top, float w, float h, int order)
-        {
-            var b = new Bar { left = left, top = top, w = w, h = h };
-            SpriteRenderer Pill(float x, float width, float height, Color colour, int o)
-            {
-                var sr = Slice(parent, "pill", 0f, 0f, width, height, o);
-                sr.color = colour;
-                return sr;
-            }
-            b.track = Pill(left - 1.5f, w + 3f, h + 3f, Hex(0x4a2410), order);
-            b.fill = Pill(left, w, h, Green, order + 1);
-            b.Place(left, top + h / 2f);
-            return b;
-        }
-
         enum CookState { Idle, Cooking, Ready, Burnt }
 
         /// <summary>The boil pot or a frying pan, with portions held in the pan.</summary>
@@ -871,7 +835,7 @@ namespace Maeda
             public SpriteRenderer pot, overlay, tag;
             public SpriteRenderer[] shells;
             public SpriteRenderer[] slots;
-            public Bar bar;
+            public Dial bar;
             public CookState state;
             public float t, cookTime, burnTime;    // burnTime 0: never burns
             public int inPot, batch = 2;
@@ -917,7 +881,7 @@ namespace Maeda
         SpriteRenderer _hintArrow;
         bool _coaching;
         SpriteRenderer _reserveBg, _reserveKettle, _reserveTag;
-        Bar _reserveBar;
+        Dial _reserveBar;
         ReserveKettle _reserve = new ReserveKettle();
         SpriteRenderer _tagFoul, _tagTea;
         int _zeitStation, _foulStation;
@@ -998,7 +962,8 @@ namespace Maeda
         // 225.59. The 330 this replaces put all five of them, their bars and the pot 6.97 units high.
         const float StationBottom = 363f;
         const float TagY = 352f;                                  // the middle of a station's note (empty, filling, clean me)
-        const float FriesX = 337f, FalafelX = 463f, EggX = 589f;  // over the burners in Kit/counter, their handles between the plates
+        const float BreadX = 480f, SpareX = 361f;                  // the bread under the plates it goes to; the free place beside it
+        const float FriesX = 247f, FalafelX = 772f, EggX = 589f;  // over the burners in Kit/counter, each pan right under the dish it fills
         const float DishY = 246f, FriesDishX = 247f, FalafelDishX = 772f;
         const int Front = 13;                                     // what stands on the stove is drawn over the plates behind it
 
@@ -1158,7 +1123,7 @@ namespace Maeda
             // browser on the web's own markup. It was at 126..210 by 252..330.
             _bin = Stretch(Spr(_kit, "Web/basket", OStation), 232.03f, 301.83f, 102.41f, 70.27f);
             _bin.gameObject.SetActive(false);
-            _basket = Stretch(Spr(_kit, "Web/basket", OStation + Front), 236f, 329f, 100f, 68f);
+            _basket = Stretch(Spr(_kit, "Web/basket", OStation + Front), BreadX, 329f, 104f, 70f);
             AddHit(Layer.Play, _basket, TapBasket);
             // Chromium, 844 x 390. The kettle image is contained in a 84.63 x 89.09 box.
             // The burner has 3.34 units of shadow above the measured 64.06 x 16.70 ring.
@@ -1176,7 +1141,7 @@ namespace Maeda
             Center(_reserveBg, 687f, 330f, 46f);
             _reserveKettle = Fit(Spr(_kit, "Web/kettle", OStationTop + 1), 687f, 325f, 47f, 35f);
             _reserveTag = Spr(_kit, "Text/reserve_empty", OStationTop + 2);
-            _reserveBar = MakeBar(_kit, 663f, 356f, 48f, 5f, OStationTop + 1);
+            _reserveBar = MakeDial(_kit, 0f, 0f, 19f, OStationTop + 3);
             AddHit(Layer.Play, _reserveBg, TapReserve, () => _expanded && _def != null && _def.tea, 3, 4f);
             // The station tags are baked from the live page's own .tag elements rather than drawn from a formula:
             // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
@@ -1203,8 +1168,8 @@ namespace Maeda
             _foulSlots = Slots(7);
             _teaSlots = Slots(2);
             foreach (var dot in _teaSlots) dot.sortingOrder += Front;
-            _foulBar = MakeBar(_kit, FoulCx - 25f, 318f, 50f, 6.5f, OStationTop);
-            _teaBar = MakeBar(_kit, 649f, 358f, 50f, 6.5f, OStationTop + Front);
+            _foulBar = MakeDial(_kit, FoulCx, 318f, 27f, OStationTop);
+            _teaBar = MakeDial(_kit, 0f, 0f, 23f, OStationTop + Front);
             Stretch(_stations[_foulStation].sr, FoulCx, FoulCy, FoulW, FoulH);
             _zeitStation = _stations.Count;
             AddStation("Stations/station_zeit_har", 96f, 236f, 0.5f, () => _def != null && _def.zeit, () => PutTopping(Topping.Zeit), top(Topping.Zeit));
@@ -1212,8 +1177,8 @@ namespace Maeda
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
 
             // Featured dishes sit on the cart's lower rail, clear of the worktop and all ingredient hit targets.
-            _towel = Stretch(Spr(_playRoot, "Kit/towel", OFront), 778f, 332f, 120f, 76f);
-            _feature = Slice(_playRoot, "btn_orange", 778f, 329f, 108f, 58f, OStationTop);
+            _towel = Stretch(Spr(_playRoot, "Kit/towel", OFront), SpareX, 332f, 120f, 76f);
+            _feature = Slice(_playRoot, "btn_orange", SpareX, 329f, 108f, 58f, OStationTop);
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
@@ -1282,7 +1247,7 @@ namespace Maeda
             for (int i = 0; i < _cartBands.Length; i++) _cartBands[i] = Spr(_playRoot, "Web/cart-front", OFront + 1);
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Center(Spr(_playRoot, "Text/band_motto", OFront + 3), W / 2f, H - CartBandH / 2f + .5f, 17f);
-            foreach (var (item, x, y, w) in new[] { (_basket, 236f, 359f, 100f), (_stations[_foulStation].sr, FoulCx, 350f, 106f),
+            foreach (var (item, x, y, w) in new[] { (_basket, BreadX, 359f, 104f), (_stations[_foulStation].sr, FoulCx, 350f, 106f),
                 (_stations[3].sr, 322f, 275f, 34f), (_stations[4].sr, 348f, 275f, 34f), (_tomato.art, GreensX, 234f, 84f), (_lettuce.art, GreensX, 285f, 84f),
                 (_friesDish.plate, FriesDishX, 271f, 92f), (_falafelDish.plate, FalafelDishX, 271f, 92f) }) Shade(item, x, y, w);
             AspectAudit();
@@ -1398,22 +1363,9 @@ namespace Maeda
                     + ((b.min.x + m * U) / U).ToString("0.00") + "," + (H - (b.max.y - m * U) / U).ToString("0.00") + ".."
                     + ((b.max.x - m * U) / U).ToString("0.00") + "," + (H - (b.min.y + m * U) / U).ToString("0.00"));
             }
-            SayInset("coinPill", _coinChip, 6f); SayInset("clockPill", _clockChip, 6f);
             Say("kettleImage", _kettle);
             if (_boil.unlocked) SayInset("tagEgg", _boil.tag, TagMargin);
             if (_taameya.unlocked) SayInset("tagFalafel", _taameya.tag, TagMargin);
-            // The customers are seated at their slots when a level starts, so their boxes are the row's geometry
-            // whatever people the random pick puts in them. The browser's slots are the three canvases at 162.98,
-            // 373.98 and 584.99, 153.2 wide, so their centres are 239.58, 450.58 and 661.59 and their feet are on
-            // .guests' 210.59.
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                var c = _slots[i];
-                if (c == null || c.body == null || c.body.sprite == null) { Debug.Log("[Maeda] box guest" + i + " none"); continue; }
-                Say("guest" + i, c.body);
-                Debug.Log("[Maeda] guest" + i + " slot " + c.x.ToString("0.00") + " scale " + c.scale.ToString("0.000")
-                    + " feet " + CustomerFeet.ToString("0.00"));
-            }
         }
 
         // MAEDA_PIN_TOP holds the arrow at the top of its travel, the way MAEDA_BIKE_GX holds the bike, so a frame
@@ -1465,72 +1417,6 @@ namespace Maeda
         const float RingGlowEdge = 18.2f;
 
         static Sprite _bubbleSprite;
-
-        /// <summary>
-        /// The web's order bubble, generated from .bubble in src/style.css rather than from a picture:
-        /// a 112.9 x 96.7 box, border-radius 5em, a 0.5em #823a14 edge, a #fff to #fff8e1 gradient, an inset
-        /// warm shadow along the bottom (#f3cd93), a soft #733823 drop shadow, and a 4em square rotated 45
-        /// degrees as the tail, set 2.4em out to the left at 40% of the height so it points at the guest.
-        /// 1em is 3.9 design units. The port's own UI/bubble is a tall portrait box, the wrong shape entirely.
-        /// </summary>
-        static Sprite BubbleSprite()
-        {
-            if (_bubbleSprite != null) return _bubbleSprite;
-            const float em = 3.9f, bw = BubbleW, bh = BubbleH, rad = 5f * em, bor = 0.5f * em;
-            const float tsq = 4f * em, tleft = -2.4f * em, drop = 1.1f * em, spread = 0.4f * em;
-            float tcx = tleft + tsq * 0.5f, tcy = 0.40f * bh + tsq * 0.5f, thalf = tsq * 0.5f * 1.41421356f;
-            // the tail is a 4em square turned 45 degrees, so it reaches 11.03 left of its -9.36 anchor: the texture
-            // has to start at -21 or the point is cut off, which is what made our tail read smaller than the web's
-            const float x0 = -21f, y0 = -3f, x1 = BubbleW + 4f, y1 = BubbleH + 7f;
-            const float s = 4f;
-            int w = Mathf.RoundToInt((x1 - x0) * s), h = Mathf.RoundToInt((y1 - y0) * s);
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            var px = new Color32[w * h];
-            for (int j = 0; j < h; j++)
-            {
-                // texture rows run bottom-up, the design's y runs down
-                float y = y1 - (j + 0.5f) / s;
-                for (int i = 0; i < w; i++)
-                {
-                    float x = x0 + (i + 0.5f) / s;
-                    Color32 c = new Color32(0, 0, 0, 0);
-                    float d = BodyDist(x, y, bw, bh, rad);
-                    bool inBody = d <= 0f;
-                    if (inBody)
-                    {
-                        if (-d <= bor) c = new Color32(0x82, 0x3a, 0x14, 255);
-                        else
-                        {
-                            float t = Mathf.Clamp01(y / bh);
-                            float rr = 255f, gg = Mathf.Lerp(255f, 248f, t), bb = Mathf.Lerp(255f, 225f, t);
-                            if (y > bh - em)
-                            {
-                                float k = Mathf.Clamp01((y - (bh - em)) / em) * 0.85f;
-                                rr = Mathf.Lerp(rr, 243f, k); gg = Mathf.Lerp(gg, 205f, k); bb = Mathf.Lerp(bb, 147f, k);
-                            }
-                            c = new Color32((byte)rr, (byte)gg, (byte)bb, 255);
-                        }
-                    }
-                    else
-                    {
-                        float tail = Mathf.Abs(x - tcx) + Mathf.Abs(y - tcy);
-                        if (tail <= thalf)
-                        {
-                            float e = (thalf - tail) * 0.70710678f;
-                            c = e <= bor ? new Color32(0x82, 0x3a, 0x14, 255) : new Color32(0xff, 0xfd, 0xf0, 255);
-                        }
-                        else if (BodyDist(x, y - drop, bw, bh, rad) <= spread)
-                            c = new Color32(0x73, 0x38, 0x23, 0x87);
-                    }
-                    px[j * w + i] = c;
-                }
-            }
-            tex.SetPixels32(px);
-            tex.filterMode = FilterMode.Bilinear;
-            tex.Apply(false, false);
-            _bubbleSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
-            return _bubbleSprite;
-        }
 
         /// <summary>Signed distance to a rounded rectangle, negative inside.</summary>
         static float BodyDist(float x, float y, float w, float h, float r)
@@ -1613,93 +1499,6 @@ namespace Maeda
         /// </summary>
         static readonly System.Collections.Generic.Dictionary<string, Sprite> _pills =
             new System.Collections.Generic.Dictionary<string, Sprite>();
-
-        /// <summary>
-        /// The HUD pills, drawn from the web's own computed styles rather than from a picture. The coin, orders and
-        /// clock pills are linear-gradient(#43211c, #825713) with a 2px #ffda60 border, a 1.638 #6e2a14 ring outside
-        /// it, a rgba(82,25,0,.44) drop 3.04 down, an inset rgba(32,0,19,.51) along the top and an inset
-        /// rgba(248,130,39,.29) along the bottom; the day pill is the same shape in linear-gradient(#1ca5ae, #01576b)
-        /// with a rgba(68,17,17,.4) drop. The port drew all four from cream chip sprites, which is why the bar read
-        /// pale next to the web's.
-        /// </summary>
-        static Sprite HudPillSprite(float w, float h, Color top, Color bottom, bool day)
-        {
-            string key = $"pill|{w:0.###}|{h:0.###}|{top}|{bottom}|{day}";
-            if (_pills.TryGetValue(key, out var have)) return have;
-            const float s = 8f, m = 6f;                     // room round the element for the ring and the drop
-            float ring = day ? 1.61f : 1.638f, bor = 2f, r = h / 2f;
-            float dropOff = day ? 3.23f : 3.04f, dropBlur = day ? 1.26f : 1.56f, dropSpread = day ? 0f : 0.975f;
-            Color drop = day ? new Color(68 / 255f, 17 / 255f, 17 / 255f, 0.40f) : new Color(82 / 255f, 25 / 255f, 0f, 0.44f);
-            int px = Mathf.RoundToInt((w + 2f * m) * s), py = Mathf.RoundToInt((h + 2f * m) * s);
-            var tex = new Texture2D(px, py, TextureFormat.RGBA32, false);
-            var buf = new Color32[px * py];
-            for (int j = 0; j < py; j++)
-            {
-                float y = (py - j - 0.5f) / s - m;           // y down, 0 at the element's top edge
-                for (int i = 0; i < px; i++)
-                {
-                    float x = (i + 0.5f) / s - m;
-                    // rounded rect, negative inside
-                    float cx = Mathf.Clamp(x, r, w - r), cy = Mathf.Clamp(y, r, h - r);
-                    float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
-                    Color32 c = new Color32(0, 0, 0, 0);
-                    // the drop, painted first and behind everything
-                    float dcx = Mathf.Clamp(x, r, w - r), dcy = Mathf.Clamp(y - dropOff, r, h - r);
-                    float dd = Mathf.Sqrt((x - dcx) * (x - dcx) + (y - dropOff - dcy) * (y - dropOff - dcy)) - r;
-                    // A box-shadow's blur softens the shadow OUTWARD from its shape. This read clamp01(-dd/blur), which
-                    // is 1 inside the shape and 0 outside: a hard-edged shadow with a soft inner edge, so every pill
-                    // carried a solid 40% dark band around its ring instead of a shadow. That is the heavy ring he
-                    // called a black border on the day pill.
-                    float spread = Mathf.Max(0f, dropSpread);
-                    float cover = dd <= spread ? 1f : Mathf.Clamp01(1f - (dd - spread) / Mathf.Max(0.2f, dropBlur));
-                    if (cover > 0f) c = drop;
-                    // the ring's outer edge is a shadow's edge, so it fades over its last 0.6 units the way the web's
-                    // 1.6px spread does at 1x; drawn solid it read as a band 0.4 units wider than the web's and made
-                    // the whole pill measure 144.5 across against the web's 143.0
-                    if (d <= ring)
-                    {
-                        var rc = Hex(0x6e2a14);
-                        float ra = Mathf.Clamp01((ring - d) / 0.6f);
-                        c = new Color32(
-                            (byte)Mathf.RoundToInt(c.r + (rc.r - c.r) * ra),
-                            (byte)Mathf.RoundToInt(c.g + (rc.g - c.g) * ra),
-                            (byte)Mathf.RoundToInt(c.b + (rc.b - c.b) * ra),
-                            (byte)Mathf.RoundToInt(c.a + (255 - c.a) * ra));
-                    }
-                    if (d <= 0f)
-                    {
-                        if (-d <= bor) c = Hex(0xffda60);
-                        else
-                        {
-                            float t = Mathf.Clamp01(y / h);
-                            c = Color.Lerp(top, bottom, t);
-                            if (!day)
-                            {
-                                // inset 0 2.886 3.9 rgba(32,0,19,.51) from the top edge, and the warm one from the
-                                // bottom edge, both fading inward the way their blur says
-                                // The insets are offset shadows, so their darkest band sits a few units inside the
-                                // edge they are cast from, not on it: the dark one peaks 2.9 below the top edge and the
-                                // warm one 2.5 above the bottom. Measured against the web's pill at x 782, where the
-                                // top reads 57,22,25 and the bottom 153,72,23.
-                                float dTop = Mathf.Max(0f, y - bor), dBot = Mathf.Max(0f, h - bor - y);
-                                float hi = Mathf.Clamp01(1f - Mathf.Abs(dTop - 2.9f) / 4.5f);
-                                if (hi > 0f) c = Mix(c, new Color32(32, 0, 19, 255), 0.51f * hi);
-                                float lo = Mathf.Clamp01(1f - Mathf.Abs(dBot - 2.5f) / 4f);
-                                if (lo > 0f) c = Mix(c, new Color32(248, 130, 39, 255), 0.29f * lo);
-                            }
-                        }
-                    }
-                    if (cover > 0f && d > ring) c = new Color32(c.r, c.g, c.b, (byte)Mathf.RoundToInt(255 * cover * drop.a));
-                    buf[j * px + i] = c;
-                }
-            }
-            tex.SetPixels32(buf);
-            tex.filterMode = FilterMode.Bilinear;
-            tex.Apply(false, false);
-            var sp = Sprite.Create(tex, new Rect(0f, 0f, px, py), new Vector2(0.5f, 0.5f), s);
-            _pills[key] = sp;
-            return sp;
-        }
 
         static Sprite _burnerSprite;
 
@@ -2139,7 +1938,7 @@ namespace Maeda
             }
         }
 
-        Bar _foulBar, _teaBar;
+        Dial _foulBar, _teaBar;
         int _beans, _cups;
         float _refill, _heat;
 
@@ -2173,7 +1972,7 @@ namespace Maeda
             foreach (var dot in c.slots) dot.sortingOrder += Front;
             if (fill == Fill.Egg)
                 c.shells = new[] { Spr(_kit, "Web/rawEgg", OStation + Front + 1), Spr(_kit, "Web/rawEgg", OStation + Front + 1) };
-            c.bar = MakeBar(_kit, 0, 350f, 50f, 6.5f, OStationTop + Front);
+            c.bar = MakeDial(_kit, 0f, 0f, 24f, OStationTop + Front);
             AddHit(Layer.Play, c.potX - 52f, StationBottom - 74f, 104f, 78f, () => TapCooker(c), () => c.unlocked, 3);
             _hits[_hits.Count - 1].rect = () => new UnityEngine.Rect((c.potX - 52f) * U, (H - StationBottom - 4f) * U, 104f * U, 78f * U);
             return c;
@@ -2197,7 +1996,7 @@ namespace Maeda
             public Topping topping;
             public SpriteRenderer art, tag;
             public SpriteRenderer[] slots;
-            public Bar bar;
+            public Dial bar;
             public string label;
             public float x, y, timer;
             public int left;
@@ -2209,7 +2008,7 @@ namespace Maeda
         {
             var tray = new Tray { topping = topping, label = "Web/" + label, slots = Slots(5),
                 art = Spr(_kit, "Web/" + art, OStation), tag = Spr(_kit, "Web/" + label, OStationTop),
-                bar = MakeBar(_kit, 0, 277, 46, 6.5f, OStationTop) };
+                bar = MakeDial(_kit, 0f, 0f, 25f, OStationTop + 1) };
             AddHit(Layer.Play, tray.art, () => TapTray(tray), () => tray.open, 0, 2);
             return tray;
         }
@@ -2225,7 +2024,7 @@ namespace Maeda
             tray.art.gameObject.SetActive(open);
             tray.tag.gameObject.SetActive(open);
             Stretch(tray.art, tray.x, y, 80f, 48f);
-            tray.bar.Place(tray.x - 23f, y - 4f);
+            tray.bar.Place(tray.x, y - 1f);
             RefreshTray(tray);
         }
 
@@ -2235,9 +2034,9 @@ namespace Maeda
             ShowSlots(tray.slots, tray.x, tray.y + 17.5f, tray.open ? Upgrades.GreensCapacity : 0, tray.left);
             if (!tray.open) return;
             tray.art.color = tray.left == 0 ? new Color(.56f, .56f, .56f, .65f) : Color.white;
-            bool note = tray.timer > 0 || tray.left == 0;
+            bool note = tray.timer <= 0 && tray.left == 0;
             tray.tag.enabled = note;
-            if (note) tray.tag.sprite = Art(tray.timer > 0 ? "Text/tag_loading" : "Text/tag_refill");
+            if (note) tray.tag.sprite = Art("Text/tag_refill");
             Center(tray.tag, tray.x, tray.y + 7f, 25);
         }
 
@@ -2265,7 +2064,7 @@ namespace Maeda
 
         void RefillTray(Tray tray)
         {
-            tray.timer = Upgrades.GreensRefillTime; tray.bar.Set(0, Teal);
+            tray.timer = Upgrades.GreensRefillTime; tray.bar.Set(0, Cooked);
             Sound.Play("cut", .47f, 0f);
         }
 
@@ -2273,7 +2072,7 @@ namespace Maeda
         {
             if (tray.timer <= 0) return;
             tray.timer = Mathf.Max(0, tray.timer - dt);
-            tray.bar.Set(1 - tray.timer / Upgrades.GreensRefillTime, Teal);
+            tray.bar.Set(1 - tray.timer / Upgrades.GreensRefillTime, Cooked);
             if (tray.timer == 0) { tray.left = Upgrades.GreensCapacity; RefreshTray(tray); Sound.Play("place"); }
         }
 
@@ -2336,14 +2135,14 @@ namespace Maeda
                 _featureArt.sprite = Art("Special/" + _def.featured);
                 _featureLabel.sprite = Art("Kit/w_sp_" + _def.featured);
             }
-            _rightFor = null;
+            _spareFor = null;
             Steam(0);
             RefreshSupplies();
             // every station has its own place from the first day, so the hands learn it once
             ResetTray(_tomato, _def.n >= 3, 212f);
             ResetTray(_lettuce, _def.n >= 19, 263f);
             _fries.potX = FriesX; _taameya.potX = FalafelX; _boil.potX = EggX;
-            foreach (var c in new[] { _fries, _boil, _taameya }) c.bar.Place(c.potX - 25f, 361f);
+            foreach (var c in new[] { _fries, _boil, _taameya }) c.bar.Place(c.potX - 37f, 300f);
             foreach (var d in new[] { _friesDish, _falafelDish }) { d.count = 0; d.plate.gameObject.SetActive(d.pan.unlocked); RefreshDish(d); }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(false);
@@ -2446,7 +2245,7 @@ namespace Maeda
             if (after == null) return false;
             foreach (var c in _slots)
             {
-                if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
+                if (c == null || c.leaving || !c.here) continue;
                 for (int i = 0; i < c.items.Count; i++)
                     if (!c.served[i] && IsPrefix(after, c.items[i])) return true;
             }
@@ -2556,8 +2355,11 @@ namespace Maeda
             if (c.overlay.enabled) c.overlay.transform.localPosition += new Vector3(0f, hop * U, 0f);
             bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
             c.bar.Show(bar);
-            if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, c.name == "boil" ? Teal : Orange);
-            else if (c.state == CookState.Ready && c.burnTime > 0f) c.bar.Set(1f - c.t / c.burnTime, Red);
+            // green while it cooks, orange while it waits, red and beating just before it burns
+            bool soon = c.state == CookState.Ready && c.t > c.burnTime - 4f;
+            if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, Cooked);
+            else if (bar) c.bar.Set(1f - c.t / c.burnTime, soon ? Red : Orange);
+            c.bar.Beat(soon && bar ? .09f + .09f * Mathf.Sin(Now * 16f) : 0f);
         }
 
         /// <summary>
@@ -2584,27 +2386,27 @@ namespace Maeda
             _reserveKettle.gameObject.SetActive(visible);
             _reserveTag.gameObject.SetActive(visible);
             _reserveBar.Show(visible && _reserve.Remaining > 0f);
-            if (!visible) { PlaceRight(); return; }
+            if (!visible) { PlaceSpare(); return; }
             _reserveBg.color = _reserve.Full ? Hex(0x8cffb0) : Color.white;
             _reserveTag.sprite = Art("Text/reserve_" + (_reserve.Full ? "full" : _reserve.Remaining > 0f ? "boiling" : "empty"));
-            PlaceRight();
+            PlaceSpare();
             Fit(_reserveTag, _reserveX, 346f, 53f * _reserveK, 13f * _reserveK);
         }
 
         float _reserveX, _reserveK;
-        string _rightFor;
+        string _spareFor;
 
         /// <summary>
-        /// What stands right of the kettle: the towel, the dish of the day or, on a bigger cart, the spare kettle. When a
-        /// bigger cart has a dish of the day too, both are a size smaller so that nothing touches.
+        /// What stands in the free place between the fries and the bread: the towel, the dish of the day or, on a bigger
+        /// cart, the spare kettle. When a bigger cart has a dish of the day too, both are a size smaller and share it.
         /// </summary>
-        void PlaceRight()
+        void PlaceSpare()
         {
             bool spare = _expanded && _def.tea, dish = _def.featured != null;
             string state = spare + " " + dish + " " + _def.featured;
-            if (_rightFor == state) return;
-            _rightFor = state;
-            float k = spare && dish ? .77f : 1f, x = spare && dish ? 797f : 778f;
+            if (_spareFor == state) return;
+            _spareFor = state;
+            float k = spare && dish ? .72f : 1f, x = spare && dish ? SpareX + 27f : SpareX;
             _towel.gameObject.SetActive(!dish && !spare);
             _feature.transform.localScale = new Vector3(1f, 1f, 0f) * (k * 58f / KitBox["btn"].y) + Vector3.forward;
             _feature.transform.localPosition = D(x, 329f);
@@ -2613,10 +2415,10 @@ namespace Maeda
                 Fit(_featureArt, x, 329f - 11f * k, 78f * k, 40f * k);
                 Fit(_featureLabel, x, 329f + 15.5f * k, 92f * k, 20f * k);
             }
-            _reserveK = dish ? .72f : 1f; _reserveX = dish ? 730.5f : 768f;
+            _reserveK = dish ? .72f : 1f; _reserveX = dish ? SpareX - 41f : SpareX;
             Center(_reserveBg, _reserveX, 332f, 46f * _reserveK);
             Fit(_reserveKettle, _reserveX, 332f - 5f * _reserveK, 47f * _reserveK, 35f * _reserveK);
-            _reserveBar.Place(_reserveX - 24f, 361f);
+            _reserveBar.Place(_reserveX - 24f * _reserveK, 312f);
         }
 
         void TapReserve()
@@ -2630,9 +2432,9 @@ namespace Maeda
         void RefreshSupplies()
         {
             if (_expanded && _reserve.Transfer(ref _cups, _heat, Upgrades.TeaBatch)) Sound.Play("ready", .6f);
-            _tagFoul.sprite = Art("Text/tag_" + (_refill > 0 ? "loading" : _beans == 0 ? "refill" : "foul"));
+            _tagFoul.sprite = Art("Text/tag_refill");
             _tagTea.sprite = Art("Text/tag_" + (_heat > 0 ? "heating" : _cups > 0 ? "pour" : "tea"));
-            _tagFoul.gameObject.SetActive(_refill > 0 || _beans == 0);
+            _tagFoul.gameObject.SetActive(_refill <= 0 && _beans == 0);
             _tagTea.gameObject.SetActive(_def.tea && !_coaching && _heat <= 0 && _cups == 0 && _def.n <= 6);      // the first days only: boil the water
             Center(_tagFoul, FoulCx, TagY, 26);
             FitCenter(_tagTea, TeaX + 2f, 356f, 74f);
@@ -2643,7 +2445,7 @@ namespace Maeda
             _lid.enabled = full;
             Stretch(_lid, TeaX, TeaY, TeaHeight * .95f, TeaHeight);
             foreach (var flame in _flames) flame.enabled = _heat > 0;
-            _teaBar.Place(TeaX - 25f, 361f);
+            _teaBar.Place(TeaX - 33f, 308f);
             AnimateKettle();
             ShowSlots(_foulSlots, FoulCx, 336f, Upgrades.FoulCapacity, _beans);
             ShowSlots(_teaSlots, TeaX, 346f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
@@ -2664,19 +2466,19 @@ namespace Maeda
             if (_expanded && _reserve.Remaining > 0f)
             {
                 bool ready = _reserve.Tick(dt);
-                _reserveBar.Set(1f - _reserve.Remaining / Upgrades.TeaTime, Teal);
+                _reserveBar.Set(1f - _reserve.Remaining / Upgrades.TeaTime, Cooked);
                 if (ready) { RefreshSupplies(); Sound.Play("tap", .7f); }
             }
             if (_heat > 0)
             {
                 _heat = Mathf.Max(0, _heat - dt);
-                _teaBar.Set(1 - _heat / Upgrades.TeaTime, Teal);
+                _teaBar.Set(1 - _heat / Upgrades.TeaTime, Cooked);
                 if (_heat == 0) { _cups = Upgrades.TeaBatch; RefreshSupplies(); Sound.Play("tap"); }
             }
             if (_refill > 0)
             {
                 _refill = Mathf.Max(0, _refill - dt);
-                _foulBar.Set(1 - _refill / Upgrades.FoulRefillTime, Orange);
+                _foulBar.Set(1 - _refill / Upgrades.FoulRefillTime, Cooked);
                 if (_refill == 0) { _beans = Upgrades.FoulCapacity; RefreshSupplies(); Sound.Play("place"); }
             }
             foreach (var c in new[] { _boil, _taameya, _fries })
@@ -2721,6 +2523,7 @@ namespace Maeda
                         Sound.Play("burnt");
                         Haptics.Play(Haptics.Kind.Fail);
                         _burnt++;
+                        Break(Rule.NoBurn);
                         _lastBurnFill = c.fill;
                         _streak = 0;
                         var burnLevel = _def;
@@ -2791,7 +2594,7 @@ namespace Maeda
         void RefillFoul()
         {
             if (_beans > 0 || _refill > 0f) return;
-            _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Orange); Sound.Play("scoop");
+            _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Cooked); Sound.Play("scoop");
         }
 
         void TapFoul()
@@ -3175,522 +2978,6 @@ namespace Maeda
             if (plate.open && plate.matched && plate.content != null) Serve(plate);
         }
 
-        // ---------------------------------------------------------------- customers and their papers
-
-        class Customer
-        {
-            public int slot, gaitId, paid, arrivalId;
-            public Texture2D gaitTex;
-            public float gaitClock, gaitStep, gaitNextPaint, speechStart, yaw, breath;
-            public Item meal;
-            public SpriteRenderer body, bubble;
-            public Hit recipeHit, ticketHit;
-            public Transform ticket;
-            public float ticketTop = 66.3f;
-            public WaitBar patienceBar;
-            public List<Item> items;
-            public bool[] served;
-            public float patience, patienceMax, x, targetX, leaveT, waiting;
-            public bool leaving, happy;
-            public float arrivedAt, reached;
-            public string voice;
-            public float phase, scale = CustomerScale;
-            public int lastFoot = -1;
-            public bool gift, driver;
-            public bool spoke;
-            public SpriteRenderer blink, talk;
-            public float nextBlink, blinkUntil, talkUntil;
-            public SpriteRenderer emote;
-            public string emoteKind = "";
-            public float emoteUntil, emoteBorn;
-            public bool Done { get { foreach (bool s in served) if (!s) return false; return true; } }
-        }
-
-        // The software compositor is expensive: spend the higher redraw rate on walking, speech and meals,
-        // while idle breathing continues with a smooth transform and a lower-cost face redraw.
-        const float IdlePaintInterval = 2f;
-        const float WalkPaintInterval = 1f / 20f;
-        const float ActionPaintInterval = 1f / 30f;
-        // The figure is 112 design units tall. Measured off the web's own play screen, a customer's head is
-        // about 127 design units above the counter line, so the compositor's figure is drawn at 1.13 rather than
-        // the 0.78 the old sprite wanted: the web's customers stand taller at the counter than ours did.
-        const float CustomerScale = 1.13f;
-        // The browser puts the three customers' canvases at 162.98, 373.98 and 584.99, each 153.2 wide, so their
-        // centres are 239.58, 450.58 and 661.59: 211 apart, not the 180 the port carried. The order bubble hangs off
-        // the customer's right edge, its centre 98.34 right of theirs, so the papers sit on 337.92, 548.92 and 759.93.
-        static readonly float[] SlotX = { 239.58f, 450.58f, 661.59f };
-        static readonly float[] TicketX = { 337.92f, 548.92f, 759.93f };
-        static readonly int[] Faces = { 6, 7, 8, 0, 9, 1, 10, 2, 11, 3, 4, 5 };
-        int _arrived, _burnt;
-        readonly float[] _freeAt = new float[3];
-        readonly Customer[] _slots = new Customer[3];
-        readonly List<Customer> _leaving = new List<Customer>();
-        float _nextSpawn;
-        float _clock, _streetClock;
-
-        void Spawn(int slot)
-        {
-            var c = new Customer { slot = slot, items = _def.RandomOrder(), arrivedAt = _clock };
-            int id = _arrived++;
-            c.arrivalId = id;
-            var visitor = _def.VisitorAt(id);
-            c.gift = visitor == Visitor.Gift;
-            c.driver = visitor == Visitor.Driver;
-            if (c.gift || c.driver) c.items = new List<Item> { Item.Half(c.gift ? Fill.Foul : Fill.Fries) };
-            c.gaitId = c.gift ? 13 : c.driver ? 12 : Faces[(id + _def.n - 1) % Faces.Length];
-            // Regulars and special occasions bring familiar orders without replacing a featured-dish ticket.
-            if (_def.n >= 25 && id % 5 != 0 && visitor == Visitor.None)
-            {
-                if (c.gaitId == 6 || c.gaitId == 0) c.items = new List<Item> { Item.Half(Fill.Foul) };
-                if (c.gaitId == 8) c.items = new List<Item> { Item.Half(Fill.Fries) };
-                if (c.gaitId == 11 || (_def.occasion == Occasion.Workshop && id % 3 == 1))
-                    c.items = new List<Item> { Item.Half(Fill.Foul), Item.Half(Fill.Fries) };
-                if (_def.occasion == Occasion.Ramadan && id % 3 == 1)
-                    c.items = new List<Item> { Item.Half(Fill.Foul | Fill.Egg), Item.Teas(1) };
-            }
-            c.voice = "v" + c.gaitId;
-            c.phase = Random.Range(0f, 6f);
-            c.served = new bool[c.items.Count];
-            int toppings = (int)c.items[0].top, extras = 0;
-            while (toppings > 0) { extras++; toppings &= toppings - 1; }
-            float patience = _def.patience * (c.driver ? .78f : 1f) + 4 * (c.items.Count - 1)
-                + extras * 1.5f + (_def.n == 1 ? 18 : 0);
-            c.patienceMax = c.gift ? 0 : patience * (c.gaitId == 10 ? .92f : c.gaitId == 2 ? 1.16f : 1);
-            if (!c.gift && _variant == PlayVariant.Endless) c.patienceMax = Mathf.Max(10f, c.patienceMax - id / 5);
-            if (!c.gift && _variant == PlayVariant.Rush)
-                c.patienceMax = Mathf.Max(10f, c.patienceMax - (GameModes.Wave(60f - _timeLeft) - 1) * 3f);
-            c.patience = c.patienceMax;
-            // The web has no customer pictures: a customer is composed from the web's own atlases by GaitFigure. The
-            // old customer sprite and the painted face overlays it used are gone, and so are the asks for them: none
-            // of that art was ever in this repository, so every one of those loads came back null.
-            c.body = Spr(_playRoot, null, OCustomer + slot);
-            c.yaw = 1;
-            PaintCustomer(c, 1);
-            c.gaitNextPaint = Now + WalkPaintInterval;
-            PaintEveryGait();
-            c.nextBlink = Now + Random.Range(0.8f, 3f);
-            c.body.transform.localScale = Vector3.one * CustomerScale;
-            c.targetX = SlotX[slot];
-            c.x = -120f;
-            c.body.transform.localPosition = D(c.x, CustomerFeet);
-            c.ticket = new GameObject("ticket").transform;
-            c.ticket.SetParent(_playRoot, false);
-            BuildTicket(c);
-            c.ticket.gameObject.SetActive(false);   // the paper drops in when they reach the counter
-            _slots[slot] = c;
-            RefreshKitchen();
-        }
-
-        /// <summary>
-        /// Composes the customer's figure from the web's atlases and puts it on their body, the way the web draws it.
-        /// The web redraws a 330 x 336 canvas every frame; here the figure is drawn once when the customer appears, and
-        /// the clocks that would move it are the next piece of work.
-        /// </summary>
-        static bool _allGaitPainted;
-
-        /// <summary>
-        /// Screenshot harness only: compose all fourteen customers once and write each one out, so the port can be laid
-        /// against the web's own canvas for the same character instead of whichever three happened to walk in.
-        /// </summary>
-        void PaintEveryGait()
-        {
-            if (!AutoPlay || _allGaitPainted) return;
-            _allGaitPainted = true;
-            void Capture(string label, Texture2D frame)
-            {
-                if (frame == null) return;
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
-                    "maeda-pose-" + label + ".png"), frame.EncodeToPNG());
-                Destroy(frame);
-            }
-            Capture("turn", GaitFigure.Render(2, .4f, yaw: .55f, effort: .55f));
-            Capture("speak", GaitFigure.Render(3, .5f, speech: .33f));
-            Capture("bite", GaitFigure.Render(1, 1, eat: .62f, meal: Item.Half(Fill.Foul)));
-            Capture("sip", GaitFigure.Render(4, 1, eat: 1.38f, meal: Item.Teas(1)));
-            Capture("spoon", GaitFigure.Render(6, 1, eat: .62f, meal: Item.MakeDish(DishKind.Foul)));
-            Capture("egg", GaitFigure.Render(7, 1, eat: .55f, meal: Item.MakeDish(DishKind.Eggs, 2)));
-            Capture("happy", GaitFigure.Render(9, 1, reactionIn: .45f));
-            Capture("angry", GaitFigure.Render(10, 1, reactionIn: .45f, angry: true));
-            for (int i = 0; i < GaitData.Rects.Length; i++)
-            {
-                var tex = GaitFigure.Render(i, 1.2f);
-                if (tex == null) continue;
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
-                    "maeda-gait-all-" + i + ".png"), tex.EncodeToPNG());
-                Destroy(tex);
-            }
-        }
-
-        void PaintCustomer(Customer c, float effort = 0f, float eat = 0f, float reaction = 0f, bool angry = false)
-        {
-            _perfPaints++;
-            try
-            {
-                // The web redraws this canvas every frame off four clocks: stride 0.475, turn 0.54, eat 2.07, react
-                // 0.93. Active movement and speech get more frequent redraws; each customer owns its texture.
-                var watch = AutoPlay ? System.Diagnostics.Stopwatch.StartNew() : null;
-                float speech = Now < c.talkUntil && eat == 0 ? Mathf.Repeat(c.gaitClock - c.speechStart, 1.1f) : -1f;
-                // at the counter, not talking, not eating: the only motion is the breathing bob, which the transform
-                // carries instead of the pixels
-                c.breath = c.yaw < .01f && Now >= c.talkUntil && eat == 0f && speech < 0f
-                    ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : 0f;
-                var tex = GaitFigure.Render(c.gaitId, c.gaitClock, 0f, c.yaw, 0f, c.gaitStep, effort, speech, eat, reaction,
-                    angry, c.gaitTex, c.meal, c.breath);
-                watch?.Stop();
-                if (tex == null) { Debug.Log("[Maeda] gait: id " + c.gaitId + " texture null"); return; }
-                c.gaitTex = tex;
-                if (c.body.sprite == null || c.body.sprite.texture != tex)
-                {
-                    var old = c.body.sprite;
-                    c.body.sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
-                        new Vector2(0.5f, 0f), tex.height / (GaitFigure.H * U), 0, SpriteMeshType.FullRect);
-                    // the blank renderer starts on the shared white sprite, whose texture must not be destroyed
-                    if (old != null && old != White() && old.texture != null && old.texture != tex) Destroy(old.texture);
-                }
-                if (!AutoPlay) return;
-                if (!_gaitPngs.Contains(c.gaitId)) Debug.Log("[Maeda] gait: painted id " + c.gaitId + " in " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms");
-                // the harness writes each character out once so it can be laid against the web's own canvas
-                if (_gaitPngs.Add(c.gaitId))
-                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,
-                        "maeda-gait-" + c.gaitId + ".png"), tex.EncodeToPNG());
-            }
-            catch (Exception e) { Debug.LogException(e); }
-        }
-
-        static readonly HashSet<int> _gaitPngs = new HashSet<int>();
-
-        /// <summary>A mark over the head: dots while ordering, a heart after a dish, a drop when patience halves, anger near the end.</summary>
-        void UpdateEmote(Customer c)
-        {
-            string want = "";
-            if (Now < c.emoteUntil) want = c.emoteKind;
-            else if (c.patienceMax > 0f)
-            {
-                float t = c.patience / c.patienceMax;
-                want = t < 0.25f ? "angry" : t < 0.5f ? "sweat" : "";
-            }
-            if (want != c.emoteKind || (want != "" && c.emote == null))
-            {
-                if (c.emote != null) Kill(c.emote.gameObject);
-                c.emote = null;
-                c.emoteKind = want;
-                if (want != "")
-                {
-                    c.emote = Spr(_playRoot, "Kit/mood_" + want, OBubble - 2);
-                    c.emoteBorn = Now;
-                }
-            }
-            if (c.emote == null) return;
-            // On the corner of the order card nearest the customer. It used to sit 97 units past the card's middle, over
-            // the next customer's face, and for the third customer off the screen altogether.
-            float bob = Mathf.Sin(Now * (c.emoteKind == "angry" ? 9f : 4f)) * 2f;
-            float hgt = 27f;
-            float pop = Mathf.LerpUnclamped(0.3f, 1f, Fx.EaseOutBack(Mathf.Clamp01((Now - c.emoteBorn) / 0.25f)));
-            Center(c.emote, TicketX[c.slot] - BubbleW / 2f + 1f, c.ticketTop + 6f + bob, hgt * pop);
-        }
-
-        void Emote(Customer c, string kind, float seconds)
-        {
-            c.emoteKind = "";
-            c.emoteUntil = Now + seconds;
-            if (c.emote != null) Kill(c.emote.gameObject);
-            c.emote = Spr(_playRoot, "Kit/mood_" + kind, OBubble - 2);
-            c.emoteKind = kind;
-            c.emoteBorn = Now;
-            UpdateEmote(c);
-        }
-
-        void ClearCustomerSpeech()
-        {
-            foreach (var guest in _slots) if (guest != null) guest.talkUntil = 0f;
-            foreach (var guest in _leaving) if (guest != null) guest.talkUntil = 0f;
-        }
-
-        void StopSpeech()
-        {
-            Sound.StopVoices();
-            ClearCustomerSpeech();
-        }
-
-        void Talk(Customer c, float seconds) { c.speechStart = c.gaitClock; c.talkUntil = Now + seconds; }
-
-        /// <summary>Blinks every few seconds; the mouth flaps while a voice line plays.</summary>
-        void FaceTick(Customer c)
-        {
-            if (c.blink == null) return;
-            float now = Now;
-            if (now >= c.nextBlink) { c.blinkUntil = now + 0.12f; c.nextBlink = now + Random.Range(2f, 4.5f); }
-            c.blink.gameObject.SetActive(now < c.blinkUntil);
-            bool open = now < c.talkUntil && Mathf.Repeat(now * 9f, 1f) < 0.55f;
-            c.talk.gameObject.SetActive(open);
-            c.blink.color = c.body.color;
-            c.talk.color = c.body.color;
-        }
-
-        void Arrived(Customer c)
-        {
-            c.body.transform.localPosition = D(c.x, CustomerFeet);
-            c.reached = _clock;
-            c.ticket.gameObject.SetActive(true);
-            // the paper drops from the rail
-            var tr = c.ticket;
-            Vector3 home = tr.localPosition;
-            tr.localPosition = home + new Vector3(0f, 0.9f, 0f);
-            float t = 0f;
-            Fx.Run(dt =>
-            {
-                if (tr == null) return false;
-                t += dt;
-                float k = Mathf.Clamp01(t / 0.35f);
-                tr.localPosition = home + new Vector3(0f, 0.9f * (1f - Fx.EaseOutBack(k)), 0f);
-                return k < 1f;
-            });
-            Talk(c, Sound.Voice(c.voice, "order", c));
-            Emote(c, "dots", 1.6f);
-            if (Random.value < 0.5f) LaterInShift(0.75f, () =>
-            {
-                if (_slots[c.slot] == c && Array.Exists(c.served, served => !served)) Sound.Uncle("hader");
-            });
-            RefreshKitchen();
-        }
-
-        // The order bubble, measured off the web's own stylesheet rather than by eye.
-        // .bubble is 47% of a guest wide and 62% of it tall, its top 5% below the guest's top, its right
-        // edge 1% past the guest's; .ticket insets that box 4% top, 5% sides, 22% bottom and lays one
-        // flex card per item side by side, never stacked; .wait sits inside the bubble at bottom 10%,
-        // 80% wide and 3.1em tall, where 1em is 3.9 design units (#stage sets font-size to 1vh).
-        // On the 844 x 390 design that is a 112.9 x 96.7 bubble whose bottom edge is at y 163, a card
-        // row 101.6 wide and 71.5 tall, and a 90.3 x 12.1 patience bar at y 141.2.
-        // The bubble was 112.9 wide because it was taken from .guests' first rule, left 5.7% right 4.5% of the
-        // stage. road.css overrides that to left 21% right 4%, which is 633 wide on 844, so a .guest is 31.7% of
-        // 633 = 200.66 and the 47% bubble inside it is 94.31. The cards and the patience bar are percentages of the
-        // bubble, so they follow: 90% of it is 84.9 and 80% of it is 75.4.
-        // Measured in headless Chrome on the web's own markup with both stylesheets loaded: .guests is 177.23 by
-        // 54.59 at 633.02 by 156, a .guest is 200.66 wide, and inside it .bubble is 94.3 by 96.72 at 290.77, 62.39,
-        // so its bottom edge is on 159.11, not the 163 the port carried. .ticket lands on 297.27, 68.09 at 81.3 by
-        // 68.63 and .wait on 301.78, 135.77 at 72.23 by 12.08.
-        const float BubbleW = 94.3f, BubbleH = 96.72f, BubbleBottom = 159.11f;
-        const float CardBoxW = 81.3f, CardBoxTop = 68.09f, CardBoxH = 68.63f;
-        const float WaitW = 72.23f, WaitH = 12.08f, WaitTop = 135.77f;
-        // the generated bubble picture runs a little past its box on every side, for the tail and the shadows
-        const float BubbleTexH = 106.7f, BubbleOffX = -8.5f, BubbleOffY = 2.0f;
-
-        void BuildTicket(Customer c)
-        {
-            if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
-            if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
-            Clear(c.ticket);
-            float x = TicketX[c.slot];
-            int want = 0;
-            for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) want++;
-            want = Mathf.Clamp(want, 1, 3);
-            // .bubble is anchored to its guest and its centre sits 98.34 right of the customer's own centre, which
-            // is where the browser puts the three papers
-            float bx = TicketX[c.slot];
-            c.ticketTop = BubbleBottom - BubbleH;
-            // the web keeps one bubble box whatever the order holds, so the box does not grow with the cards
-            var bubble = Spr(c.ticket, null, OTicket);
-            bubble.sprite = BubbleSprite();
-            Center(bubble, bx + BubbleOffX, BubbleBottom - BubbleH / 2f + BubbleOffY, BubbleTexH);
-            AddHit(Layer.Play, bubble, () => TapCustomer(c), () => !c.leaving && c.x >= c.targetX - 1f, 2, 1f);
-            c.ticketHit = _hits[_hits.Count - 1];
-            c.ticketHit.startsShift = false;
-            var recipeBadge = Fit(Spr(c.ticket, "Text/recipe_badge", OTicketItem + 2), bx - BubbleW / 2f - 5f,
-                BubbleBottom - 17f, 20f, 20f);
-            AddHit(Layer.Play, recipeBadge, () => ShowRecipe(c),
-                () => !c.leaving && c.x >= c.targetX - 1f, 4, 5f);
-            c.recipeHit = _hits[_hits.Count - 1];
-            c.recipeHit.startsShift = false;
-            float boxW = Mathf.Min(CardBoxW, WidthOf(bubble) * 0.90f);
-            float colW = boxW / want, colLeft = bx - boxW / 2f;
-            float boxMidY = CardBoxTop + CardBoxH / 2f - (c.driver || c.gift ? 9 : 0);
-            if (c.driver || c.gift)
-                Center(Spr(c.ticket, c.gift ? "Text/label_gift" : "Text/label_driver", OTicketItem + 1),
-                    bx, c.gift ? 138 : 127, 21);
-            // Two sandwiches stack; a sandwich beside a glass takes two thirds of the row. Equal halves drew a wide
-            // sandwich 23 units tall, which nobody could read across a counter.
-            var open = new List<int>();
-            for (int i = 0; i < c.items.Count; i++) if (!c.served[i]) open.Add(i);
-            bool Wide(Item food) => food.kind != Kind.Tea && !(food.kind == Kind.Special && Specials.Base(food.special) == "tea");
-            bool stack = want == 2 && open.Count == 2 && Wide(c.items[open[0]]) && Wide(c.items[open[1]]);
-            float share = want == 2 && !stack && open.Count == 2 ? (Wide(c.items[open[0]]) ? .64f : Wide(c.items[open[1]]) ? .36f : .5f) : 1f / want;
-            int shown = 0;
-            for (int i = 0; i < c.items.Count; i++)
-            {
-                if (c.served[i]) continue;
-                var it = c.items[i];
-                float cellW = stack ? boxW : want == 2 ? boxW * (shown == 0 ? share : 1f - share) : colW;
-                float cellLeft = stack || shown == 0 ? colLeft : want == 2 ? colLeft + boxW * share : colLeft + colW * shown;
-                float cellH = stack ? CardBoxH * .52f : CardBoxH, cellY = stack ? boxMidY + (shown - .5f) * CardBoxH * .5f : boxMidY;
-                float cx = cellLeft + cellW / 2f;
-                // A lone sandwich overhangs its ticket by 4.5% on each side. Keep shared columns separate.
-                // the sandwich pictures carry a margin of about a fifth, which a shared card cannot spare
-                float zoom = want == 1 ? (it.kind == Kind.Half && it.fills != 0 ? 1.09f : it.kind == Kind.Dish && it.dish == DishKind.Foul ? 1.22f : 1f) : it.kind == Kind.Half && !stack ? 1.24f : 1f;
-                bool tahini = it.kind == Kind.Half && (it.top & Topping.Tahini) != 0;
-                bool shatta = it.kind == Kind.Half && (it.top & Topping.Shatta) != 0;
-                if ((tahini || shatta) && it.HalfSprite().StartsWith("Sandwich/plate_"))
-                {
-                    // Plate sprites contain the sandwich without the old baked-in bottle images.
-                    // Reserve a strip beside the sandwich and stack both bottles when necessary.
-                    float left = cellLeft;
-                    float strip = cellW * (want == 1 ? .22f : .17f);
-                    FitFood(Spr(c.ticket, it.HalfSprite(), OTicketItem), left + strip + (cellW - strip) / 2f,
-                        cellY, (cellW - strip) * zoom, cellH * zoom);
-                    bool both = tahini && shatta;
-                    float height = Mathf.Min(cellH * (both ? .36f : .68f), strip * (both ? 2.1f : 2.5f));
-                    float bottleX = left + strip / 2f;
-                    if (tahini) Fit(Spr(c.ticket, "Web/tahini_art", OTicketItem + 1), bottleX,
-                        cellY - (both ? height * .55f : 0f), strip * .95f, height);
-                    if (shatta) Fit(Spr(c.ticket, "Web/chili_art", OTicketItem + 1), bottleX,
-                        cellY + (both ? height * .55f : 0f), strip * .95f, height);
-                }
-                else FitFood(Spr(c.ticket, it.OrderSprite(), OTicketItem), cx, cellY, cellW * zoom, cellH * zoom);
-                // the egg card already shows how many; the rest carry a count badge when more than one is wanted
-                int many = it.kind == Kind.Cheese ? it.cheese : it.kind == Kind.Tea ? it.tea : it.kind == Kind.Bread ? it.bread : 0;
-                if (many > 1) Badge(c.ticket, many, cx + cellW * 0.33f, cellY - cellH * 0.33f);
-                shown++;
-            }
-            if (c.patienceMax > 0f)
-            {
-                c.patienceBar = MakeWaitBar(c.ticket, bx - WaitW / 2f, WaitTop, WaitW, WaitH, OTicketItem);
-                c.patienceBar.Set(c.patience / c.patienceMax);
-            }
-            else c.patienceBar = null;
-        }
-
-        /// <summary>Scales a sprite to sit inside a design box without distorting it, centred on (cx, cy).</summary>
-        static SpriteRenderer Fit(SpriteRenderer sr, float cx, float cy, float maxW, float maxH)
-        {
-            if (sr.sprite == null) return sr;
-            var size = sr.sprite.bounds.size;
-            float k = Mathf.Min(maxW * U / size.x, maxH * U / size.y);
-            sr.transform.localScale = new Vector3(k, k, 1f);
-            sr.transform.localPosition = D(cx, cy) - sr.sprite.bounds.center * k;
-            return sr;
-        }
-
-        void Badge(Transform parent, int n, float cx, float cy)
-        {
-            Center(Spr(parent, "UI/count_badge", OTicketItem + 2), cx, cy, 20f);
-            Number(parent, n.ToString(), cx, cy + 0.5f, OTicketItem + 3, 22f);
-        }
-
-        void UpdateMatches()
-        {
-            foreach (var p in _plates)
-            {
-                p.matched = false;
-                if (!p.open || p.content == null) continue;
-                foreach (var c in _slots)
-                {
-                    if (c == null || c.leaving || c.x < c.targetX - 1f) continue;
-                    for (int i = 0; i < c.items.Count; i++)
-                        if (!c.served[i] && c.items[i].Same(p.content)) { p.matched = true; break; }
-                    if (p.matched) break;
-                }
-            }
-        }
-
-        static int WantedIndex(Customer customer, Func<Item, bool> wants)
-        {
-            if (customer == null || customer.leaving || customer.x < customer.targetX - 1f) return -1;
-            for (int i = 0; i < customer.items.Count; i++)
-                if (!customer.served[i] && wants(customer.items[i])) return i;
-            return -1;
-        }
-
-        Customer OldestWanting(Func<Item, bool> wants, out int index)
-        {
-            Customer best = null; index = -1;
-            foreach (var c in _slots)
-            {
-                int candidate = WantedIndex(c, wants);
-                if (candidate < 0) continue;
-                // Charity orders take priority; otherwise serve the customer with least patience, as on the web.
-                if (best == null || (c.gift && !best.gift) || (c.gift == best.gift && c.patience < best.patience))
-                { best = c; index = candidate; }
-            }
-            return best;
-        }
-
-        void TapCustomer(Customer customer)
-        {
-            if (_mode != Mode.Playing || customer == null || customer.leaving || customer.x < customer.targetX - 1f) return;
-            int remaining = 0, tea = -1;
-            for (int i = 0; i < customer.items.Count; i++)
-            {
-                if (customer.served[i]) continue;
-                remaining++;
-                if (customer.items[i].kind == Kind.Tea) tea = i;
-            }
-            if (remaining == 1 && tea >= 0 && _heat <= 0f && _cups > 0 && ServeTea(customer))
-            {
-                _shiftStarted = true;
-                _cups--;
-                RefreshSupplies();
-                return;
-            }
-            // Start with the selected plate, then cycle through the others like the web's plateOrder.
-            for (int offset = 0; offset < _plates.Count; offset++)
-            {
-                int plateIndex = (_selected + offset) % _plates.Count;
-                var plate = _plates[plateIndex];
-                if (!plate.open || plate.content == null) continue;
-                var content = plate.content;
-                if (WantedIndex(customer, item => item.Same(content)) < 0) continue;
-                if (Serve(plate, customer)) { _shiftStarted = true; return; }
-            }
-            ShowRecipe(customer);
-        }
-
-        bool Serve(PrepPlate p, Customer target = null)
-        {
-            if (p.hold != null || p.empty) { Land(p); RefreshKitchen(); }
-            var it = p.content;
-            // A plain loaf on a plate is the web's 'loaf': it answers a bread order one loaf at a time.
-            bool loaf = it.kind == Kind.Half && it.fills == 0;
-            Func<Item, bool> wants = o => loaf ? o.kind == Kind.Bread : o.Same(it);
-            int i = -1;
-            var c = target == null ? OldestWanting(wants, out i) : target;
-            if (target != null) i = WantedIndex(target, wants);
-            if (c == null || i < 0) return false;
-            int price = c.gift ? 0 : it.Price();
-            if (loaf)
-            {
-                price = c.gift ? 0 : 1;
-                c.items[i].bread--;
-                if (c.items[i].bread <= 0) c.served[i] = true;
-                Extras.Report("bread", 1);
-            }
-            else c.served[i] = true;
-            c.paid += price;
-            if (it.kind == Kind.Half)
-            {
-                if ((it.fills & Fill.Taameya) != 0) Extras.Report("taameya", 1);
-                if ((it.fills & Fill.Egg) != 0) Extras.Report("eggs", 1);
-            }
-            // a copy of the food flies from the plate to the customer
-            var fly = Spr(_playRoot, null, OBubble);
-            fly.sprite = p.food.sprite;
-            fly.transform.position = p.food.transform.position;
-            fly.transform.localScale = p.food.transform.lossyScale;
-            Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.5f);
-            Sound.Play("serve", 0.8f);
-            Haptics.Play(Haptics.Kind.Light);
-            p.content = null;
-            var open = new bool[_plates.Count]; var bread = new bool[_plates.Count];
-            for (int k = 0; k < _plates.Count; k++)
-            {
-                open[k] = _plates[k].open;
-                var food = _plates[k].content;
-                bread[k] = food != null && food.kind == Kind.Half && food.fills == 0;
-            }
-            _selected = NextBreadSelection(open, bread);
-            AfterServe(c, c.items[i]);
-            RefreshKitchen();
-            return true;
-        }
-
         static string WallOf(int hood) => hood == 2 ? "Backgrounds/play_wall_ataba" : hood == 1 ? "Backgrounds/play_wall_zeinab" : "Backgrounds/play_wall";
 
         static string HoodTitle(int hood)
@@ -3732,92 +3019,18 @@ namespace Maeda
             tint.gameObject.SetActive(hood != 0);
         }
 
-        void TapCheese()
-        {
-            if (!_def.cheese) return;
-            var c = OldestWanting(o => o.kind == Kind.Cheese, out int i);
-            if (c == null) { Kick(_cheese); return; }
-            c.items[i].cheese--;
-            if (!c.gift) c.paid += 3;
-            var fly = Spr(_playRoot, "Dishes/cheese", OBubble);
-            var cp0 = K(190f, 340f);
-            Center(fly, cp0.x, cp0.y, 34f);
-            Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
-            Fx.Pop(_cheese.transform, 0.08f);
-            Sound.Play("place", 0.7f);
-            Sound.Play("serve", 0.6f);
-            Haptics.Play(Haptics.Kind.Light);
-            if (c.items[i].cheese <= 0) c.served[i] = true;
-            Extras.Report("cheese", 1);
-            AfterServe(c, c.items[i]);
-        }
-
-        void TapFeature()
-        {
-            string key = _def.featured;
-            if (key == null) return;
-            if (Specials.Base(key) == "tea")
-            {
-                if (_heat > 0) return;
-                if (_cups == 0) { TapKettle(); return; }
-                var customer = OldestWanting(o => o.kind == Kind.Special && o.special == key, out int index);
-                if (customer == null) { Kick(_feature); return; }
-                _cups--;
-                RefreshSupplies();
-                var fly = Spr(_playRoot, "Special/" + key, OBubble);
-                Fit(fly, 635f, 367f, 48f, 31f);
-                Fx.Fly(fly, _playRoot.TransformPoint(D(customer.x - 20f, 200f)), .38f, .7f, .6f);
-                int price = customer.gift ? 0 : customer.items[index].Price();
-                customer.paid += price;
-                customer.served[index] = true;
-                Extras.Report("tea", 1);
-                Sound.Play("serve", .8f);
-                Haptics.Play(Haptics.Kind.Light);
-                AfterServe(customer, customer.items[index]);
-                return;
-            }
-            var plate = Selected;
-            if (plate == null || !Specials.Accepts(key, plate.content)) { Kick(_feature); return; }
-            plate.content = Item.Featured(key);
-            Sound.Play("place", .8f);
-            Fx.Pop(_feature.transform, .06f);
-            Changed(plate);
-        }
-
         void TapKettle()
         {
             if (!_def.tea) return;
             if (_heat > 0) return;
             if (_cups == 0)
             {
-                _heat = Upgrades.TeaTime; _teaBar.Set(0, Teal); RefreshSupplies();
+                _heat = Upgrades.TeaTime; _teaBar.Set(0, Cooked); RefreshSupplies();
                 Sound.Play("kettle", .38f, 0f);
                 return;
             }
             if (ServeTea()) { _cups--; RefreshSupplies(); return; }
             Refuse(_kettle); Say("no_tea");
-        }
-
-        /// <summary>A glass of tea for the first customer waiting for one: it flies from the kettle.</summary>
-        bool ServeTea(Customer target = null)
-        {
-            int i = -1;
-            var c = target == null ? OldestWanting(o => o.kind == Kind.Tea, out i) : target;
-            if (target != null) i = WantedIndex(target, o => o.kind == Kind.Tea);
-            if (c == null || i < 0) return false;
-            c.items[i].tea--;
-            if (!c.gift) c.paid += 4;
-            var fly = Spr(_playRoot, "Dishes/icon_tea", OBubble);
-            var tp0 = K(TeaX, TeaY);
-            Center(fly, tp0.x, tp0.y, 30f);
-            Fx.Fly(fly, _playRoot.TransformPoint(D(c.x - 20f, 200f)), 0.38f, 0.7f, 0.6f);
-            Sound.Play("pour", .47f, 0f);
-            LaterInShift(.29f, () => Sound.Play("glass", .58f, 0f));
-            Haptics.Play(Haptics.Kind.Light);
-            if (c.items[i].tea <= 0) c.served[i] = true;
-            Extras.Report("tea", 1);
-            AfterServe(c, c.items[i]);
-            return true;
         }
 
         static void Later(float seconds, Action a)
@@ -3835,298 +3048,6 @@ namespace Maeda
         {
             int scheduledEpoch = _shiftVoiceEpoch;
             Later(seconds, () => { if (VoiceStillRelevant(scheduledEpoch, _shiftVoiceEpoch, _mode == Mode.Playing)) action(); });
-        }
-
-        /// <summary>"+n" with a coin rising from the counter; the HUD coin counter bumps when it lands.</summary>
-        void FloatCoins(int n, float cx, float cy, bool tip = false)
-        {
-            if (n <= 0) return;
-            var g = new GameObject("coins").transform;
-            g.SetParent(_playRoot, false);
-            Center(Spr(g, "UI/icon_coin", OBubble + 2), cx + 16f, cy, tip ? 15f : 18f);
-            Number(g, "+" + n, cx - 10f, cy, OBubble + 2, tip ? 26f : 30f, true);
-            Fx.SpringIn(g, 0.25f, 0.4f);
-            Fx.FloatAway(g, 0.45f, 0.9f);
-            for (int i = 0; i < Mathf.Clamp(1 + n / 6, 1, 4); i++)
-                Later(.32f + i * .07f, () =>
-                {
-                    if (_playRoot == null || !_playRoot.gameObject.activeInHierarchy) return;
-                    var coin = Center(Spr(_playRoot, "UI/icon_coin", OHud + 5), cx + 16f, cy - 14f, 18f);
-                    Fx.Fly(coin, _playRoot.TransformPoint(D(CoinX - CoinPillW / 2f + 14f, HudY)), .42f, .35f, 1.1f, () => { if (_coinChip != null) Fx.Pop(_coinChip.transform, .1f, .2f); });
-                });
-            Sound.Play("coin", 0.5f);
-        }
-
-        void AfterServe(Customer c, Item delivered)
-        {
-            Sound.FinishCustomerVoice(c);
-            c.talkUntil = 0f;
-            c.meal = delivered;
-            Recipes.Record(delivered);
-            if (!c.gift) RecordSale(delivered);
-            if (c.Done)
-            {
-                _fed++;
-                _serviceTime += c.waiting;
-                Friends.RecordVisit(c.gaitId);
-                if (_coaching && c.arrivalId == LessonTargetArrival(_level)) { EndCoach(); Say("ls_done", 2.2f); }
-                if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
-                Extras.Report("serve", 1);
-                if (!c.gift)
-                {
-                    Combo(c);
-                    float ratio = c.patienceMax > 0f ? c.patience / c.patienceMax : 0f;
-                    bool fastEligible = _level > 1 || _variant != PlayVariant.Story;
-                    if (fastEligible && ratio > .87f) _perfect++;
-                    _tips += ShiftEconomy.Tip(ratio, c.gaitId == 11);
-                    int earned = ShiftEconomy.Payout(c.paid, ratio, fastEligible, c.gaitId == 11, _streak);
-                    _coins += earned;
-                    FloatCoins(earned, c.x + 30f, 140f);
-                }
-                Leave(c, true);
-            }
-            else { c.patience = Mathf.Min(c.patienceMax, c.patience + 3f); BuildTicket(c); Emote(c, "heart", 0.9f); }
-            RefreshHud();
-        }
-
-        void RecordSale(Item delivered)
-        {
-            if (delivered == null) return;
-            foreach (var entry in _sales)
-                if (entry.item.Same(delivered)) { entry.count++; return; }
-            _sales.Add(new SaleEntry { item = delivered.Clone(), count = 1 });
-        }
-
-        // back-to-back serves: each happy customer within ComboGap of the last one grows the streak
-        const float ComboGap = 5.5f;
-        int _streak;
-        float _lastServe = -99f;
-
-        void Combo(Customer c)
-        {
-            _streak = _clock - _lastServe <= ComboGap ? Mathf.Min(5, _streak + 1) : 1;
-            _lastServe = _clock;
-            if (_streak >= 2) Extras.Report("combo", _streak);
-            if (_streak < 2) return;
-            int n = Mathf.Min(_streak, 5);
-            var g = new GameObject("combo").transform;
-            g.SetParent(_playRoot, false);
-            var badge = Center(Spr(g, "Text/combo_" + n, OBubble + 6), TicketX[c.slot], 108f, 40f + n * 4f);
-            badge.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-7f, 7f));
-            Fx.SpringIn(g, 0.35f, 0.3f);
-            Later(0.55f, () => { if (g != null) Fx.FloatAway(g, 0.35f, 0.7f); });
-            Sound.Play("combo_" + n, 0.75f, 0.01f);
-            Haptics.Play(n >= 4 ? Haptics.Kind.Success : Haptics.Kind.Light);
-            if (n >= 4) Fx.Confetti(_playRoot, _playRoot.TransformPoint(D(TicketX[c.slot], 108f)), 18 + n * 4, OBubble + 5);
-            if (n >= 3) { Cheer(); _cheerUntil = Now + 1.4f; }
-        }
-
-        void Leave(Customer c, bool happy)
-        {
-            if (!happy && _cups == 0)
-                for (int i = 0; i < c.items.Count; i++)
-                    if (!c.served[i] && c.items[i].kind == Kind.Tea) { _missedTea++; break; }
-            c.leaving = true;
-            c.happy = happy;
-            if (!happy) c.meal = null;
-            if (c.emote != null) { Kill(c.emote.gameObject); c.emote = null; }
-            c.leaveT = 0f;
-            c.lastFoot = -1;
-            c.body.transform.localRotation = Quaternion.identity;
-            c.body.transform.localScale = Vector3.one * c.scale;
-            _slots[c.slot] = null;
-            if (c.recipeHit != null) { _hits.Remove(c.recipeHit); c.recipeHit = null; }
-            if (c.ticketHit != null) { _hits.Remove(c.ticketHit); c.ticketHit = null; }
-            Fx.ShrinkAway(c.ticket, .18f);
-            if (happy)
-            {
-                c.bubble = Spr(_playRoot, "Text/bubble", OBubble);
-                Center(c.bubble, c.x, 70f);
-                Fx.SpringIn(c.bubble.transform, 0.3f, 0.4f);
-                // The reaction voice starts after the last bite.
-                if (Random.value < 0.65f) { float r = Random.value; LaterInShift(0.45f, () => Sound.Uncle(r < 0.4f ? "ya_waly" : r < 0.7f ? "bilhana" : "kol_elneam")); }
-                Haptics.Play(Haptics.Kind.Medium);
-                Cheer();
-                Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 120f)), new Color(1f, 0.85f, 0.3f, 0.9f), 5, 0.1f, 0.6f, 0.7f, OBubble - 1, 0.35f);
-            }
-            else
-            {
-                Sound.FinishCustomerVoice(c);
-                c.talkUntil = 0f;
-                c.body.color = new Color(1f, 0.82f, 0.78f, 1f);
-                Talk(c, Sound.Voice(c.voice, "angry", c));
-                Sound.Play("huff", 0.6f);
-                Haptics.Play(Haptics.Kind.Fail);
-                LaterInShift(0.5f, () => Sound.Uncle("maalesh"));
-                _streak = 0;
-                Upset();
-                Fx.Puffs(_playRoot, _playRoot.TransformPoint(D(c.x, 90f)), new Color(0.35f, 0.3f, 0.28f, 0.6f), 4, 0.14f, 0.4f, 0.9f, OBubble - 1, 0.2f);
-            }
-            _leaving.Add(c);
-            _freeAt[c.slot] = _clock + (_variant == PlayVariant.Rush ? GameModes.RushGap(60f - _timeLeft)
-                : _variant == PlayVariant.Endless ? 2.3f : _def.ReturnGap(_fed));
-            RefreshKitchen();
-        }
-
-        // One full software-composited portrait per tick keeps two or three simultaneous customers from
-        // blocking the same frame. Overdue customers gain priority, so an idle customer cannot starve.
-        internal static float PaintUrgency(float now, float deadline, bool active)
-            => now - deadline + (active ? .04f : 0f);
-
-        void TickCustomers(float dt)
-        {
-            float now = Now, best = float.NegativeInfinity;
-            Customer paint = null;
-            void Consider(Customer candidate, bool active, bool arriving = false)
-            {
-                if (candidate == null || (!arriving && now < candidate.gaitNextPaint)) return;
-                float urgency = PaintUrgency(now, candidate.gaitNextPaint, active);
-                if (paint == null || urgency > best) { paint = candidate; best = urgency; }
-            }
-            foreach (var guest in _slots)
-                if (guest != null)
-                    Consider(guest, guest.x < guest.targetX || now < guest.talkUntil,
-                        guest.x < guest.targetX && guest.x + 520f * dt >= guest.targetX);
-            foreach (var guest in _leaving)
-                Consider(guest, (guest.happy && guest.meal != null && guest.leaveT < 2.07f) || now < guest.talkUntil);
-            bool painted = false;
-            for (int s = 0; s < _slots.Length; s++)
-            {
-                var c = _slots[s];
-                if (c == null) continue;
-                if (c.x < c.targetX)
-                {
-                    c.x = Mathf.Min(c.targetX, c.x + 520f * dt);
-                    c.phase += dt * 14f;
-                    // the web's walk: the stride clock and the effort of it, which the compositor turns into the bob
-                    c.gaitClock += dt;
-                    c.gaitStep = c.gaitClock / 0.475f;
-                    c.yaw = Mathf.SmoothStep(0, 1, (c.targetX - c.x) / (520f * .54f));
-                    int foot = Mathf.FloorToInt(c.gaitStep);
-                    if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                    if (!painted && c == paint)
-                    {
-                        c.gaitNextPaint = now + WalkPaintInterval;
-                        PaintCustomer(c, c.yaw); painted = true;
-                    }
-                    else if (c.x >= c.targetX) c.gaitNextPaint = Mathf.Min(c.gaitNextPaint, now);
-                    FaceTick(c);
-                    c.body.transform.localPosition = D(c.x, CustomerFeet);
-                    if (c.x >= c.targetX) Arrived(c);
-                    continue;
-                }
-                // breathing, and a nervous shake when patience runs low
-                c.phase += dt * 2.2f;
-                c.gaitClock += dt;
-                c.gaitStep = c.yaw = 0f;
-                if (!painted && c == paint)
-                {
-                    // idle breathing is carried by the transform, so an idle customer is only repainted as a safety
-                    // net; speech and meals keep the action rate because they change the pixels
-                    c.gaitNextPaint = now + (now < c.talkUntil ? ActionPaintInterval : IdlePaintInterval);
-                    PaintCustomer(c); painted = true;
-                }
-                float breathe = 1f + 0.012f * Mathf.Sin(c.phase);
-                float since = _clock - c.reached, settle = since < .32f ? .05f * Mathf.Sin(since / .32f * Mathf.PI * 2f) * (1f - since / .32f) : 0f;
-                c.body.transform.localScale = new Vector3(c.scale * (1f + settle), c.scale * breathe * (1f - settle), 1f);
-                c.body.transform.localRotation = Quaternion.Euler(0f, 0f, .8f * Mathf.Sin(c.phase * .45f));
-                float shake = 0f;
-                if (c.patienceMax > 0f && c.patience / c.patienceMax < 0.25f) shake = Mathf.Sin(Now * 40f) * 1.2f;
-                // the breathing bob the drawing no longer carries, applied to the sprite every frame
-                float bobNow = c.yaw < .01f && Now >= c.talkUntil
-                    ? 0.45f * Mathf.Sin(c.gaitClock * 3f) : c.breath;
-                c.body.transform.localPosition = D(c.x + shake, CustomerFeet) + new Vector3(0f, -bobNow * U, 0f);
-                UpdateEmote(c);
-                FaceTick(c);
-                if (_shiftStarted && !_coaching) c.waiting += dt;
-                if (_shiftStarted && !_coaching && c.patienceMax > 0f)
-                {
-                    c.patience -= dt;
-                    float t = c.patience / c.patienceMax;
-                    c.patienceBar?.Set(t);
-                    if (c.patience <= 0f) { _angry++; Leave(c, false); }
-
-                }
-            }
-            for (int i = _leaving.Count - 1; i >= 0; i--)
-            {
-                var c = _leaving[i];
-                c.leaveT += dt;
-                FaceTick(c);
-                c.gaitClock += dt;
-                float mealTime = c.happy && c.meal != null ? 2.07f : 0f;
-                if (c.happy && c.leaveT >= mealTime && !c.spoke)
-                {
-                    c.spoke = true;
-                    Talk(c, Sound.Voice(c.voice, "happy", c));
-                }
-                float react = Mathf.Max(0, c.leaveT - mealTime);
-                float walk = Mathf.Max(0, react - .93f);
-                c.yaw = Mathf.SmoothStep(0, 1, walk / .54f);
-                c.gaitStep = walk / .475f;
-                int foot = Mathf.FloorToInt(c.gaitStep);
-                if (c.yaw > .8f && foot != c.lastFoot) { c.lastFoot = foot; Sound.Footstep(); }
-                if (!painted && c == paint)
-                {
-                    c.gaitNextPaint = now + (c.leaveT < mealTime || now < c.talkUntil ? ActionPaintInterval : WalkPaintInterval);
-                    PaintCustomer(c, c.yaw, c.leaveT < mealTime ? c.leaveT : 0, react, !c.happy); painted = true;
-                }
-                if (c.leaveT > .7f && c.bubble != null) Kill(c.bubble.gameObject);
-                c.x += 520f * dt * c.yaw;
-                c.body.transform.localPosition = D(c.x, CustomerFeet);
-                if (c.x > W + 120f)
-                {
-                    ReleaseFigure(c);
-                    _leaving.RemoveAt(i);
-                }
-            }
-            if ((_variant == PlayVariant.Story && _arrived >= _def.total) || _endAt >= 0) return;
-            // Let menu-time atlas warmup finish before the first arrival; otherwise the first customer can force
-            // several synchronous GPU readbacks into a single gameplay frame.
-            if ((Application.isPlaying && GaitFigure.WarmupPending && !GaitFigure.Warmed) || _clock < _nextSpawn) return;
-            for (int s = _slots.Length - 1; s >= _slots.Length - _def.slots; s--)   // the slot nearest the cook first
-            {
-                if (_slots[s] != null || _clock < _freeAt[s]) continue;
-                bool occupied = false;
-                foreach (var guest in _leaving)
-                    if (guest.slot == s && guest.x < guest.targetX + 100f) { occupied = true; break; }
-                if (occupied) continue;
-                Spawn(s);
-                _nextSpawn = _clock + (_variant == PlayVariant.Rush ? Mathf.Min(.85f, GameModes.RushGap(60f - _timeLeft)) : .85f);
-                break;
-            }
-        }
-
-        int Waiting() { int n = 0; foreach (var c in _slots) if (c != null) n++; return n; }
-
-        static void ReleaseFigure(Customer c)
-        {
-            if (c.body != null)
-            {
-                if (c.gaitTex != null && c.body.sprite != null && c.body.sprite.texture == c.gaitTex)
-                    Kill(c.body.sprite);
-                Kill(c.body.gameObject);
-            }
-            Kill(c.gaitTex);
-        }
-
-        void ClearCustomers()
-        {
-            for (int s = 0; s < _slots.Length; s++)
-            {
-                if (_slots[s] == null) continue;
-                if (_slots[s].recipeHit != null) _hits.Remove(_slots[s].recipeHit);
-                if (_slots[s].ticketHit != null) _hits.Remove(_slots[s].ticketHit);
-                ReleaseFigure(_slots[s]);
-                Kill(_slots[s].ticket.gameObject);
-                _slots[s] = null;
-            }
-            foreach (var c in _leaving)
-            {
-                ReleaseFigure(c);
-                if (c.bubble != null) Kill(c.bubble.gameObject);
-            }
-            _leaving.Clear();
         }
 
         // ---------------------------------------------------------------- the shift
@@ -4208,9 +3129,9 @@ namespace Maeda
             _hintArrow.gameObject.SetActive(false);
             StopSpeech();
             ClearCustomers();
-            _streak = 0; _lastServe = -99f; _upsetUntil = -1f;
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f; _shownCoins = -1; _shownFed = -1;
-            _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.time;
+            _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f;
+            _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.clock;
             _audioWave = 1;
             _shiftStarted = false;
             _clock = 0f; _streetClock = 0f;
@@ -4232,7 +3153,7 @@ namespace Maeda
             _mapRoot.gameObject.SetActive(false);
             _playRoot.gameObject.SetActive(true);
             _hudRoot.gameObject.SetActive(true);
-            RefreshHud();
+            ResetHud();
             _pose = "";                 // the outfit may have changed in the market
             CookPose("point");
             Sound.StartShift();
@@ -4318,10 +3239,9 @@ namespace Maeda
             });
         }
 
-        // The animation rate has to be a number in the log, not an impression: frames per second and compositor
-        // paints per second, printed every five seconds. The web redraws each customer every frame.
+        // The animation rate has to be a number in the log, not an impression: frames per second, every five seconds.
         static float _perfT;
-        static int _perfFrames, _perfPaints;
+        static int _perfFrames;
 
         void Update()
         {
@@ -4330,10 +3250,9 @@ namespace Maeda
             if (_perfT >= 5f)
             {
                 Debug.Log("[Maeda] perf " + (_perfFrames / _perfT).ToString("0.0") + " fps, "
-                    + (_perfPaints / _perfT).ToString("0.0") + " customer paints/s, " + _mode + ", "
-                    + (_slots[0] != null ? 1 : 0) + (_slots[1] != null ? 1 : 0) + (_slots[2] != null ? 1 : 0)
-                    + " at counter, " + _leaving.Count + " leaving");
-                _perfT = 0f; _perfFrames = 0; _perfPaints = 0;
+                    + _mode + ", "
+                    + Waiting() + " at counter, " + _leaving.Count + " leaving");
+                _perfT = 0f; _perfFrames = 0;
             }
             FitCamera();
             // once, a few seconds in, when the play screen has been laid out and the ring and pin have been placed
@@ -4374,8 +3293,8 @@ namespace Maeda
             {
                 if (_shiftStarted)
                 {
-                    if (!_coaching && _variant != PlayVariant.Endless) _timeLeft = Mathf.Max(0, _timeLeft - dt);
-                    Sound.Hurry(!_coaching && _variant != PlayVariant.Endless && _timeLeft > 0f && _timeLeft < 15f);
+                    if (!_coaching && Timed) _timeLeft = Mathf.Max(0, _timeLeft - dt);
+                    Sound.Hurry(!_coaching && Timed && _timeLeft > 0f && _timeLeft < 15f);
                     if (_variant == PlayVariant.Rush && !_coaching)
                     {
                         int wave = GameModes.Wave(60f - _timeLeft);
@@ -4399,16 +3318,19 @@ namespace Maeda
             TickCook();
             TickHint(dt);
             UpdateGlows();
-            bool giftWaiting = false;
-            foreach (var guest in _slots) if (guest != null && guest.gift) giftWaiting = true;
+            TickHud(dt);
             if (_variant != PlayVariant.Story && _shiftStarted && GameModes.Finished(_variant, _angry, _timeLeft))
             { FinishVariant(); return; }
-            if (_variant == PlayVariant.Story && _endAt < 0 && (_fed + _angry >= _def.total || _timeLeft <= 0 || _angry > _def.total - _def.goal))
+            if (_variant == PlayVariant.Story && _endAt < 0f && _shiftStarted && !_coaching
+                && (Timed ? _timeLeft <= 0f : _fed + _angry >= _def.total))
             {
-                if (giftWaiting || _fed < _def.goal) { Lose(); return; }
-                _endAt = _clock + (_timeLeft <= 0 ? .1f : 2.85f);
+                // the last cheer, the last coins, then the word the day ends on
+                bool out_ = Timed;
+                _endAt = _clock + (out_ ? 2.2f : 3.1f);
+                foreach (var pile in _piles) pile.age = PileWait;
+                LaterInShift(out_ ? .1f : 1.6f, () => { foreach (var pile in _piles) pile.age = PileWait; Stamp(out_ ? "end_time" : "end_day"); });
             }
-            if (_endAt >= 0f && _clock >= _endAt) { Win(); return; }
+            if (_endAt >= 0f && _clock >= _endAt) { if (Reached && !_broken) Win(); else Lose(); return; }
 
             RefreshClock();
         }
@@ -4484,7 +3406,7 @@ namespace Maeda
             _layer = Layer.Play;
             _mode = Mode.Playing;
             const float dt = 1f / 30f;
-            float next = reaction, limit = _def.time + 5f;
+            float next = reaction, limit = 300f;
             int stars = 0;
             while (_clock < limit)
             {
@@ -4507,12 +3429,15 @@ namespace Maeda
                 if (best != null) { _shiftStarted = true; best.tap(); }
             }
             bool won = _mode == Mode.Won;
-            return $"{(won ? 1 : 0)} {stars} {Mathf.Max(0f, _timeLeft):0} {_fed} {_def.goal} {_angry}";
+            return $"{(won ? 1 : 0)} {stars} {_clock:0} {Progress} {Target} {_angry} {_fed} {(_broken ? 1 : 0)}";
         }
+
+        /// <summary>Three stars: nobody left angry and nothing burnt. Two: one slip. One: the goal was reached all the same.</summary>
+        internal static int StarsFor(int lost, int burnt) => lost + burnt == 0 ? 3 : lost + burnt == 1 ? 2 : 1;
 
         void Win()
         {
-            int stars = _fed == _def.total && _burnt == 0 ? 3 : _fed >= _def.total - 1 ? 2 : 1;
+            int stars = StarsFor(_angry, _burnt);
             AwardFastDaily();
             AwardWeekly(true, stars);
             Save.Stars(_level, stars);
@@ -4580,22 +3505,6 @@ namespace Maeda
 
         // ---------------------------------------------------------------- HUD
 
-        Transform _clockNum, _fedNum, _coinNum;
-        SpriteRenderer _clockChip, _coinChip, _clockIcon;
-        int _shownCoins = -1, _shownFed = -1;
-
-        // HUD pills: centre x of each pill; the icon sits at its left end, the value in the rest.
-        // These are the web game's own positions, read off its bar in design units 844 wide: the round pause button
-        // at 78, the coin pill at 152, the day pill in the middle at 422, orders served at 622, the clock at 738.
-        // The old row had the clock at 330 and the day pill at 448, close enough that the two pills overlapped and the
-        // clock read as a second day pill.
-        // Measured in headless Chrome on the web's own markup with a shift running: the coin pill is 97.5 by 36.66
-        // at 109.64, 13.64, the day pill 142.31 by 36.95 at 350.84, 13.48, the orders pill 114.48 by 36.66 at
-        // 565.05 and the clock 101.63 by 36.66 at 695.13, so their centres are 158.39, 422, 622.29 and 745.95. The
-        // coin and clock icons are 44.45 across and overhang the pill's left edge.
-        const float PauseX = 70.25f, CoinX = 158.39f, DayX = 422f, OrdersX = 622.29f, ClockX = 745.95f, HudY = 31.97f;
-        const float PillH = 36.66f, CoinPillW = 97.5f, DayPillW = 142.31f, OrdersPillW = 114.48f, ClockPillW = 101.63f;
-        const float HudIcon = 44.45f;
         // .round in the web's stylesheet: 12em = 46.8 across, a 0.68em #ffda60 border, the cyan gradient
         // (#48eeff, #07bce4 at half, #0774bf just past it) and a 0.52em #562015 shade outside the border
 // Measured on the web's own play screen at 2 px per design unit: the blue disc is 42 across, its gold border 3.3,
@@ -4603,50 +3512,6 @@ namespace Maeda
         // border on). Ours was a 46.8 disc at 78, which drew the button a tenth too big and 7.75 right of the web's.
         const float RoundBtnSize = 43f, RoundBtnBorder = 2.2f, RoundBtnShade = 2.2f, HudEm = 4.8f;
         const float RoundBtnOut = RoundBtnSize + 2f * (RoundBtnBorder + RoundBtnShade);
-        const float WideBody = 157f, ChipBody = 110f;    // body widths of chip_wide and chip drawn 42 high
-
-        void BuildHud()
-        {
-            // left edge: the round pause button, then the coin pill
-            var pauseBtn = Spr(_hudRoot, null, OHud);
-            pauseBtn.sprite = RoundButtonSprite();
-            Center(pauseBtn, PauseX, HudY, RoundBtnOut + 16f);
-            // .round svg is 60% of the element, border included, not of the blue disc inside it
-            Center(Spr(_hudRoot, "UI/icon_pause", OHud + 1), PauseX, HudY, (RoundBtnSize + 2f * RoundBtnBorder) * 0.6f);
-            AddHit(Layer.Play, PauseX - 26f, HudY - 25f, 52f, 50f, Pause, () => _mode == Mode.Playing, 5);
-            _coinChip = Spr(_hudRoot, null, OHud);
-            _coinChip.sprite = HudPillSprite(CoinPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
-            Center(_coinChip, CoinX, HudY, PillH + 12f);
-            Center(Spr(_hudRoot, "UI/icon_coin", OHud + 1), CoinX - CoinPillW / 2f + 17.77f, 31.25f, HudIcon);
-            // middle: the day pill, «الحسين، يوم ١» - the neighbourhood and the day, as the web writes it
-            var dayPill = Spr(_hudRoot, null, OHud);
-            dayPill.sprite = HudPillSprite(DayPillW, 36.95f, Hex(0x1ca5ae), Hex(0x01576b), true);
-            Center(dayPill, DayX, 31.955f, 36.95f + 12f);
-            // then orders served against the goal, with the clock at the right end of the bar
-            var ordersPill = Spr(_hudRoot, null, OHud);
-            ordersPill.sprite = HudPillSprite(OrdersPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
-            Center(ordersPill, OrdersX, HudY, PillH + 12f);
-            // طلب, baked from the browser at four times the design scale like the day line: white at the web's 0.85
-            // over the pill's own shadow. The sprite it replaces was a solid rgb(43,26,16) word, which is why it drew
-            // dark on the brown pill where the web's is white. Its ink box on the web is 645..681 by 26..38.
-            var orderWord = Spr(_hudRoot, "Text/word_order", OHud + 1);
-            if (orderWord.sprite != null)
-            {
-                // the web's word is not the day line's size: .counter's range rect puts it in a 24.63 by 11.31 box at
-                // 641.22, 26.31, so the bake is scaled by width to that box rather than drawn at its own pixel size
-                // the web's box is 24.63 wide but its INK is 20: 645..664, which leaves a four-unit gap to the count at
-                // 641.22. Drawing the bake at the box width made the word touch the count, so it is drawn at the ink's
-                // own 20 units with its right edge on the web's 664.5
-                const float bw = 20f, bwRight = 664.5f, bwMidY = 31.5f;
-                float k = bw / (orderWord.sprite.rect.width / 4f);
-                Center(orderWord, bwRight - bw / 2f, bwMidY, orderWord.sprite.rect.height / 4f * k);
-            }
-            _clockChip = Spr(_hudRoot, null, OHud);
-            _clockChip.sprite = HudPillSprite(ClockPillW, PillH, Hex(0x43211c), Hex(0x824113), false);
-            Center(_clockChip, ClockX, HudY, PillH + 12f);
-            _clockIcon = Center(Spr(_hudRoot, "UI/icon_clock", OHud + 1), ClockX - ClockPillW / 2f + 22.23f, 31.25f, HudIcon);
-        }
-
         /// <summary>Width in design units of everything drawn under a group.</summary>
         static float GroupWidth(Transform g)
         {
@@ -4658,112 +3523,6 @@ namespace Maeda
             }
             // in its parent's units: a sheet is still springing open while its numbers are being laid out
             return any ? b.size.x / U / (g.parent != null ? Mathf.Max(.01f, Mathf.Abs(g.parent.lossyScale.x)) : 1f) : 0f;
-        }
-
-        /// <summary>A number centred in the free part of a pill (right of its icon, as the web game draws it).</summary>
-        Transform PillNumber(string text, float pillX, float body, float icon)
-        {
-            float free = body - icon;
-            float cx = pillX + body / 2f - free / 2f - 2f;
-            return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);     // digits are 36% ink: 32 gives ~12 units of number
-        }
-
-        /// <summary>A number in the left part of a pill, leaving room for a word at its right end (the orders pill
-        /// reads «٠/٤ طلب» in the web's bar, the count first and the word after it).</summary>
-        Transform PillNumberLeft(string text, float pillX, float body, float wordReserve)
-        {
-            float free = body - wordReserve;
-            float cx = pillX - body / 2f + free / 2f + 4f;
-            return Number(_hudRoot, text, cx, HudY, OHud + 1, 32f);
-        }
-
-        Transform _levelNum, _waveNum;
-        int _shownWave = -1;
-
-        void RefreshRushWave()
-        {
-            if (_variant != PlayVariant.Rush || _levelNum == null) return;
-            int wave = GameModes.Wave(60f - _timeLeft);
-            if (wave == _shownWave) return;
-            _shownWave = wave;
-            if (_waveNum != null) Kill(_waveNum.gameObject);
-            _waveNum = Number(_levelNum, $"{wave}/3", 401f, 32f, OHud + 1, 18f, false, true);
-        }
-
-        void RefreshHud()
-        {
-            // Keep the neighbourhood, «يوم» and the number together and fit long names inside the pill.
-            if (_levelNum != null) Kill(_levelNum.gameObject);
-            _levelNum = new GameObject("level").transform;
-            _levelNum.SetParent(_hudRoot, false);
-            _shownWave = -1;
-            // The day line, «الحسين، يوم 1», is ONE run of the web's own text, not words placed with gaps. Measured in
-            // the browser (button.day, Baloo Bhaijaan 2 17.94px weight 800, white over rgba(58,34,36,.69) 1.61 down)
-            // and in the web's own frame: the name-and-يوم run inks 382..471, 90 wide and 18 tall with its centre at
-            // y 32.5, and the digit inks 371..375, 5 wide and 11 tall with its centre at 30. The port drew three
-            // separate sprites with a 9-unit gap between each, which lost the comma entirely and spread the words out.
-            // Text/day_prefix_N is that run baked from the browser in the game's own font at 4 px per design unit and
-            // cropped to its ink: 95 by 22 for الحسين, 130 by 23 for السيدة زينب, 81 by 24 for العتبة, so it is drawn
-            // at its own pixel size, 22 design units tall, not scaled to a guess.
-            if (_variant != PlayVariant.Story)
-            {
-                FitCenter(Spr(_levelNum, _variant == PlayVariant.Rush ? "Text/hud_rush" : "Text/hud_endless", OHud + 1),
-                    _variant == PlayVariant.Rush ? 447f : DayX, 32f, _variant == PlayVariant.Rush ? 54f : 116f);
-                RefreshRushWave();
-            }
-            else
-            {
-                int hoodN = Mathf.Clamp(_def.hood + 1, 1, LevelDef.Hoods);
-                var prefix = Spr(_levelNum, "Text/day_prefix_" + hoodN, OHud + 1);
-                var num = Number(_levelNum, LevelDef.Local(_level).ToString(), 0f, 31f, OHud + 1, 17f, false, true);
-                float nw = GroupWidth(num), pw = 0f;
-                if (prefix.sprite != null)
-                {
-                    float ph = prefix.sprite.rect.height / 4f;
-                    pw = prefix.sprite.rect.width / 4f;
-                    float maxPrefix = DayPillW - 20f - nw - 4f;
-                    if (pw > maxPrefix) { ph *= maxPrefix / pw; pw = maxPrefix; }
-                    float left = DayX - (nw + 4f + pw) / 2f;
-                    Center(prefix, left + nw + 4f + pw / 2f, 35f, ph);
-                    num.localPosition += new Vector3((left + nw / 2f) * U, 0f, 0f);
-                }
-                else num.localPosition += new Vector3(DayX * U, 0f, 0f);
-            }
-
-            if (_fedNum != null) Kill(_fedNum.gameObject);
-            // The order count stays in the same part of the pill in each mode.
-            string fedText = _variant == PlayVariant.Story ? $"{Math.Min(_fed, _def.goal)}/{_def.goal}"
-                : _variant == PlayVariant.Rush ? $"{_fed}/12" : _fed.ToString();
-            _fedNum = Number(_hudRoot, fedText, 623.64f, HudY, OHud + 1, 20f, false, true);
-            // «طلب» starts at 644.5: a two-digit count grows to the left instead of into the word
-            float over = 623.64f + GroupWidth(_fedNum) / 2f - 641f;
-            if (over > 0f) _fedNum.localPosition += new Vector3(-over * U, 0f, 0f);
-            if (_coinNum != null) Kill(_coinNum.gameObject);
-            // b#gold sits at 165.19..178.89 on the web's bar, centre 172.04
-            _coinNum = Number(_hudRoot, _coins.ToString(), 172.04f, HudY, OHud + 1, 20f, false, true);
-            if (_shownCoins >= 0 && _coins > _shownCoins) Fx.Pop(_coinChip.transform, 0.12f, 0.3f);
-            if (_shownFed >= 0 && _fed > _shownFed) Fx.Pop(_fedNum, 0.3f, 0.3f);
-            _shownCoins = _coins; _shownFed = _fed;
-            _clockIcon.sprite = Art(_variant == PlayVariant.Endless ? "UI/icon_heart" : "UI/icon_clock");
-            Center(_clockIcon, ClockX - ClockPillW / 2f + 22.23f, 31.25f, _variant == PlayVariant.Endless ? 22f : HudIcon);
-            _shownSeconds = -1;
-            RefreshClock();
-        }
-
-        int _shownSeconds = -1;
-
-        void RefreshClock()
-        {
-            RefreshRushWave();
-            int s = _variant == PlayVariant.Endless ? Mathf.Max(0, 3 - _angry) : Mathf.CeilToInt(Mathf.Max(0f, _timeLeft));
-            if (s == _shownSeconds) return;
-            _shownSeconds = s;
-            if (_clockNum != null) Kill(_clockNum.gameObject);
-            // b#time sits at 736.13..783.07 on the web's bar, centre 759.6
-            _clockNum = Number(_hudRoot, _variant == PlayVariant.Endless ? s.ToString() : $"{s / 60}:{s % 60:00}", 761.6f, HudY, OHud + 1, 20f, false, true);
-            bool low = _variant != PlayVariant.Endless && _mode == Mode.Playing && s <= 10 && s > 0 && _endAt < 0f;
-            _clockChip.color = low ? new Color(1f, 0.62f, 0.55f, 1f) : Color.white;
-            if (low) { Sound.Play("tick", 0.6f, 0f); Fx.Pop(_clockChip.transform, 0.12f, 0.25f); }
         }
 
         // ---------------------------------------------------------------- panels
@@ -4879,9 +3638,8 @@ namespace Maeda
             if (_panel != null) SheetOut();
             _layer = Layer.Play; _mode = Mode.Playing;
             Sound.Street(true);
-            if (!guided && Application.isPlaying) Later(.25f, () => { if (_mode == Mode.Playing) GoalBanner(); });
-            if (guided) BeginCoach();
-            else Sound.Uncle("yalla", "ya_waly");
+            void Go() { if (guided) BeginCoach(); else Sound.Uncle("yalla", "ya_waly"); }
+            if (_variant == PlayVariant.Story && Application.isPlaying) GoalCard(Go); else Go();
         }
 
         void Pause()
@@ -4899,20 +3657,18 @@ namespace Maeda
             ShowWebResult(true, stars);
         }
 
-        internal static string SuccessTip(int stars, int served, int total, int burnt)
-        {
-            if (stars >= 3) return "perfect";
-            if (served >= total) return "all_burn";
-            return burnt > 0 ? "no_burn" : "serve_all";
-        }
+        internal static string SuccessTip(int lost, int burnt)
+            => lost + burnt == 0 ? "perfect" : lost == 0 ? "all_burn" : burnt == 0 ? "serve_all" : "no_burn";
 
-        internal static string FailureTip(bool giftWaiting, int lastBurnFill, int missedTea, int teaRank, bool timedOut)
+        /// <summary>Why the day was lost, the most useful reason first.</summary>
+        internal static string FailureTip(Rule broken, Aim aim, int lastBurnFill, int missedTea, int teaRank, int lost, bool clock)
         {
-            if (giftWaiting) return "gift";
+            if (broken != Rule.None) return broken == Rule.NoBurn ? "rule_burn" : broken == Rule.NoBin ? "rule_bin" : "rule_loss";
             if (lastBurnFill == Fill.Fries) return "burn_fries";
             if (lastBurnFill == Fill.Taameya) return "burn_falafel";
             if (missedTea > 0 && teaRank < 3) return "tea";
-            return timedOut ? "timeout" : "lost";
+            if (lost > 1) return "lost";
+            return aim == Aim.Likes ? "likes" : clock ? "timeout" : "short";
         }
 
         void ShowWebResult(bool won, int stars)
@@ -4962,8 +3718,13 @@ namespace Maeda
                     return shown < full.Count;
                 });
             }
-            Fit(Spr(p, "Web/result-smile", OPanelItem), centre - 76f, 191f, 31f, 31f);
-            var score = Number(p, _fed + "/" + (won ? _def.total : _def.goal), centre - 30f, 191f, OPanelItem, 23f);
+            if (!won && _def.aim == Aim.Coins) Fit(Spr(p, "UI/icon_coin", OPanelItem), centre - 80f, 191f, 29f, 29f);
+            else if (_def.aim == Aim.Dishes) FitFood(Spr(p, "Sandwich/plate_foul", OPanelItem), centre - 82f, 191f, 46f, 30f);
+            else Fit(Spr(p, _def.aim == Aim.Likes ? "Kit/mood_heart" : "Web/result-smile", OPanelItem), centre - 78f, 191f, 29f, 29f);
+            // left: how far the goal got (on a money day the coins say it, so there it is the customers served)
+            bool money = _def.aim == Aim.Coins;
+            string part = !won ? Progress + "/" + Target : money ? _fed + "/" + (_fed + _angry) : Progress + "/" + Target;
+            var score = Number(p, part, centre - 30f, 191f, OPanelItem, part.Length > 5 ? 20f : 23f);
             Fit(Spr(p, "UI/icon_coin", OPanelItem), centre + 30f, 191f, 27f, 27f);
             Transform coins = null; int counted = -1;
             void ShowCoins(int n)
@@ -4987,13 +3748,10 @@ namespace Maeda
             });
             foreach (var digit in score.GetComponentsInChildren<SpriteRenderer>()) digit.color = Hex(0x7b350e);
 
-            bool giftWaiting = false;
-            foreach (var customer in _slots) if (customer != null && customer.gift) { giftWaiting = true; break; }
             bool opensHood = won && _level % LevelDef.Count == 0 && _level < LevelDef.Total;
             string tip = _weeklyPrizeEarned ? "Text/weekly_prize_earned" : _dailyFastBonus ? "Text/fast_daily_bonus"
                 : opensHood ? "Text/hood_unlocked_" + LevelDef.HoodOf(_level + 1)
-                : "Kit/w_rt_" + (won ? SuccessTip(stars, _fed, _def.total, _burnt)
-                    : FailureTip(giftWaiting, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _timeLeft <= 0f));
+                : "Kit/w_rt_" + (won ? SuccessTip(_angry, _burnt) : FailureTip(_broken ? _def.rule : Rule.None, _def.aim, _lastBurnFill, _missedTea, Upgrades.Level("up_plates"), _angry, Timed));
             Fit(Spr(p, tip, OPanelItem), centre, 224f, 330f, 24f);
             ResultReward(p, won, centre, ShowCoins);
             if (CanBuyUpgrade())
@@ -5580,8 +4338,10 @@ namespace Maeda
             _guide.gameObject.SetActive(art != null);
             if (art == null) return;
             _guide.sprite = art;
-            FitCenter(_guide, 0f, 78f, 136f);
-            Center(_guide, 154f + WidthOf(_guide) / 2f, 78f, art.bounds.size.y / U * _guide.transform.localScale.y);
+            // over his head, its tail pointing down at him; the first customer's place starts right of it
+            FitCenter(_guide, 0f, 62f, 172f);
+            float wide = WidthOf(_guide), tall = art.bounds.size.y / U * _guide.transform.localScale.y;
+            Center(_guide, Mathf.Max(92f, wide / 2f - 4f), 94f - tall / 2f, tall);
             Fx.Pop(_guide.transform, 0.1f, 0.2f);
         }
 
@@ -5886,7 +4646,6 @@ namespace Maeda
             ShowHome();
             Debug.Log("[Maeda] boot: home drawn at " + (Time.realtimeSinceStartup - _bootAt).ToString("0.00")
                 + " s after runtime init, " + _artLoads + " sprite loads took " + _artLoadMs.ToString("0") + " ms");
-            if (Application.isPlaying) StartCoroutine(GaitFigure.WarmUp());
             // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
             // frame has to show why rather than silently sitting on the boot state.
             if (AutoPlay)
@@ -5913,7 +4672,7 @@ namespace Maeda
                         if (_mode != Mode.Playing) return true;
                         foreach (var customer in _slots)
                         {
-                            if (customer == null || customer.leaving || customer.x < customer.targetX - 1f) continue;
+                            if (customer == null || customer.leaving || !customer.here) continue;
                             ShowRecipe(customer);
                             if (_mode == Mode.Paused && !_shiftStarted) Debug.Log("[Maeda] recipe screenshot ready");
                             return false;
@@ -6325,8 +5084,6 @@ namespace Maeda
                 }
                 if (flow == "weekly")
                 {
-                    // the customer atlases warm up over several frames after boot; this flow needs them ready
-                    if (!GaitFigure.Warmed) return true;
                     int previous = Weekly.Finish;
                     bool applied = Weekly.Wear(1);
                     ResetKitchen();
@@ -6362,8 +5119,8 @@ namespace Maeda
                         designGrid = selectedArt;
                     }
                     Debug.Log("[Maeda] weekly flow: applied=" + applied + " artwork=" + artwork + " lamps=" + lamps
-                        + " weeklyOpen=" + weeklyOpen + " designGrid=" + designGrid + " gaitWarm=" + GaitFigure.Warmed);
-                    if (applied && artwork && lamps && weeklyOpen && designGrid && GaitFigure.Warmed)
+                        + " weeklyOpen=" + weeklyOpen + " designGrid=" + designGrid);
+                    if (applied && artwork && lamps && weeklyOpen && designGrid)
                         Debug.Log("[Maeda] weekly flow passed");
                     return false;
                 }
@@ -6373,7 +5130,7 @@ namespace Maeda
                     var first = _slots[0]; var other = _slots[1]; var gift = _slots[2];
                     foreach (var guest in new[] { first, other, gift })
                     {
-                        guest.x = guest.targetX;
+                        PutAtCounter(guest);
                         guest.items = new List<Item> { Item.Half(Fill.Foul) };
                         guest.served = new bool[1];
                         guest.gift = false;
@@ -6514,7 +5271,7 @@ namespace Maeda
                     if (_slots[0] == null) return true;
                     foreach (var guest in _slots)
                         if (guest != null) for (int i = 0; i < guest.served.Length; i++) guest.served[i] = true;
-                    var student = _slots[0]; student.x = student.targetX; student.gift = false; student.patience = .1f;
+                    var student = _slots[0]; PutAtCounter(student); student.gift = false; student.patience = .1f;
                     foreach (var guest in _slots) if (guest != null) guest.arrivalId = guest == student ? 0 : 2;
                     student.items = new List<Item> { Item.Teas(1) }; student.served = new bool[1];
                     _cups = 0; _heat = 3f; _fries.state = CookState.Cooking; _fries.t = 0f;
@@ -6580,7 +5337,7 @@ namespace Maeda
                 }
                 Customer featured = null;
                 foreach (var customer in _slots)
-                    if (customer != null && !customer.leaving && customer.x >= customer.targetX - 1f
+                    if (customer != null && !customer.leaving && customer.here
                         && customer.items.Count > 0 && customer.items[0].kind == Kind.Special) { featured = customer; break; }
                 if (featured == null) return true;
                 _shiftStarted = true;
@@ -6694,19 +5451,17 @@ namespace Maeda
                 // the first level as a new player meets it: one customer, an empty cart, عم إبراهيم saying what to do
                 Spawn(1);
                 var c1 = _slots[1];
-                c1.x = c1.targetX; c1.yaw = 0; PaintCustomer(c1);
-                c1.body.transform.localPosition = D(c1.x, CustomerFeet);
-                c1.ticket.gameObject.SetActive(true);
+                PutAtCounter(c1);
                 _hintIdle = 5f;
                 TickHint(0.02f);
                 RefreshHud();
                 return;
             }
-            for (int s = 3 - _def.slots; s < 3; s++)
+            for (int s = 0; s < _def.slots; s++)
             {
                 Spawn(s);
                 var c = _slots[s];
-                if (_def.tea && s == 3 - _def.slots)
+                if (_def.tea && s == 0)
                 {
                     // show the later neighbourhoods' orders in their shots
                     c.items = _def.cheese
@@ -6715,9 +5470,7 @@ namespace Maeda
                     c.served = new bool[c.items.Count];
                     BuildTicket(c);
                 }
-                c.x = c.targetX; c.yaw = 0; PaintCustomer(c);
-                c.body.transform.localPosition = D(c.x, CustomerFeet);
-                c.ticket.gameObject.SetActive(true);
+                PutAtCounter(c);
                 if (c.patienceMax > 0f) { c.patience = c.patienceMax * (0.2f + 0.25f * s); float t = c.patience / c.patienceMax; c.patienceBar.Set(t); }
                 c.emoteBorn = -9f;
                 UpdateEmote(c);

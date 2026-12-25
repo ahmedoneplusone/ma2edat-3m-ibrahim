@@ -19,7 +19,7 @@ namespace Maeda
             "home", "home_new", "today", "today_taken", "notebook", "notebook_new", "goals", "achievements", "friend", "finish", "finish_locked", "book",
             "journey", "journey_days", "shop_1", "shop_2", "shop_poor", "expansion_locked", "expansion_open", "skip", "settings", "pause",
             "help", "help_pause", "leave", "retry", "lesson_1", "lesson_9",
-            "win_1", "win_3", "lose", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn", "goal", "recipe_2", "tickets",
+            "win_1", "win_3", "win_6", "win_8", "lose", "lose_rule", "lose_likes", "goal_3", "goal_6", "goal_14", "goal_47", "play_2", "play_6", "play_15", "play_18", "end_day", "busy", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn", "goal", "recipe_2", "tickets",
             "play_4", "play_7", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
             "kitchen_cooking", "kitchen_ready", "kitchen_burnt", "kitchen_empty", "kitchen_plates", "kitchen_plates_expanded", "mood_low", "mood_dots", "time_low",
             "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_max", "shop_expanded", "finish_need",
@@ -32,7 +32,7 @@ namespace Maeda
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 12 .12", "move_serve 16 .16", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 6 .3", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034" };
+        public static readonly string[] ReviewMotions = { "move_arrive 16 .16", "move_serve 20 .1", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 8 .1", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034" };
 
         public void ReviewStep(float seconds)
         {
@@ -66,14 +66,12 @@ namespace Maeda
             void Shift(int day, PlayVariant variant = PlayVariant.Story)
             {
                 StartLevel(day, variant); ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing;
-                for (int s = 3 - _def.slots; s < 3; s++)
+                for (int s = 0; s < _def.slots; s++)
                 {
                     if (_slots[s] == null) Spawn(s);
                     var c = _slots[s]; if (c == null) continue;
-                    c.x = c.targetX; c.yaw = 0; PaintCustomer(c);
-                    c.body.transform.localPosition = D(c.x, CustomerFeet);
-                    c.ticket.gameObject.SetActive(true);
-                    if (c.patienceMax > 0f) { c.patience = c.patienceMax * (.25f + .3f * s); c.patienceBar.Set(c.patience / c.patienceMax); }
+                    PutAtCounter(c);
+                    if (c.patienceMax > 0f) { c.patience = c.patienceMax * (.3f + .22f * s); c.patienceBar.Set(c.patience / c.patienceMax); }
                 }
                 _hintIdle = 5f; TickHint(.02f);
                 RefreshKitchen(); RefreshHud();
@@ -96,7 +94,7 @@ namespace Maeda
             }
             void Won(int day, int stars)
             {
-                Shift(day); _mode = Mode.Won; _fed = _def.total - (3 - stars); _coins = 88; ShowWin(stars);
+                Shift(day); _mode = Mode.Won; _angry = 3 - stars; _fed = _def.total - _angry; _coins = _def.aim == Aim.Coins ? _def.target + 23 : 88; _dishes = _likes = _def.target + 1; ShowWin(stars);
             }
             if (name.StartsWith("ipad_") || name.StartsWith("wide_"))
             {
@@ -116,12 +114,12 @@ namespace Maeda
                 case "kitchen_plates_expanded": PlayerPrefs.SetInt("maeda.expanded", 1); Shift(25); Plates(); break;
                 case "mood_low": Shift(21); for (int i = 0; i < 3; i++) if (_slots[i] != null) { _slots[i].patience = _slots[i].patienceMax * (.12f + .13f * i); _slots[i].patienceBar.Set(_slots[i].patience / _slots[i].patienceMax); UpdateEmote(_slots[i]); } break;
                 case "mood_dots": Shift(8); foreach (var c in _slots) if (c != null) Emote(c, c.slot == 1 ? "heart" : "dots", 9f); break;
-                case "time_low": Shift(12); _shiftStarted = true; _timeLeft = 8f; RefreshClock(); break;
+                case "time_low": Shift(15); _shiftStarted = true; _timeLeft = 8f; RefreshClock(); break;
                 case "coach_1": case "coach_9": case "coach_5": case "coach_7":
                     Shift(name[6] - '0'); BeginCoach(); _hintIdle = 5f; TickHint(.02f); break;
                 case "toast_ach": Shift(12); AchToast(Extras.Achievements[0]); break;
                 case "toast_task": Shift(12); TaskToast(0); break;
-                case "toast_coins": Shift(12); FloatCoins(14, 480f, 140f); FloatCoins(3, 690f, 140f, true); break;
+                case "toast_coins": Shift(12); _coins = _coinsAir = 17; DropCoins(14, GuestX(1)); DropCoins(3, GuestX(2)); RefreshHud(); break;
                 case "shop_pending": _marketFromHome = true; PlayerPrefs.SetInt("maeda.up_fpan", 1); Upgrades.Buy(Array.Find(Upgrades.All, u => u.key == "up_fpan")); _shopPage = 0; ShowShop(); break;
                 case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
                 case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
@@ -153,12 +151,24 @@ namespace Maeda
                 case "move_collect": Shift(21); _shiftStarted = true; Fill(CookState.Ready); TapCooker(_fries); TapCooker(_taameya); break;
                 case "finish_need": ShowFinish(4, true); break;
                 case "win_2": Won(12, 2); break;
+                case "win_6": Won(6, 3); break;
+                case "win_8": Won(8, 2); break;
+                case "lose_rule": Shift(14); _broken = true; _burnt = 1; _fed = 6; _coins = 71; _mode = Mode.Lost; ShowWebResult(false, 0); break;
+                case "lose_likes": Shift(6); _fed = 7; _angry = 1; _likes = 3; _coins = 71; _mode = Mode.Lost; ShowWebResult(false, 0); break;
+                case "end_day": Shift(12); Stamp("end_day"); break;
+                // the counter in the middle of a rush: one served and ticked, coins on the counter, a combo running
+                case "busy":
+                    Shift(29); _shiftStarted = true; Fill(CookState.Cooking); _fries.state = CookState.Ready; _fries.t = _fries.burnTime * .4f; Plates(); _friesDish.count = 3; RefreshDish(_friesDish);
+                    _streak = 3; _lastServe = _clock - 2f; _coins = 74; _coinsAir = 14; ShowCombo(); TickHud(0f);
+                    foreach (var guest in _slots) if (guest != null && guest.items.Count == 2) { guest.served[0] = guest.landed[0] = true; BuildTicket(guest); break; }
+                    { var gone = _slots[2]; if (gone != null) { ReleaseFigure(gone); Kill(gone.ticket.gameObject); _hits.Remove(gone.ticketHit); _hits.Remove(gone.recipeHit); _slots[2] = null; } }
+                    DropCoins(14, GuestX(2)); RefreshHud(); RefreshKitchen(); break;
                 case "win_hood": Won(16, 3); break;
                 case "win_final": Won(56, 3); break;
                 case "win_ad": case "lose_ad":
                     Shift(12); Ads.Provider = new ReviewAds(); _mode = name == "win_ad" ? Mode.Won : Mode.Lost; _fed = 7; _coins = 63; _timeLeft = 0f;
                     ShowWebResult(name == "win_ad", name == "win_ad" ? 2 : 0); Ads.Provider = null; break;
-                case "goal": Shift(12); GoalBanner(); break;
+                case "goal": case "goal_3": case "goal_6": case "goal_14": case "goal_47": Shift(name == "goal" ? 12 : int.Parse(name.Substring(5))); ClearCustomers(); GoalCard(() => { }); break;
                 case "recipe_2": Shift(13); _slots[2].items = new List<Item> { LevelDef.Code("falafelAH"), Item.Teas(1) }; _slots[2].served = new bool[2]; BuildTicket(_slots[2]); ShowRecipe(_slots[2]); break;
                 case "tickets":
                     Shift(23); var pairs = new[] { new[] { "falafelAH", "tea" }, new[] { "foulEgg", "friesH" }, new[] { "foulEgg" } };
@@ -175,7 +185,7 @@ namespace Maeda
                 case "move_sheet": ShowNotebook(0); break;
                 case "move_home": break;
                 case "move_blink": Shift(12); _blinkAt = .06f; break;
-                case "move_goal": Shift(12); GoalBanner(); break;
+                case "move_goal": Shift(14); ClearCustomers(); ReviewNow = -1f; GoalCard(() => { }); ReviewNow = 0f; break;
                 case "move_cook": Shift(21); _shiftStarted = true; Fill(CookState.Ready); _fries.t = _fries.burnTime - 2f; Cheer(); break;
                 case "move_win": Won(12, 3); break;
                 case "home": case "home_new": break;
@@ -222,6 +232,39 @@ namespace Maeda
                     PlayerPrefs.DeleteKey("maeda.lesson." + lesson.Substring(7)); StartLevel(int.Parse(lesson.Substring(7))); break;
                 default: Shift(int.Parse(name.Substring(5), CultureInfo.InvariantCulture)); break;
             }
+        }
+
+        float _filmTap;
+
+        /// <summary>A shift played by the bot and filmed frame by frame, so the movement itself can be watched.</summary>
+        public void FilmStart(int day)
+        {
+            ReviewSetup("play_" + day);
+            ReviewNow = 0f; ClearCustomers(); _arrived = 0; _def = LevelDef.Get(day); _nextSpawn = _clock + .2f; _filmTap = 1.2f;
+            _shiftStarted = true; _hintIdle = -999f;
+        }
+
+        public void FilmFrame(float seconds, float reaction)
+        {
+            for (float t = 0f; t < seconds - .001f; t += 1f / 60f)
+            {
+                ReviewNow += 1f / 60f; Fx.Step(1f / 60f);
+                if (_mode == Mode.Playing) { _hintIdle = -999f; Step(1f / 60f); }
+                LateUpdate();
+                _filmTap -= 1f / 60f;
+                if (_filmTap > 0f || _mode != Mode.Playing) continue;
+                _filmTap = reaction * UnityEngine.Random.Range(.8f, 1.25f);
+                var at = NextHint();
+                if (at == null) { FilmAhead(); continue; }
+                HintHit(at.Value)?.tap();
+            }
+        }
+
+        /// <summary>With nothing to serve at this moment, a real player puts the next batch on the fire.</summary>
+        void FilmAhead()
+        {
+            foreach (var c in new[] { _fries, _taameya, _boil }) if (c.unlocked && (c.state == CookState.Idle || (c.state == CookState.Ready && c != _boil))) { TapCooker(c); return; }
+            if (_def.tea && _heat <= 0f && _cups == 0) TapKettle();
         }
 
         sealed class ReviewAds : Ads.IRewardedProvider

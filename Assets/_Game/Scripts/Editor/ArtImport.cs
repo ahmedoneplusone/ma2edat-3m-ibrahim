@@ -241,7 +241,7 @@ namespace Maeda.EditorTools
             if (name == "sheet") return Vector4.one * 42f * 4f;
             if (name == "card" || name == "card_dim") return Vector4.one * 15f * 4f;
             float side = name.StartsWith("btn_") ? 28f : name == "title" ? 32f : name == "tab_on" || name == "tab_off" ? 16f
-                : name == "bar" || name == "bar_fill" || name == "pill" ? 8f : name == "chip" ? 17f : name == "ring" ? 24f : 0f;
+                : name == "bar" || name == "bar_fill" || name == "pill" ? 8f : name == "hud_fill" ? 11f : name == "chip" ? 17f : name == "ring" ? 24f : 0f;
             return new Vector4(side, 0f, side, 0f) * 4f;
         }
 

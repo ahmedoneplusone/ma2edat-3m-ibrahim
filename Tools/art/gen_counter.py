@@ -41,7 +41,7 @@ a(f'<rect x="-9" y="{S0}" width="{W+18}" height="110" fill="url(#stove)" stroke=
 for i in range(-1,30):
     a(f'<path d="M{i*44+6} {S0+15}l13 0 -13 26 -13 0Z" fill="#fff" opacity=".0"/>')
 # burners under the pans
-for cx in (337,463,589):
+for cx in (247,589,772):
     X=cx+B
     a(f'<ellipse cx="{X}" cy="180" rx="44" ry="11" fill="{INK}" opacity=".35"/><ellipse cx="{X}" cy="177" rx="42" ry="10" fill="#4a3a3c" stroke="{INK}" stroke-width="2.4"/><ellipse cx="{X}" cy="175.6" rx="35" ry="7" fill="#2a2023"/><path d="M{X-37} 174q4-5 14-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>')
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'+''.join(o)+'</svg>'

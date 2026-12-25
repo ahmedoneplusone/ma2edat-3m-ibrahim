@@ -216,6 +216,219 @@ namespace Maeda
         }
 
         /// <summary>The web's torso(): the contour, the cloth gradient, the ink outline, and the neckline details.</summary>
+        // ---------------------------------------------------------------- the parts, for GaitRig
+
+        public enum Part { BackArm, Torso, FrontArm, Head, Joy, Anger, Lids, Mouth }
+
+        /// <summary>Pixels per box unit of a part: sharper than the old whole figure, because it is drawn once.</summary>
+        public const float PartPx = 4f;
+        const float PartZ = 1.52f, PartDown = 32f;
+        const float Waist = 77f, PartWaist = 88f;     // a jump must not show where the shirt ends
+        static float _waist = Waist;
+        static GaitCanvas _partCanvas;
+
+        /// <summary>A part's joint, in the 110 by 112 box: the shoulder, the hip or the neck it turns about.</summary>
+        public static Vector2 Joint(int id, Part part, int view)
+        {
+            float side = view * .5f, projection = Mathf.Cos(side * Pi / 2f), breadth = Breadth(id), lean = side * 2.3f;
+            switch (part)
+            {
+                case Part.BackArm: return Box(lean + breadth * projection - 3f * side, 47f);
+                case Part.FrontArm: return Box(lean - breadth * projection - 2f * side, 47f);
+                case Part.Torso: return Box(lean, 70f);
+                case Part.Mouth:
+                {
+                    var f = GaitData.Faces[id];
+                    return Box((f[4] - f[0] - f[2] / 2f) * HeadH / f[3], Chin - (f[1] + f[3] - f[5]) / (float)f[3] * HeadH);
+                }
+                default: return Box(side * 1.4f, Chin);
+            }
+        }
+
+        static Vector2 Box(float x, float y) => new Vector2(55f + x * PartZ, 6f + y * PartZ);
+
+        /// <summary>
+        /// Draws one part at rest, cropped to its ink. <paramref name="corner"/> is where the crop's top left corner sits
+        /// in the box. View 0 faces us, 1 is half turned, 2 is from the side.
+        /// </summary>
+        public static Texture2D RenderPart(int id, Part part, int view, out Vector2 corner)
+        {
+            corner = Vector2.zero;
+            Load();
+            if (_front == null) return null;
+            id = Mathf.Clamp(id, 0, GaitData.Rects.Length - 1);
+            int cw = Mathf.RoundToInt(W * PartPx * S), ch = Mathf.RoundToInt(H * PartPx * S);
+            if (_partCanvas == null) _partCanvas = new GaitCanvas(cw, ch);
+            var cv = _partCanvas;
+            cv.Clear();
+            cv.SetMatrix(PartPx * S, 0f, 0f, PartPx * S, 0f, 0f);
+            bool body = part == Part.BackArm || part == Part.Torso || part == Part.FrontArm;
+            float down = body ? PartDown : 0f, side = view * .5f, lean = side * 2.3f;
+            cv.Translate(55f, 6f - down);
+            cv.Scale(PartZ, PartZ);
+            switch (part)
+            {
+                case Part.BackArm: ArmPart(cv, id, 1f, side, lean); break;
+                case Part.FrontArm: ArmPart(cv, id, -1f, side, lean); break;
+                case Part.Torso: _waist = PartWaist; Torso(cv, id, 1f, side, lean, 0f, PartZ); _waist = Waist; break;
+                default: HeadPart(cv, id, part, view); break;
+            }
+            int ow = Mathf.RoundToInt(W * PartPx), oh = Mathf.RoundToInt(H * PartPx);
+            var whole = cv.ToTexture(ow, oh);
+            var px = whole.GetPixels32();
+            Kill(whole);
+            int x0 = ow, x1 = -1, y0 = oh, y1 = -1;
+            for (int y = 0; y < oh; y++)
+                for (int x = 0; x < ow; x++)
+                    if (px[y * ow + x].a > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0) return null;
+            // a clear edge all round, or the picture is cut hard where it touches the texture's end
+            x0 = Mathf.Max(0, x0 - 1); y0 = Mathf.Max(0, y0 - 1); x1 = Mathf.Min(ow - 1, x1 + 1); y1 = Mathf.Min(oh - 1, y1 + 1);
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            var cut = new Color32[w * h];
+            for (int y = 0; y < h; y++) System.Array.Copy(px, (y0 + y) * ow + x0, cut, y * w, w);
+            Bleed(cut, w, h);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(cut);
+            tex.Apply(false, false);
+            corner = new Vector2(x0 / PartPx, (oh - 1 - y1) / PartPx + down);
+            return tex;
+        }
+
+        static void Kill(UnityEngine.Object o)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o);
+        }
+
+        /// <summary>Clear pixels beside the ink take its colour, so a turned part does not get a dark rim.</summary>
+        static void Bleed(Color32[] px, int w, int h)
+        {
+            var src = (Color32[])px.Clone();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (src[y * w + x].a != 0) continue;
+                    int r = 0, g = 0, b = 0, n = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                            var c = src[yy * w + xx];
+                            if (c.a == 0) continue;
+                            r += c.r; g += c.g; b += c.b; n++;
+                        }
+                    if (n > 0) px[y * w + x] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 0);
+                }
+        }
+
+        /// <summary>An arm that can be raised: round at the shoulder, and with a hand on every sleeve length.</summary>
+        static void ArmPart(GaitCanvas cv, int id, float s, float side, float lean)
+        {
+            float projection = Mathf.Cos(side * Pi / 2f), breadth = Breadth(id), shoulder = breadth * projection;
+            bool near = s < 0f, sleeve = Long(id);
+            float x = shoulder + (near ? 2f : -3f) * side;
+            float elbow = Lerp(near ? 3f : -4f, breadth + 3.4f, projection), wrist = Lerp(near ? 1f : -4f, breadth + 3f, projection);
+            var shirt = Hex(GaitData.Shirt[id]); var shade = Hex(GaitData.Seam[id]); var skin = Hex(GaitData.Skin[id]);
+            var skinShade = Color32.Lerp(skin, Hex("#8a3a1c"), .38f);
+            var mid = Color32.Lerp(shade, shirt, .45f);
+            Vector2 a = new Vector2(x, 47f), b = new Vector2(elbow, 57f), c = new Vector2(wrist, sleeve ? 70f : 71f);
+            cv.Save();
+            cv.Translate(lean, 0f);
+            cv.Scale(s, 1f);
+            void Limb(Vector2 from, Vector2 to, float width, Color32 col)
+            {
+                cv.Line(from, to, width, col);
+                cv.FillEllipse(from.x, from.y, width / 2f, width / 2f, col);
+                cv.FillEllipse(to.x, to.y, width / 2f, width / 2f, col);
+            }
+            // an open hand: palm, three fingers and a thumb, inked all round
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float g = pass == 0 ? .75f : 0f;
+                var ink = pass == 0 ? Ink : skin;
+                for (int k = -1; k <= 1; k++) Limb(new Vector2(c.x + k * 2.7f, 77f), new Vector2(c.x + k * 3.3f, 81f - Mathf.Abs(k) * .9f), 2.9f + g * 2f, ink);
+                Limb(new Vector2(c.x - 3f, 75.5f), new Vector2(c.x - 6f, 76.8f), 2.7f + g * 2f, ink);
+                cv.FillEllipse(c.x, 75.6f, 4.3f + g, 4f + g, ink);
+            }
+            for (int k = -1; k <= 1; k += 2) cv.Line(new Vector2(c.x + k * 1.4f, 78.4f), new Vector2(c.x + k * 1.6f, 80.6f), .5f, skinShade);
+            // one soft shadow down the outer side, no rings
+            void Cloth(Vector2 from, Vector2 to, float width, Color32 dark, Color32 light)
+            {
+                Limb(from, to, width, dark);
+                Vector2 toLight = new Vector2(-width * .085f, 0f);
+                Limb(from + toLight, to + toLight, width * .83f, light);
+            }
+            if (!sleeve) { Limb(b, c, 8f, Ink); Cloth(b, c, 6.7f, skinShade, skin); cv.FillEllipse(c.x, 74.8f, 3.4f, 3f, skin); }
+            Limb(a, b, 11.8f, Ink);
+            if (sleeve) Limb(b, c, 10.4f, Ink);
+            Cloth(a, b, 10.5f, mid, shirt);
+            if (sleeve) Cloth(b, c, 9.1f, mid, shirt);
+            Vector2 end = sleeve ? c : b;
+            // the cuff's edge
+            float half = sleeve ? 3.7f : 4.2f, ey = end.y + (sleeve ? 2.6f : 3.4f);
+            cv.Line(new Vector2(end.x - half, ey - .6f), new Vector2(end.x + half, ey - .6f), .55f, shade);
+            cv.Restore();
+        }
+
+        static void HeadPart(GaitCanvas cv, int id, Part part, int view)
+        {
+            var f = GaitData.Faces[id];
+            int sx = f[0], sy = f[1], sw = f[2], sh = f[3];
+            float headW = HeadH * sw / sh, ratio = _frontW / 840f;
+            cv.Translate(view * .5f * 1.4f, Chin);
+            if (part == Part.Head && view > 0)
+            {
+                var r = view == 2 ? GaitData.Rects[id] : GaitData.Turns[id];
+                float w = HeadH * r[2] / r[3];
+                cv.DrawImage(view == 2 ? _profiles : _turn, view == 2 ? _profW : _turnW, view == 2 ? _profH : _turnH,
+                    new RectInt(r[0], r[1], r[2], r[3]), -w * .48f, -HeadH, w, HeadH);
+                return;
+            }
+            if (part == Part.Lids)
+            {
+                var e = GaitData.Eyes[id];
+                for (int eye = 0; eye < 2; eye++)
+                {
+                    cv.Save();
+                    cv.Translate((e[eye] * ratio - sx - sw / 2f) * HeadH / sh, (e[2] * ratio - sy - sh) * HeadH / sh);
+                    cv.Scale(e[3] * ratio * HeadH / sh, e[4] * ratio * HeadH / sh);
+                    cv.FillEllipse(0f, 0f, 1.04f, 1.02f, Hex(GaitData.Skin[id]));
+                    var lash = new List<Vector2>();
+                    Quad(lash, -1f, -0.07f, 0f, 0.62f, 1f, -0.07f);
+                    cv.StrokePolyline(lash, 0.2f, Hex("#59281b"));
+                    cv.Restore();
+                }
+                return;
+            }
+            if (part == Part.Mouth)
+            {
+                cv.Translate((f[4] - sx - sw / 2f) * headW / sw, -(sy + sh - f[5]) / (float)sh * HeadH);
+                OpenMouth(cv);
+                return;
+            }
+            cv.DrawImage(part == Part.Joy ? _joy : part == Part.Anger ? _anger : _front, _frontW, _frontH,
+                new RectInt(sx, sy, sw, sh), -headW / 2f, -HeadH, headW, HeadH);
+        }
+
+        static void OpenMouth(GaitCanvas cv)
+        {
+            var lip = new List<Vector2>();
+            Quad(lip, -5.4f, -1f, 0f, 1f, 5.4f, -1f);
+            Cubic(lip, 5.4f, -1f, 4f, 6f, -4f, 6f, -5.4f, -1f);
+            cv.FillPolygon(lip, Hex("#57131a"));
+            cv.StrokePolyline(lip, 0.46f, Hex("#84311e"), true);
+            var teeth = new List<Vector2>();
+            Quad(teeth, -4.8f, -0.65f, 0f, 0.95f, 4.8f, -0.65f);
+            Quad(teeth, 4.8f, -0.65f, 3f, 1.9f, 0f, 1.55f);
+            Quad(teeth, 0f, 1.55f, -3f, 1.9f, -4.8f, -0.65f);
+            cv.FillPolygon(teeth, Hex("#fff9db"));
+            var tongue = new List<Vector2>();
+            Quad(tongue, -2.85f, 3.05f, 0f, 1.5f, 2.85f, 3.05f);
+            Quad(tongue, 2.85f, 3.05f, 0f, 5f, -2.85f, 3.05f);
+            cv.FillPolygon(tongue, Hex("#ff7975"));
+        }
+
         static void Torso(GaitCanvas cv, int id, float dir, float side, float lean, float bob, float z)
         {
             float projection = Mathf.Cos(side * Pi / 2f);
@@ -234,9 +447,9 @@ namespace Maeda
             var contour = new List<Vector2>();
             Quad(contour, -6f, 36f, -7f, 39f, -12f, 40f);
             Cubic(contour, -12f, 40f, -20f, 43f, -14f, 54f, -waist, 62f);
-            contour.Add(new Vector2(-15f, 77f));
-            contour.Add(new Vector2(16f, 77f));
-            Quad(contour, 16f, 77f, belly, 63f, belly, 58f);
+            contour.Add(new Vector2(-15f, _waist));
+            contour.Add(new Vector2(16f, _waist));
+            Quad(contour, 16f, _waist, belly, 63f, belly, 58f);
             Quad(contour, belly, 58f, belly + 1f, 48f, 13f, 43f);
             Quad(contour, 13f, 43f, 11f, 40f, 6f, 38f);
             contour.Add(new Vector2(5f, 35f));
@@ -271,7 +484,7 @@ namespace Maeda
                 cv.FillPolygon(new List<Vector2>
                 {
                     new Vector2(-12f, 39f), new Vector2(-8f, 39f), new Vector2(-6f, 49f), new Vector2(6f, 49f),
-                    new Vector2(8f, 39f), new Vector2(12f, 39f), new Vector2(12f, 77f), new Vector2(-12f, 77f),
+                    new Vector2(8f, 39f), new Vector2(12f, 39f), new Vector2(12f, _waist), new Vector2(-12f, _waist),
                 }, Hex("#375896"));
             cv.Restore();
 

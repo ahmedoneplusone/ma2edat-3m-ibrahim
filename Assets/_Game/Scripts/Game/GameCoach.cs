@@ -77,6 +77,7 @@ namespace Maeda
                 _coachHit = null; Banner("");
                 if (_dim == null || !_dim.gameObject.activeSelf) return;
                 foreach (Transform part in _hudRoot) part.gameObject.SetActive(true);
+                HudParts();
                 _dim.gameObject.SetActive(false);
                 for (int i = 0; i < 2; i++) { _holes[i].gameObject.SetActive(false); _rings[i].gameObject.SetActive(false); }
                 return;
@@ -94,7 +95,7 @@ namespace Maeda
             Rect order = default; bool hasOrder = false;
             foreach (var guest in _slots)
                 if (guest != null && guest.arrivalId == LessonTargetArrival(_level) && guest.ticketHit != null && guest.ticketHit.active())
-                { order = Grown(Design(guest.ticketHit.rect()), -7f); hasOrder = true; }
+                { order = Design(guest.ticketHit.rect()); hasOrder = true; }
             _ringT += dt; _ringKick = Mathf.Max(0f, _ringKick - dt * 2.6f);
             for (int i = 0; i < 2; i++)
             {

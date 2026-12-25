@@ -81,9 +81,6 @@ namespace Maeda
                 Check("guided charity and driver lessons target the second arrival",
                     Game.LessonTargetArrival(8) == 1 && Game.LessonTargetArrival(10) == 1
                     && Game.LessonTargetArrival(1) == 0 && Game.LessonTargetArrival(25) == 0);
-                Check("active customer drawing is prioritised but overdue idle drawings catch up",
-                    Game.PaintUrgency(10f, 10f, true) > Game.PaintUrgency(10f, 10f, false)
-                    && Game.PaintUrgency(10f, 9.9f, false) > Game.PaintUrgency(10f, 10f, true));
                 CheckSpecials();
                 CheckOccasions();
                 CheckModes();
@@ -532,9 +529,9 @@ namespace Maeda
                     && level.VisitorAt(3) == Visitor.Gift && level.VisitorAt(8) == Visitor.Gift
                     && level.VisitorAt(2) == Visitor.None);
             }
-            Check("morning rush shortens return gap", Mathf.Approximately(LevelDef.Get(26).ReturnGap(0), .6f));
+            Check("morning rush shortens return gap", Mathf.Approximately(LevelDef.Get(26).ReturnGap(0), .5f));
             Check("bus crowd eases after eight meals", Mathf.Approximately(LevelDef.Get(30).ReturnGap(7), .25f)
-                && Mathf.Approximately(LevelDef.Get(30).ReturnGap(8), 2.3f));
+                && Mathf.Approximately(LevelDef.Get(30).ReturnGap(8), LevelDef.Get(30).spawnGap));
             Check("ramadan and workshop days", LevelDef.Get(40).occasion == Occasion.Ramadan
                 && LevelDef.Get(44).occasion == Occasion.Workshop && LevelDef.Get(56).occasion == Occasion.Ramadan);
             foreach (var name in new[] { "day_prefix_4", "day_prefix_5", "day_prefix_6", "day_prefix_7",
@@ -619,17 +616,19 @@ namespace Maeda
                 Check("shift receipt artwork " + key, Game.Load("Text/" + key) != null);
             Check("web food prices", LevelDef.Code("foul").Price() == 9 && LevelDef.Code("mix").Price() == 14
                 && LevelDef.Code("falafelAH").Price() == 13 && Item.Teas(1).Price() == 4 && Item.Featured("mint").Price() == 9);
-            Check("failure advice follows the web priority", Game.FailureTip(true, Fill.Fries, 1, 0, true) == "gift"
-                && Game.FailureTip(false, Fill.Fries, 1, 0, true) == "burn_fries"
-                && Game.FailureTip(false, Fill.Taameya, 0, 0, false) == "burn_falafel"
-                && Game.FailureTip(false, 0, 1, 2, true) == "tea"
-                && Game.FailureTip(false, 0, 1, 3, true) == "timeout"
-                && Game.FailureTip(false, 0, 0, 0, false) == "lost");
+            Check("a lost day names the most useful reason", Game.FailureTip(Rule.NoBurn, Aim.Coins, Fill.Fries, 1, 0, 3, true) == "rule_burn"
+                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Fries, 1, 0, 3, true) == "burn_fries"
+                && Game.FailureTip(Rule.None, Aim.Coins, Fill.Taameya, 0, 0, 0, false) == "burn_falafel"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 2, 0, true) == "tea"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 1, 3, 2, true) == "lost"
+                && Game.FailureTip(Rule.None, Aim.Likes, 0, 0, 0, 0, false) == "likes"
+                && Game.FailureTip(Rule.None, Aim.Dishes, 0, 0, 0, 0, true) == "timeout"
+                && Game.FailureTip(Rule.None, Aim.Coins, 0, 0, 0, 0, false) == "short");
             foreach (string tip in new[] { "gift", "burn_fries", "burn_falafel", "tea", "timeout", "lost" })
                 Check("failure advice artwork " + tip, Game.Load("Text/result_tip_" + tip) != null);
-            Check("success advice explains the next star", Game.SuccessTip(3, 5, 5, 0) == "perfect"
-                && Game.SuccessTip(2, 5, 5, 1) == "all_burn" && Game.SuccessTip(1, 4, 5, 1) == "no_burn"
-                && Game.SuccessTip(2, 4, 5, 0) == "serve_all");
+            Check("success advice explains the next star", Game.SuccessTip(0, 0) == "perfect" && Game.SuccessTip(0, 1) == "all_burn"
+                && Game.SuccessTip(1, 1) == "no_burn" && Game.SuccessTip(1, 0) == "serve_all");
+            Check("stars count the slips", Game.StarsFor(0, 0) == 3 && Game.StarsFor(1, 0) == 2 && Game.StarsFor(0, 1) == 2 && Game.StarsFor(2, 1) == 1);
             foreach (string tip in new[] { "perfect", "all_burn", "no_burn", "serve_all" })
                 Check("success advice artwork " + tip, Game.Load("Text/result_tip_" + tip) != null);
             for (int hood = 1; hood < LevelDef.Hoods; hood++)
@@ -727,29 +726,26 @@ namespace Maeda
 
         static void CheckCustomerCanvas()
         {
-            var canvas = new GaitCanvas(16, 16);
-            List<Vector2> Box(float left, float top, float right, float bottom) => new List<Vector2>
+            // every customer has a sheet, and every part the figure asks for lies inside it
+            bool sheets = true, inside = true;
+            for (int id = 0; id < GaitRig.People; id++)
             {
-                new Vector2(left, top), new Vector2(right, top), new Vector2(right, bottom), new Vector2(left, bottom)
-            };
-            var all = Box(0, 0, 16, 16); var outer = Box(2, 2, 14, 14);
-            var inner = Box(5, 5, 11, 11); var corner = Box(2, 2, 4, 4);
-            var red = new Color32(230, 20, 10, 255); var green = new Color32(10, 220, 20, 255);
-            Texture2D Render()
-            {
-                canvas.Clear(); canvas.Save(); canvas.ClipPolygon(outer);
-                canvas.Save(); canvas.ClipPolygon(inner); canvas.FillPolygon(all, red); canvas.Restore();
-                canvas.FillPolygon(corner, green); canvas.Restore();
-                return canvas.ToTexture(16, 16);
+                var sheet = Game.Load("Guest/g" + id);
+                if (sheet == null) { sheets = false; continue; }
+                for (int view = 0; view < 3; view++)
+                    for (int part = 0; part < (view == 0 ? 8 : 4); part++)
+                        inside &= GuestParts.All.TryGetValue(id * 24 + view * 8 + part, out var p) && p.x >= 0 && p.y >= 0
+                            && p.x + p.w <= sheet.texture.width && p.y + p.h <= sheet.texture.height;
             }
-            var first = Render(); var pixels = first.GetPixels32();
-            var second = Render(); var again = second.GetPixels32();
-            bool same = pixels.Length == again.Length;
-            for (int i = 0; same && i < pixels.Length; i++) same = pixels[i].Equals(again[i]);
-            Color32 centre = first.GetPixel(8, 7), topCorner = first.GetPixel(3, 12), outside = first.GetPixel(0, 15);
-            Check("customer compositor preserves nested clips and pooled redraws", same && centre.r == red.r
-                && centre.g == red.g && topCorner.g == green.g && topCorner.r == green.r && outside.a == 0);
-            UnityEngine.Object.DestroyImmediate(first); UnityEngine.Object.DestroyImmediate(second);
+            Check("every customer has a sheet of parts", sheets);
+            Check("every part lies inside its sheet", inside);
+            GaitPose Pose(float cheer = -1f, float anger = -1f, float yaw = 0f, float effort = 0f, float step = 0f)
+                => GaitPose.At(new GaitPose.Input { id = 3, clock = 2f, speech = -1f, greet = -1f, cheer = cheer, anger = anger, yaw = yaw, effort = effort, step = step });
+            var cheers = Pose(cheer: .3f); var cross = Pose(anger: .3f); var walks = Pose(yaw: 1f, effort: 1f, step: .25f); var stands = Pose();
+            Check("a served customer throws both arms up and smiles", cheers.backArm > 120f && cheers.frontArm < -120f && cheers.face == 1);
+            Check("a customer who gives up looks angry", cross.face == 2 && Mathf.Abs(cross.backArm) < 60f);
+            Check("walking is seen from the side with the arms swinging", walks.view == 2 && Mathf.Abs(walks.backArm) > 10f && stands.view == 0 && Mathf.Abs(stands.backArm) < 5f);
+            Check("the middle of the counter fills first", Game.FillOrder(4)[0] == 1 && Game.FillOrder(3)[0] == 1 && Game.FillOrder(2).Length == 2);
         }
 
         static void CheckOrders()
@@ -812,12 +808,18 @@ namespace Maeda
             try
             {
                 UnityEngine.Random.InitState(414);
-                bool valid = true;
+                bool valid = true, ladder = true;
                 for (int day = 1; day <= LevelDef.Total; day++)
                 {
                     var def = LevelDef.Get(day);
                     valid &= def.total == 5 + Math.Min(day, 28) / 2;
-                    valid &= def.goal == def.total - (day < 4 ? 1 : 2);
+                    valid &= def.target > 0 && def.slots >= 2 && def.slots <= 4;
+                    // the kitchen is learnt before rules, rules before clocks, and a day never asks for more than comes
+                    ladder &= day >= 10 || def.rule == Rule.None;
+                    ladder &= day >= 15 || def.clock == 0f;
+                    ladder &= day >= 33 || def.clock == 0f || def.rule == Rule.None;
+                    ladder &= def.aim == Aim.Coins || def.clock > 0f || def.target <= (def.aim == Aim.Likes ? def.total : def.total + 6);
+                    ladder &= def.clock == 0f || def.visitor != Visitor.Gift;
                     for (int i = 0; i < def.total; i++)
                     {
                         var ticket = def.RandomOrder();
@@ -835,6 +837,7 @@ namespace Maeda
                     }
                 }
                 Check("all 56 menus respect station unlocks", valid);
+                Check("the days climb in order: goals, rules, clocks, then both", ladder);
             }
             finally { UnityEngine.Random.state = random; }
 

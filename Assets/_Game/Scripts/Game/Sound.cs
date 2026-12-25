@@ -275,7 +275,9 @@ namespace Maeda
         }
 
         /// <summary>An effect. Pitch varies a little so repeats don't sound mechanical.</summary>
-        public static void Play(string name, float volume = 1f, float pitchJitter = 0.06f) => I.PlayOne("Sfx/" + name, volume, pitchJitter);
+        public static void Play(string name, float volume = 1f, float pitchJitter = 0.06f) { Heard?.Invoke(name, volume); I.PlayOne("Sfx/" + name, volume, pitchJitter); }
+        /// <summary>The picture tool listens here, to lay the same sounds under the film of a shift.</summary>
+        public static System.Action<string, float> Heard;
 
         float _lastFootstep = -9f;
         int _shoe;

@@ -16,7 +16,7 @@ namespace Maeda
         static readonly Dictionary<string, Vector2> KitBox = new Dictionary<string, Vector2>
         {
             { "sheet", new Vector2(14f, 0f) }, { "card", new Vector2(3f, 0f) }, { "card_dim", new Vector2(3f, 0f) }, { "title", new Vector2(8f, 45f) },
-            { "tab_off", new Vector2(3f, 30f) }, { "tab_on", new Vector2(3f, 30f) }, { "bar", new Vector2(2f, 11f) }, { "pill", new Vector2(2f, 11f) }, { "bar_fill", new Vector2(2f, 11f) },
+            { "tab_off", new Vector2(3f, 30f) }, { "tab_on", new Vector2(3f, 30f) }, { "bar", new Vector2(2f, 11f) }, { "pill", new Vector2(2f, 11f) }, { "bar_fill", new Vector2(2f, 11f) }, { "hud_fill", new Vector2(1.5f, 18f) },
             { "chip", new Vector2(3f, 26f) }, { "ring", new Vector2(4f, 38f) }, { "btn", new Vector2(8f, 38f) },
         };
 
@@ -233,13 +233,11 @@ namespace Maeda
 
         void Face(Transform p, int id, float cx, float cy, float w, float h)
         {
-            var tex = GaitFigure.Render(id, 0f);
-            if (tex == null) return;
-            _cardTex.Add(tex);
-            var sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(.5f, .5f), 100f);
-            _cardSprites.Add(sprite);
-            var face = Spr(p, null, OPanelItem + 1); face.sprite = sprite; face.name = "face " + id;
-            Fit(face, cx, cy, w, h);
+            // the same figure as at the counter, cut at the waist and standing still
+            float k = Mathf.Min(w / 110f, h / 112f);
+            var body = new GameObject("face " + id).transform; body.SetParent(p, false);
+            body.localPosition = D(cx, cy + 56f * k); body.localScale = new Vector3(k, k, 1f);
+            new GaitRig(body, id, OPanelItem + 1, true).Show(GaitPose.At(new GaitPose.Input { id = id, clock = 1f, speech = -1f, cheer = -1f, anger = -1f, greet = -1f }));
         }
 
         void NoteGoals(Transform p)

@@ -370,3 +370,7 @@ Assets/_Game/Resources/Art/UI/timer_track.png filter=lfs diff=lfs merge=lfs -tex
 Assets/_Game/Resources/Audio/Music/menu.ogg binary -filter -lfs
 Assets/_Game/Resources/Audio/Music/day1.ogg binary -filter -lfs
 Assets/_Game/Resources/Audio/Music/day2.ogg binary -filter -lfs
+
+# The customers, cut into parts
+Assets/_Game/Resources/Art/Guest/*.png binary -filter -lfs
+Tools/guests/atlas/*.png binary -filter -lfs

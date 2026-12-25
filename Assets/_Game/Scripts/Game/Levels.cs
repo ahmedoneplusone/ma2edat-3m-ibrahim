@@ -8,6 +8,10 @@ namespace Maeda
     public enum Occasion { None, MorningRush, Bus, Charity, Ramadan, Workshop }
     public enum Visitor { None, Gift, Driver }
     public enum PlayVariant { Story, Endless, Rush }
+    /// <summary>What a day asks for: money, dishes handed over, or customers served while they are still happy.</summary>
+    public enum Aim { Coins, Dishes, Likes }
+    /// <summary>What must not happen on a day; the day ends if it does.</summary>
+    public enum Rule { None, NoBurn, NoBin, NoLoss }
     [System.Flags]
     public enum Topping { None = 0, Tahini = 1, Shatta = 2, Zeit = 4, Lettuce = 8, Tomato = 16 }
 
@@ -489,11 +493,13 @@ namespace Maeda
     {
         public int n;
         public bool rush;
-        public int total;
-        public int goal;              // customers to feed before the shift ends
+        public int total;             // customers on a day without a clock
+        public Aim aim;
+        public int target;            // how much of it
+        public float clock;           // seconds on a clock day; 0 when the day ends with its last customer
+        public Rule rule;
         public int slots;             // customers at the cart at once
         public float patience;        // seconds; 0 = no patience bar (level 1)
-        public float time;            // shift length in seconds
         public float spawnGap;        // seconds between one customer leaving and the next arriving
         public int plates;            // prep plates the level gives; the market adds more
         public bool eggs, taameya, bin, dishes, wholeBread, eggDish, fries, eggplantPickle, tahini, shatta, salad;
@@ -528,6 +534,36 @@ namespace Maeda
             }
         }
 
+        /// <summary>
+        /// The ladder of days: the aim (c coins, d dishes, l pleased customers) and its number, then a clock in seconds
+        /// (@60) and a rule (!burn, !bin, !loss). It climbs the way cooking games do: coins alone while the hands learn
+        /// the kitchen, the other two aims one at a time, a rule from day 10, a clock from day 15 on days that teach
+        /// nothing new, and both together from day 33. How the numbers were set: Docs/progression.md.
+        /// </summary>
+        static readonly string[] Days =
+        {
+            "c40", "c50", "d5", "c65", "c70", "l5", "c80", "d8",
+            "c90", "c100 !burn", "l7", "c115", "d12 !loss", "c135 !burn", "c100 @60", "l9",
+            "c160 !bin", "d12 @60", "c165", "c175 !burn", "l10 !bin", "d17 !burn", "c115 @65", "c200 !loss",
+            "c190", "d14 @70", "l12 !burn", "c215 !bin", "c125 @70", "d20 !loss", "c220", "l12",
+            "c110 @60 !burn", "c220 !burn", "d14 @65", "c140 @75", "l13 !burn", "c225 !loss", "d13 @60 !bin", "c230 !burn",
+            "l10 @75", "c135 @70 !burn", "d21 !loss", "c140 @70", "l14 !bin", "c225 !burn", "d15 @65 !burn", "c170 !loss",
+            "l15", "c150 @75 !bin", "d21 !burn", "c145 @70 !burn", "l15 !loss", "c165 @80 !loss", "d17 @70 !burn", "c190 @90 !burn",
+        };
+
+        static void SetGoal(LevelDef d, string text)
+        {
+            foreach (string part in text.Split(' '))
+                switch (part[0])
+                {
+                    case '@': d.clock = int.Parse(part.Substring(1)); break;
+                    case '!': d.rule = part == "!burn" ? Rule.NoBurn : part == "!bin" ? Rule.NoBin : Rule.NoLoss; break;
+                    default:
+                        d.aim = part[0] == 'c' ? Aim.Coins : part[0] == 'd' ? Aim.Dishes : Aim.Likes;
+                        d.target = int.Parse(part.Substring(1)); break;
+                }
+        }
+
         static bool TeachesNewThing(int n)
         {
             switch (n)
@@ -549,6 +585,7 @@ namespace Maeda
         {
             var d = Get(n);
             if (variant == PlayVariant.Story) return d;
+            d.rule = Rule.None; d.clock = 0f;
             if (variant == PlayVariant.Rush) d.visitor = Visitor.None;
             else if (d.occasion != Occasion.None) d.visitor = OrdinaryVisitorFor(d.n);
             d.occasion = Occasion.None;
@@ -563,7 +600,7 @@ namespace Maeda
 
         public float ReturnGap(int fed)
         {
-            if (occasion == Occasion.MorningRush) return .6f;
+            if (occasion == Occasion.MorningRush) return .5f;
             if (occasion == Occasion.Bus && fed < 8) return .25f;
             return spawnGap;
         }
@@ -576,14 +613,15 @@ namespace Maeda
             d.occasion = OccasionFor(n);
             d.visitor = d.occasion == Occasion.Charity ? Visitor.Gift
                 : d.occasion != Occasion.None ? Visitor.None : OrdinaryVisitorFor(n);
+            // a charity order waits for ever, so it belongs to days that end with their last customer
+            if (Days[n - 1].Contains("@") && d.visitor == Visitor.Gift) d.visitor = Visitor.Driver;
             d.total = 5 + Mathf.Min(28, n) / 2;
-            d.goal = d.total - (n < 4 ? 1 : 2);
-            d.time = n == 1 ? 90f : Mathf.Floor(72f + Mathf.Min(n, 30) * 1.33f + .5f);
-            if (n >= 9) d.time += 8f;      // the walk of fries and falafel through their big dishes
-            d.patience = Mathf.Max(19f, 32f - n * .67f);
-            d.slots = 3;
+            SetGoal(d, Days[n - 1]);
+            // Plenty of time at first, then less of it, never none: the pressure comes from how many wait at once.
+            d.patience = Mathf.Max(27f, 48f - n * .72f);
+            d.slots = n == 1 ? 2 : n < 10 ? 3 : 4;
             d.plates = 3;
-            d.spawnGap = 2.3f;
+            d.spawnGap = 1.4f;
             d.rush = false;
 
             // What the day's menu can ask for, from the web's makeMenu(day) pool and its fixed first orders:

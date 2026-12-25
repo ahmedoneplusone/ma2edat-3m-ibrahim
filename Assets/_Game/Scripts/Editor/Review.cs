@@ -57,21 +57,50 @@ namespace Maeda.EditorTools
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
+            Film(type, 29, 26f);
             Play(type);
             Application.logMessageReceived -= watch;
             File.WriteAllText("Logs/Review/missing_art.txt", missing.Count + " missing\n" + string.Join("\n", missing));
             PlayerPrefs.DeleteAll();
         }
 
+        /// <summary>One shift as film frames, thirty to the second, to be put together into a clip outside.</summary>
+        static void Film(Type type, int day, float seconds)
+        {
+            try
+            {
+                PlayerPrefs.DeleteAll();
+                ForgetPictures(type.Assembly);
+                UnityEngine.Random.InitState(day);
+                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                var game = new GameObject("Game").AddComponent(type);
+                type.GetMethod("FilmStart").Invoke(game, new object[] { day });
+                Directory.CreateDirectory("Logs/Review/film");
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var heard = new System.Text.StringBuilder(); int frame = 0;
+                var ear = type.Assembly.GetType("Maeda.Sound").GetField("Heard");
+                ear.SetValue(null, (Action<string, float>)((name, volume) => heard.AppendLine(FormattableString.Invariant($"{frame / 30f:0.000} {name} {volume}"))));
+                for (int i = 0; i < seconds * 30f && watch.Elapsed.TotalMinutes < 7; i++)
+                {
+                    frame = i;
+                    type.GetMethod("FilmFrame").Invoke(game, new object[] { 1f / 30f, .5f });
+                    Shoot($"Logs/Review/film/{i:0000}.jpg", 1688, 84, 0, 780);
+                }
+                ear.SetValue(null, null);
+                File.WriteAllText("Logs/Review/film/sounds.txt", heard.ToString());
+            }
+            catch (Exception e) { File.WriteAllText("Logs/Review/film.error.txt", e.ToString()); }
+        }
+
         /// <summary>The bot plays a spread of days with no upgrades, so a change to the kitchen's rules shows here first.</summary>
         static void Play(Type type)
         {
             var trace = new System.Text.StringBuilder();
-            var log = new System.Text.StringBuilder("day player wins stars left fed/goal angry\n");
-            foreach (int day in new[] { 1, 2, 4, 6, 9, 12, 16, 20, 24, 28, 36, 44, 56 })
+            var log = new System.Text.StringBuilder("day player wins stars seconds progress/target angry\n");
+            foreach (int day in new[] { 1, 2, 3, 4, 6, 8, 10, 13, 15, 16, 18, 20, 21, 23, 26, 28, 30, 33, 36, 39, 41, 44, 47, 49, 52, 54, 56 })
                 foreach (var (who, reaction) in new[] { ("quick", .55f), ("average", .9f) })
                 {
-                    float wins = 0, stars = 0, left = 0, fed = 0, angry = 0; string goal = "";
+                    float wins = 0, stars = 0, left = 0, fed = 0, angry = 0, served = 0, broke = 0; string goal = "";
                     try
                     {
                         PlayerPrefs.DeleteAll();
@@ -82,10 +111,10 @@ namespace Maeda.EditorTools
                         for (int run = 0; run < 3; run++)
                         {
                             var p = ((string)type.GetMethod("Simulate").Invoke(game, new object[] { day, reaction, day * 101 + run * 7 })).Split(' ');
-                            wins += int.Parse(p[0]); stars += int.Parse(p[1]); left += float.Parse(p[2]); fed += int.Parse(p[3]); goal = p[4]; angry += int.Parse(p[5]);
+                            wins += int.Parse(p[0]); stars += int.Parse(p[1]); left += float.Parse(p[2]); fed += int.Parse(p[3]); goal = p[4]; angry += int.Parse(p[5]); served += int.Parse(p[6]); broke += int.Parse(p[7]);
                         }
                         type.GetField("SimLog").SetValue(null, null);
-                        log.AppendLine($"{day} {who} {wins}/3 {stars / 3:0.0} {left / 3:0} {fed / 3:0.0}/{goal} {angry / 3:0.0}");
+                        log.AppendLine($"{day} {who} {wins}/3 {stars / 3:0.0} {left / 3:0} {fed / 3:0.0}/{goal} {angry / 3:0.0} served {served / 3:0.0} broke {broke}");
                     }
                     catch (Exception e) { log.AppendLine($"{day} {who} error {e.InnerException?.Message ?? e.Message}"); }
                 }
@@ -106,9 +135,8 @@ namespace Maeda.EditorTools
             File.WriteAllText("Logs/Review/bot.txt", log.ToString()); File.WriteAllText("Logs/Review/bot_day20.txt", trace.ToString());
         }
 
-        static void Shoot(string file, int w, int quality, int wide = 0)
+        static void Shoot(string file, int w, int quality, int wide = 0, int h = 1560)
         {
-            const int h = 1560;
             if (wide > 0) w = wide;
             var cam = Camera.main;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

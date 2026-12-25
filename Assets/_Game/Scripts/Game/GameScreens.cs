@@ -112,24 +112,6 @@ namespace Maeda
             if (_mode == Mode.Playing || _mode == Mode.Won) Notice("task_" + Extras.TodayTasks[i].id, "unlock");
         }
 
-        /// <summary>«الهدف 9 طلبات» as the shift opens, so the day's goal is known before the first order.</summary>
-        void GoalBanner()
-        {
-            if (_variant != PlayVariant.Story) return;
-            var g = new GameObject("goal").transform;
-            g.SetParent(_overlayRoot, false);
-            const float cy = 262f;
-            string unit = _def.goal <= 10 ? "g_few" : "g_many";
-            var number = Number(g, _def.goal.ToString(), 0f, cy, OOverlay + 7, 24f, false, true);
-            var goal = Word(g, "g_goal", 0f, cy, OOverlay + 7); var many = Word(g, unit, 0f, cy, OOverlay + 7);
-            float a = WidthOf(goal), b = GroupWidth(number), c = WidthOf(many), total = a + b + c + 20f, right = W / 2f + total / 2f;
-            void Slide(Transform tr, float cx) => tr.localPosition += new Vector3(cx * U, 0f, 0f);
-            Slide(goal.transform, right - a / 2f); Slide(number, right - a - 10f - b / 2f); Slide(many.transform, right - a - 20f - b - c / 2f);
-            Slice(g, "title", W / 2f, cy, total + 52f, 46f, OOverlay + 6);
-            Fx.SpringIn(g, .4f, .3f);
-            Later(1.5f, () => { if (g != null) Fx.ShrinkAway(g, .2f); });
-        }
-
         // ---------------------------------------------------------------- recipe pieces
 
         /// <summary>The steps of an order from right to left, ending in the finished dish.</summary>
@@ -208,7 +190,7 @@ namespace Maeda
 
         void ShowRecipe(Customer customer)
         {
-            if (_mode != Mode.Playing || customer == null || customer.leaving || customer.x < customer.targetX - 1f) return;
+            if (_mode != Mode.Playing || customer == null || customer.leaving || !customer.here) return;
             var items = new List<Item>();
             for (int i = 0; i < customer.items.Count; i++) if (!customer.served[i]) items.Add(customer.items[i]);
             if (items.Count == 0) return;
@@ -511,7 +493,7 @@ namespace Maeda
         /// <summary>One optional video under the result: double the coins after a win, a minute more after the clock ran out.</summary>
         void ResultReward(Transform p, bool won, float centre, Action<int> showCoins)
         {
-            bool extend = !won && _timeLeft <= 0f && !_extraUsed && _angry <= _def.total - _def.goal;
+            bool extend = !won && !_broken && !_extraUsed && _variant == PlayVariant.Story;
             if (!Ads.RewardedReady || (won ? _coins <= 0 : !extend)) return;
             var g = new GameObject("reward").transform; g.SetParent(p, false);
             bool used = false;
@@ -533,7 +515,7 @@ namespace Maeda
                         Fx.Confetti(p, p.TransformPoint(D(centre, 191f)), 24, OPanelItem + 3);
                         return;
                     }
-                    _extraUsed = true; _timeLeft = 60f; _endAt = -1f;
+                    _extraUsed = _bonus = true; _timeLeft = 60f; _endAt = -1f; _nextText = null;
                     SheetOut(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true);
                     Sound.Uncle("yalla", "ya_waly");
                 }, () => used = false);
