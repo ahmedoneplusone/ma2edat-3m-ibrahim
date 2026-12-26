@@ -14,6 +14,13 @@ namespace Maeda.EditorTools
     {
         static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "kitchen_tea", "coach_glass", "play_2", "tickets", "shop_1", "book" };
 
+        /// <summary>
+        /// A push with [quick] in its message leaves this file behind (unity-compile.yml): only the kitchen's pictures and
+        /// the tea check, for a look at a change in minutes. A change is not done until the full check has passed too.
+        /// </summary>
+        static bool Quick => File.Exists("quick-pictures.txt");
+        static readonly string[] QuickScreens = { "play_2", "play_20", "play_28", "play_34", "coach_glass", "coach_tea", "busy", "goal_3", "ipad_play", "wide_play" };
+
         public static void Render()
         {
             if (!Application.isBatchMode) { Debug.LogWarning("[Maeda] review frames are for the cloud check only"); return; }
@@ -27,6 +34,7 @@ namespace Maeda.EditorTools
             Application.logMessageReceived += watch;
             foreach (string name in screens)
             {
+                if (Quick && !name.StartsWith("kitchen_") && Array.IndexOf(QuickScreens, name) < 0) continue;
                 try
                 {
                     PlayerPrefs.DeleteAll();
@@ -48,6 +56,7 @@ namespace Maeda.EditorTools
             foreach (string motion in (string[])type.GetField("ReviewMotions").GetValue(null))
             {
                 var part = motion.Split(' ');
+                if (Quick && part[0] != "move_tea" && part[0] != "move_collect") continue;
                 float gap = float.Parse(part[2], System.Globalization.CultureInfo.InvariantCulture);
                 try
                 {
@@ -64,7 +73,7 @@ namespace Maeda.EditorTools
                 }
                 catch (Exception e) { File.WriteAllText($"Logs/Review/{part[0]}.error.txt", e.ToString()); Debug.LogWarning("[Maeda] review " + motion + ": " + e); }
             }
-            Film(type, 29, 22f);
+            if (!Quick) Film(type, 29, 22f);
             WriteScales();
             Play(type);
             Application.logMessageReceived -= watch;
@@ -119,7 +128,7 @@ namespace Maeda.EditorTools
         {
             var trace = new System.Text.StringBuilder();
             var log = new System.Text.StringBuilder("day player wins stars seconds progress/target angry\n");
-            foreach (int day in new[] { 1, 2, 3, 4, 6, 8, 10, 13, 15, 16, 18, 20, 21, 23, 26, 28, 30, 33, 36, 39, 41, 44, 47, 49, 52, 54, 56 })
+            foreach (int day in Quick ? new int[0] : new[] { 1, 2, 3, 4, 6, 8, 10, 13, 15, 16, 18, 20, 21, 23, 26, 28, 30, 33, 36, 39, 41, 44, 47, 49, 52, 54, 56 })
                 foreach (var (who, reaction) in new[] { ("quick", .55f), ("average", .9f) })
                 {
                     float wins = 0, stars = 0, left = 0, fed = 0, angry = 0, served = 0, broke = 0; string goal = "";
@@ -141,7 +150,7 @@ namespace Maeda.EditorTools
                     catch (Exception e) { log.AppendLine($"{day} {who} error {e.InnerException?.Message ?? e.Message}"); }
                 }
             log.AppendLine("lessons");
-            foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
+            foreach (int day in Quick ? new[] { 2, 4, 12 } : new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 53 })
             {
                 string result;
                 try
