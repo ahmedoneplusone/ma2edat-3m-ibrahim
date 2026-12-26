@@ -63,7 +63,7 @@ namespace Maeda
             _pips = new SpriteRenderer[5];
             for (int i = 0; i < 5; i++) _pips[i] = Center(Spr(_hudRoot, "Kit/hud_pip", OHud + 2), PipX + i * PipGap, HudY, 18f);
             _coinPill = Center(Spr(_hudRoot, "Kit/hud_coins", OHud), CoinPillX, HudY + 2f, 42f);
-            _coinPillIcon = Center(Spr(_hudRoot, "UI/icon_coin", OHud + 2), CoinPillX - 28f, HudY, 24f);
+            _coinPillIcon = Center(Spr(_hudRoot, "UI/icon_coin", OHud + 2), CoinPillX - 28f, HudY, 23.4f);
             _ruleBadge = Spr(_hudRoot, "Kit/rule_burn", OHud);
         }
 
@@ -331,7 +331,7 @@ namespace Maeda
             }
             // it is the same man, so the one behind the counter steps out while he holds the card
             var host = Center(Spr(p, "Web/host", OPanel + 8), 176f, 262f, 292f);
-            _cook.enabled = _ladleFront.enabled = false;
+            _cook.enabled = _robe.enabled = _ladleFront.enabled = false;
 
             bool gone = false;
             void Close()
@@ -341,7 +341,7 @@ namespace Maeda
                 _hits.RemoveAll(x => x.layer == Layer.Panel);
                 _panel = null; _panelBody = null;
                 _layer = Layer.Play; _mode = Mode.Playing;
-                Slide(host.transform, 0f, -3.4f, .24f, () => _cook.enabled = _ladleFront.enabled = true);      // back behind the counter
+                Slide(host.transform, 0f, -3.4f, .24f, () => _cook.enabled = _robe.enabled = _ladleFront.enabled = true);      // back behind the counter
                 float t = 0f; var from = shade.color;
                 Fx.ShrinkAway(card, .2f);
                 Fx.Run(dt => { if (p == null) return false; t += dt; shade.color = new Color(from.r, from.g, from.b, from.a * (1f - Mathf.Clamp01(t / .24f))); if (t < .26f) return true; Kill(p.gameObject); return false; });

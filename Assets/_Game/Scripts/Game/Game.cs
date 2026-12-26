@@ -1328,7 +1328,7 @@ namespace Maeda
             // the lane keeps its own shape and stands on the road's edge; whatever is taller goes out at the top. On a tablet
             // it is large enough to fill the picture up to the top edge.
             float shape = art.bounds.size.y / art.bounds.size.x, spare = _cam == null ? 0f : Mathf.Max(0f, _cam.orthographicSize / U - H / 2f);
-            float foot = StreetY + StreetH, wide = Mathf.Max(StreetW, (foot + spare + 2f) / shape);
+            float foot = StreetY + StreetH, wide = Mathf.Max(StreetW, (foot + spare + 2f) / shape, _cam == null ? 0f : _cam.orthographicSize * 2f * _cam.aspect / U + 6f);
             Stretch(_street, StreetX + StreetW / 2f, foot - wide * shape / 2f, wide, wide * shape);
         }
 
@@ -2963,7 +2963,7 @@ namespace Maeda
             _hintArrow.gameObject.SetActive(false);
             StopSpeech();
             ClearCustomers();
-            _cook.enabled = _ladleFront.enabled = true; _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
+            _cook.enabled = _robe.enabled = _ladleFront.enabled = true; _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
             _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.clock;
             _audioWave = 1;
