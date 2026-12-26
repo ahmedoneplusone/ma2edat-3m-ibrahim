@@ -54,9 +54,9 @@ def ribbon(dy, colour, light):
 def sandwich(dress):
     fill = Image.new("RGBA", S); fill.alpha_composite(at(ful, 455, 372, 520, 9))
     for x, y, w, r in ((925, 236, 280, 25), (715, 312, 318, -8)): fill.alpha_composite(shadowed(at(ball, x, y, w, r), -3, 12, 10, .6))
-    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 620, 350, 540, 12), 2, 9, 7, .55))
-    if "T" in dress:      # one slice on the ful, one on the falafel; not a mirror of each other
-        for x, y, w, turn in ((432, 392, 186, 12), (818, 296, 176, -47)): fill.alpha_composite(shadowed(at(round_slice, x, y, w, turn), 2, 9, 7, .55))
+    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 620, 350 if "T" not in dress else 322, 540, 12), 2, 9, 7, .55))
+    if "T" in dress:      # two slices together on the line between the ful and the falafel, a little to the falafel's side
+        for x, y, w, turn in ((704, 338, 172, -40), (612, 366, 186, 12)): fill.alpha_composite(shadowed(at(round_slice, x, y, w, turn), 2, 9, 7, .55))
     if "H" in dress: fill.alpha_composite(ribbon(24 if "A" in dress else 0, (238, 30, 16, 255), (255, 122, 92, 255)))
     if "A" in dress: fill.alpha_composite(ribbon(-14 if "H" in dress else 0, (240, 214, 160, 255), (255, 242, 206, 255)))
     out = loaf.copy(); out.alpha_composite(clip(fill, pocket))
