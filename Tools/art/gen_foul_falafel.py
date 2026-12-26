@@ -34,8 +34,15 @@ def topping(with_it, without):
     out = m.copy(); ImageDraw.floodfill(out, (0, 0), 128); m = out.point(lambda v: 0 if v == 128 else 255)
     m = m.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.4)); l = clip(n, m); return l.crop(l.getbbox())
 leaf, tomato = topping("ticket_mixL", "ticket_mix"), topping("plate_foulT", "plate_foul")
+# one whole slice out of the pair, with a clean round skin of its own, so the two can lie apart
+def slice_of(t, cx=149, cy=150, rx=131, ry=141, turn=-28, k=3):
+    m = Image.new("L", (rx * 2 * k + 60, ry * 2 * k + 60), 0); ImageDraw.Draw(m).ellipse((30, 30, 30 + 2 * rx * k, 30 + 2 * ry * k), fill=255)
+    m = m.rotate(turn, Image.BICUBIC, expand=True); m = m.resize((round(m.width / k), round(m.height / k)), Image.LANCZOS)
+    full = Image.new("RGBA", t.size, (226, 44, 22, 255)); full.alpha_composite(t); out = Image.new("RGBA", m.size, (214, 30, 16, 255)); out.paste(full, (round(m.width / 2 - cx), round(m.height / 2 - cy)))
+    rim = ImageChops.subtract(m, m.filter(ImageFilter.MinFilter(13))).filter(ImageFilter.GaussianBlur(1)); red = Image.new("RGBA", m.size, (206, 26, 14, 255)); out = Image.composite(red, out, rim); out.putalpha(m); return out.crop(out.getbbox())
+round_slice = slice_of(tomato)
 # a fresher, greener falafel, so it stands out from the brown ful
-q = np.array(ball).astype(float); fried = q[..., :3] * 1.10 + 4; light = q[..., :3].mean(2, keepdims=True); q[..., :3] = np.clip((q[..., :3] * .72 + light * np.array([.86, 1.02, .42]) * .28) * np.array([.98, 1.13, .80]) * 1.10 + 4, 0, 255); q[..., :3] = np.clip(fried * .58 + q[..., :3] * .42, 0, 255)      # a touch of it only
+q = np.array(ball).astype(float); fried = q[..., :3] * 1.10 + 4; light = q[..., :3].mean(2, keepdims=True); q[..., :3] = np.clip((q[..., :3] * .72 + light * np.array([.86, 1.02, .42]) * .28) * np.array([.98, 1.13, .80]) * 1.10 + 4, 0, 255); q[..., :3] = np.clip((fried * .22 + q[..., :3] * .78) * np.array([.89, 1.0, .90]), 0, 255)      # clearly greener (Ahmed asked twice), still fried and not raw
 ball = Image.fromarray(q.astype("uint8"), "RGBA")
 def ribbon(dy, colour, light):
     k = 2; r = Image.new("L", (S[0] * k, S[1] * k), 0); d = ImageDraw.Draw(r); hi = Image.new("L", r.size, 0); g = ImageDraw.Draw(hi)
@@ -47,8 +54,9 @@ def ribbon(dy, colour, light):
 def sandwich(dress):
     fill = Image.new("RGBA", S); fill.alpha_composite(at(ful, 455, 372, 520, 9))
     for x, y, w, r in ((925, 236, 280, 25), (715, 312, 318, -8)): fill.alpha_composite(shadowed(at(ball, x, y, w, r), -3, 12, 10, .6))
-    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 480 if "T" not in dress else 420, 385 if "T" not in dress else 395, 460, 10), 2, 9, 7, .55))
-    if "T" in dress: fill.alpha_composite(shadowed(at(tomato, 480 if "L" not in dress else 560, 385 if "L" not in dress else 362, 300, 8), 2, 9, 7, .55))
+    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 620, 350, 540, 12), 2, 9, 7, .55))
+    if "T" in dress:      # one slice on the ful, one on the falafel; not a mirror of each other
+        for x, y, w, turn in ((432, 392, 186, 12), (818, 296, 176, -47)): fill.alpha_composite(shadowed(at(round_slice, x, y, w, turn), 2, 9, 7, .55))
     if "H" in dress: fill.alpha_composite(ribbon(24 if "A" in dress else 0, (238, 30, 16, 255), (255, 122, 92, 255)))
     if "A" in dress: fill.alpha_composite(ribbon(-14 if "H" in dress else 0, (240, 214, 160, 255), (255, 242, 206, 255)))
     out = loaf.copy(); out.alpha_composite(clip(fill, pocket))
