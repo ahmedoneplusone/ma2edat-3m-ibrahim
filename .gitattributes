@@ -376,3 +376,6 @@ Assets/_Game/Resources/Audio/Music/menu2.ogg binary -filter -lfs
 Assets/_Game/Resources/Art/Guest/*.png binary -filter -lfs
 Tools/guests/atlas/*.png binary -filter -lfs
 Assets/_Game/Resources/Audio/Sfx/whistle.ogg binary -filter -lfs
+Assets/_Game/Resources/Audio/Sfx/eggs.ogg binary -filter -lfs
+Assets/_Game/Resources/Audio/Sfx/ladle.ogg binary -filter -lfs
+Assets/_Game/Resources/Audio/Sfx/combo_2.ogg binary -filter -lfs

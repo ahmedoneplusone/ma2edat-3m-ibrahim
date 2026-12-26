@@ -13,7 +13,7 @@ Freesound CC0 1.0 recordings, trimmed, filtered, mixed and converted to AAC. The
 - leaf — https://freesound.org/people/qubodup/sounds/87506/
 - slice — https://freesound.org/people/thikhomunyai/sounds/766500/
 - crisp — https://freesound.org/people/RobertWedderburn/sounds/487030/
-- scoop — https://freesound.org/people/WilliamJMeyer/sounds/495912/
+- eggs, ladle, combo_2 — cut from tap, place, pour and combo_4 by `Tools/art/gen_kitchen_sfx.py`
 - place — https://freesound.org/people/FoxWingGo/sounds/584291/
 - serve — https://freesound.org/people/luke_harris_01/sounds/462659/
 - coin — https://freesound.org/people/HoseNoseSounds/sounds/510735/

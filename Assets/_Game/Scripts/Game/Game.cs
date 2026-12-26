@@ -2458,7 +2458,7 @@ namespace Maeda
         void RefillFoul()
         {
             if (_beans > 0 || _refill > 0f) return;
-            _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Cooked); Sound.Play("scoop");
+            _refill = Upgrades.FoulRefillTime; _foulBar.Set(0, Cooked); Sound.Play("ladle");
         }
 
         void TapFoul()
@@ -2495,7 +2495,7 @@ namespace Maeda
             var bowl = PlateFor(q => q.content == null,
                 q => q.content != null && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul);
             if (bowl == null) return false;
-            bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("scoop"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
+            bowl.content = Item.MakeDish(DishKind.Foul); _beans--; RefillFoul(); RefreshSupplies(); Sound.Play("ladle"); Fx.Pop(_stations[_foulStation].sr.transform, 0.06f); Changed(bowl);
             Toss(bowl, _playRoot.TransformPoint(D(FoulCx, 262f)), Hex(0x8a4a1c), null, null);
             return true;
         }
@@ -2550,11 +2550,11 @@ namespace Maeda
             if (p == null) { Refuse(_stations[top == Topping.Tahini ? 3 : top == Topping.Shatta ? 4 : _zeitStation].sr); SayNoRoom(); return; }
             if (p.content.Dress(top))
             {
-                Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "scoop", .47f, 0f);
+                Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "leaf", .8f * (top == Topping.Tahini || top == Topping.Shatta ? .59f : 1f), 0f);
                 Changed(p);
                 return;
             }
-            p.content.top = top; Sound.Play("scoop", 0.8f); Changed(p);
+            p.content.top = top; Sound.Play("squeeze", .47f); Changed(p);
         }
 
         internal static Item WithTopping(Item item, Topping topping)
@@ -2671,7 +2671,7 @@ namespace Maeda
             if (n == 0) { Refuse(d.plate); Kick(pan.pot); Say("no_room"); return; }
             d.count += n; pan.inPot -= n;
             if (pan.inPot == 0) { pan.state = CookState.Idle; pan.t = 0f; }
-            Sound.Play(d == _eggDish ? "scoop" : "crisp", .47f, 0f); Haptics.Play(Haptics.Kind.Light);
+            Sound.Play(d == _eggDish ? "eggs" : "crisp", .47f, 0f); Haptics.Play(Haptics.Kind.Light);
             Fx.Pop(pan.pot.transform, .08f);
             RefreshKitchen();
             var from = pan.pot.bounds.center; var to = _playRoot.TransformPoint(D(d.x, DishY - 10f));
