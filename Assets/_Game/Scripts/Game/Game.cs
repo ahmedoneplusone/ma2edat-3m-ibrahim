@@ -1895,7 +1895,7 @@ namespace Maeda
             foreach (var dot in c.slots) dot.sortingOrder = order + 3;
             if (fill == Fill.Egg)
                 c.shells = new[] { Spr(_kit, "Web/rawEgg", OStation + Front + 1), Spr(_kit, "Web/rawEgg", OStation + Front + 1) };
-            c.bar = MakeDial(_kit, 0f, 0f, 24f, OStationTop + Front);
+            c.bar = MakeDial(_kit, 0f, 0f, 24f, OStationTop + Front, fill != Fill.Egg);
             c.bar.Place(c.potX - 37f * c.k, c.y - 45f * c.k);
             AddHit(Layer.Play, c.potX - 46f * c.k, c.y - 54f * c.k, 92f * c.k, 78f * c.k, () => TapCooker(c), () => c.unlocked, 3);
             return c;
@@ -2033,8 +2033,8 @@ namespace Maeda
             _fries.cookTime = Upgrades.FriesTime;
             _boil.cookTime = Upgrades.BoilTime;
             _boil.burnTime = 0f;
-            _taameya.burnTime = Upgrades.BurnTime(_def.n, Upgrades.Level("up_falafel"));
-            _fries.burnTime = Upgrades.BurnTime(_def.n, Upgrades.Level("up_fpan"));
+            _taameya.burnTime = Upgrades.BurnTime;
+            _fries.burnTime = Upgrades.BurnTime;
             _boil.unlocked = _def.eggs;
             _taameya.unlocked = _def.taameya;
             _fries.unlocked = _def.fries;
@@ -2296,10 +2296,11 @@ namespace Maeda
             if (c.overlay.enabled) c.overlay.transform.localPosition += new Vector3(0f, hop * U, 0f);
             bool bar = c.state == CookState.Cooking || (c.state == CookState.Ready && c.burnTime > 0f);
             c.bar.Show(bar);
-            // green while it cooks, orange while it waits, red and beating just before it burns
+            // green fills while it cooks; once ready the face is orange with a flame, and red eats it up until it burns
             bool soon = c.state == CookState.Ready && c.t > c.burnTime - 4f;
+            c.bar.Burning(bar && c.state == CookState.Ready);
             if (c.state == CookState.Cooking) c.bar.Set(c.t / c.cookTime, Cooked);
-            else if (bar) c.bar.Set(1f - c.t / c.burnTime, soon ? Red : Orange);
+            else if (bar) c.bar.Set(c.t / c.burnTime, Red);
             c.bar.Beat(soon && bar ? .09f + .09f * Mathf.Sin(Now * 16f) : 0f);
         }
 

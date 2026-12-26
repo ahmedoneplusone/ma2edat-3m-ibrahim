@@ -226,11 +226,11 @@ namespace Maeda
             return sprite;
         }
 
-        /// <summary>A little clock face that fills while something cooks and empties while it is in danger.</summary>
+        /// <summary>A little clock face that fills while something cooks; ready food turns it orange and red fills it until it burns.</summary>
         sealed class Dial
         {
             public Transform root;
-            public SpriteRenderer slice;
+            public SpriteRenderer slice, waiting, flame;    // the last two only on pans whose food can burn
             public float size;
             int _step = -1;
             Color _colour;
@@ -242,19 +242,22 @@ namespace Maeda
                 if (step != _step) { _step = step; slice.enabled = step > 0; if (step > 0) slice.sprite = SliceOf(step); }
                 if (colour != _colour) { _colour = colour; slice.color = colour; }
             }
+            public void Burning(bool on) { if (waiting != null && waiting.enabled != on) waiting.enabled = flame.enabled = on; }
             public void Beat(float amount) => root.localScale = Vector3.one * (size / 32f * (1f + amount));
         }
 
-        static Dial MakeDial(Transform parent, float cx, float cy, float size, int order)
+        static Dial MakeDial(Transform parent, float cx, float cy, float size, int order, bool burns = false)
         {
             var d = new Dial { size = size, root = new GameObject("dial").transform };
             d.root.SetParent(parent, false);
             // the face is 32 across in its picture and stands half a unit high in it
             SpriteRenderer Part(string art, int lift) { var sr = Spr(d.root, art, order + lift); sr.transform.localPosition = new Vector3(0f, -.5f * U, 0f); return sr; }
             Part("Kit/dial", 0);
-            d.slice = Spr(d.root, null, order + 1); d.slice.enabled = false;
-            d.slice.transform.localScale = Vector3.one * .9f;
-            Part("Kit/dial_top", 2);
+            SpriteRenderer Disc(int lift) { var sr = Spr(d.root, null, order + lift); sr.enabled = false; sr.transform.localScale = Vector3.one * .9f; return sr; }
+            if (burns) { d.waiting = Disc(1); d.waiting.sprite = SliceOf(DialSteps); d.waiting.color = Hex(0xffb02e); }
+            d.slice = Disc(burns ? 2 : 1);
+            Part("Kit/dial_top", burns ? 3 : 2);
+            if (burns) { d.flame = Part("Kit/dial_fire", 4); d.flame.enabled = false; }
             d.Beat(0f); d.Place(cx, cy);
             return d;
         }

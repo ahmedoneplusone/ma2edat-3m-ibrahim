@@ -151,7 +151,11 @@ namespace Maeda
             return legacySpeed >= 2 ? Mathf.Min(current, baseTime * .5f) : current;
         }
         public static int TaameyaHold => 2 + Mathf.Min(2, Level("up_falafel"));
-        public static float BurnTime(int day, int rank) => (day < 4 ? 15f : 21f) + Mathf.Clamp(rank, 0, 2) * 10f;
+        /// <summary>
+        /// How long ready falafel or fries wait in the pan before they burn: the same on every day and with every pan,
+        /// about three times the cooking. Measured on the grill timers of the game this one follows (16 to 19 seconds).
+        /// </summary>
+        public const float BurnTime = 17.5f;
         public static int FriesBatch => 2 + Mathf.Min(2, Mathf.Max(0, Level("up_fpan")));
         public static float FriesTime => new[] { 3.5f, 3.2f, 3f, 1.85f }[Mathf.Clamp(Level("up_fpan"), 0, 3)];
         public static int FoulCapacity => 5 + Mathf.Min(2, Mathf.Max(0, Level("up_foul")));

@@ -44,6 +44,8 @@ art["hud_guest"] = (34, 34, 17, 17, f'<path d="M-13 13.500Q-12 3.500 0 3.500T13 
 # the round timer: a cream face in a dark rim; the game fills it with a coloured slice
 art["dial"] = (36, 37, 18, 18, f'<circle r="15" cy="1.600" fill="#2a120a" opacity=".75"/><circle r="14" fill="url(#cream)" stroke="{INK}" stroke-width="3.600"/><circle r="14" fill="none" stroke="url(#gold)" stroke-width="1.400"/>')
 art["dial_top"] = (36, 37, 18, 18, f'<path d="M-9-5.500Q-6.500-10-1-10.400" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".8"/><circle r="1.700" fill="{INK}"/>')
+# food that is ready and can burn: a little flame on a dark button, over the middle of the face
+art["dial_fire"] = (36, 37, 18, 18, f'<circle r="6.900" fill="#5a1a0c"/><path d="M.6-6C1.400-3.600 4.700-2.300 4.500 1.200C4.300 4 2.200 5.500-.1 5.500C-2.700 5.500-4.500 3.800-4.500 1.300C-4.500-.5-3.500-1.500-2.900-2.900C-2.300-2.200-1.900-1.700-1.700-1C-.5-2.200.5-3.800.6-6Z" fill="#ff8a1c"/><path d="M.3-1C.9.300 2.500.900 2.400 2.600C2.300 4 1.300 4.700.1 4.700C-1.300 4.700-2.200 3.800-2.100 2.500C-2 1.400-.4.800.3-1Z" fill="#ffe46a"/>')
 
 # a day's rule, as a road sign: what must not happen today
 def sign(inner): return (44, 46, 22, 22, f'<circle r="19.500" cy="2" fill="#2a120a" opacity=".55"/><circle r="18" fill="url(#cream)" stroke="{INK}" stroke-width="5"/><g clip-path="circle(16px)">{inner}</g><circle r="17.200" fill="none" stroke="url(#red)" stroke-width="3.800"/><path d="M-12.200-12.200L12.200 12.200" stroke="{INK}" stroke-width="5.600" opacity=".55"/><path d="M-12.200-12.200L12.200 12.200" stroke="url(#red)" stroke-width="3.800"/>')

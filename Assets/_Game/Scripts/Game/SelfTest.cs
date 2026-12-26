@@ -391,8 +391,8 @@ namespace Maeda
                 && Game.FryLoopLevel(false, true, true, false) == 0f
                 && Game.FryLoopLevel(true, false, false, false) == 0f);
             Check("burn warning ticks once at four seconds remaining",
-                Game.CrossesBurnWarning(16.9f, 17.1f, 21f) && !Game.CrossesBurnWarning(17.1f, 17.2f, 21f)
-                && !Game.CrossesBurnWarning(20.9f, 21f, 21f));
+                Game.CrossesBurnWarning(13.4f, 13.6f, Upgrades.BurnTime) && !Game.CrossesBurnWarning(13.6f, 13.7f, Upgrades.BurnTime)
+                && !Game.CrossesBurnWarning(17.4f, 17.5f, Upgrades.BurnTime));
             foreach (string name in new[] { "step0", "step1", "step2", "eggs", "ladle", "leaf", "serve", "place", "burnt", "button", "coin",
                 "ready", "lose", "win", "unlock", "trash", "wrong", "tick", "cut", "combo_3", "fry_loop", "boil", "kettle", "oil",
                 "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass", "whistle" })
@@ -612,8 +612,8 @@ namespace Maeda
             }
             foreach (string key in new[] { "btn_book", "btn_book_prev", "btn_book_next", "btn_book_close" })
                 Check("book interface " + key, Game.Load("Text/" + key) != null);
-            Check("upgrades extend the web burn window", Mathf.Approximately(Upgrades.BurnTime(1, 0), 15f)
-                && Mathf.Approximately(Upgrades.BurnTime(9, 1), 31f) && Mathf.Approximately(Upgrades.BurnTime(9, 3), 41f));
+            Check("ready food waits about three times its cooking", Upgrades.BurnTime >= 16f && Upgrades.BurnTime <= 19f
+                && Game.Load("Kit/dial_fire") != null);
             Extras.TodayOverride = 0; // 2026-01-01 was Thursday, so the goal is two fast orders.
             PlayerPrefs.DeleteKey("maeda.daily.fast");
             Check("fast daily goal matches the weekday", Extras.FastGoal == 2 && !Extras.ClaimFastDaily(1));
