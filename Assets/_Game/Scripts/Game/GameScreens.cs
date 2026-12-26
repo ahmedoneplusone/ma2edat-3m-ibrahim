@@ -184,7 +184,7 @@ namespace Maeda
 
         string OrderNote(Item item)
         {
-            if (item.kind == Kind.Tea) return "note_tea_" + (_heat > 0 ? "wait" : _cups > 0 ? "ready" : "empty");
+            if (item.kind == Kind.Tea) return "note_tea_" + (TeaOnItsWay ? "wait" : Cups > 0 ? "ready" : "empty");
             return "note_" + Recipes.BookNote(item);
         }
 

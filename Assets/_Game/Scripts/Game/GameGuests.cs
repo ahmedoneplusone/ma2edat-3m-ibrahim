@@ -413,11 +413,9 @@ namespace Maeda
                 remaining++;
                 if (customer.items[i].kind == Kind.Tea) tea = i;
             }
-            if (remaining == 1 && tea >= 0 && _heat <= 0f && _cups > 0 && ServeTea(customer))
+            if (remaining == 1 && tea >= 0 && ServeTea(customer))
             {
                 _shiftStarted = true;
-                _cups--;
-                RefreshSupplies();
                 return;
             }
             // Start with the selected plate, then cycle through the others like the web's plateOrder.
@@ -552,16 +550,20 @@ namespace Maeda
             if (key == null) return;
             if (Specials.Base(key) == "tea")
             {
-                if (_heat > 0) return;
-                if (_cups == 0) { TapKettle(); return; }
+                // a glass from the table becomes the drink of the day
+                if (Cups == 0) { TapKettle(); return; }
+                var glass = ReadyGlass();
+                if (glass == null) return;
                 var customer = OldestWanting(o => o.kind == Kind.Special && o.special == key, out int index);
                 if (customer == null) { Kick(_feature); return; }
-                _cups--;
-                RefreshSupplies();
+                TakeGlass(glass);
                 int price = customer.gift ? 0 : customer.items[index].Price();
                 customer.paid += price;
                 customer.served[index] = true;
-                Send(customer, index, Lift(_featureArt.bounds.center, _featureArt), .9f);
+                var drink = Fit(Spr(_playRoot, "Special/" + key, OBubble), glass.x, GlassY, 48f, 44f);
+                Send(customer, index, Lift(drink.bounds.center, drink), .9f);
+                Kill(drink.gameObject);
+                Fx.Pop(_feature.transform, .06f);
                 Extras.Report("tea", 1);
                 Sound.Play("serve", .8f);
                 Haptics.Play(Haptics.Kind.Light);
@@ -576,9 +578,11 @@ namespace Maeda
             Changed(plate);
         }
 
-        /// <summary>A glass of tea for the first customer waiting for one: it flies from the kettle.</summary>
-        bool ServeTea(Customer target = null)
+        /// <summary>A glass of tea from the table for the first customer waiting for one.</summary>
+        bool ServeTea(Customer target = null, TeaGlass from = null)
         {
+            from = from ?? ReadyGlass();
+            if (from == null) return false;
             int i = -1;
             var c = target == null ? OldestWanting(o => o.kind == Kind.Tea, out i) : target;
             if (target != null) i = WantedIndex(target, o => o.kind == Kind.Tea);
@@ -586,15 +590,14 @@ namespace Maeda
             c.items[i].tea--;
             if (!c.gift) c.paid += 4;
             if (c.items[i].tea <= 0) c.served[i] = true;
-            var glass = Spr(_playRoot, "Web/tea", OBubble);
-            Fit(glass, TeaX - 6f, TeaY, 44f, 42f);
-            Send(c, i, Lift(glass.bounds.center, glass), 1f);
-            Kill(glass.gameObject);
-            Sound.Play("pour", .47f, 0f);
-            LaterInShift(.29f, () => Sound.Play("glass", .58f, 0f));
+            Fit(from.art, from.x, GlassY, GlassW, GlassH);
+            Send(c, i, Lift(from.art.bounds.center, from.art), 1f);
+            TakeGlass(from);
+            Sound.Play("glass", .58f, 0f);
             Haptics.Play(Haptics.Kind.Light);
             Extras.Report("tea", 1);
             AfterServe(c, c.items[i]);
+            if (_teaCoach) { EndCoach(); Say("ls_done", 2.2f); }
             return true;
         }
 
@@ -610,7 +613,7 @@ namespace Maeda
                 _fed++;
                 _serviceTime += c.waiting;
                 Friends.RecordVisit(c.gaitId);
-                if (_coaching && c.arrivalId == LessonTargetArrival(_level)) { EndCoach(); Say("ls_done", 2.2f); }
+                if (_coaching && !_teaCoach && LessonGuest(c)) { EndCoach(); Say("ls_done", 2.2f); }
                 if (_level == 1 && _fed == 1 && Application.isPlaying) { GuideFlash("done", 1.8f); Sound.Uncle("ya_waly"); }
                 Extras.Report("serve", 1);
                 float ratio = c.patienceMax > 0f ? c.patience / c.patienceMax : 1f;
@@ -676,7 +679,7 @@ namespace Maeda
 
         void Leave(Customer c, bool happy)
         {
-            if (!happy && _cups == 0)
+            if (!happy && Cups == 0)
                 for (int i = 0; i < c.items.Count; i++)
                     if (!c.served[i] && c.items[i].kind == Kind.Tea) { _missedTea++; break; }
             c.leaving = true;

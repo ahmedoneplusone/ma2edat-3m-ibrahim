@@ -28,11 +28,11 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_tea", "coach_glass", "coach_whistle", "coach_tea_once", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 16 .16", "move_serve 20 .1", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 8 .1", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034" };
+        public static readonly string[] ReviewMotions = { "move_arrive 16 .16", "move_serve 20 .1", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 8 .1", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034", "move_tea 16 .08" };
 
         public void ReviewStep(float seconds)
         {
@@ -107,7 +107,7 @@ namespace Maeda
             switch (name)
             {
                 case "kitchen_cooking": Shift(21); Fill(CookState.Cooking); _shiftStarted = true; _heat = Upgrades.TeaTime * .5f; _refill = Upgrades.FoulRefillTime * .5f; _beans = 0; RefreshSupplies(); for (int i = 0; i < 20; i++) TickKitchen(.05f); break;
-                case "kitchen_ready": Shift(21); Fill(CookState.Ready); _cups = Upgrades.TeaBatch; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_ready": Shift(21); Fill(CookState.Ready); SetCups(Upgrades.TeaBatch); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "kitchen_burnt": Shift(21); Fill(CookState.Burnt); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "kitchen_empty": Shift(21); _beans = 0; _tomato.left = _lettuce.left = 0; RefreshTray(_tomato); RefreshTray(_lettuce); RefreshSupplies(); break;
                 case "kitchen_plates": Shift(21); Plates(); break;
@@ -129,8 +129,16 @@ namespace Maeda
                     if (name == "coach_take") { _boil.state = CookState.Ready; _boil.inPot = _boil.batch; }
                     if (name == "coach_serve") _plates[1].content = LevelDef.Code("foulEgg");
                     RefreshCooker(_boil); RefreshKitchen(); _hintIdle = 5f; TickHint(.02f); break;
-                case "coach_tea":
-                    Shift(2); BeginCoach(); foreach (var guest in _slots) if (guest != null && guest.arrivalId == 0) { guest.items = new List<Item> { Item.Teas(1) }; guest.served = new bool[1]; BuildTicket(guest); }
+                // two glasses on the table on an early day; the lesson's glass; the kettle about to be poured in a lesson; the
+                // same step once for a player who learned tea before there were glasses
+                case "kitchen_tea": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(6); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "move_tea": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(13); _shiftStarted = true; TapKettle(); for (int i = 0; i < 100 && _heat > .12f; i++) TickKitchen(.02f); break;
+                case "coach_tea_once":
+                    Shift(21); _slots[1].items = new List<Item> { Item.Teas(1) }; _slots[1].served = new bool[1]; _slots[1].gift = _slots[1].driver = false; BuildTicket(_slots[1]);
+                    _reviewTeaCoach = true; Pour(1); for (int i = 0; i < 30; i++) TickKitchen(.05f); _hintIdle = 5f; TickHint(.02f); break;
+                case "coach_tea": case "coach_glass": case "coach_whistle":
+                    Shift(2); if (name == "coach_glass") SetCups(1); if (name == "coach_whistle") { TapKettle(); for (int i = 0; i < 100 && _heat > .9f; i++) TickKitchen(.02f); }
+                    BeginCoach(); foreach (var guest in _slots) if (guest != null && guest.arrivalId == 0) { guest.items = new List<Item> { Item.Teas(1) }; guest.served = new bool[1]; BuildTicket(guest); }
                     _hintIdle = 5f; TickHint(.02f); break;
                 case "say_bread": case "say_room": case "coach_done": Shift(9); _reviewSay = true; Say(name == "say_bread" ? "no_bread" : name == "say_room" ? "no_room" : "ls_done"); _reviewSay = false; break;
                 case "win_shop": Shift(16); Save.Coins = 900; _fed = _def.total - 1; _coins = 63; _mode = Mode.Won; ShowWin(2); break;
@@ -138,14 +146,14 @@ namespace Maeda
                 case "coins": ShowCoins(BackHome); break;
                 case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;
                 case "kitchen_dishes": Shift(21); _friesDish.count = 5; _falafelDish.count = 3; RefreshDish(_friesDish); RefreshDish(_falafelDish); Fill(CookState.Ready); break;
-                case "kitchen_kettle": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(21); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
-                case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); PlayerPrefs.SetInt("maeda.up_plates", 3); Shift(13); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_kettle": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(21); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); PlayerPrefs.SetInt("maeda.up_plates", 3); Shift(13); SetCups(2); RefreshSupplies(); TapKettle(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 // everything on the fire, a boiled egg on the first plate
                 case "kitchen_stove":
                     Shift(21); Fill(CookState.Cooking); _shiftStarted = true; _heat = Upgrades.TeaTime * .5f; _refill = Upgrades.FoulRefillTime * .5f; _beans = 0;
                     _plates[0].content = Item.MakeDish(DishKind.Eggs, 1); _plates[1].content = LevelDef.Code("friesA"); _plates[2].content = Item.MakeDish(DishKind.Eggs, 1); _selected = 0;
                     RefreshSupplies(); RefreshKitchen(); for (int i = 0; i < 6; i++) TickKitchen(.05f); break;
-                case "kitchen_feature": Shift(31); Fill(CookState.Ready); _cups = 1; RefreshSupplies(); RefreshKitchen(); for (int i = 0; i < 6; i++) TickKitchen(.05f); break;
+                case "kitchen_feature": Shift(31); Fill(CookState.Ready); SetCups(1); RefreshSupplies(); RefreshKitchen(); for (int i = 0; i < 6; i++) TickKitchen(.05f); break;
                 case "kitchen_eggs":
                     Shift(23); _plates[0].content = LevelDef.Code("eggs"); _plates[1].content = LevelDef.Code("eggsA"); _plates[2].content = LevelDef.Code("foulEggA"); _selected = 2;
                     _slots[1].items = new List<Item> { LevelDef.Code("eggsA") }; _slots[2].items = new List<Item> { LevelDef.Code("eggs"), Item.Teas(1) };
@@ -153,7 +161,7 @@ namespace Maeda
                     RefreshKitchen(); break;
                 case "kitchen_full":
                     PlayerPrefs.SetInt("maeda.expanded", 1); foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); Shift(28); Plates(); _friesDish.count = _falafelDish.count = 8; RefreshDish(_friesDish); RefreshDish(_falafelDish);
-                    Fill(CookState.Cooking); _cups = 2; RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                    Fill(CookState.Cooking); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "move_collect": Shift(21); _shiftStarted = true; Fill(CookState.Ready); TapCooker(_fries); TapCooker(_taameya); break;
                 case "finish_need": ShowFinish(4, true); break;
                 case "win_2": Won(12, 2); break;
@@ -273,7 +281,7 @@ namespace Maeda
         void FilmAhead()
         {
             foreach (var c in new[] { _fries, _taameya, _boil }) if (c.unlocked && (c.state == CookState.Idle || (c.state == CookState.Ready && c != _boil))) { TapCooker(c); return; }
-            if (_def.tea && _heat <= 0f && _cups == 0) TapKettle();
+            if (_def.tea && _heat <= 0f && Cups == 0) TapKettle();
         }
 
         sealed class ReviewAds : Ads.IRewardedProvider

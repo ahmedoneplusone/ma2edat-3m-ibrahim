@@ -367,8 +367,10 @@ namespace Maeda
                 var ambience = Resources.Load<AudioClip>("Audio/Ambience/" + name);
                 Check("Cairo street ambience " + name, ambience != null && ambience.length > 20f);
             }
-            foreach (string part in new[] { "burner", "pipe", "clamp", "back_0", "back_5", "front_0", "front_5" })
+            foreach (string part in new[] { "burner", "pipe", "back_0", "back_5", "front_0", "front_5" })
                 Check("stove picture " + part, Game.Load("Kit/stove_" + part) != null);
+            foreach (string part in new[] { "counter", "stool", "host_robe", "w_ls_tea", "w_ls_wait_tea", "w_no_boil" })
+                Check("table picture " + part, Game.Load("Kit/" + part) != null);
             var eggPlate = Game.Load(Item.MakeDish(DishKind.Eggs, 1).DishSprite("food"));
             Check("the boiled egg lies in the middle of its plate", eggPlate != null && eggPlate.name == "plate_egg"
                 && ((Vector2)eggPlate.bounds.center).magnitude < .01f);
@@ -389,7 +391,7 @@ namespace Maeda
                 && !Game.CrossesBurnWarning(20.9f, 21f, 21f));
             foreach (string name in new[] { "step0", "step1", "step2", "scoop", "serve", "place", "burnt", "button", "coin",
                 "ready", "lose", "win", "unlock", "trash", "wrong", "tick", "cut", "combo_3", "fry_loop", "boil", "kettle", "oil",
-                "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass" })
+                "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass", "whistle" })
             {
                 var clip = Resources.Load<AudioClip>("Audio/Sfx/" + name);
                 Check("imported web sound " + name, clip != null && clip.length > 0f);

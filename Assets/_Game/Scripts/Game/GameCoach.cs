@@ -94,7 +94,7 @@ namespace Maeda
             lit = Grown(lit, 4f); _coachArea = Grown(lit, 8f);
             Rect order = default; bool hasOrder = false;
             foreach (var guest in _slots)
-                if (guest != null && guest.arrivalId == LessonTargetArrival(_level) && guest.ticketHit != null && guest.ticketHit.active())
+                if (LessonGuest(guest) && guest.ticketHit != null && guest.ticketHit.active())
                 { order = Design(guest.ticketHit.rect()); hasOrder = true; }
             _ringT += dt; _ringKick = Mathf.Max(0f, _ringKick - dt * 2.6f);
             for (int i = 0; i < 2; i++)

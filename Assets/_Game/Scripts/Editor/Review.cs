@@ -12,7 +12,7 @@ namespace Maeda.EditorTools
     /// </summary>
     public static class Review
     {
-        static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "tickets", "shop_1", "book" };
+        static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "kitchen_tea", "coach_glass", "play_2", "tickets", "shop_1", "book" };
 
         public static void Render()
         {
@@ -154,6 +154,15 @@ namespace Maeda.EditorTools
                 catch (Exception e) { result = "error " + (e.InnerException ?? e); }
                 log.AppendLine(day + " " + result);
             }
+            string tea;
+            try
+            {
+                PlayerPrefs.DeleteAll(); ForgetPictures(type.Assembly);
+                EditorSceneManager.OpenScene(GameSetup.MainScene, OpenSceneMode.Single);
+                tea = (string)type.GetMethod("TeaCheck").Invoke(new GameObject("Game").AddComponent(type), null);
+            }
+            catch (Exception e) { tea = "error " + (e.InnerException ?? e); }
+            log.AppendLine("tea " + tea);
             File.WriteAllText("Logs/Review/bot.txt", log.ToString()); File.WriteAllText("Logs/Review/bot_day20.txt", trace.ToString());
         }
 

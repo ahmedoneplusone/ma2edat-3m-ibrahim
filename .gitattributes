@@ -375,3 +375,4 @@ Assets/_Game/Resources/Audio/Music/menu2.ogg binary -filter -lfs
 # The customers, cut into parts
 Assets/_Game/Resources/Art/Guest/*.png binary -filter -lfs
 Tools/guests/atlas/*.png binary -filter -lfs
+Assets/_Game/Resources/Audio/Sfx/whistle.ogg binary -filter -lfs

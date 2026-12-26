@@ -842,13 +842,15 @@ namespace Maeda
             public int fill;                 // the filling it gives a sandwich
             public bool unlocked;
             public float fxT, pulse;
+            public float y, k = 1f;          // the middle of its burner, and how large it stands there
+            public float PanY => y + 10.5f * k;
 
         }
 
         class PrepPlate
         {
-            public float x, y;
-            public float FoodY => y - FoodUp;
+            public float x, y, k;              // k: the back pair stands a little farther away
+            public float FoodY => y - FoodUp * k;
             public SpriteRenderer plate, food, serve;
             public Item content;              // null = empty
             public bool open, matched, wasMatched;
@@ -873,15 +875,13 @@ namespace Maeda
         int _selected;
         Cooker _boil, _taameya, _fries;
         readonly List<Station> _stations = new List<Station>();
-        SpriteRenderer _bin, _basket, _cook, _ladleFront, _wall, _kettle, _cheese, _cartBand, _plateGhost, _plateLock;
+        SpriteRenderer _bin, _basket, _cook, _robe, _ladleFront, _wall, _kettle, _cheese, _cartBand, _plateGhost, _plateLock;
         readonly SpriteRenderer[] _cartBands = new SpriteRenderer[6];
         SpriteRenderer _cartFringe, _cartLampLeft, _cartLampRight;
         SpriteRenderer _feature, _featureArt, _featureLabel;
         SpriteRenderer _coachSkip;
         SpriteRenderer _hintArrow;
         bool _coaching;
-        SpriteRenderer _reserveBg, _reserveKettle, _reserveTag;
-        Dial _reserveBar;
         ReserveKettle _reserve = new ReserveKettle();
         SpriteRenderer _tagFoul, _tagTea;
         int _zeitStation, _foulStation;
@@ -892,8 +892,10 @@ namespace Maeda
         // button.plate in the browser: 134.2 by 58.11 at 205.28, 350.67 and 496.06 with the top on 196.94, so the
         // centres are 272.38, 417.77 and 563.16 and the row's middle line is 226. The port had 142.3 by 55.1 on
         // 268.4, 422 and 575.6, eight too wide, three short and up to 12 out along the row.
-        // Ahmed's layout: the plates two by two in the middle of the worktop, on the wooden board drawn in Kit/counter.
-        static readonly Vector2[] PlateSpot = { new Vector2(431f, 214f), new Vector2(555f, 214f), new Vector2(431f, 263f), new Vector2(555f, 263f) };
+        // Ahmed's layout (concept 1, 26 Dec 2026): one level table seen a little from above. From the left the ful pot on its
+        // stool, the bread, the tea glasses, the two bottles; the plates two by two on the wooden board; the steel tray in
+        // front of it with the greens and the two big dishes; the gas hob with its four burners at the right.
+        static readonly Vector3[] PlateSpot = { new Vector3(443f, 217f, .92f), new Vector3(549f, 217f, .92f), new Vector3(440f, 261f, .98f), new Vector3(558f, 261f, .98f) };
         // The web's plate row sits at 51.2% to 69.1% of the play area, so 200 to 269 in our 390 tall space, and a
         // plate there is 63 design units tall (measured off the web's own play screen). Ours was at 292 to 330
         // and 40 tall, which put the whole row below the counter and made the ring impossible to place.
@@ -940,16 +942,16 @@ namespace Maeda
         // (55.7, 224.27), so its centre is 115.72, 280.62 and its bottom sits on 336.97 with every other station.
         // The 118 by 127 this replaces was fitted to the rim's pixels in a screenshot, which is why it stood 6.97
         // units high and 14.3 too tall against the element the browser actually lays out.
-        const float FoulW = 106f, FoulH = 102f, FoulCx = 127f, FoulCy = 303f;   // its foot on its burner's grate
+        const float FoulW = 106f, FoulH = 102f, FoulCx = 127f, FoulCy = 303f;   // its foot on the stool
 
         // The web game's .kitchen band: bottom 7.5%, height 36% of 390, so it runs from y 221 to y 361.
         // the web's counter band: its flat top edge measured on the web's own play screen at design y 197
         // (50.5% of the 390 design height), with its dark lip 197 to 201.5 and the front lip at 361
-        const float CounterTop = 180f, CounterBottom = 366f;
+        const float CounterTop = 178f, CounterBottom = 366f;
         // the rest of the stack, in design units on the 390 height, straight off the stylesheet:
         // .playing .table height 49.5% = 197..390, border-top 1.4em = 5.46, :after cart band 24% of the table
         // = 46.3 tall, .playing .table b motto height 20% of the table with font-size 6.05em = 23.6
-        const float TableTop = 180f, TableH = 210f, CartBandH = 24f;
+        const float TableTop = 178f, TableH = 212f, CartBandH = 24f;
         // The customers' feet stand on the counter line. This used to read 302, a number from the layout before the
         // kitchen was moved into the web's own coordinates: at 302 every customer stood behind the counter band and
         // the whole figure was hidden, which is why the counter looked empty even when the compositor worked.
@@ -962,11 +964,13 @@ namespace Maeda
         // 225.59. The 330 this replaces put all five of them, their bars and the pot 6.97 units high.
         const float StationBottom = 363f;
         const float TagY = 352f;                                  // the middle of a station's note (empty, filling, clean me)
-        // The front row from the left: ful, bread (Ahmed, 25 Dec 2026: the second thing after the ful pot), fries, the free
-        // place, eggs, kettle, falafel. While the free place is empty the fries stand in the middle of the gap.
-        const float BreadX = 252f, SpareX = 477f, FalafelX = 772f, EggX = 589f;
-        float FriesX => SpareUsed ? 363f : 420f;
-        const float DishY = 246f, FriesDishX = 247f, FalafelDishX = 772f;
+        // The four burners of the hob, its lines running away from the player: frying at the back, boiling in front.
+        const float HobBack = 243f, HobFront = 320f, HobBackK = .88f, HobFrontK = .97f;
+        const float FriesX = 667.5f, FalafelX = 753.7f, EggX = 700.4f;
+        const float FeatureK = .76f, BreadX = 244f, BreadY = 311f, SauceY = 232f, FeatureX = 251f, FeatureY = 212f;
+        // the steel tray: lettuce and tomatoes on its left, falafel and fries on its right
+        const float TrayY = 324f, LettuceX = 348f, TomatoX = 425f, TrayW = 72f, TrayH = 43.2f;
+        const float DishY = 328f, FalafelDishX = 508f, FriesDishX = 597f, DishK = .78f;
         const int Front = 13;                                     // what stands on the stove is drawn over the plates behind it
 
         // Everything on the cart's worktop lives under _kit, drawn a little smaller (KitScale) around the worktop's back
@@ -996,8 +1000,8 @@ namespace Maeda
             _street = Spr(_playRoot, "Web/lane0", OWall);
             // the SVG's road strip: rect y 387 height 63 in a 450 viewBox, which the browser measures at 196.15
             // by 32.3, and the 8 per cent wash over the whole 390 unit stage, measured at -2.26 by 199.95
-            Block(_playRoot, StreetX, 196.15f, StreetW, 32.3f, Hex(0x724748), OWall + 1);
-            Block(_playRoot, StreetX, -2.26f, StreetW, 199.95f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
+            Block(_playRoot, StreetX - 200f, 196.15f, StreetW + 400f, 32.3f, Hex(0x724748), OWall + 1);
+            Block(_playRoot, StreetX - 200f, -402.26f, StreetW + 400f, 599.95f, new Color(1f, 0.694f, 0.149f, 0.08f), OWall + 2);
             PlaceStreet();
             // The bunting over the street. #street's SVG draws a wire across the top with 17 flags on it (the groups
             // in src/cairo.ts, three stripes each: #dc3829, #fff, #24212c), and the port had none of them: the lane
@@ -1054,11 +1058,15 @@ namespace Maeda
             // (object-fit contain letterboxes the 497 by 700 art), so the picture's centre is 94.516, 203.453.
             // Stretching to 191.49 by 269.80 made him 1.3% too big and 2.7 units high, which is why his cap read
             // about seven units above the web's frame: the rest of that gap is the breathing phase of both.
-            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), 94.516f, 221f, 189.047f, 266.25f);
+            _cook = Stretch(Spr(_playRoot, "Web/host", OCook + 1), CookX, CookY, 189.047f, CookH);
+            // his robe and apron go on down past the cart's front board and out of the screen, on a tablet too
+            _robe = Spr(_playRoot, "Kit/host_robe", OFront + 4);
+            Stretch(_robe, CookX, CookY - CookH / 2f + (668f + 230f) * CookH / 700f, 617f * CookH / 700f, 460f * CookH / 700f);
+            _robe.transform.SetParent(_cook.transform, true);
             // .cookHost.ladleFront is the same picture again, clipped to polygon(21% 42%, ... 30.5% 49%) so only the
             // ladle and the hand holding it draw in front of the pot. Web/host_ladle is that art with the clip baked
             // in, drawn at the same box and above the station layer.
-            _ladleFront = Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), 94.516f, 221f, 189.047f, 266.25f);
+            _ladleFront = Stretch(Spr(_playRoot, "Web/host_ladle", OCookFront), CookX, CookY, 189.047f, CookH);
             // TickCook breathes him from _cookHome/_cookScale every frame, and CookPose is their only other
             // writer: it returns early while the cheer and upset poses are still missing, which left both at
             // zero and shrank him to nothing on the first frame after he was placed.
@@ -1106,8 +1114,8 @@ namespace Maeda
             AddStation("Stations/station_salad", 402f, 236f, 0.48f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
             AddStation("Web/tahini_art", 656f, 254f, 0.05f, () => _def != null && _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
             AddStation("Web/chili_art", 702f, 254f, 0.05f, () => _def != null && _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
-            Center(_stations[3].sr, 322f, 238f, 78);
-            Center(_stations[4].sr, 348f, 238f, 78);
+            Center(_stations[3].sr, 326f, SauceY, 70);
+            Center(_stations[4].sr, 347f, SauceY, 70);
             _friesDish = BuildDish(_fries, "fries", FriesDishX);
             _falafelDish = BuildDish(_taameya, "falafel", FalafelDishX);
             _tomato = BuildTray(Topping.Tomato, "tomatoes", "tomato_art");
@@ -1125,18 +1133,9 @@ namespace Maeda
             // browser on the web's own markup. It was at 126..210 by 252..330.
             _bin = Stretch(Spr(_kit, "Web/basket", OStation), 232.03f, 301.83f, 102.41f, 70.27f);
             _bin.gameObject.SetActive(false);
-            _basket = Stretch(Spr(_kit, "Web/basket", OStation + Front), BreadX, 330f, 104f, 70f);
+            _basket = Stretch(Spr(_kit, "Web/basket", OStation + Front), BreadX, BreadY, 102f, 68.6f);
             AddHit(Layer.Play, _basket, TapBasket);
-            _lid = Spr(_kit, "Web/kettle_lidOnly", OStation + Front + 2);
-            _kettle = Stretch(Spr(_kit, "Web/kettle", OStation), 753.5f, 266.82f, 84.63f, 84.63f);
-            _kettle.sortingOrder = OStation + Front + 1;
-            AddHit(Layer.Play, _kettle, TapKettle, () => _def != null && _def.tea, 0, 5);
-            _reserveBg = Spr(_kit, null, OStationTop + 2);
-            _reserveBg.sprite = RoundedSprite(50, 15, 7.5f, Hex(0xfff3cf), Hex(0xffdf96), null, 0, Hex(0x5a2a10), 1.4f);
-            _reserveKettle = Fit(Spr(_kit, "Web/kettle", OStationTop + 1), SpareX, 325f, 44f, 44f);
-            _reserveTag = Spr(_kit, "Text/reserve_empty", OStationTop + 3);
-            _reserveBar = MakeDial(_kit, 0f, 0f, 17f, OStationTop + 4);
-            AddHit(Layer.Play, _reserveKettle, TapReserve, () => _expanded && _def != null && _def.tea, 3, 9f);
+            BuildTea();
             // The station tags are baked from the live page's own .tag elements rather than drawn from a formula:
             // the browser's rects are 40.89 wide for فول, 46.48 for عيش, 61.14 for بطاطس and 71.33 for اغلي الميّه,
             // all 17.89 tall, top 329.78, bottom 347.67. The old arithmetic (size * letters * 0.62) came out 1.6 to
@@ -1152,16 +1151,14 @@ namespace Maeda
             _fries.tag = Spr(_kit, "Text/tag_clean", OStationTop + Front);
             _boil.tag = Spr(_kit, "Text/tag_clean", OStationTop + Front);
             _taameya.tag = Spr(_kit, "Text/tag_clean", OStationTop + Front);
-            _steam = new SpriteRenderer[6];
+            _steam = new SpriteRenderer[10];      // three over the ful, three over the kettle, two over each glass
             for (int i = 0; i < _steam.Length; i++)
             {
-                _steam[i] = Spr(_kit, null, OStationTop - 1);
+                _steam[i] = Spr(_kit, null, i < 3 ? OStationTop - 1 : OStationTop + Front);
                 _steam[i].sprite = SteamSprite();
                 _steam[i].enabled = false;
             }
             _foulSlots = Slots(7);
-            _teaSlots = Slots(2);
-            foreach (var dot in _teaSlots) dot.sortingOrder += Front + 2;
             foreach (var dot in _foulSlots) dot.sortingOrder += 1;
             _foulBar = MakeDial(_kit, FoulCx, 318f, 27f, OStationTop);
             _teaBar = MakeDial(_kit, 0f, 0f, 23f, OStationTop + Front);
@@ -1171,8 +1168,9 @@ namespace Maeda
             _cheese = Place(_kit, "Dishes/cheese", 700f, 236f, 44f, OStation);
             AddHit(Layer.Play, _cheese, TapCheese, () => _def != null && _def.cheese);
 
-            // Featured dishes sit on the cart's lower rail, clear of the worktop and all ingredient hit targets.
-            _feature = Slice(_playRoot, "btn_orange", SpareX, 325f, 108f, 58f, OStationTop);
+            // the dish of the day, in the free corner beside عم إبراهيم, over the tea glasses
+            _feature = Slice(_playRoot, "btn_orange", FeatureX, FeatureY, 108f, 58f, OStationTop);
+            _feature.transform.localScale = Vector3.Scale(_feature.transform.localScale, new Vector3(FeatureK, FeatureK, 1f));
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
             AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 4f);
@@ -1189,9 +1187,9 @@ namespace Maeda
             {
                 // the front pair is drawn whole over the back pair: ring, plate, food
                 int over = i < 2 ? 0 : 4;
-                var p = new PrepPlate { x = PlateSpot[i].x, y = PlateSpot[i].y };
-                p.plate = Stretch(Spr(_kit, "Web/plate", OPlate + over), p.x, p.y, PlateBoxW, PlateBoxH);
-                Shade(p.plate, p.x, p.y + 19f, 104f);
+                var p = new PrepPlate { x = PlateSpot[i].x, y = PlateSpot[i].y, k = PlateSpot[i].z };
+                p.plate = Stretch(Spr(_kit, "Web/plate", OPlate + over), p.x, p.y, PlateBoxW * p.k, PlateBoxH * p.k);
+                Shade(p.plate, p.x, p.y + 19f * p.k, 104f * p.k);
                 p.food = new GameObject("food").AddComponent<SpriteRenderer>();
                 p.food.transform.SetParent(_kit, false);
                 p.food.sortingOrder = OPlate + 1 + over;
@@ -1210,7 +1208,7 @@ namespace Maeda
 
             }
             // the fourth plate's place, waiting for the bigger cart
-            _plateGhost = Stretch(Spr(_kit, "Web/plate", OPlate + 4), PlateSpot[3].x, PlateSpot[3].y, PlateBoxW, PlateBoxH);
+            _plateGhost = Stretch(Spr(_kit, "Web/plate", OPlate + 4), PlateSpot[3].x, PlateSpot[3].y, PlateBoxW * PlateSpot[3].z, PlateBoxH * PlateSpot[3].z);
             _plateGhost.color = new Color(.42f, .24f, .12f, .38f);
             _plateLock = Center(Spr(_kit, "Kit/lock", OPlate + 5), PlateSpot[3].x, PlateSpot[3].y - 4f, 22f);
             _discardHint = Spr(_playRoot, "Text/hold_discard", OBubble + 3);
@@ -1241,9 +1239,11 @@ namespace Maeda
             for (int i = 0; i < _cartBands.Length; i++) _cartBands[i] = Spr(_playRoot, "Web/cart-front", OFront + 1);
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Center(Spr(_playRoot, "Text/band_motto", OFront + 3), W / 2f, H - CartBandH / 2f + .5f, 17f);
-            foreach (var (item, x, y, w) in new[] { (_basket, BreadX, 359f, 104f), 
-                (_stations[3].sr, 322f, 275f, 34f), (_stations[4].sr, 348f, 275f, 34f), (_tomato.art, GreensX, 234f, 84f), (_lettuce.art, GreensX, 285f, 84f),
-                (_friesDish.plate, FriesDishX, 271f, 92f), (_falafelDish.plate, FalafelDishX, 271f, 92f) }) Shade(item, x, y, w);
+            foreach (var (item, x, y, w) in new[] { (_basket, BreadX, BreadY + 29f, 106f), (_stations[_foulStation].sr, FoulCx, 353f, 104f),
+                (_stations[3].sr, 326f, SauceY + 31.5f, 34f), (_stations[4].sr, 347f, SauceY + 31.5f, 34f), (_tomato.art, TomatoX, TrayY + 18f, 74f), (_lettuce.art, LettuceX, TrayY + 18f, 74f),
+                (_friesDish.plate, FriesDishX, DishY + 25f * DishK, 96f * DishK), (_falafelDish.plate, FalafelDishX, DishY + 25f * DishK, 96f * DishK) }) Shade(item, x, y, w);
+            // the ful pot's own little stool, in front of the cart
+            Stretch(Spr(_kit, "Kit/stool", OFront + 5), FoulCx, 334f + 94f, 160f, 188f);
             BuildStove();
             AspectAudit();
         }
@@ -1321,9 +1321,13 @@ namespace Maeda
             if (_street == null) return;
             int zone = Mathf.Clamp(_def == null ? 0 : _def.hood, 0, 6);
             var art = Art("Web/lane" + zone) ?? Art("Web/lane0");
-            if (art != null) _street.sprite = art;
-            if (_street.sprite == null) return;
-            Stretch(_street, StreetX + StreetW / 2f, StreetY + StreetH / 2f, StreetW, StreetH);
+            if (art == null) return;
+            _street.sprite = art;
+            // the lane keeps its own shape and stands on the road's edge; whatever is taller goes out at the top. On a tablet
+            // it is large enough to fill the picture up to the top edge.
+            float shape = art.bounds.size.y / art.bounds.size.x, spare = _cam == null ? 0f : Mathf.Max(0f, _cam.orthographicSize / U - H / 2f);
+            float foot = StreetY + StreetH, wide = Mathf.Max(StreetW, (foot + spare + 2f) / shape);
+            Stretch(_street, StreetX + StreetW / 2f, foot - wide * shape / 2f, wide, wide * shape);
         }
 
         SpriteRenderer _ring, _ringGreen, _pin;
@@ -1752,6 +1756,7 @@ namespace Maeda
 
         /// <summary>Idle life for the hero: slow breathing, and a head shake while he is upset.</summary>
         float _cookSway, _cookJoy, _blinkAt = -1f;
+        const float CookX = 94.516f, CookY = 221f, CookH = 266.25f, CookFoot = 394f;
 
         /// <summary>He blinks every few seconds, now and then twice (art approved by Ahmed, 2026-12-24).</summary>
         void Blink(float t)
@@ -1770,7 +1775,8 @@ namespace Maeda
             if (_cook == null) return;
             float t = Now;
             Blink(t);
-            _cook.transform.localScale = new Vector3(_cookScale.x, _cookScale.y * (1f + 0.012f * Mathf.Sin(t * 2.3f)), 1f);
+            float breath = 0.005f * Mathf.Sin(t * 2.3f);
+            _cook.transform.localScale = new Vector3(_cookScale.x, _cookScale.y * (1f + breath), 1f);
             float shake = _upsetUntil > t ? Mathf.Sin(t * 38f) * 0.025f * Mathf.Clamp01((_upsetUntil - t) / 0.5f) : 0f;
             // lean: snaps out in 0.08 s, eases back over 0.45 s
             _leanT += ReviewNow >= 0f ? 1f / 30f : Time.deltaTime;
@@ -1781,8 +1787,11 @@ namespace Maeda
             float sway = .7f * Mathf.Sin(t * 1.25f) + (cheering ? 2.6f * Mathf.Sin(t * 13f) : 0f) + (upset ? -2.2f : 0f);
             float joy = cheering ? .1f * Mathf.Abs(Mathf.Sin(t * 7.5f)) : 0f;
             _cookSway = Mathf.Lerp(_cookSway, sway, .25f); _cookJoy = Mathf.Lerp(_cookJoy, joy, .4f);
-            _cook.transform.localRotation = Quaternion.Euler(0f, 0f, _lean * k + _cookSway);
-            _cook.transform.localPosition = _cookHome + new Vector3(shake - 0.02f * k * _lean / 9f, _cookJoy + _leanHop * Mathf.Sin(Mathf.Clamp01(_leanT / 0.3f) * Mathf.PI), 0f);
+            // his robe goes on out of the screen, so he turns about his feet and not about his chest
+            var turn = Quaternion.Euler(0f, 0f, (_lean * k + _cookSway) * .3f);
+            Vector3 foot = D(CookX, CookFoot), up = _cookHome - foot; up.y *= 1f + breath;
+            _cook.transform.localRotation = turn;
+            _cook.transform.localPosition = foot + turn * up + new Vector3(shake - 0.02f * k * _lean / 9f, _cookJoy + _leanHop * Mathf.Sin(Mathf.Clamp01(_leanT / 0.3f) * Mathf.PI), 0f);
             if (_upsetUntil > 0f && t > _upsetUntil) { _upsetUntil = -1f; if (_cheerUntil < 0f) CookPose("point"); }
         }
 
@@ -1801,29 +1810,7 @@ namespace Maeda
             Fx.Pop(_cook.transform, 0.05f, 0.3f);
         }
 
-        SpriteRenderer[] _steam, _foulSlots, _teaSlots;
-        SpriteRenderer _lid;
-        // right of the egg pot, on the same row; the second upgrade brings the bigger kettle that pours two
-        bool BigKettle => Upgrades.TeaBatch > 1;
-        float TeaHeight => BigKettle ? 71f : 63f;
-        float TeaX => 674f;
-        float TeaY => PanY + .5f - TeaHeight * .47f;
-        float TeaScale => TeaHeight / 89.09f;
-
-        static readonly AnimationCurve LidAngle = new AnimationCurve(new Keyframe(0, 0), new Keyframe(.19f, 7),
-            new Keyframe(.32f, 1), new Keyframe(.5f, 0), new Keyframe(.72f, -8), new Keyframe(.88f, -2), new Keyframe(1, 0));
-        void AnimateKettle()
-        {
-            if (_reserveKettle != null)
-                _reserveKettle.transform.localRotation = Quaternion.Euler(0, 0,
-                    _reserve.Remaining > 0f ? Mathf.Sin(_clock * 23f) * 5f : 0f);
-            if (_cups <= 0) return;
-            float angle = LidAngle.Evaluate(Mathf.Repeat(_clock / .62f, 1));
-            var rot = Quaternion.Euler(0, 0, angle);
-            var pivot = new Vector3(.057f, -.01f, 0) * (TeaHeight * U);
-            _lid.transform.localRotation = rot;
-            _lid.transform.localPosition = D(TeaX - angle * .15f, TeaY - Mathf.Abs(angle) * .38f) + pivot - rot * pivot;
-        }
+        SpriteRenderer[] _steam, _foulSlots;
         float _steamTime;
         static Sprite _wisp;
 
@@ -1852,22 +1839,24 @@ namespace Maeda
             _steamTime = Mathf.Repeat(_steamTime + dt, 1.8f);
             for (int i = 0; i < _steam.Length; i++)
             {
-                bool tea = i >= 3;
                 var sr = _steam[i];
-                sr.enabled = tea ? _cups > 0 : _beans > 0;
+                var glass = i >= 6 ? _glasses[(i - 6) / 2] : null;
+                sr.enabled = glass != null ? glass.there && glass.air <= 0f : i >= 3 ? KettleSteams : _beans > 0;
                 if (!sr.enabled) continue;
                 int k = i % 3;
-                float t = Mathf.Repeat(_steamTime / 1.8f + k / 3f, 1);
-                float x = tea ? TeaX + (k == 0 ? -36 : k == 1 ? -13 : 25) * TeaScale : FoulCx + (k - 1) * 13;
-                float y = tea ? TeaY + (k == 0 ? 0 : -6) : 262;
-                sr.transform.localPosition = D(x + Mathf.Sin(t * 6.283f) * 2, y - t * 12);
-                sr.transform.localScale = new Vector3(k == 1 ? -U : U, U * (.65f + t * .55f), 1);
-                sr.color = new Color(1, .98f, .94f, .85f * Mathf.Sin(t * Mathf.PI));
+                float t = Mathf.Repeat(_steamTime / 1.8f + (glass != null ? i * .43f : k / 3f), 1);
+                bool tea = i >= 3;
+                float x = glass != null ? glass.x + (i % 2 == 0 ? -5f : 4f) : tea ? TeaX + (k == 0 ? -36 : k == 1 ? -13 : 25) * TeaScale : FoulCx + (k - 1) * 13;
+                float y = glass != null ? GlassY - GlassH * .42f : tea ? TeaY + (k == 0 ? 0 : -6) : 262;
+                float size = glass != null ? .55f : 1f;
+                sr.transform.localPosition = D(x + Mathf.Sin(t * 6.283f) * 2, y - t * 12 * size);
+                sr.transform.localScale = new Vector3((k == 1 ? -U : U) * size, U * (.65f + t * .55f) * size, 1);
+                sr.color = new Color(1, .98f, .94f, (glass != null ? .7f : .85f) * Mathf.Sin(t * Mathf.PI));
             }
         }
 
         Dial _foulBar, _teaBar;
-        int _beans, _cups;
+        int _beans;
         float _refill, _heat;
 
         SpriteRenderer[] Slots(int capacity)
@@ -1895,14 +1884,18 @@ namespace Maeda
         Cooker MakeCooker(string name, string art, int fill)
         {
             var c = new Cooker { name = name, fill = fill, slots = Slots(4) };
-            c.pot = Spr(_kit, art, OStation + Front);
-            c.overlay = Spr(_kit, null, OStation + Front + 1);
-            foreach (var dot in c.slots) dot.sortingOrder += Front + 1;
+            // the back pair of the hob is drawn behind the front pair
+            bool back = fill != Fill.Egg; int order = back ? OStation + 8 : OStation + Front;
+            c.potX = fill == Fill.Egg ? EggX : fill == Fill.Fries ? FriesX : FalafelX;
+            c.y = back ? HobBack : HobFront; c.k = back ? HobBackK : HobFrontK;
+            c.pot = Spr(_kit, art, order);
+            c.overlay = Spr(_kit, null, order + 1);
+            foreach (var dot in c.slots) dot.sortingOrder = order + 3;
             if (fill == Fill.Egg)
                 c.shells = new[] { Spr(_kit, "Web/rawEgg", OStation + Front + 1), Spr(_kit, "Web/rawEgg", OStation + Front + 1) };
             c.bar = MakeDial(_kit, 0f, 0f, 24f, OStationTop + Front);
-            AddHit(Layer.Play, c.potX - 52f, StationBottom - 74f, 104f, 78f, () => TapCooker(c), () => c.unlocked, 3);
-            _hits[_hits.Count - 1].rect = () => new UnityEngine.Rect((c.potX - 52f) * U, (H - StationBottom - 4f) * U, 104f * U, 78f * U);
+            c.bar.Place(c.potX - 37f * c.k, c.y - 45f * c.k);
+            AddHit(Layer.Play, c.potX - 46f * c.k, c.y - 54f * c.k, 92f * c.k, 78f * c.k, () => TapCooker(c), () => c.unlocked, 3);
             return c;
         }
 
@@ -1941,25 +1934,23 @@ namespace Maeda
             return tray;
         }
 
-        const float GreensX = 668f;
-
-        void ResetTray(Tray tray, bool open, float y)
+        void ResetTray(Tray tray, bool open, float x)
         {
             tray.open = open;
-            tray.x = GreensX; tray.y = y;
+            tray.x = x; tray.y = TrayY;
             tray.timer = 0;
             tray.left = Upgrades.GreensCapacity;
             tray.art.gameObject.SetActive(open);
             tray.tag.gameObject.SetActive(open);
-            Stretch(tray.art, tray.x, y, 80f, 48f);
-            tray.bar.Place(tray.x, y - 1f);
+            Stretch(tray.art, tray.x, tray.y, TrayW, TrayH);
+            tray.bar.Place(tray.x, tray.y - 1f);
             RefreshTray(tray);
         }
 
         void RefreshTray(Tray tray)
         {
             tray.bar.Show(tray.open && tray.timer > 0);
-            ShowSlots(tray.slots, tray.x, tray.y + 17.5f, tray.open ? Upgrades.GreensCapacity : 0, tray.left);
+            ShowSlots(tray.slots, tray.x, tray.y + 15.8f, tray.open ? Upgrades.GreensCapacity : 0, tray.left);
             if (!tray.open) return;
             tray.art.color = tray.left == 0 ? new Color(.56f, .56f, .56f, .65f) : Color.white;
             bool note = tray.timer <= 0 && tray.left == 0;
@@ -2052,8 +2043,8 @@ namespace Maeda
             // whether or not the day's menu asks for tea, so it is not gated here either
             if (_kettle != null) _kettle.gameObject.SetActive(true);
             if (_cheese != null) _cheese.gameObject.SetActive(_def.cheese);
-            _beans = Upgrades.FoulCapacity; _cups = 0; _heat = _refill = 0;
-            _reserve = new ReserveKettle();
+            _beans = Upgrades.FoulCapacity; _heat = _refill = 0;
+            ResetTea();
             bool hasFeature = _def.featured != null;
             _feature.gameObject.SetActive(hasFeature);
             _featureArt.gameObject.SetActive(hasFeature);
@@ -2062,16 +2053,14 @@ namespace Maeda
             {
                 _featureArt.sprite = Art("Special/" + _def.featured);
                 _featureLabel.sprite = Art("Kit/w_sp_" + _def.featured);
+                Fit(_featureArt, FeatureX, FeatureY - 11f * FeatureK, 78f * FeatureK, 40f * FeatureK);
+                Fit(_featureLabel, FeatureX, FeatureY + 15.5f * FeatureK, 92f * FeatureK, 20f * FeatureK);
             }
-            _spareFor = null;
             Steam(0);
             RefreshSupplies();
             // every station has its own place from the first day, so the hands learn it once
-            ResetTray(_tomato, _def.n >= 3, 212f);
-            ResetTray(_lettuce, _def.n >= 19, 263f);
-            _fries.potX = FriesX; _taameya.potX = FalafelX; _boil.potX = EggX;
-            foreach (var c in new[] { _fries, _boil, _taameya }) c.bar.Place(c.potX - 37f, 298f);
-            LayClamps();
+            ResetTray(_tomato, _def.n >= 3, TomatoX);
+            ResetTray(_lettuce, _def.n >= 19, LettuceX);
             foreach (var d in new[] { _friesDish, _falafelDish }) { d.count = 0; d.plate.gameObject.SetActive(d.pan.unlocked); RefreshDish(d); }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(false);
@@ -2123,7 +2112,7 @@ namespace Maeda
                 }
                 // the web's div.food is a fixed box over the plate and its picture is fitted inside it
                 var fb = p.food.sprite.bounds.size;
-                float fk = FoodZoom(p.food.sprite.name) * (it.kind == Kind.Dish && it.dish == DishKind.Foul ? 1.25f : 1f) * Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U));
+                float fk = FoodZoom(p.food.sprite.name) * (it.kind == Kind.Dish && it.dish == DishKind.Foul ? 1.25f : 1f) * Mathf.Min(FoodBoxW / (fb.x / U), FoodBoxH / (fb.y / U)) * p.k;
                 p.food.transform.localScale = Vector3.one * fk;
                 p.food.transform.localPosition = D(p.x, p.FoodY) - p.food.sprite.bounds.center * fk;     // some pictures hang from a corner
             }
@@ -2142,14 +2131,14 @@ namespace Maeda
                 if (_pin != null) _pin.gameObject.SetActive(pinned);
                 if (showRing && liveRing != null)
                 {
-                    Center(liveRing, ringOn.x, ringOn.y, 2f * (RingAy + RingGlowEdge));
+                    Center(liveRing, ringOn.x, ringOn.y, 2f * (RingAy + RingGlowEdge) * ringOn.k);
                     liveRing.sortingOrder = ringOn.plate.sortingOrder - 1;
                     _pin.sortingOrder = OPlate + 6;
                     _pin.gameObject.SetActive(pinned);
                     // the arrow's own bob, on its own transform: the plate, the ring and the food never move
                     float bob = PinBob * (0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * Now / PinLoop));
                     if (_pinTop) bob = PinBob;
-                    Center(_pin, ringOn.x, ringOn.y - PinUp - bob, PinH + 4f);
+                    Center(_pin, ringOn.x, ringOn.y - PinUp * ringOn.k - bob, PinH + 4f);
                     if (Now < 1.5f)
                         Debug.Log("[Maeda] ring: plate " + ringOn.x + " bounds " + liveRing.bounds
                             + " plate bounds " + ringOn.plate.bounds + " ring scale " + liveRing.transform.localScale);
@@ -2239,14 +2228,14 @@ namespace Maeda
         }
 
         /// <summary>The bottom of the pan's picture box. The pan itself ends higher in it, the egg pot most of all, and that is what stands on the grate.</summary>
-        float PanFoot(Cooker c) => PanY + StationArtH * (c == _boil ? .122f : .052f);
+        static float PanFoot(Cooker c) => c.PanY + StationArtH * c.k * (c.fill == Fill.Egg ? .122f : .052f);
 
         void RefreshCooker(Cooker c)
         {
             c.pot.gameObject.SetActive(c.unlocked);
             bool stocked = c.unlocked && (c.state == CookState.Ready || c.state == CookState.Cooking);
-            float foot = PanFoot(c);
-            ShowSlots(c.slots, c.potX, c == _boil ? 339f : 344f, stocked ? c.batch : 0, c.inPot);
+            float foot = PanFoot(c), artH = StationArtH * c.k, artW = StationArtW * c.k;
+            ShowSlots(c.slots, c.potX, c.PanY - (c == _boil ? 14.5f : 9.5f) * c.k, stocked ? c.batch : 0, c.inPot);
             c.tag.gameObject.SetActive(c.unlocked && c.state == CookState.Burnt);
             c.overlay.enabled = false;
             if (c.shells != null)
@@ -2256,25 +2245,25 @@ namespace Maeda
                     var shell = c.shells[i];
                     shell.enabled = c.unlocked && c.state == CookState.Idle && i < c.batch - 2;
                     if (shell.enabled)
-                        Stretch(shell, c.potX + (94.5f - i * 44 - 120) * StationArtW / 240,
-                            foot - (34 + i * 13) * StationArtH / 240, 69 * StationArtW / 240, 78 * StationArtH / 240);
+                        Stretch(shell, c.potX + (94.5f - i * 44 - 120) * artW / 240,
+                            foot - (34 + i * 13) * artH / 240, 69 * artW / 240, 78 * artH / 240);
                 }
             }
             if (!c.unlocked) { c.bar.Show(false); return; }
             string key = c == _boil ? "egg" : c == _fries ? "fries" : "falafel";
             string suffix = c.state == CookState.Idle ? "idle" : c.state == CookState.Cooking ? "cooking"
                 : c == _boil ? "ready" : c == _fries && c.inPot >= 2 ? "two" : "one";
-            Center(c.tag, c.potX, TagY, 26);
+            Center(c.tag, c.potX, c.y + 9f * c.k, 26);
             c.pot.sprite = Art("Web/" + key + suffix);
             // Original SVG batch artwork, rasterized at 320px against the pan's 240-unit viewBox.
             if (stocked && c.inPot > 0 && (c != _fries || (c.inPot >= 3 && c.state == CookState.Ready)))
             {
                 c.overlay.sprite = Art("Web/batch_" + key + (c.state == CookState.Ready ? "r" : "c") + c.inPot);
                 c.overlay.enabled = c.overlay.sprite != null;
-                Stretch(c.overlay, c.potX, foot - StationArtH / 2, StationArtW, StationArtH);
+                Stretch(c.overlay, c.potX, foot - artH / 2, artW, artH);
             }
             c.pot.color = c.state == CookState.Burnt ? Hex(0x684537) : Color.white;
-            Stretch(c.pot, c.potX, foot - StationArtH / 2f, StationArtW, StationArtH);
+            Stretch(c.pot, c.potX, foot - artH / 2f, artW, artH);
             // ready food hops to be taken, and the pan shakes in the last seconds before it burns
             float hop = 0f, tilt = 0f;
             if (c.state == CookState.Ready)
@@ -2313,102 +2302,25 @@ namespace Maeda
             Sound.Loop("cook_frying", "fry_loop", level);
         }
 
-        void RefreshReserve()
-        {
-            bool visible = _expanded && _def.tea;
-            _reserveBg.gameObject.SetActive(visible);
-            _reserveKettle.gameObject.SetActive(visible);
-            _reserveTag.gameObject.SetActive(visible);
-            _reserveBar.Show(visible && _reserve.Remaining > 0f);
-            if (!visible) { PlaceSpare(); return; }
-            _reserveBg.color = _reserve.Full ? Hex(0x8cffb0) : Color.white;
-            _reserveTag.sprite = Art("Text/reserve_" + (_reserve.Full ? "full" : _reserve.Remaining > 0f ? "boiling" : "empty"));
-            PlaceSpare();
-            Fit(_reserveTag, _reserveX, ReserveTagY, 44f * _reserveK, 13f * _reserveK);
-        }
-
-        float _reserveX = SpareX, _reserveK = 1f;
-        float ReserveTop => PipeY - BurnerGrate * _reserveK - 47f * _reserveK;      // of the spare kettle, which stands on its own small burner
-        float ReserveTagY => ReserveTop - 4.5f * _reserveK;
-        string _spareFor;
-
-        /// <summary>
-        /// What stands in the free place between the fries and the eggs: the dish of the day or, on a bigger cart, the
-        /// spare kettle. When a bigger cart has a dish of the day too, both are a size smaller and share it.
-        /// </summary>
-        void PlaceSpare()
-        {
-            bool spare = _expanded && _def.tea, dish = _def.featured != null;
-            string state = spare + " " + dish + " " + _def.featured;
-            if (_spareFor == state) return;
-            _spareFor = state;
-            float k = spare && dish ? .72f : 1f, x = spare && dish ? SpareX + 27f : SpareX;
-            _feature.transform.localScale = new Vector3(1f, 1f, 0f) * (k * 58f / KitBox["btn"].y) + Vector3.forward;
-            _feature.transform.localPosition = D(x, 325f);
-            if (dish)
-            {
-                Fit(_featureArt, x, 325f - 11f * k, 78f * k, 40f * k);
-                Fit(_featureLabel, x, 325f + 15.5f * k, 92f * k, 20f * k);
-            }
-            _reserveK = dish ? .72f : .88f; _reserveX = dish ? SpareX - 41f : SpareX;
-            float height = 47f * _reserveK;
-            Fit(_reserveKettle, _reserveX, ReserveTop + height / 2f, height, height);
-            Center(_reserveBg, _reserveX, ReserveTagY, 15f * _reserveK);
-            _reserveBar.Place(_reserveX - 24f * _reserveK, ReserveTop + 12f);
-        }
-
-        void TapReserve()
-        {
-            if (!_expanded || !_def.tea || !_reserve.Start(Upgrades.TeaTime)) { Kick(_reserveKettle); return; }
-            Sound.Play("boil", .7f);
-            RefreshReserve();
-            Fx.Pop(_reserveKettle.transform, .06f);
-        }
-
         void RefreshSupplies()
         {
-            if (_expanded && _reserve.Transfer(ref _cups, _heat, Upgrades.TeaBatch)) Sound.Play("ready", .6f);
             _tagFoul.sprite = Art("Text/tag_refill");
-            _tagTea.sprite = Art("Text/tag_" + (_heat > 0 ? "heating" : _cups > 0 ? "pour" : "tea"));
             _tagFoul.gameObject.SetActive(_refill <= 0 && _beans == 0);
-            _tagTea.gameObject.SetActive(_def.tea && !_coaching && _heat <= 0 && _cups == 0 && _def.n <= 6);      // the first days only: boil the water
-            Center(_tagFoul, FoulCx, TagY, 26);
-            FitCenter(_tagTea, TeaX + 2f, 356f, 74f);
-            bool full = _cups > 0;
-            _kettle.sprite = Art(full ? "Web/kettle_bodyOnly" : "Web/kettle");
-            Stretch(_kettle, TeaX, TeaY, TeaHeight * .95f, full ? TeaHeight : TeaHeight * .95f);
-            _lid.enabled = full;
-            Stretch(_lid, TeaX, TeaY, TeaHeight * .95f, TeaHeight);
-            _teaBar.Place(TeaX - 33f, 304f);
-            AnimateKettle();
+            Center(_tagFoul, FoulCx, TagY - 6f, 26);
             ShowSlots(_foulSlots, FoulCx, 336f, Upgrades.FoulCapacity, _beans);
-            ShowSlots(_teaSlots, TeaX + 2f, 338f, _cups > 0 ? Upgrades.TeaBatch : 0, _cups);
-            _teaBar.Show(_heat > 0);
             _foulBar.Show(_refill > 0);
-            RefreshReserve();
+            RefreshTea();
         }
 
         void TickKitchen(float dt)
         {
             Steam(dt);
-            AnimateKettle();
+            TickTea(dt);
             TickStove(dt);
             // A lesson stops the day's clock, the customers' patience and the burning, never the kitchen itself. It used to
             // run only the timer the arrow was waiting for, and a player who cooked ahead of the arrow saw a dead game.
             TickTray(_tomato, dt);
             TickTray(_lettuce, dt);
-            if (_expanded && _reserve.Remaining > 0f)
-            {
-                bool ready = _reserve.Tick(dt);
-                _reserveBar.Set(1f - _reserve.Remaining / Upgrades.TeaTime, Cooked);
-                if (ready) { RefreshSupplies(); Sound.Play("tap", .7f); }
-            }
-            if (_heat > 0)
-            {
-                _heat = Mathf.Max(0, _heat - dt);
-                _teaBar.Set(1 - _heat / Upgrades.TeaTime, Cooked);
-                if (_heat == 0) { _cups = Upgrades.TeaBatch; RefreshSupplies(); Sound.Play("tap"); }
-            }
             if (_refill > 0)
             {
                 _refill = Mathf.Max(0, _refill - dt);
@@ -2711,11 +2623,11 @@ namespace Maeda
 
         HoldDish BuildDish(Cooker pan, string key, float x)
         {
-            var d = new HoldDish { pan = pan, key = key, x = x, plate = Stretch(Spr(_kit, "Kit/big_dish", OStation), x, DishY, 112f, 56.5f) };
+            var d = new HoldDish { pan = pan, key = key, x = x, plate = Stretch(Spr(_kit, "Kit/big_dish", OStation), x, DishY, 112f * DishK, 56.5f * DishK) };
             d.heap = Spr(_kit, "Kit/heap_" + key + "_1", OStation + 1);
-            d.badge = Center(Spr(_kit, "Kit/badge", OStationTop + 2), x + 48f, 218f, 25f);
+            d.badge = Center(Spr(_kit, "Kit/badge", OStationTop + 2), x + 48f * DishK, DishY - 20f, 20f);
             d.number = new GameObject("count").transform; d.number.SetParent(_kit, false);
-            AddHit(Layer.Play, x - 58f, 196f, 112f, 82f, () => TapDish(d), () => d.pan.unlocked, 1);
+            AddHit(Layer.Play, x - 44.5f, DishY - 36f, 89f, 62f, () => TapDish(d), () => d.pan.unlocked, 1);
             return d;
         }
 
@@ -2727,8 +2639,8 @@ namespace Maeda
             Clear(d.number);
             if (!any) return;
             d.heap.sprite = Art("Kit/heap_" + d.key + "_" + Mathf.Min(8, d.count));
-            Stretch(d.heap, d.x, DishY - 15f, 112f, 73.2f);
-            Number(d.number, d.count.ToString(), d.x + 48f, 217.4f, OStationTop + 3, 15f, true);
+            Stretch(d.heap, d.x, DishY - 15f * DishK, 112f * DishK, 73.2f * DishK);
+            Number(d.number, d.count.ToString(), d.x + 48f * DishK, DishY - 20.5f, OStationTop + 3, 12f, true);
         }
 
         internal static int Collected(int inPan, int inDish) => Mathf.Clamp(DishHolds - inDish, 0, inPan);
@@ -2747,7 +2659,7 @@ namespace Maeda
             var from = pan.pot.bounds.center; var to = _playRoot.TransformPoint(D(d.x, DishY - 10f));
             for (int i = 0; i < n; i++)
             {
-                var sr = Fit(Spr(_playRoot, "Kit/heap_" + d.key + "_1", OBubble - 3), 0f, 0f, d == _friesDish ? 74f : 96f, 60f);
+                var sr = Fit(Spr(_playRoot, "Kit/heap_" + d.key + "_1", OBubble - 3), 0f, 0f, (d == _friesDish ? 74f : 96f) * DishK, 60f * DishK);
                 sr.transform.position = from + new Vector3((i - (n - 1) / 2f) * .13f, 0f, 0f);
                 Fx.Fly(sr, to, .24f + i * .05f, .7f, 1f);
             }
@@ -2951,20 +2863,6 @@ namespace Maeda
             tint.sortingOrder = order;
             tint.color = hood == 2 ? new Color(0.10f, 0.12f, 0.34f, 0.13f) : hood == 1 ? new Color(0.62f, 0.30f, 0.40f, 0.06f) : Color.clear;
             tint.gameObject.SetActive(hood != 0);
-        }
-
-        void TapKettle()
-        {
-            if (!_def.tea) return;
-            if (_heat > 0) return;
-            if (_cups == 0)
-            {
-                _heat = Upgrades.TeaTime; _teaBar.Set(0, Cooked); RefreshSupplies();
-                Sound.Play("kettle", .38f, 0f);
-                return;
-            }
-            if (ServeTea()) { _cups--; RefreshSupplies(); return; }
-            Refuse(_kettle); Say("no_tea");
         }
 
         static void Later(float seconds, Action a)
@@ -3211,6 +3109,7 @@ namespace Maeda
             _ladleFront.transform.localPosition = _cook.transform.localPosition;
             _ladleFront.transform.localRotation = _cook.transform.localRotation;
             _ladleFront.transform.localScale = _cook.transform.localScale;
+            _robe.enabled = _cook.enabled;
         }
 
         void Step(float dt)
@@ -3313,7 +3212,7 @@ namespace Maeda
             for (int i = 0; i < 30 * 12; i++) { Fx.Step(dt); Step(dt); }
             var stuck = new List<string>();
             foreach (var c in new[] { _fries, _taameya, _boil }) if (c.unlocked && c.state != CookState.Ready) stuck.Add(c.name + " " + c.state);
-            if (_def.tea && _cups == 0) stuck.Add("tea");
+            if (_def.tea && Cups == 0) stuck.Add("tea");
             if (!Mathf.Approximately(clock, _timeLeft) && _coaching) stuck.Add("the clock ran");
             string last = "";
             for (int i = 0; i < 30 * 90 && _coaching; i++)
@@ -4185,8 +4084,9 @@ namespace Maeda
 
         void EndCoach()
         {
-            if (_coaching) RememberLesson();
-            _coaching = false;
+            if (_coaching && !_teaCoach) RememberLesson();
+            if (_coaching && _def.tea && (_teaCoach || _def.n == 2)) RememberTea();
+            _coaching = _teaCoach = false;
             _hintIdle = 0f;
             if (_coachSkip != null) _coachSkip.gameObject.SetActive(false);
             if (_hintArrow != null) _hintArrow.gameObject.SetActive(false);
@@ -4298,7 +4198,7 @@ namespace Maeda
                 var b = sr.bounds;
                 return new Vector2(b.center.x / U, H - b.max.y / U + down);
             }
-            Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 44f, pl.y - PlateH / 2f + 4f);
+            Vector2 PlateTopPt(PrepPlate pl) => K(pl.x + 44f * pl.k, pl.y - PlateH * pl.k / 2f + 4f);
 
             _hintKey = ""; _waitOn = null;
             Customer c = null; int i = -1;
@@ -4306,13 +4206,13 @@ namespace Maeda
             {
                 foreach (var guest in _slots)
                 {
-                    if (guest == null || guest.arrivalId != LessonTargetArrival(_level)) continue;
-                    int wanted = WantedIndex(guest, _ => true);
+                    if (!LessonGuest(guest)) continue;
+                    int wanted = WantedIndex(guest, item => !_teaCoach || item.kind == Kind.Tea);
                     if (wanted >= 0) { c = guest; i = wanted; }
                     break;
                 }
                 if (c == null) return null;
-                foreach (var pl in _plates)
+                if (!_teaCoach) foreach (var pl in _plates)
                     if (pl.open && pl.matched && pl.content != null && WantedIndex(c, item => item.Same(pl.content)) >= 0)
                     { _hintKey = "serve"; return PlateTopPt(pl); }
             }
@@ -4328,9 +4228,9 @@ namespace Maeda
                 string recipe = Specials.Base(want.special);
                 if (recipe == "tea")
                 {
-                    if (_heat > 0) { _hintKey = "wait"; _waitOn = _kettle; return null; }
-                    _hintKey = _cups > 0 ? "feature" : "boil_tea";
-                    return Top(_cups > 0 ? _feature : _kettle, 8f);
+                    if (TeaOnItsWay) { _hintKey = "wait"; _waitOn = _kettle; return null; }
+                    _hintKey = Cups > 0 ? "feature" : "boil_tea";
+                    return Top(Cups > 0 ? _feature : _kettle, 8f);
                 }
                 foreach (var pl in _plates)
                 {
@@ -4349,8 +4249,9 @@ namespace Maeda
             }
             if (want.kind == Kind.Tea)
             {
-                if (_heat > 0) { _hintKey = "wait"; _waitOn = _kettle; return null; }
-                _hintKey = _cups > 0 ? "tea" : "boil_tea"; return Top(_kettle, 10f);
+                if (TeaOnItsWay) { _hintKey = "wait"; _waitOn = _kettle; return null; }
+                var glass = ReadyGlass();
+                _hintKey = glass != null ? "tea" : "boil_tea"; return Top(glass != null ? glass.art : _kettle, 10f);
             }
             if (want.kind == Kind.Cheese) { _hintKey = "cheese"; return Top(_cheese, 8f); }
             if (want.kind == Kind.Bread) { _hintKey = "bread"; return Top(_basket, 10f); }
@@ -4422,7 +4323,7 @@ namespace Maeda
 
         Vector2? CookerHint(Cooker ck)
         {
-            var pan = new Vector2(ck.potX, PanY - StationArtH + 18f);
+            var pan = new Vector2(ck.potX, ck.PanY + (18f - StationArtH) * ck.k);
             if (ck.state == CookState.Ready) { _hintKey = ck == _boil ? "take" : "take_pan"; return pan; }
             if (ck.state == CookState.Burnt) { _hintKey = "clean"; return pan; }
             if (ck.state == CookState.Cooking)
@@ -4439,7 +4340,7 @@ namespace Maeda
         {
             if (d.count == 0) return CookerHint(d.pan);
             _hintKey = "dish_" + d.key;
-            return new Vector2(d.x, DishY - 22f);
+            return new Vector2(d.x, DishY - 22f * DishK);
         }
 
         Vector2? DishSource(DishKind d)
@@ -4492,6 +4393,7 @@ namespace Maeda
 
         void LayoutBleed()
         {
+            PlaceStreet();
             if (_bleedWall == null || _cam == null) return;
             float visH = _cam.orthographicSize * 2f;
             float visW = visH * _cam.aspect;
@@ -4626,7 +4528,7 @@ namespace Maeda
                 PlayerPrefs.SetInt("maeda.expanded", 1);
                 for (int day = 1; day <= 8; day++) PlayerPrefs.SetInt("maeda.stars." + day, 3);
                 StartLevel(level, variant);
-                if (!_expanded || !_reserveBg.gameObject.activeSelf || _plates.FindAll(plate => plate.open).Count != 4)
+                if (!_expanded || _plates.FindAll(plate => plate.open).Count != 4)
                     throw new InvalidOperationException("Expanded screenshot did not initialize four plates and the reserve kettle.");
                 Debug.Log("[Maeda] expanded screenshot ready: four plates and reserve kettle");
                 StartScreenshotFlow();
@@ -5209,7 +5111,7 @@ namespace Maeda
                     var student = _slots[0]; PutAtCounter(student); student.gift = false; student.patience = .1f;
                     foreach (var guest in _slots) if (guest != null) guest.arrivalId = guest == student ? 0 : 2;
                     student.items = new List<Item> { Item.Teas(1) }; student.served = new bool[1];
-                    _cups = 0; _heat = 3f; _fries.state = CookState.Cooking; _fries.t = 0f;
+                    SetCups(0); _heat = 3f; _fries.state = CookState.Cooking; _fries.t = 0f;
                     BeginCoach();
                     _shiftStarted = true;
                     float timeBefore = _timeLeft;
@@ -5260,14 +5162,13 @@ namespace Maeda
                 }
                 if (flow == "reserve")
                 {
-                    if (!_expanded || !_reserve.Start(Upgrades.TeaTime)) return false;
-                    _cups = 1;
-                    _reserve.Tick(Upgrades.TeaTime);
-                    RefreshSupplies();
-                    if (!_reserve.Full || _cups != 1) return false;
-                    _cups = 0;
-                    RefreshSupplies();
-                    if (_cups == Upgrades.TeaBatch && !_reserve.Full) Debug.Log("[Maeda] reserve flow passed");
+                    // the bigger cart boils one round ahead while the glasses are still on the table
+                    if (!_expanded) return false;
+                    SetCups(1); TapKettle();
+                    TickTea(Upgrades.TeaTime);
+                    if (!_reserve.Full || Cups != 1) return false;
+                    SetCups(0); TickTea(.02f);
+                    if (Cups == Upgrades.TeaBatch && !_reserve.Full) Debug.Log("[Maeda] reserve flow passed");
                     return false;
                 }
                 Customer featured = null;

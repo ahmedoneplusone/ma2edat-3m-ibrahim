@@ -21,7 +21,7 @@ namespace Maeda.EditorTools
     {
         public const string Root = "Assets/_Game/Resources/Art/";
         // Reimport existing art when importer policy changes, not just newly added files.
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
         const float WorldPerDesignUnit = 0.01f;
         /// <summary>The cook's cut-outs: source pixels per design unit at the size he has on the play screen.</summary>
         const float CookPixelsPerUnit = 2.45f;
@@ -82,52 +82,16 @@ namespace Maeda.EditorTools
                 Blur(texture, 6.4f);
                 return;
             }
-            if (!assetPath.Contains("/Web/lane")) return;
-            var px = texture.GetPixels32();
-            int w = texture.width, h = texture.height;
-            // separable 5-tap Gaussian, sigma 1.2 px
-            float[] k = { 0.0855f, 0.2427f, 0.3435f, 0.2427f, 0.0855f };
-            var tmp = new Color32[px.Length];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float r = 0, g = 0, b = 0, a = 0;
-                    for (int i = -2; i <= 2; i++)
-                    {
-                        int sx = Mathf.Clamp(x + i, 0, w - 1);
-                        var c = px[y * w + sx];
-                        r += c.r * k[i + 2]; g += c.g * k[i + 2]; b += c.b * k[i + 2]; a += c.a * k[i + 2];
-                    }
-                    tmp[y * w + x] = new Color32((byte)Mathf.Clamp(r, 0f, 255f), (byte)Mathf.Clamp(g, 0f, 255f),
-                        (byte)Mathf.Clamp(b, 0f, 255f), (byte)Mathf.Clamp(a, 0f, 255f));
-                }
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float r = 0, g = 0, b = 0, a = 0;
-                    for (int i = -2; i <= 2; i++)
-                    {
-                        int sy = Mathf.Clamp(y + i, 0, h - 1);
-                        var c = tmp[sy * w + x];
-                        r += c.r * k[i + 2]; g += c.g * k[i + 2]; b += c.b * k[i + 2]; a += c.a * k[i + 2];
-                    }
-                    // saturate(0.86): pull 14% of the way to the luminance
-                    float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-                    px[y * w + x] = new Color32(
-                        (byte)Mathf.Clamp(lum + 0.86f * (r - lum), 0f, 255f),
-                        (byte)Mathf.Clamp(lum + 0.86f * (g - lum), 0f, 255f),
-                        (byte)Mathf.Clamp(lum + 0.86f * (b - lum), 0f, 255f),
-                        (byte)Mathf.Clamp(a, 0f, 255f));
-                }
-            texture.SetPixels32(px);
-            texture.Apply(false, false);
+            // The street behind the cart is out of focus (Ahmed, 26 Dec 2026), so the customers and the food stand out: two
+            // design units of blur, the lane pictures being about 1.46 source pixels to one, and a touch darker.
+            if (assetPath.Contains("/Web/lane")) Blur(texture, 2.9f, 1f, .94f);
         }
 
         /// <summary>
-        /// A separable Gaussian of any sigma, for the pictures that carry the street's own blur, then the same
-        /// saturate(0.86) the lane art gets.
+        /// A separable Gaussian of any sigma, for the pictures that carry the street's own blur, then how much of its
+        /// colour and of its light it keeps.
         /// </summary>
-        void Blur(Texture2D texture, float sigma)
+        void Blur(Texture2D texture, float sigma, float colour = .86f, float light = 1f)
         {
             var px = texture.GetPixels32();
             int w = texture.width, h = texture.height;
@@ -170,9 +134,9 @@ namespace Maeda.EditorTools
                     if (aa <= 0.0005f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
                     float lum = 0.2126f * rr + 0.7152f * gg + 0.0722f * bb;
                     px[y * w + x] = new Color32(
-                        (byte)Mathf.Clamp((lum + 0.86f * (rr - lum)) / aa, 0f, 255f),
-                        (byte)Mathf.Clamp((lum + 0.86f * (gg - lum)) / aa, 0f, 255f),
-                        (byte)Mathf.Clamp((lum + 0.86f * (bb - lum)) / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + colour * (rr - lum)) * light / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + colour * (gg - lum)) * light / aa, 0f, 255f),
+                        (byte)Mathf.Clamp((lum + colour * (bb - lum)) * light / aa, 0f, 255f),
                         (byte)Mathf.Clamp(aa * 255f, 0f, 255f));
                 }
             texture.SetPixels32(px);

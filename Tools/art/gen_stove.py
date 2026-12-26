@@ -83,15 +83,11 @@ def pipe():
     # one straight run; the ends go out of the picture on every phone. It is stretched sideways only.
     return svg(f'<rect x="-4" y="1.200" width="72" height="6.200" fill="url(#pipe)" stroke="{INK}" stroke-width="1.6"/><rect x="-4" y="2.700" width="72" height="1.100" fill="#fff" opacity=".7"/>', 64, 9)
 
-def clamp():
-    # the bracket that holds the pipe to the cart between two burners
-    return svg(f'<rect x="1.500" y="1" width="7" height="10.500" rx="1.800" fill="#6b7190" stroke="{INK}" stroke-width="1.500"/><rect x="2.900" y="2.200" width="1.500" height="8" rx=".7" fill="#fff" opacity=".55"/><circle cx="6" cy="6.200" r="1" fill="{INK}"/>', 10, 12.5)
-
 def pic(body): return f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="72" viewBox="-50 -36 100 72"><defs>{"".join(defs)}</defs>{body}</svg>'
 if __name__ == "__main__":
     raw = {"stove_burner": burner() + grate(False) + grate(True)}
     for f in range(6): raw[f"stove_back_{f}"] = flames(False, f, 5); raw[f"stove_front_{f}"] = flames(True, f, 5)
-    art = {k: (pic(v), 100, 72) for k, v in raw.items()}; art["stove_pipe"] = (pipe(), 64, 9); art["stove_clamp"] = (clamp(), 10, 12.5)
+    art = {k: (pic(v), 100, 72) for k, v in raw.items()}; art["stove_pipe"] = (pipe(), 64, 9)
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         for name, (s, w, h) in art.items():
