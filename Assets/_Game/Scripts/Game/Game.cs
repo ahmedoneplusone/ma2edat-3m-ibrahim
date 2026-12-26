@@ -2151,8 +2151,7 @@ namespace Maeda
         static bool IsPrefix(Item it, Item want)
         {
             if (it == null || want == null || it.kind != want.kind) return false;
-            if (it.kind == Kind.Half) return (it.fills & ~want.fills) == 0 && (it.top & ~want.top) == 0
-                && (it.fills == want.fills || it.top == Topping.None);
+            if (it.kind == Kind.Half) return (it.fills & ~want.fills) == 0 && (it.top & ~want.top) == 0;
             if (it.kind == Kind.Dish) return it.dish == want.dish && (it.top == Topping.None || it.top == want.top) && it.eggs <= want.eggs;
             return false;
         }
@@ -2177,13 +2176,12 @@ namespace Maeda
         internal static bool CanAddFilling(Item cur, int fill)
         {
             if (cur == null || cur.kind != Kind.Half) return false;
-            // Every filling goes into empty bread, egg too. Ful mixes with fries or with egg, in either order.
+            // Every filling goes into empty bread, egg too. Ful mixes with falafel or with egg, in either order.
             if (cur.fills == 0) return fill == Fill.Foul || fill == Fill.Fries || fill == Fill.Taameya || fill == Fill.Egg;
             bool eggAndFoul = (cur.fills == Fill.Foul && fill == Fill.Egg) || (cur.fills == Fill.Egg && fill == Fill.Foul);
             if (eggAndFoul) return (cur.top & ~(Topping.Tahini | Topping.Shatta)) == 0;
-            // Ful with fries is put together before its toppings.
-            if (cur.top != Topping.None) return false;
-            return (cur.fills == Fill.Foul && fill == Fill.Fries) || (cur.fills == Fill.Fries && fill == Fill.Foul);
+            // Ful and falafel go together in any order, tomato, lettuce and sauces already in or not (Ahmed, 26 Dec 2026).
+            return (cur.fills == Fill.Foul && fill == Fill.Taameya) || (cur.fills == Fill.Taameya && fill == Fill.Foul);
         }
 
         internal static Item TakePortion(int fill, Item cur, bool eggDish, bool dishes, ref int left)
@@ -2206,11 +2204,29 @@ namespace Maeda
         internal static bool CombinationRequested(Item current, int added, bool wantsMix, bool wantsFoulEgg)
         {
             if (current == null || current.kind != Kind.Half || current.fills == 0) return true;
-            if ((current.fills == Fill.Foul && added == Fill.Fries) || (current.fills == Fill.Fries && added == Fill.Foul))
+            if ((current.fills == Fill.Foul && added == Fill.Taameya) || (current.fills == Fill.Taameya && added == Fill.Foul))
                 return wantsMix;
             if ((current.fills == Fill.Foul && added == Fill.Egg) || (current.fills == Fill.Egg && added == Fill.Foul)) return wantsFoulEgg;
             return true;
         }
+
+        /// <summary>
+        /// A second filling on a sandwich that is already dressed needs an order for exactly that: ful with tomato made
+        /// for one customer must not swallow the falafel another one wants without tomato.
+        /// </summary>
+        bool MixFits(Item cur, int fill)
+        {
+            if (cur.fills == 0 || cur.top == Topping.None) return true;
+            var after = cur.Clone(); after.fills |= fill;
+            foreach (var customer in _slots)
+            {
+                if (customer == null || customer.leaving) continue;
+                for (int i = 0; i < customer.items.Count; i++)
+                    if (!customer.served[i] && MixAnswers(after, customer.items[i])) return true;
+            }
+            return false;
+        }
+        internal static bool MixAnswers(Item mix, Item want) => IsPrefix(mix, want) && mix.fills == want.fills;
 
         bool WaitingForFilling(int fills)
         {
@@ -2455,10 +2471,10 @@ namespace Maeda
             }
             // Ful behaves like every other item: the selected plate first, then the next plate that can take it and
             // does not already carry it; a foul bowl only when one is wanted and a plate is free.
-            bool wantsMix = WaitingForFilling(Fill.Foul | Fill.Fries);
+            bool wantsMix = WaitingForFilling(Fill.Foul | Fill.Taameya);
             if (_def.dishes && BowlFirst(Selected != null && Selected.content == null) && ServeBowl()) return;
             var p = PlateFor(
-                q => q.content != null && CanAddFilling(q.content, Fill.Foul)
+                q => q.content != null && CanAddFilling(q.content, Fill.Foul) && MixFits(q.content, Fill.Foul)
                      && CombinationRequested(q.content, Fill.Foul, wantsMix, WaitingForFilling(Fill.Foul | Fill.Egg)),
                 q => q.content != null && (q.content.fills & Fill.Foul) != 0);
             if (p != null)
@@ -2579,13 +2595,13 @@ namespace Maeda
         /// </summary>
         bool Portion(int fill, ref int left, SpriteRenderer source, Vector3 from)
         {
-            bool eggDish = _def.eggDish, wantsMix = WaitingForFilling(Fill.Foul | Fill.Fries), wantsFoulEgg = WaitingForFilling(Fill.Foul | Fill.Egg);
+            bool eggDish = _def.eggDish, wantsMix = WaitingForFilling(Fill.Foul | Fill.Taameya), wantsFoulEgg = WaitingForFilling(Fill.Foul | Fill.Egg);
             bool inBread = wantsFoulEgg || WaitingForFilling(Fill.Egg);
             bool onPlate = OldestWanting(o => o.kind == Kind.Dish && o.dish == DishKind.Eggs, out _) != null || Specials.Base(_def.featured) == "egg";
             bool Takes(Item on, bool any)
             {
                 if (on == null) return fill == Fill.Egg && eggDish && (any || onPlate || !inBread);
-                if (!CanAddFilling(on, fill) || !CombinationRequested(on, fill, wantsMix, wantsFoulEgg)) return false;
+                if (!CanAddFilling(on, fill) || !MixFits(on, fill) || !CombinationRequested(on, fill, wantsMix, wantsFoulEgg)) return false;
                 return any || fill != Fill.Egg || on.fills != 0 || inBread || !onPlate;
             }
             bool Holds(PrepPlate q) => q.content != null && (q.content.fills & fill) != 0;
@@ -4144,10 +4160,10 @@ namespace Maeda
             {
                 case 1: case 2: return new string[0];
                 case 3: return new[] { "tomato" };
-                case 4: case 6: return new[] { "egg", "take", "dish_egg", "wait" };
-                case 5: return new[] { "fries", "foul", "take_pan", "dish_fries", "wait" };
-                case 7: return new[] { "bowl" };
-                case 9: return new[] { "taameya", "take_pan", "dish_falafel", "wait" };
+                case 4: case 5: return new[] { "egg", "take", "dish_egg", "wait" };
+                case 6: return new[] { "bowl" };
+                case 7: return new[] { "taameya", "take_pan", "dish_falafel", "wait" };
+                case 9: return new[] { "foul", "taameya", "take_pan", "dish_falafel", "wait" };
                 case 12: return new[] { "egg", "take", "dish_egg", "wait", "tahini" };
                 case 11: return new[] { "tahini" };
                 case 14: return new[] { "shatta" };
@@ -5129,13 +5145,14 @@ namespace Maeda
                     TapBasket();
                     bool breadSelection = _selected == 1 && _plates[1].content != null && _plates[1].content.fills == 0
                         && _plates[2].content != null && _plates[2].content.fills == 0;
-                    _selected = 0; _fries.state = CookState.Ready; _fries.inPot = 2;
+                    _selected = 0; _taameya.state = CookState.Ready; _taameya.inPot = 2;
                     for (int i = 1; i < _plates.Count; i++) _plates[i].content = Item.MakeDish(DishKind.Foul);
-                    TapCooker(_fries); TapDish(_friesDish);
-                    bool rejectedMix = _plates[0].content.fills == Fill.Foul && _friesDish.count == 2 && _fries.state == CookState.Idle;
-                    student.items = new List<Item> { Item.Half(Fill.Foul | Fill.Fries) }; student.served = new bool[1];
-                    TapDish(_friesDish);
-                    bool acceptedMix = _plates[0].content.fills == (Fill.Foul | Fill.Fries) && _friesDish.count == 1;
+                    TapCooker(_taameya); TapDish(_falafelDish);
+                    bool rejectedMix = _plates[0].content.fills == Fill.Foul && _falafelDish.count == 2 && _taameya.state == CookState.Idle;
+                    student.items = new List<Item> { LevelDef.Code("mixT") }; student.served = new bool[1];
+                    PutTopping(Topping.Tomato);
+                    TapDish(_falafelDish);
+                    bool acceptedMix = _plates[0].content.Same(LevelDef.Code("mixT")) && _falafelDish.count == 1;
                     _plates[0].content = Item.Half(Fill.Foul); _boil.state = CookState.Ready; _boil.inPot = 2;
                     TapCooker(_boil); TapDish(_eggDish);
                     bool rejectedEgg = _plates[0].content.fills == Fill.Foul && _eggDish.count == 2 && _boil.state == CookState.Idle;

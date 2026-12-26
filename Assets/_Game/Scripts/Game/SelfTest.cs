@@ -64,17 +64,19 @@ namespace Maeda
                 Check("do not stack eggs or serve falafel without bread", Game.TakePortion(Fill.Egg, eggs, true, true, ref left) == null
                     && Game.TakePortion(Fill.Taameya, null, true, true, ref left) == null && left == 2);
                 Check("mixes and ful with egg need a matching order",
-                    !Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Fries, false, false)
-                    && Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Fries, true, false)
+                    !Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Taameya, false, false)
+                    && Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Taameya, true, false)
                     && !Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Egg, false, false)
                     && Game.CombinationRequested(Item.Half(Fill.Foul), Fill.Egg, false, true)
                     && Game.CombinationRequested(Item.Half(0), Fill.Fries, false, false));
                 Check("cannot mix falafel with fries", Game.TakePortion(Fill.Fries, Item.Half(Fill.Taameya), true, true, ref left) == null && left == 2);
-                Check("cannot mix ful with falafel", !Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul));
-                Check("finish mixed fillings before toppings", !Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Fries)
-                    && !Game.CanAddFilling(LevelDef.Code("friesH"), Fill.Foul));
-                Check("ful and fries work in either order", Game.CanAddFilling(Item.Half(Fill.Fries), Fill.Foul)
-                    && Game.TakePortion(Fill.Fries, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Fries) && left == 1);
+                Check("cannot mix ful with fries", !Game.CanAddFilling(Item.Half(Fill.Fries), Fill.Foul) && !Game.CanAddFilling(Item.Half(Fill.Foul), Fill.Fries));
+                Check("ful and falafel mix after toppings too", Game.CanAddFilling(LevelDef.Code("foulT"), Fill.Taameya)
+                    && Game.CanAddFilling(LevelDef.Code("foulA"), Fill.Taameya) && Game.CanAddFilling(LevelDef.Code("falafelH"), Fill.Foul));
+                Check("a dressed mix needs an order with that dressing", Game.MixAnswers(LevelDef.Code("mixT"), LevelDef.Code("mixT"))
+                    && Game.MixAnswers(LevelDef.Code("mixT"), LevelDef.Code("mixLT")) && !Game.MixAnswers(LevelDef.Code("mixT"), LevelDef.Code("mix")));
+                Check("ful and falafel work in either order", Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul)
+                    && Game.TakePortion(Fill.Taameya, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Taameya) && left == 1);
                 CheckAds();
                 CheckOrders();
                 CheckCustomerCanvas();
@@ -670,7 +672,7 @@ namespace Maeda
             Check("coaching favors the most complete compatible sandwich",
                 Game.HintProgress(LevelDef.Code("foulT"), LevelDef.Code("foulLT")) > Game.HintProgress(Item.Half(0), LevelDef.Code("foulLT"))
                 && Game.HintProgress(LevelDef.Code("fries"), LevelDef.Code("foulLT")) == -1
-                && Game.HintProgress(LevelDef.Code("foulA"), LevelDef.Code("mixA")) == -1);
+                && Game.HintProgress(LevelDef.Code("foulA"), LevelDef.Code("mixA")) > 0);
             Check("bread targets follow selected plate and wrap", string.Join(",", Game.BreadTargets(new[] { false, true, true }, false, 0)) == "1,2"
                 && string.Join(",", Game.BreadTargets(new[] { true, false, true }, false, 2)) == "2,0"
                 && string.Join(",", Game.BreadTargets(new[] { true, true, false }, true, 0)) == "0"
@@ -814,8 +816,8 @@ namespace Maeda
             Check("sandwich sauces do not alter a ful bowl", !Item.MakeDish(DishKind.Foul).Dress(Topping.Tahini)
                 && !Item.MakeDish(DishKind.Foul).Dress(Topping.Shatta));
             int stock = 2;
-            var mix = Game.TakePortion(Fill.Fries, LevelDef.Code("foulT"), true, true, ref stock);
-            Check("finish mixed sandwich before adding tomatoes", mix == null && stock == 2);
+            var mix = Game.TakePortion(Fill.Taameya, LevelDef.Code("foulT"), true, true, ref stock);
+            Check("falafel goes onto ful with tomato", mix != null && mix.Same(LevelDef.Code("mixT")) && stock == 1);
             var random = UnityEngine.Random.state;
             try
             {

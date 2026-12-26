@@ -87,7 +87,7 @@ namespace Maeda
             }
             void Plates()
             {
-                var foods = new[] { Item.Half(Maeda.Fill.Foul), Item.Half(Maeda.Fill.Taameya | Maeda.Fill.Fries), Item.MakeDish(DishKind.Foul), Item.Half(0) };
+                var foods = new[] { Item.Half(Maeda.Fill.Foul), Item.Half(Maeda.Fill.Foul | Maeda.Fill.Taameya), Item.MakeDish(DishKind.Foul), Item.Half(0) };
                 for (int i = 0; i < _plates.Count; i++) if (_plates[i].open) _plates[i].content = foods[i % 4];
                 if (_slots[2] != null) { _slots[2].items = new List<Item> { Item.Half(Maeda.Fill.Foul) }; _slots[2].served = new bool[1]; BuildTicket(_slots[2]); }
                 RefreshKitchen();
@@ -124,7 +124,7 @@ namespace Maeda
                 case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
                 case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
                 case "coach_cook": case "coach_wait": case "coach_take": case "coach_dish_egg": case "coach_pick": case "coach_serve":
-                    Shift(6); BeginCoach(); _plates[1].content = LevelDef.Code("foul"); _selected = name == "coach_pick" ? 0 : 1; _plates[0].content = Item.Half(0);
+                    Shift(5); BeginCoach(); _plates[1].content = LevelDef.Code("foul"); _selected = name == "coach_pick" ? 0 : 1; _plates[0].content = Item.Half(0);
                     if (name == "coach_wait") { _boil.state = CookState.Cooking; _boil.t = 1f; _boil.inPot = _boil.batch; }
                     if (name == "coach_dish_egg") { _eggDish.count = 2; RefreshDish(_eggDish); }
                     if (name == "coach_take") { _boil.state = CookState.Ready; _boil.inPot = _boil.batch; }

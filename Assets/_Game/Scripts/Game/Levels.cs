@@ -193,7 +193,7 @@ namespace Maeda
     public static class Recipes
     {
         // Same unlock order as the web recipe book, including each rotating specialty once.
-        static readonly string[] BookCodes = { "foul", "fries", "tea", "foulT", "egg", "mix", "foulEgg", "bowl", "falafel", "foulA", "eggs", "eggsA", "friesH", "falafelAH", "foulL", "falafelAL", "foulLT" };
+        static readonly string[] BookCodes = { "foul", "fries", "tea", "foulT", "egg", "foulEgg", "bowl", "falafel", "mix", "foulA", "eggs", "eggsA", "friesH", "falafelAH", "foulL", "falafelAL", "foulLT" };
         static readonly int[] BookDays = { 1, 1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 12, 14, 16, 19, 21, 22 };
         public static List<string> Book(int day)
         {
@@ -233,7 +233,7 @@ namespace Maeda
                 case Fill.Fries: return "fries";
                 case Fill.Taameya: return "falafel";
                 case Fill.Egg: return "eggs";
-                case Fill.Foul | Fill.Fries: return "mix";
+                case Fill.Foul | Fill.Taameya: return "mix";
                 case Fill.Foul | Fill.Egg: return "foulEgg";
                 default: return null;
             }
@@ -394,7 +394,7 @@ namespace Maeda
             while (bits > 0) { toppings++; bits &= bits - 1; }
             switch (kind)
             {
-                case Kind.Half: return (fills == (Fill.Foul | Fill.Fries) ? 14 : 9) + 2 * toppings;
+                case Kind.Half: return (fills == (Fill.Foul | Fill.Taameya) ? 14 : 9) + 2 * toppings;
                 case Kind.Dish: return 9 + 2 * toppings;
                 case Kind.Tea: return 4 * Mathf.Max(1, tea);
                 case Kind.Special: return 9;
@@ -419,7 +419,7 @@ namespace Maeda
         string SandwichKey()
         {
             string key = fills == 0 ? "loaf" : fills == Fill.Foul ? "foul" : fills == Fill.Fries ? "fries"
-                : fills == Fill.Taameya ? "falafel" : fills == Fill.Egg ? "eggs" : fills == (Fill.Foul | Fill.Fries) ? "mix"
+                : fills == Fill.Taameya ? "falafel" : fills == Fill.Egg ? "eggs" : fills == (Fill.Foul | Fill.Taameya) ? "mix"
                 : fills == (Fill.Foul | Fill.Egg) ? "foulEgg" : null;
             if (key == null) return null;
             if ((top & Topping.Tahini) != 0) key += "A";
@@ -625,14 +625,14 @@ namespace Maeda
             d.rush = false;
 
             // What the day's menu can ask for, from the web's makeMenu(day) pool and its fixed first orders:
-            // fries and foul from day 1, egg from day 4, mix from day 5, foulEgg from day 6, the foul plate from day 7,
-            // falafel from day 9; tahini from day 11 (foulA), chili from day 14 (friesH), tea from day 2.
+            // fries and foul from day 1, egg from day 4, foulEgg from day 5, the foul plate from day 6,
+            // falafel from day 7, ful with falafel (mix) from day 9; tahini from day 11 (foulA), chili from day 14 (friesH), tea from day 2.
             d.fries = true;
             d.eggs = n >= 4;
             d.eggDish = n >= 4;
             d.wholeBread = n >= 5;
-            d.dishes = n >= 7;
-            d.taameya = n >= 9;
+            d.dishes = n >= 6;
+            d.taameya = n >= 7;
             d.tahini = n >= 11;
             d.shatta = n >= 14;
             d.tea = n >= 2;
@@ -712,7 +712,7 @@ namespace Maeda
                 case "foul": it = Item.Half(Fill.Foul); break;
                 case "fries": it = Item.Half(Fill.Fries); break;
                 case "falafel": it = Item.Half(Fill.Taameya); break;
-                case "mix": it = Item.Half(Fill.Foul | Fill.Fries); break;
+                case "mix": it = Item.Half(Fill.Foul | Fill.Taameya); break;      // ful and falafel; ful and fries until 0.8.2
                 case "foulEgg": it = Item.Half(Fill.Foul | Fill.Egg); break;
                 case "eggs": it = Item.Half(Fill.Egg); break;
                 case "egg": return Item.MakeDish(DishKind.Eggs, 1);
@@ -743,15 +743,15 @@ namespace Maeda
             // the pool grows with the day, as the web's does
             var pool = new List<string> { "foul", "fries" };
             if (n >= 4) pool.Add("egg");
-            if (n >= 5) pool.Add("mix");
-            if (n >= 6) pool.Add("foulEgg");
-            if (n >= 7) pool.Add("bowl");
-            if (n >= 9) { pool.Add("falafel"); pool.Add("falafel"); }
+            if (n >= 5) pool.Add("foulEgg");
+            if (n >= 6) pool.Add("bowl");
+            if (n >= 9) pool.Add("mix");
+            if (n >= 7) { pool.Add("falafel"); pool.Add("falafel"); }
 
             if (n >= 12) pool.Add("eggs");
 
-            string first = n == 2 ? "tea" : n == 3 ? "foulT" : n == 4 ? "egg" : n == 5 ? "mix"
-                : n == 6 ? "foulEgg" : n == 7 ? "bowl" : n == 9 ? "falafel" : n == 11 ? "foulA" : n == 12 ? "eggs"
+            string first = n == 2 ? "tea" : n == 3 ? "foulT" : n == 4 ? "egg" : n == 5 ? "foulEgg"
+                : n == 6 ? "bowl" : n == 7 ? "falafel" : n == 9 ? "mix" : n == 11 ? "foulA" : n == 12 ? "eggs"
                 : n == 14 ? "friesH" : n == 16 ? "falafelAH" : n == 19 ? "foulL" : n == 20 ? "friesL"
                 : n == 21 ? "falafelAL" : n == 22 ? "foulLT" : n == 23 ? "friesHL" : n == 24 ? "falafelLT" : null;
             if (first != null)
