@@ -393,7 +393,7 @@ namespace Maeda
             Check("burn warning ticks once at four seconds remaining",
                 Game.CrossesBurnWarning(13.4f, 13.6f, Upgrades.BurnTime) && !Game.CrossesBurnWarning(13.6f, 13.7f, Upgrades.BurnTime)
                 && !Game.CrossesBurnWarning(17.4f, 17.5f, Upgrades.BurnTime));
-            foreach (string name in new[] { "step0", "step1", "step2", "eggs", "ladle", "leaf", "serve", "place", "burnt", "button", "coin",
+            foreach (string name in new[] { "step0", "step1", "step2", "eggs", "splat_ahmed", "leaf", "serve", "place", "burnt", "button", "coin",
                 "ready", "lose", "win", "unlock", "trash", "wrong", "tick", "cut", "combo_3", "fry_loop", "boil", "kettle", "oil",
                 "breadSnap", "leaf", "slice", "squeeze", "crisp", "pour", "glass", "whistle" })
             {
