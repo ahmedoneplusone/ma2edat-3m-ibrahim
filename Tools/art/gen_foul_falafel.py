@@ -28,13 +28,15 @@ pocket = curve(POCKET); loaf = big(old("plate_loaf")); mix = big(old("ticket_mix
 FUL = [(165, 400), (225, 250), (330, 205), (450, 175), (555, 170), (612, 260), (622, 330), (640, 420), (648, 520), (540, 522), (400, 488), (260, 468)]
 ful = clip(mix, curve(FUL, 3)); ful = ful.crop(ful.getbbox())
 f = big(old("ticket_falafel")); ball = Image.new("L", S, 0); ImageDraw.Draw(ball).ellipse((472, 178, 808, 484), fill=255); ball = clip(f, ball.filter(ImageFilter.GaussianBlur(1.5))); ball = ball.crop(ball.getbbox())
-def topping(name):
-    n = big(old("ticket_mix" + name)); d = np.abs(np.array(n).astype(int) - np.array(mix).astype(int))[..., :3].max(2)
-    q = np.array(n).astype(int); fries = (name == "T") & (q[..., 0] - q[..., 1] < 95) & (q[..., 0] > 150)      # what shows of the old fries round the tomato
-    m = Image.fromarray(((d > 24) & ~fries).astype("uint8") * 255).filter(ImageFilter.MaxFilter(9))
-    out = m.copy(); ImageDraw.floodfill(out, (0, 0), 128); m = out.point(lambda v: 0 if v == 128 else 255)      # no holes inside
-    m = m.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.GaussianBlur(1.6)); l = clip(n, m); return l.crop(l.getbbox())
-leaf, tomato = topping("L"), topping("T")
+def topping(with_it, without):
+    n, w = big(old(with_it)), big(old(without)); d = np.abs(np.array(n).astype(int) - np.array(w).astype(int))[..., :3].max(2)
+    m = Image.fromarray((d > 22).astype("uint8") * 255).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(15))      # closed, so no edge is eaten
+    out = m.copy(); ImageDraw.floodfill(out, (0, 0), 128); m = out.point(lambda v: 0 if v == 128 else 255)
+    m = m.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.4)); l = clip(n, m); return l.crop(l.getbbox())
+leaf, tomato = topping("ticket_mixL", "ticket_mix"), topping("plate_foulT", "plate_foul")
+# a fresher, greener falafel, so it stands out from the brown ful
+q = np.array(ball).astype(float); fried = q[..., :3] * 1.10 + 4; light = q[..., :3].mean(2, keepdims=True); q[..., :3] = np.clip((q[..., :3] * .72 + light * np.array([.86, 1.02, .42]) * .28) * np.array([.98, 1.13, .80]) * 1.10 + 4, 0, 255); q[..., :3] = np.clip(fried * .58 + q[..., :3] * .42, 0, 255)      # a touch of it only
+ball = Image.fromarray(q.astype("uint8"), "RGBA")
 def ribbon(dy, colour, light):
     k = 2; r = Image.new("L", (S[0] * k, S[1] * k), 0); d = ImageDraw.Draw(r); hi = Image.new("L", r.size, 0); g = ImageDraw.Draw(hi)
     for i in range(500):
@@ -44,9 +46,9 @@ def ribbon(dy, colour, light):
     base = Image.composite(Image.new("RGBA", S, light), Image.new("RGBA", S, colour), hi.resize(S, Image.LANCZOS).filter(ImageFilter.GaussianBlur(3))); base.putalpha(r.resize(S, Image.LANCZOS)); edge.alpha_composite(base); return shadowed(edge, 2, 7, 5, .55)
 def sandwich(dress):
     fill = Image.new("RGBA", S); fill.alpha_composite(at(ful, 455, 372, 520, 9))
-    for x, y, w, r in ((915, 232, 262, 25), (715, 318, 296, -8)): fill.alpha_composite(shadowed(at(ball, x, y, w, r), -3, 12, 10, .6))
-    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 565 if "T" not in dress else 520, 352, 560, 8), 2, 9, 7, .55))
-    if "T" in dress: fill.alpha_composite(shadowed(at(tomato, 640 if "L" not in dress else 730, 338 if "L" not in dress else 300, 330, 8), 2, 9, 7, .55))
+    for x, y, w, r in ((925, 236, 280, 25), (715, 312, 318, -8)): fill.alpha_composite(shadowed(at(ball, x, y, w, r), -3, 12, 10, .6))
+    if "L" in dress: fill.alpha_composite(shadowed(at(leaf, 480 if "T" not in dress else 420, 385 if "T" not in dress else 395, 460, 10), 2, 9, 7, .55))
+    if "T" in dress: fill.alpha_composite(shadowed(at(tomato, 480 if "L" not in dress else 560, 385 if "L" not in dress else 362, 300, 8), 2, 9, 7, .55))
     if "H" in dress: fill.alpha_composite(ribbon(24 if "A" in dress else 0, (238, 30, 16, 255), (255, 122, 92, 255)))
     if "A" in dress: fill.alpha_composite(ribbon(-14 if "H" in dress else 0, (240, 214, 160, 255), (255, 242, 206, 255)))
     out = loaf.copy(); out.alpha_composite(clip(fill, pocket))
