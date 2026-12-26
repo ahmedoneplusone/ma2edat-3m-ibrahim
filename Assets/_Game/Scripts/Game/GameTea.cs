@@ -5,14 +5,14 @@ namespace Maeda
 {
     /// <summary>
     /// Tea. The kettle boils on the hob and whistles when it is done, then it is poured: glasses fly over and land on their
-    /// own two places on the table, between the bread and the bottles. A tap on a glass hands it to the first customer who
+    /// own two places on the table, beside the bread. A tap on a glass hands it to the first customer who
     /// asked for tea. The bigger cart may boil the next round while there are still glasses on the table.
     /// </summary>
     public sealed partial class Game
     {
         const float TeaX = 796.4f;
-        const float GlassY = 254f, GlassH = 41f, GlassW = GlassH * 389f / 404f;
-        const float GlassFlight = .3f, PourDelay = .26f, PourGap = .17f;      // the whistle is heard first, then the glasses come
+        const float GlassY = 326f, GlassH = 40f, GlassW = GlassH * 389f / 404f;
+        const float GlassFlight = .36f, PourDelay = .26f, PourGap = .17f;      // the whistle is heard first, then the glasses come
 
         /// <summary>One place on the table for a glass of tea.</summary>
         sealed class TeaGlass
@@ -48,7 +48,7 @@ namespace Maeda
             AddHit(Layer.Play, TeaX - 42f, HobFront - 58f, 84f, 82f, TapKettle, () => _def != null && _def.tea, 1);
             for (int i = 0; i < _glasses.Length; i++)
             {
-                var g = _glasses[i] = new TeaGlass { x = i == 0 ? 230f : 273f };
+                var g = _glasses[i] = new TeaGlass { x = i == 0 ? 317f : 354f };
                 g.art = Fit(Spr(_kit, "Web/tea", OStation + 1), g.x, GlassY, GlassW, GlassH);
                 g.shade = Stretch(Spr(_kit, "Kit/shade", OStation), g.x, GlassY + GlassH * .42f, GlassW * 1.05f, GlassW * .26f);
                 AddHit(Layer.Play, g.art, () => TapGlass(g), () => g.there && g.air <= 0f, 2, 1.5f);
@@ -76,7 +76,7 @@ namespace Maeda
             _whistle = .75f;
             Sound.Play("whistle", .3f, 0f);
             RefreshSupplies();
-            Fx.Pop(_kettle.transform, .1f);
+            Fx.Pop(_kettle.transform, .05f);
             DrawGlasses();
         }
 

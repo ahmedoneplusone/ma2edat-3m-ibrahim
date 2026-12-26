@@ -9,7 +9,7 @@ Source: the `unity/parity` branch is the Unity game; `/workspace/game` was used 
 - Rotating specialty dishes and drinks from day 25, with their original game artwork and recipe tips.
 - Charity customers and special occasion rules, including rushes, bus crowds, Ramadan and workshop orders.
 - Equipment improvements for the kettle, egg pot, falafel, fries, ful pot and vegetable trays follow the web game’s prices, capacities and timings. Previous extra-plate purchases carry over to kettle capacity; paid legacy egg and falafel benefits are retained, including an older pan that was faster than the web game.
-- A 24-star cart expansion adds a fourth plate and reserve kettle, with a toggle to return to the three-plate layout. The reserve can boil ahead and refills the main kettle when it is empty.
+- A 24-star cart expansion adds a fourth plate and lets the kettle boil one round ahead while tea still waits on the table, with a toggle to return to the three-plate layout.
 - Endless shifts and one-minute rush challenges have separate scoring, saved bests and result screens. They still need gameplay and balance testing.
 - Tapping a plate selects it; its green check serves a matching dish, prioritizing charity and then the least-patient customer. Tapping an order serves that customer if the matching food is ready; otherwise it opens a paused recipe view. The recipe book uses the web layout, illustrated steps and original preparation notes, unlocks dishes as the player progresses and tracks mastery. Optional first-order coaching pauses the clock and customer patience while showing the next action. General how-to-play tips, settings and the recipe book can be opened during a paused shift; leaving or restarting an active shift requires confirmation.
 - Later upgrades have offline timers and a coin-based early-completion option; timer and completion state are included in cloud saves. This needs end-to-end device testing.
@@ -45,7 +45,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 
 - Validate the new seven-neighborhood journey and eight-day route on phones, including locked levels, saved stars and the link to the existing map’s tasks, achievements and recipe book. Its artwork and round day buttons follow the web route; locked days use a smaller, legible lock icon.
 - Validate the web-style two-tab upgrade shop and its day-one availability, including insufficient funds, offline timers, time skips, expansion and the link to the port’s cosmetic market. The expansion and time-skip sheets now follow the web layout.
-- Verify the home screen and navigation, both challenge modes, the cart expansion and reserve kettle on actual phone screens.
+- Verify the home screen and navigation, both challenge modes, the cart expansion and boiling tea ahead on actual phone screens.
 - Verify the settings and pause screen, all four volume sliders, guided lessons, general help and the recipe book on devices, including layout, artwork, unlock order and saved mastery.
 - Verify legacy upgrade migration, timed upgrades and coin-based time skips across app restarts and cloud-save merges on devices. The iOS iCloud entitlement is currently disabled in `IosCloudCapability`; cross-device syncing requires an appropriately configured Apple app identifier and signed build, and is not yet verified.
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and the cart-finish fringe and lamps.
@@ -53,25 +53,27 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
 - Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.
 
-## The new kitchen (Ahmed's layout, 24 Dec 2026)
+## The kitchen (Ahmed's pick, 26 Dec 2026)
 
-It no longer follows the web's play screen. All positions are in `Game.cs` near `StationBottom` and `PlateSpot`; the worktop art is `Kit/counter` (`Tools/art/gen_counter.py`), so the wooden board must move together with the code.
+It no longer follows the web's play screen. All positions are constants in `Game.cs` near `PlateSpot` and `HobBack`; the table is one picture, `Kit/counter` (`Tools/art/gen_counter.py`), so the board, the steel tray and the hob in it must move together with the code. The table is one level top seen a little from above; its lines run to one point.
 
-- **Back strip:** big fries dish, tahini, shatta, the plates two by two, tomatoes over lettuce, big falafel dish. **Front strip, on the stove:** ful, bread, fries pan, the free place, egg pot, kettle, falafel pan. Bread is the second thing after the ful pot (Ahmed, 25 Dec 2026). The free place holds the dish of the day or a bigger cart's spare kettle (`PlaceSpare`); while it is empty the fries pan stands in the middle of the gap (`FriesX`). The towel that used to fill it did nothing and is gone. Nothing may overlap.
-- **The stove** (`GameStove.cs`, art from `Tools/art/gen_stove.py`): one burner design for everything that takes time, also the ful pot and the spare kettle, all on one gas pipe. The fire is lit exactly while the timer runs, and while ready food can still burn. Pans stand at `PanY`; the front flames lick over a pan's edge, so portion dots sit on the pan, not under it.
+- **From the left:** the ful pot on its own stool in front of the cart (no burner, only the round refill dial), bread and two places for tea glasses; behind them lettuce, tomatoes, tahini and shatta, with the dish of the day over the glasses; the plates two by two on the wooden board; in front of it one steel tray with the three big dishes, falafel, fries and boiled eggs; the gas hob at the right. Nothing may overlap.
+- **The hob** (`GameStove.cs`, burners from `Tools/art/gen_stove.py`): four burners, there on every day. Fries and falafel at the back (drawn at `HobBackK`), eggs and the kettle in front (`HobFrontK`); a run of gas pipe joins each pair. The fire is lit exactly while the timer runs, and while ready food can still burn.
+- **عم إبراهيم** stands in the same place; his robe (`Kit/host_robe`, `Tools/art/gen_robe.py`) goes on down out of the screen, so he leans from his feet, not from his chest. The original pictures of pans, pot, kettle, bread, plates and dishes are untouched.
+- **The street** is out of focus (2 design units, `ArtImport`) and keeps its own shape; on a tablet it fills the picture to the top.
 - **The boiled egg** on a plate is its own picture (`Food/plate_egg`, `Tools/art/gen_egg_plate.py`). It used to be the order's icon, which hangs from its corner and so landed at the plate's top right.
-- **Big dishes:** a ready pan is emptied into its dish by a tap (`Collect`); the dish holds 8 portions, does not burn, and shows its count. A tap on the dish gives one portion to a plate (`Portion`). A pan that does not fit stays in the pan and can still burn.
+- **Big dishes:** falafel, fries and boiled eggs (`Kit/heap_*`, eggs from `Tools/art/gen_egg_heaps.py`). A ready pan or pot is emptied into its dish by a tap (`Collect`); the dish holds 8 portions, does not burn, and shows its count. A tap on the dish gives one portion to a plate (`Portion`). A pan that does not fit stays in the pan and can still burn.
 - **Eggs** go into empty bread; ful and egg mix in either order. New sandwiches `eggs` and `eggsA` (tahini) from day 12. An egg tap looks at the orders to choose bread or an empty plate.
-- **Kettle:** 1 cup a boil. Upgrade 1 boils faster, 2 is the bigger kettle with 2 cups, 3 boils faster again.
+- **Tea** (`GameTea.cs`): the kettle boils, whistles (`whistle.ogg`, `Tools/art/gen_whistle.py`) and is poured: glasses fly over and land on their places on the table. A tap on a glass serves the first customer who asked for tea; with only tea left on an order, a tap on the customer does it too. 1 glass a boil; upgrade 1 boils faster, 2 is the bigger kettle with 2 glasses, 3 boils faster again. While a glass waits the kettle does not boil, except on the bigger cart, which boils one round ahead (`ReserveKettle`). A mint tea or sahlab is made from a glass on the table.
 - **Station names** are gone; a note appears only when something is empty, filling or must be cleaned.
 - **Coin store:** `ShowCoins`, opened from the coin counter on the home screen and in the market. `CoinStore.Provider` is null in test builds, so the buttons only say that buying is closed.
-- The review also writes `bot.txt`: a bot plays 13 days at two speeds with no upgrades.
+- The review also writes `bot.txt`: a bot plays 13 days at two speeds with no upgrades, and `TeaCheck` boils, pours, serves and boils ahead by tapping only.
 
 ## Lessons, taps and music (25 Dec 2026)
 
-- **Lessons** (`GameCoach.cs`): the screen goes dark except the thing to tap and the order it is for; a hand taps on it; one sentence (`Kit/w_ls_*`) says what to do. Only the lit thing, pause and «تخطّي الشرح» answer. A lesson stops the clock, patience and burning, **never the cooking**. `LessonCheck` in the review plays every lesson out of order.
+- **Lessons** (`GameCoach.cs`): the screen goes dark except the thing to tap and the order it is for; a hand taps on it; one sentence (`Kit/w_ls_*`) says what to do. Only the lit thing, pause and «تخطّي الشرح» answer. A lesson stops the clock, patience and burning, **never the cooking**. `LessonCheck` in the review plays every lesson out of order. Day 2 teaches tea: boil, wait for the whistle, tap the glass. Whoever is past day 2 sees the glass step once (`BeginTeaCoach`).
 - **Taps:** every finger counts, and a near miss goes to the nearest target. A refused tap says why (`Say`).
-- **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule).
+- **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule): the player boils every round.
 - After a pause a running shift counts 3, 2, 1. The market can be opened from the result when an upgrade is affordable. The screen stays awake during a shift.
 - **Music:** two calm hummed takes take turns on the menus (`menu`, `menu2`) and two livelier ones in the kitchen (`day1`, `day2`). Where they come from, how they were cleaned and the rights still to confirm: `sound-credits.md`. It plays 8% faster in the last 15 seconds.
 

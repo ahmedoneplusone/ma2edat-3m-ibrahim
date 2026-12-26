@@ -38,6 +38,7 @@ Freesound CC0 recordings, excerpted and filtered. The two Cairo loops alternate 
 - garden — https://freesound.org/people/Arisha_232/sounds/672935/
 - kettle — https://freesound.org/people/FOSSarts/sounds/740167/
 - glass — https://freesound.org/people/KJose/sounds/510146/
+- whistle — our own, made by `Tools/art/gen_whistle.py`; nothing to license
 - breadSnap — https://freesound.org/people/Erbsland-Music/sounds/623368/
 - oil — https://freesound.org/people/PhilllChabbb/sounds/264451/
 

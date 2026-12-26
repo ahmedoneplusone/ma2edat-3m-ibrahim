@@ -44,8 +44,8 @@ def panel(xl,xr,y0,y1,fill,kind,r,sw,thick=0):
 L=-B-9; WW=W+18
 o=f'<rect x="{L}" y="190" width="{WW}" height="200" fill="url(#teal)"/>'+panel(-400,1300,191,F,'url(#teal)','tile',0,0)
 o+=f'<rect x="{L}" y="180" width="{WW}" height="10" fill="url(#gold)" stroke="{INK}" stroke-width="2.200"/><rect x="{L}" y="182.200" width="{WW}" height="1.900" fill="#fff" opacity=".55"/><rect x="{L}" y="191" width="{WW}" height="4" fill="#04283a" opacity=".3"/>'
-o+=panel(352,648,196,282,'url(#wood)','wood',9,2.6,5)      # the board under the plates
-o+=panel(306,652,297,352,'url(#well)','well',9,2.6)        # the steel tray: lettuce and tomatoes, falafel and fries
+o+=panel(398,656,196,282,'url(#wood)','wood',9,2.6,5)      # the board under the plates
+o+=panel(378,654,297,352,'url(#well)','well',9,2.6)        # the steel tray: falafel, fries and boiled eggs
 o+=panel(664,894,193,354,'url(#hob)','hob',10,2.8)         # the gas hob
 o+=f'<rect x="{L}" y="{F}" width="{WW}" height="40" fill="#9f2418"/><rect x="{L}" y="{F}" width="{WW}" height="7" fill="url(#gold)" stroke="{INK}" stroke-width="2.200"/><rect x="{L}" y="{F+2}" width="{WW}" height="2" fill="#fff" opacity=".45"/>'
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="{-B} {TOP} {W} {H}"><defs>{DEFS}</defs>{o}</svg>'

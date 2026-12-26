@@ -371,6 +371,8 @@ namespace Maeda
                 Check("stove picture " + part, Game.Load("Kit/stove_" + part) != null);
             foreach (string part in new[] { "counter", "stool", "host_robe", "w_ls_tea", "w_ls_wait_tea", "w_no_boil" })
                 Check("table picture " + part, Game.Load("Kit/" + part) != null);
+            foreach (string key in new[] { "fries", "falafel", "egg" })
+                for (int n = 1; n <= 8; n++) Check("big dish " + key + " " + n, Game.Load("Kit/heap_" + key + "_" + n) != null);
             var eggPlate = Game.Load(Item.MakeDish(DishKind.Eggs, 1).DishSprite("food"));
             Check("the boiled egg lies in the middle of its plate", eggPlate != null && eggPlate.name == "plate_egg"
                 && ((Vector2)eggPlate.bounds.center).magnitude < .01f);
