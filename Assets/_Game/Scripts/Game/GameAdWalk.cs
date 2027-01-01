@@ -20,7 +20,38 @@ namespace Maeda
             public void Tick() { }
         }
 
-        public void WalkStart() => StartCoroutine(AdWalk());
+#if UNITY_EDITOR
+        // started from inside the game: the editor's own update no longer calls back once play mode is on
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void WalkBoot()
+        {
+            if (!Application.isBatchMode) return;
+            var go = new GameObject("walk"); go.AddComponent<WalkRunner>();
+        }
+
+        sealed class WalkRunner : MonoBehaviour
+        {
+            float _since;
+            IEnumerator Start()
+            {
+                _since = Time.realtimeSinceStartup;
+                yield return WalkWait(1f);
+                var game = FindAnyObjectByType<Game>();
+                Debug.Log("[Maeda] walk: game " + (game != null));
+                game.StartCoroutine(game.AdWalk());
+            }
+            void Update()
+            {
+                bool late = Time.realtimeSinceStartup - _since > 240f;
+                if (!WalkDone && !late) return;
+                string report = WalkDone ? WalkReport : "1 problems: the walk did not finish";
+                System.IO.File.WriteAllText("Logs/adwalk.txt", report);
+                Debug.Log("[Maeda] ad walk: " + report);
+                UnityEditor.EditorApplication.Exit(report.StartsWith("0 problems") ? 0 : 1);
+                enabled = false;
+            }
+        }
+#endif
 
         static IEnumerator WalkWait(float seconds)
         {
@@ -40,9 +71,11 @@ namespace Maeda
         IEnumerator AdWalk()
         {
             var log = new StringBuilder(); int problems = 0, checks = 0;
-            void Say(string what, bool ok, string more = "") { checks++; if (!ok) problems++; log.AppendLine((ok ? "ok       " : "PROBLEM  ") + what + (more == "" ? "" : "  [" + more + "]")); }
+            void Say(string what, bool ok, string more = "") { checks++; if (!ok) problems++; string line = (ok ? "ok       " : "PROBLEM  ") + what + (more == "" ? "" : "  [" + more + "]"); log.AppendLine(line); Debug.Log("[Maeda] walk " + Time.realtimeSinceStartup.ToString("0") + " s, frame " + Time.frameCount + ": " + line); }
             string State() => $"mode {_mode}, day {_level}, panel {(_panel == null ? "none" : _panel.name)}, home {_homeActive}, fading {_fading}, silent {AudioListener.pause}, music {Sound.CurrentMusic}";
             _giftShown = true;
+            _cam.enabled = false;           // nothing to look at here: the cloud machine draws very slowly
+            Debug.Log("[Maeda] walk starts at frame " + Time.frameCount);
             for (int day = 1; day <= 56; day++) PlayerPrefs.SetInt("maeda.lesson." + day, 1);
             var ad = new WalkAd(); DayAds.Provider = ad;
 
