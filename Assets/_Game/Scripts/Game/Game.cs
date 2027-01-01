@@ -404,11 +404,6 @@ namespace Maeda
         /// </summary>
         Sprite FrameSnapshot()
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew(); var made = TakeSnapshot();
-            Debug.Log("[Maeda] blur photo took " + clock.Elapsed.TotalMilliseconds.ToString("0.0") + " ms"); return made;
-        }
-        Sprite TakeSnapshot()
-        {
             if (_cam == null) return null;
             bool dark = _fader != null && _fader.gameObject.activeSelf;
             int w = Mathf.RoundToInt(W), h = Mathf.RoundToInt(H);
@@ -4577,7 +4572,6 @@ namespace Maeda
             ShowHome();
             Debug.Log("[Maeda] boot: home drawn at " + (Time.realtimeSinceStartup - _bootAt).ToString("0.00")
                 + " s after runtime init, " + _artLoads + " sprite loads took " + _artLoadMs.ToString("0") + " ms");
-            if (Environment.GetEnvironmentVariable("MAEDA_BLUR") == "1") { BlurProgress(); BlurStart(Application.persistentDataPath + "/blur"); }
             // screenshot harness: open a day so the frame is the play screen. Wrapped, because if the day fails the
             // frame has to show why rather than silently sitting on the boot state.
             if (AutoPlay)

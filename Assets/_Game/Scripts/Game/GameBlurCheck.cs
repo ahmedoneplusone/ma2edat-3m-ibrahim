@@ -9,79 +9,28 @@ using Object = UnityEngine.Object;
 
 namespace Maeda
 {
-    // Ahmed, 2027-01-01: every button inside a popup made the menu behind it blurrier. This opens each popup the home
-    // leads to, presses its buttons one after another as a player would, and compares the picture behind it each time
-    // with the one it opened with (Maeda.EditorTools.BlurCheck runs it in play mode, in the cloud check only).
+    // Ahmed, 2027-01-01: the menu behind a popup is blurred once, and pressing the popup's buttons must not touch that
+    // blur again. Every press used to photograph the menu anew, and a popup opened from another let the sharp menu through
+    // before blurring it once more. This opens each popup, presses its buttons one after another as a player would, and
+    // holds what is behind it to the picture it opened with (Maeda.EditorTools.BlurCheck runs it, in the cloud check only).
     public sealed partial class Game
     {
-        static readonly string[] BlurPopups = { "settings", "today", "notebook", "coins", "decorate", "shop", "journey" };
+        static readonly string[] BlurPopups = { "settings", "notebook", "shop", "pause" };
+        const int BlurPresses = 14;
         public static bool BlurDone;
         public static string BlurReport = "";
+        static bool _blurSet;
 
         /// <summary>A player some days in, with coins to spend and something to collect.</summary>
-        public static void BlurProgress() { ReviewProgress(20, 3000, 0, 9); PlayerPrefs.SetInt("maeda.life.serve", 64); _blurSet = true; BlurDone = false; BlurReport = ""; }
+        public static void BlurProgress()
+        {
+            ReviewProgress(20, 3000, 0, 9); PlayerPrefs.SetInt("maeda.life.serve", 64);
+            _blurSet = true; BlurDone = false; BlurReport = "";
+        }
 
-        public static bool TrialOld;
-        static bool _blurSet;
         public static bool BlurReady() { var game = Object.FindAnyObjectByType<Game>(); return _blurSet && game != null && game._ready && game._overlayRoot != null; }
 
-        public void BlurStart(string folder) => StartCoroutine(Both(folder));
-        // ---- trial, on the simulator: what the screen itself shows, frame by frame, with the old backdrop and the new one
-        IEnumerator Both(string folder)
-        {
-            Directory.CreateDirectory(folder);
-            foreach (bool old in new[] { false })
-            {
-                TrialOld = old; string who = old ? "old" : "new";
-                foreach (string popup in new[] { "shop", "settings", "notebook", "decorate" })
-                {
-                    ShowHome(); _giftShown = true; yield return BlurWait(1.5f);
-                    yield return Grab(folder + "/" + who + "_" + popup + "_home.jpg"); string line = "home " + _strip;
-                    BlurOpen(popup); yield return BlurWait(1.2f);
-                    yield return Grab(folder + "/" + who + "_" + popup + "_00.jpg"); line += " | open " + _strip;
-                    for (int press = 1; press <= 5; press++)
-                    {
-                        var buttons = _hits.FindAll(h => h.layer == Layer.Panel && h.priority >= 2 && h.priority < 9 && h.tap != null && (h.active == null || h.active()));
-                        // in the settings the ones that open another popup are the last ones
-                        var hit = popup == "settings" ? (_panel.name == "web settings" ? buttons[buttons.Count - 1 - press / 2 % 2] : _hits.Find(h => h.layer == Layer.Panel && h.priority == 9)) : buttons[(press * 5 + 1) % buttons.Count];
-                        hit.tap();
-                        string frames = "";
-                        if (press <= 3) for (int f = 0; f < 8; f++) { yield return Grab(press <= 2 && f < 3 ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + "f" + f + ".jpg" : null); frames += " " + _strip; }
-                        yield return BlurWait(1f);
-                        if (_mode != Mode.Map || _panel == null) { line += " | " + press + " left"; ShowHome(); yield return BlurWait(1f); BlurOpen(popup); yield return BlurWait(1f); continue; }
-                        yield return Grab(press <= 2 || press == 5 ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + ".jpg" : null);
-                        line += " | " + press + " " + _panel.name + (frames == "" ? "" : " (" + frames.Trim() + ")") + " " + _strip;
-                    }
-                    Debug.Log("[Maeda] blur " + who + " " + popup + ": " + line);
-                }
-            }
-            Debug.Log("[Maeda] blur walk done");
-            BlurDone = true;
-        }
-
-        string _strip = "";
-        IEnumerator Grab(string file)
-        {
-            yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
-            int w = tex.width, h = tex.height, side = Mathf.RoundToInt(w * .035f);      // what the widest popup leaves free on each side
-            var px = tex.GetPixels32(); float sum = 0f; int n = 0;
-            for (int y = 0; y < h; y++)
-                for (int x = 1; x < w; x++)
-                {
-                    if (x >= side && x < w - side) continue;
-                    if (x == w - side) continue;
-                    int i = y * w + x; sum += Mathf.Abs(px[i].r + px[i].g + px[i].b - px[i - 1].r - px[i - 1].g - px[i - 1].b) / 3f; n++;
-                }
-            _strip = (sum / n).ToString("0.000", CultureInfo.InvariantCulture);
-            if (file != null)
-            {
-                int cw = w / 5; var cut = new Texture2D(cw, h, TextureFormat.RGB24, false); cut.SetPixels(tex.GetPixels(0, 0, cw, h)); cut.Apply();
-                File.WriteAllBytes(file, cut.EncodeToJPG(80)); Kill(cut);
-                if (file.EndsWith("_00.jpg")) Debug.Log("[Maeda] blur screen " + w + "x" + h + " quality " + QualitySettings.names[QualitySettings.GetQualityLevel()]);
-            }
-            Kill(tex);
-        }
+        public void BlurStart(string folder) => StartCoroutine(BlurWalk(folder));
 
         void BlurOpen(string popup)
         {
@@ -93,8 +42,22 @@ namespace Maeda
                 case "coins": ShowCoins(BackHome); break;
                 case "decorate": ShowFinish(Weekly.Finish, true); break;
                 case "shop": _marketFromHome = true; _shopPage = 0; ShowShop(); break;
-                default: _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); break;
+                case "journey": _journeyHood = LevelDef.HoodOf(Save.Unlocked); ShowJourney(false); break;
+                default: StartLevel(20); ClosePanel(); _layer = Layer.Play; Pause(); break;
             }
+        }
+
+        /// <summary>What lies behind the popups now: how many blurs and washes, the faintest of them, and the blur's picture.</summary>
+        (int backs, int dims, float faintest, Texture2D picture) BlurBehind()
+        {
+            int backs = 0, dims = 0; float faintest = 1f; Texture2D picture = null;
+            foreach (var sr in _root.GetComponentsInChildren<SpriteRenderer>())
+            {
+                bool back = sr.name == "blurred backdrop", dim = sr.name == "dim";
+                if (back) { backs++; if (sr.sprite != null) picture = sr.sprite.texture; faintest = Mathf.Min(faintest, sr.color.a); }
+                if (dim) { dims++; faintest = Mathf.Min(faintest, sr.color.a / .42f); }
+            }
+            return (backs, dims, faintest, picture);
         }
 
         IEnumerator BlurWalk(string folder)
@@ -102,50 +65,59 @@ namespace Maeda
             var log = new StringBuilder(); int problems = 0, presses = 0;
             Directory.CreateDirectory(folder);
             _giftShown = true;
-            _cam.aspect = W / H; _cam.orthographicSize = H * U / 2f; LayoutBleed();
+            _cam.aspect = 2622f / 1206f; _cam.orthographicSize = H * U / 2f; LayoutBleed();
             foreach (string popup in BlurPopups)
             {
-                Color32[] first = null; float firstDetail = 0f;
-                for (int press = 0; press <= 12; press++)
+                Color32[] first = null; var pick = new System.Random(popup.Length * 7); string root = "";
+                void Problem(int press, string what) { problems++; log.AppendLine(popup + " " + press + " PROBLEM: " + what); }
+                for (int press = 0; press <= BlurPresses; press++)
                 {
-                    bool opening = first == null;
+                    bool opening = first == null, home = popup != "pause";
                     if (opening)
                     {
-                        ShowHome(); yield return BlurWait(1f);
+                        ShowHome(); yield return BlurWait(.8f);
                         if (press == 0) BlurPhoto(folder + "/" + popup + "_home.jpg");
-                        BlurOpen(popup);
+                        BlurOpen(popup); root = _panel.name;
                     }
                     else
                     {
-                        var buttons = _hits.FindAll(h => h.layer == Layer.Panel && h.priority >= 2 && h.tap != null && (h.active == null || h.active()));
+                        // the X of the first popup would only end the visit; the X of one opened from it goes back to it
+                        var buttons = _hits.FindAll(h => h.layer == Layer.Panel && h.priority >= (_panel.name == root ? 2 : 1) && (h.priority != 9 || _panel.name != root) && h.tap != null && (h.active == null || h.active()));
                         if (buttons.Count == 0) { first = null; continue; }
-                        presses++; buttons[(press * 5 + 1) % buttons.Count].tap();
+                        presses++; buttons[pick.Next(buttons.Count)].tap();
+                        yield return null;
+                        if (_panel != null && !_fading && _homeActive == home)
+                        {
+                            var now = BlurBehind();
+                            if (now.backs != 1 || now.dims != 1 || now.faintest < .99f)
+                                Problem(press, string.Format(CultureInfo.InvariantCulture, "the blur lets go for a moment on the way to {0}: {1} blurs, {2} washes, {3:0.00} of full", _panel.name, now.backs, now.dims, now.faintest));
+                        }
                     }
-                    yield return BlurWait(.9f);
-                    // a button that starts a day or closes the popup ends this visit: the next one opens it again
-                    if (_fading || _mode != Mode.Map || !_homeActive || _panel == null) { log.AppendLine(popup + " " + press + " left the popup"); first = null; yield return BlurWait(1f); continue; }
-                    int backs = 0, dims = 0; Texture2D behind = null;
-                    foreach (var sr in _root.GetComponentsInChildren<SpriteRenderer>())
-                    {
-                        if (sr.name == "blurred backdrop") { backs++; behind = sr.sprite == null ? null : sr.sprite.texture; }
-                        else if (sr.name == "dim") dims++;
-                    }
-                    if (behind == null) { problems++; log.AppendLine(popup + " " + press + " PROBLEM: nothing behind " + _panel.name); continue; }
-                    var px = behind.GetPixels32(); float detail = BlurDetail(px, behind.width), differ = 0f;
-                    if (opening) { first = px; firstDetail = detail; }
+                    yield return BlurWait(.8f);
+                    // a button that starts a day or closes the popup ends this visit, and the next one opens it again
+                    if (_fading || _panel == null || _homeActive != home) { log.AppendLine(popup + " " + press + " left the popup"); first = null; yield return BlurWait(.8f); continue; }
+                    var behind = BlurBehind();
+                    if (behind.picture == null) { Problem(press, "nothing behind " + _panel.name); continue; }
+                    var px = behind.picture.GetPixels32(); float differ = 0f;
+                    if (opening) first = px;
                     else for (int i = 0; i < px.Length; i++) differ += Mathf.Abs(px[i].r - first[i].r) + Mathf.Abs(px[i].g - first[i].g) + Mathf.Abs(px[i].b - first[i].b);
                     differ /= px.Length * 3f;
-                    bool good = backs == 1 && dims == 1 && differ <= .01f;
-                    if (!good) problems++;
-                    log.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}{3}: detail {4:0.00} of {5:0.00}, moved {6:0.00}, backs {7}, dims {8}", popup, press, good ? "" : "PROBLEM ", _panel.name, detail, firstDetail, differ, backs, dims));
-                    if (press < 4 || press == 12)
-                    {
-                        File.WriteAllBytes($"{folder}/{popup}_{press}_behind.jpg", behind.EncodeToJPG(85));
-                        BlurPhoto($"{folder}/{popup}_{press}.jpg");
-                    }
+                    log.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} blur, {4} wash, moved {5:0.00}", popup, press, _panel.name, behind.backs, behind.dims, differ));
+                    if (behind.backs != 1 || behind.dims != 1 || behind.faintest < .99f || differ > .01f) Problem(press, "what is behind " + _panel.name + " is not what it opened with");
+                    if (press < 3 || press == BlurPresses) BlurPhoto($"{folder}/{popup}_{press}.jpg");
                 }
+                // and out again: every X until the last popup is gone leaves the screen sharp
+                for (int i = 0; i < 4 && _panel != null; i++)
+                {
+                    _hits.Find(h => h.layer == Layer.Panel && (h.priority == 9 || (_panel.name == "journey" && h.priority == 5)))?.tap();
+                    yield return BlurWait(.6f);
+                }
+                var left = BlurBehind();
+                if (_panel != null || left.backs + left.dims > 0) Problem(BlurPresses, "closing leaves " + left.backs + " blurs and " + left.dims + " washes");
+                BlurPhoto($"{folder}/{popup}_closed.jpg");
             }
             BlurReport = problems + " problems in " + presses + " presses\n" + log;
+            BlurDone = true;
         }
 
         static IEnumerator BlurWait(float seconds)
@@ -154,24 +126,12 @@ namespace Maeda
             while (Time.realtimeSinceStartup < until || frames-- > 0) yield return null;
         }
 
-        /// <summary>How much is going on from one pixel to the next: the sharper the picture, the higher.</summary>
-        static float BlurDetail(Color32[] px, int width)
-        {
-            float sum = 0f; int n = 0;
-            for (int i = 1; i < px.Length; i++)
-            {
-                if (i % width == 0) continue;
-                sum += Mathf.Abs(px[i].r + px[i].g + px[i].b - px[i - 1].r - px[i - 1].g - px[i - 1].b) / 3f; n++;
-            }
-            return sum / Mathf.Max(1, n);
-        }
-
         void BlurPhoto(string file)
         {
-            var rt = new RenderTexture(844, 390, 24, RenderTextureFormat.ARGB32); var before = RenderTexture.active;
-            _cam.targetTexture = rt; _cam.Render(); RenderTexture.active = rt;
-            var tex = new Texture2D(844, 390, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 844, 390), 0, 0); tex.Apply();
-            File.WriteAllBytes(file, tex.EncodeToJPG(80));
+            var rt = new RenderTexture(2622, 1206, 24, RenderTextureFormat.ARGB32); var before = RenderTexture.active;
+            _cam.targetTexture = rt; _cam.Render(); _cam.Render(); RenderTexture.active = rt;
+            var tex = new Texture2D(560, 1206, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 560, 1206), 0, 0); tex.Apply();
+            File.WriteAllBytes(file, tex.EncodeToJPG(85));
             RenderTexture.active = before; _cam.targetTexture = null; Kill(tex); Kill(rt);
         }
     }
