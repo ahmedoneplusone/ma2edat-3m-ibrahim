@@ -87,13 +87,14 @@ namespace Maeda
         {
             EndVolumeDrag();
             ClearCardFaces();
+            var behind = LiftBackdrop();
             TakeDownPanel();
             _shopHint = null;
             _panel = new GameObject(id).transform;
             _panel.SetParent(_overlayRoot, false);
             _panelBody = _panel; _layer = Layer.Panel;
             var p = _panel;
-            Backdrop(p);
+            Backdrop(p, behind);
             float top = cy - h / 2f, left = W / 2f - w / 2f;
             Slice(p, "sheet", W / 2f, cy, w, h, OPanel);
             var word = Spr(p, title.StartsWith("Text/") ? title : "Kit/w_" + title, OPanel + 6);
@@ -106,7 +107,7 @@ namespace Maeda
             if (sound)
             {
                 Sound.Play("whoosh", .5f);
-                SheetIn(p);
+                SheetIn(p, behind != null);
             }
             return p;
         }

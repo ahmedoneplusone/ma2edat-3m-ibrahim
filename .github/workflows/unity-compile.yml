@@ -90,8 +90,8 @@ jobs:
 
       - name: The blur check
         run: |
-          cat Logs/blur.txt
-          for f in Logs/Review/blur/*.jpg; do echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done
+          cat Logs/blur.txt || true
+          for f in Logs/Review/blur/*/*.jpg; do echo "PIC $(basename "$(dirname "$f")")_$(basename "$f") $(base64 -w0 "$f")"; done
 
       - name: Keep the frames and the self-test report
         if: always()

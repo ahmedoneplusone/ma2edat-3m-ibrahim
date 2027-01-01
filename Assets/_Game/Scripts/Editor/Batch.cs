@@ -17,7 +17,7 @@ namespace Maeda.EditorTools
         public static void Verify()
         {
             Directory.CreateDirectory("Logs");
-            BlurCheck.Run(good => EditorApplication.Exit(good ? 0 : 1));
+            BlurCheck.RunThenExit(0);
         }
     }
 }

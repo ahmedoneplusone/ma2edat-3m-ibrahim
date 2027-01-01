@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Maeda
 {
@@ -17,9 +18,19 @@ namespace Maeda
         public static bool BlurDone;
         public static string BlurReport = "";
 
-        public static void BlurProgress() { ReviewProgress(20, 3000, 0, 9); PlayerPrefs.SetInt("maeda.life.serve", 64); BlurDone = false; BlurReport = ""; }
+        /// <summary>A player some days in, with coins to spend and something to collect.</summary>
+        public static void BlurProgress() { ReviewProgress(20, 3000, 0, 9); PlayerPrefs.SetInt("maeda.life.serve", 64); _blurSet = true; BlurDone = false; BlurReport = ""; }
 
-        public void BlurStart(string folder) => StartCoroutine(BlurWalk(folder));
+        public static bool TrialOld;
+        static bool _blurSet;
+        public static bool BlurReady() { var game = Object.FindAnyObjectByType<Game>(); return _blurSet && game != null && game._ready && game._overlayRoot != null; }
+
+        public void BlurStart(string folder) => StartCoroutine(Both(folder));
+        IEnumerator Both(string folder)
+        {
+            TrialOld = true; yield return BlurWalk(folder + "/old"); string old = BlurReport; BlurDone = false;
+            TrialOld = false; yield return BlurWalk(folder + "/new"); BlurReport += "OLD " + old; BlurDone = false; yield return null; BlurDone = true;
+        }
 
         void BlurOpen(string popup)
         {
@@ -84,7 +95,6 @@ namespace Maeda
                 }
             }
             BlurReport = problems + " problems in " + presses + " presses\n" + log;
-            BlurDone = true;
         }
 
         static IEnumerator BlurWait(float seconds)

@@ -19,9 +19,10 @@ namespace Maeda
 
         /// <summary>
         /// The sheet springs up from its middle while the street behind it dims. Only the sheet moves: the backdrop is
-        /// scaled back by the same amount, so it stays put.
+        /// scaled back by the same amount, so it stays put. Over another popup (over) the street is dimmed already and
+        /// stays as it is: fading it again showed the sharp menu for a moment between two popups.
         /// </summary>
-        void SheetIn(Transform p)
+        void SheetIn(Transform p, bool over = false)
         {
             if (p == null) return;
             var centre = D(W / 2f, H / 2f);
@@ -43,7 +44,7 @@ namespace Maeda
                     if (b.tr == null) continue;
                     b.tr.localScale = new Vector3(b.scale.x / s, b.scale.y / s, 1f);
                     b.tr.localPosition = (b.at - centre * (1f - s)) / s;
-                    b.sr.color = new Color(b.c.r, b.c.g, b.c.b, b.c.a * shade);
+                    b.sr.color = new Color(b.c.r, b.c.g, b.c.b, b.c.a * (over ? 1f : shade));
                 }
             }
             Set(.84f, 0f);
