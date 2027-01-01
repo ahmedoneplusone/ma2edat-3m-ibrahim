@@ -44,6 +44,35 @@ that is pushed to a transport branch as split archive parts:
 The export menu items (**Maeda → Build**) and the scripts in `Tools/cloud` are carried over from Save the Dates;
 `Tools/cloud/README.md` has the steps. They need the project on GitHub and an upload key in `Tools/_signing`.
 
+## Ads
+
+One full-screen Google AdMob ad (`com.google.ads.mobile`, from OpenUPM as Google documents), by the same idea as in Save the
+Dates. `Game/DayAds.cs` has the rule: after a finished day, won or lost, on the way from its result card to the next day,
+home or the market. None during a day, over the result card, on an instant retry, in the challenges, or in a new player's
+first three days (`DayAds.FirstDay`). With no ad waiting, play goes straight on. `Game/AdMobAds.cs` loads and shows them.
+**`Game/AdIds.cs` is the only place for the AdMob ids**; while it is empty the game shows Google's own test ads, and every
+build that is played by anyone who works on the game stays that way. The Editor shows none.
+
+| Limit on the ads | Where |
+| --- | --- |
+| Rating G (all ages) at most | in the code, `AdMobAds.Init` |
+| Every request marked as for a child: no ads chosen from interests, no advertising id, no tracking question on iPhone | in the code, `AdMobAds.Init` |
+| Android's advertising id permission taken out of the app | in the code, `Editor/AdSetup.cs` |
+| The topics that are blocked, the same as for Save the Dates | on AdMob's website: the app > Blocking controls > Sensitive categories |
+
+The game is silent under an ad and takes its sound back after it (`Sound.Hush`): Google's ads leave the iPhone's audio
+session in a category that the ring switch silences.
+
+**Before the public release**
+
+1. AdMob: this game for iPhone and for Android, one Interstitial ad unit each, and the four ids in `Game/AdIds.cs`, in the
+   store build only.
+2. Publish the new privacy policy with the release: the page that is online says that the game has no ad network.
+3. Answer the stores' forms for Google AdMob: «contains ads» and data safety on Google Play, the privacy labels on the App Store.
+4. `app-ads.txt` from AdMob, at the root of the developer website that the store pages name.
+
+The "watch a video for more" offers in `Game/Ads.cs` (double coins, one more minute) are a different kind of ad and stay off.
+
 ## Design documents
 
 - [Concept art canvas](https://claude.ai/artifact/4xNEMtY43Wj5jbfEypqLdy)
