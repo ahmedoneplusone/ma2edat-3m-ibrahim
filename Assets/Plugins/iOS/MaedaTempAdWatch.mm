@@ -24,13 +24,33 @@ static void Buttons(UIView *v, NSMutableArray *into)
 
 static void Pages(UIView *v, int depth)
 {
-    if (!v.hidden && depth < 9) Note([NSString stringWithFormat:@"view %*s%@ %@ alpha %.1f", depth * 2, "", NSStringFromClass(v.class), NSStringFromCGRect(v.frame), v.alpha]);
+    if (!v.hidden && depth < 3) Note([NSString stringWithFormat:@"view %*s%@ %@ alpha %.1f", depth * 2, "", NSStringFromClass(v.class), NSStringFromCGRect(v.frame), v.alpha]);
     if ([v isKindOfClass:WKWebView.class])
-        [(WKWebView *)v evaluateJavaScript:@"document.readyState+' | images '+document.images.length+' | '+[...document.images].map(i=>i.complete+':'+i.naturalWidth+'x'+i.naturalHeight).join(',')+' | frames '+document.querySelectorAll('iframe').length+' | text '+document.body.innerText.slice(0,200)" completionHandler:^(id r, NSError *e) { Note([NSString stringWithFormat:@"page: %@ %@", r, e ? e.localizedDescription : @""]); }];
+    {
+        static int shot; int n = ++shot;
+        [(WKWebView *)v evaluateJavaScript:@"JSON.stringify({f:[...document.querySelectorAll('iframe')].map(f=>{let d='';try{d=(f.contentDocument.body.innerHTML||'').slice(0,400)}catch(e){d='x '+e.name}let r=f.getBoundingClientRect();return [r.width,r.height,getComputedStyle(f).display,getComputedStyle(f).visibility,(f.src||'').slice(0,80),d]}),r:performance.getEntriesByType('resource').map(r=>r.name.split('?')[0].slice(0,90)+' '+Math.round(r.duration)).slice(0,30),v:document.querySelectorAll('video').length,c:document.querySelectorAll('canvas').length,h:document.documentElement.outerHTML.length,vis:document.visibilityState,w:innerWidth+'x'+innerHeight,url:location.href.slice(0,80)})" completionHandler:^(id r, NSError *e) { Note([NSString stringWithFormat:@"page: %@ %@", r, e ? e.localizedDescription : @""]); }];
+        [(WKWebView *)v takeSnapshotWithConfiguration:nil completionHandler:^(UIImage *image, NSError *e) {
+            NSString *dir = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+            BOOL ok = [UIImageJPEGRepresentation(image, .35) writeToFile:[dir stringByAppendingPathComponent:[NSString stringWithFormat:@"snap%d.jpg", n]] atomically:YES];
+            Note([NSString stringWithFormat:@"snapshot %d saved %d %@", n, ok, e ? e.localizedDescription : @""]);
+        }];
+    }
     for (UIView *s in v.subviews) Pages(s, depth + 1);
 }
 
 extern "C" void MaedaTempNote(const char *what) { Note([NSString stringWithUTF8String:what]); }
+
+extern "C" void MaedaTempControl(void)
+{
+    UIWindow *win = nil;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes)
+        if ([scene isKindOfClass:UIWindowScene.class]) for (UIWindow *w in ((UIWindowScene *)scene).windows) if (w.rootViewController) win = w;
+    WKWebView *web = [[WKWebView alloc] initWithFrame:win.bounds];
+    [win addSubview:web];
+    [web loadHTMLString:@"<body style='background:#c00;color:#fff;font:60px sans-serif'>control page <img src='https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_272x92dp.png'></body>" baseURL:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ Note(@"CONTROL UP"); Pages(web, 0); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [web removeFromSuperview]; Note(@"control gone"); });
+}
 
 extern "C" void MaedaTempWatch(void)
 {
@@ -49,8 +69,8 @@ extern "C" void MaedaTempWatch(void)
         if (!top) { up = 0; return; }
         up++;
         if (up == 3) Note([NSString stringWithFormat:@"AD UP, size %@", NSStringFromCGRect(top.view.bounds)]);
-        if (up == 10 || up == 40) Pages(top.view, 0);
-        if (up >= 80 && up % 6 == 3)
+        if (up == 10 || up == 30) Pages(top.view, 0);
+        if (up >= 48 && up % 6 == 3)
         {
             NSMutableArray *all = [NSMutableArray array]; Buttons(top.view, all);
             BOOL pressed = NO;
@@ -64,7 +84,7 @@ extern "C" void MaedaTempWatch(void)
                     Note([NSString stringWithFormat:@"close pressed: %d", pressed]);
                 }
             }
-            if (up >= 98) { Note(@"closing it from outside"); [top dismissViewControllerAnimated:YES completion:nil]; }
+            if (up >= 64) { Note(@"closing it from outside"); [top dismissViewControllerAnimated:YES completion:nil]; }
         }
     }];
 }
