@@ -54,15 +54,9 @@ Four hummed a cappella takes that Ahmed made with Suno (Maqam Bayati Morning) an
 
 | File | Take | Where | Length |
 |---|---|---|---|
-| menu.ogg | 3 | menus, first turn | 55 s |
-| menu2.ogg | 2 | menus, second turn | 56 s |
-| day1.ogg | 4 | kitchen, odd shifts | 58 s, two turns, the second with more bounce |
-| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 116 s |
+| menu.ogg | 3 | menus, first turn | 68 s |
+| menu2.ogg | 2 | menus, second turn | 82 s |
+| day1.ogg | 4 | kitchen, odd shifts | 41 s |
+| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 121 s |
 
 Cleaning: `Tools/audio/music/remove_drums.py` takes away only what the drums and bass models of htdemucs_ft (Demucs 4, MIT) hear. Vocal extractors were tried first and threw away good humming, because they take it for an instrument. Takes 1 and 4 had low drum hits, under 90 Hz, 5 to 7 dB below the voices; takes 2 and 3 had none. A second pass found nothing more. `cut_loops.py` then finds the join, lifts the voices to where a phone speaker can play them and evens the loudness. Whether a soft held pad hides under takes 2 and 3 can't be settled by measuring.
-
-Altered on 1 January 2027 at Ahmed's ask, voices only, nothing added (`Tools/audio/music/alter_loops.py`): no note is held
-longer than about a quarter of a second, and the bars that were one long vowel are cut (menu 4.7-6.4, 48.7-52.3, 61.4-66.7;
-menu2 0-12.3, 50.1-53.6, 60.6-67.5; day1 9.4-19.8, 22.8-25.4; day2 60.4-64.5, 81.9-86.1, in seconds of the track before). The
-menu tracks are 4% faster, with low and high voices taking turns on the beat; the kitchen tracks are 3% slower and deeper.
-More of the voice sits above 450 Hz, where a phone's speaker begins. The tracks before this are in the git history (2c34401).

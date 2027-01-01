@@ -3,7 +3,7 @@
 
 request.json says what to do next:
     {"do": "check"}                                   only says whether the key is there
-    {"do": "voices"}                                  designs the three voices below and saves a sample of each
+    {"do": "voices"}                                  designs the three voices below and has each say the sample lines
     {"do": "lines", "voice": "voice_…", "round": 1}   says every line once in that voice, into takes/<round>/
 A line that is already in the folder is not asked for again, so a run that stops at the day's limit can be run again.
 Nobody's voice is copied here: Google does that only with the speaker's own recorded consent.
@@ -23,6 +23,8 @@ VOICES = {
 
 # the words are the ones he says now; the marks keep the reading Egyptian, and رَبّ has no alif before it
 LINES = {
+    "sample": ("حاضِر!\n\nيَلّا بينا!\n\nبِالهَنا والشِّفا!\n\nمَعلِش.\n\nيا ساتِر يا رَبّ!",
+               "five short separate calls by one old Cairo street cook, each quick and full of life, with a clear silent pause of a second between them; the fourth is soft and kind, the last one startled"),
     "hader": ("حاضِر!", "quick, cheerful and eager, calling back to a customer, about one second"),
     "yalla": ("يَلّا بينا!", "bright and lively, rousing everyone to start work, about one second"),
     "bilhana": ("بِالهَنا والشِّفا!", "warm and proud, handing over the food, almost sung, under two seconds"),
@@ -68,8 +70,8 @@ def save(path, data):
 def main():
     with open(os.path.join(HERE, "request.json"), encoding="utf8") as f: ask = json.load(f)
     if not KEY:
-        print("::notice title=Google key::GEMINI_API_KEY is not set on this repository"); return
-    print("::notice title=Google key::GEMINI_API_KEY is set")
+        print("::notice title=Google key::the key is not set on this repository"); return
+    print("::notice title=Google key::the key is set")
     if ask["do"] == "voices":
         known = os.path.join(HERE, "voices.json"); ids = json.load(open(known)) if os.path.exists(known) else {}
         for name, text in VOICES.items():
@@ -79,8 +81,9 @@ def main():
             ids[name] = v.get("id") or v.get("voice", {}).get("id")
             with open(known, "w") as f: json.dump(ids, f, indent=1)
             if sound(v): save(os.path.join(HERE, "takes", "voices", name + ".wav"), sound(v))
+    if ask["do"] == "voices": ask.update(do="voices_say", line="sample", round="sample")
     if ask["do"] in ("lines", "voices_say"):
-        rows = [(ask["voice"], n, n) for n in ask.get("only") or LINES] if ask["do"] == "lines" else [(v, ask["line"], k) for k, v in json.load(open(os.path.join(HERE, "voices.json"))).items()]
+        rows = [(ask["voice"], n, n) for n in ask.get("only") or LINES if n != "sample" or ask.get("only")] if ask["do"] == "lines" else [(v, ask["line"], k) for k, v in json.load(open(os.path.join(HERE, "voices.json"))).items()]
         for voice, line, name in rows:
             path = os.path.join(HERE, "takes", str(ask["round"]), name + ".wav")
             if os.path.exists(path): continue

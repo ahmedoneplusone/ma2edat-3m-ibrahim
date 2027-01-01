@@ -3,7 +3,7 @@ name: Google voices
 # Says عم إبراهيم's lines in a Google voice and puts the takes on this branch, to be listened to and picked by hand.
 # It runs only when Tools/audio/google/request.json changes, and that file says what to do. The game never calls Google.
 #
-# Needs one secret, set by the owner (Settings -> Secrets and variables -> Actions): GEMINI_API_KEY, from Google AI Studio.
+# Needs one secret, set by the owner (Settings -> Secrets and variables -> Actions): GEMINI_KEY, from Google AI Studio.
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
           sparse-checkout: Tools/audio/google
       - name: Ask Google
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINI_API_KEY }}
         run: python3 Tools/audio/google/make_voices.py
       - name: Keep the takes
         if: always()
