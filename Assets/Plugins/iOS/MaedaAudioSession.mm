@@ -21,6 +21,13 @@ static void MaedaApplyAudioSession(void)
         NSLog(@"[Maeda] audio session activation failed: %@", error);
 }
 
+// Google's full-screen ads put the session in a category that the switch silences, and do not put it back. The game asks
+// for its own again after every ad (Sound.Hush).
+extern "C" void MaedaAudioSessionRestore(void)
+{
+    MaedaApplyAudioSession();
+}
+
 __attribute__((constructor))
 static void MaedaAudioSessionInstall(void)
 {

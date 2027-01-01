@@ -78,6 +78,7 @@ namespace Maeda
                 Check("ful and falafel work in either order", Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul)
                     && Game.TakePortion(Fill.Taameya, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Taameya) && left == 1);
                 CheckAds();
+                CheckDayAds();
                 CheckOrders();
                 CheckCustomerCanvas();
                 Check("guided charity and driver lessons target the second arrival",
@@ -134,6 +135,81 @@ namespace Maeda
                 Check("missing ad cannot grant a reward", !rewarded && skipped);
             }
             finally { Ads.Provider = provider; }
+        }
+
+        /// <summary>A stand-in for AdMob that does only what it is told.</summary>
+        sealed class FakeAd : DayAds.IProvider
+        {
+            public bool ready = true, broken;
+            public int shown;
+            public Action opened, closed;
+            public bool Ready => ready;
+            public void Show(Action open, Action close)
+            {
+                shown++; opened = open; closed = close;
+                if (broken) throw new InvalidOperationException("no ad");
+            }
+            public void Tick() { }
+        }
+
+        static void CheckDayAds()
+        {
+            Check("no ad in the first three days", !DayAds.Due(1, 1) && !DayAds.Due(1, 2) && !DayAds.Due(3, 3) && !DayAds.Due(3, 4) && !DayAds.Due(2, 4));
+            Check("an ad may follow every day from the fourth, won or lost", DayAds.Due(4, 4) && DayAds.Due(4, 5) && DayAds.Due(56, 56));
+            Check("an old day played again is no longer a first day", DayAds.Due(1, 5) && DayAds.Due(3, 20));
+
+            var provider = DayAds.Provider; bool quiet = AudioListener.pause;
+            try
+            {
+                const float dt = 1f / 30f;
+                int Steps(AdBreak b, float seconds, bool tapped = false)
+                {
+                    int n = 0;
+                    for (float t = 0f; t < seconds; t += dt) { n++; if (b.Step(dt, tapped)) return n; }
+                    return -1;
+                }
+                DayAds.Provider = null;
+                Check("no ads set up: none is ready", !DayAds.Ready);
+
+                var fake = new FakeAd(); DayAds.Provider = fake;
+                var ad = new AdBreak();
+                Check("the ad waits for the fingers to leave the result", Steps(ad, AdBreak.Settle - .1f, true) == -1 && fake.shown == 0 && !AudioListener.pause);
+                Steps(ad, .2f);
+                Check("one ad, in silence", fake.shown == 1 && AudioListener.pause);
+                fake.opened();
+                Check("the game waits while the ad is open", Steps(ad, 90f) == -1 && fake.shown == 1);
+                fake.closed();
+                Check("the sound is back and the game goes on after the ad", !AudioListener.pause && ad.Step(dt, false));
+                fake.closed();
+                Check("a second close changes nothing", !AudioListener.pause && ad.Step(dt, false) && fake.shown == 1);
+
+                fake = new FakeAd { broken = true }; DayAds.Provider = fake;
+                ad = new AdBreak();
+                Check("an ad that fails does not stop the game", Steps(ad, 1f) > 0 && !AudioListener.pause);
+
+                fake = new FakeAd(); DayAds.Provider = fake;
+                ad = new AdBreak();
+                Check("an ad that never opens is given up", Steps(ad, AdBreak.Settle + AdBreak.GiveUp - .5f, true) == -1 && Steps(ad, 1f) > 0 && !AudioListener.pause);
+
+                fake = new FakeAd(); DayAds.Provider = fake;
+                ad = new AdBreak(); Steps(ad, 1f); fake.opened();
+                Check("a tap gets past an ad that closed without a word", ad.Step(dt, true) && !AudioListener.pause);
+
+                fake = new FakeAd { ready = false }; DayAds.Provider = fake;
+                ad = new AdBreak();
+                Check("an ad that is gone by then is skipped", Steps(ad, 1f) > 0 && fake.shown == 0 && !AudioListener.pause);
+            }
+            finally { DayAds.Provider = provider; AudioListener.pause = quiet; }
+
+            var noon = new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+            Check("an ad is thrown away before its hour is up", AdTiming.Fresh(noon, noon.AddMinutes(54)) && !AdTiming.Fresh(noon, noon.AddMinutes(56)) && !AdTiming.Fresh(noon, noon.AddMinutes(-1)));
+            Check("failures wait longer each time, ten minutes at most", AdTiming.RetryAfter(1) == 15f && AdTiming.RetryAfter(2) == 30f && AdTiming.RetryAfter(3) == 60f && AdTiming.RetryAfter(50) == 600f);
+            foreach (bool android in new[] { true, false })
+            {
+                string app = AdIds.App(android), unit = AdIds.Interstitial(android);
+                Check("ad ids belong together, " + (android ? "Android" : "iPhone"), app.Contains("~") && unit.Contains("/") && app.Split('~')[0] == unit.Split('/')[0]);
+                Check("test ads until the store build, " + (android ? "Android" : "iPhone"), AdIds.Real(android) != app.StartsWith("ca-app-pub-3940256099942544", StringComparison.Ordinal));
+            }
         }
 
         static long _upgradeNow;
