@@ -79,7 +79,9 @@ namespace Maeda
         }
         static float Gain(Channel channel) => Volume(channel) / 100f;
 
-        const float MusicVol = .23f, StreetVol = .31f;
+        // Music sits about 9 dB under a voice on a phone's speaker, and over the street. It used to be 25 dB under, which is
+        // silence on a phone (measured 2027-01-01, above 450 Hz, where a phone begins).
+        const float MusicVol = .6f, StreetVol = .24f, TalkingMusicVol = .2f;
 
         static Sound I
         {
@@ -217,8 +219,8 @@ namespace Maeda
         {
             if (!Application.isPlaying) return;
             // The menu music plays on the map and the home screen (Ahmed, 2026-12-24: "there was a main menu music and
-            // no longer is there"). Four hummed takes of his since 2026-12-25: two calm ones take turns on the menus and
-            // two livelier ones take turns in the kitchen. Docs/music.md says how they were cleaned.
+            // no longer is there"). Since 2027-01-01 the tunes are the game's own (Tools/audio/music/songs.py): two fun ones
+            // take turns on the menus and two cooler ones in the kitchen.
             if (name == "play") { _theme = NextTheme(_theme); name = "day" + _theme; }
             if (_musicName == name) return;
             var clip = Clip("Music/" + (name == "menu" ? MenuTrack(_menuTurn++) : name));
@@ -486,7 +488,7 @@ namespace Maeda
         void Update()
         {
             TickLoops();
-            float duckTo = Time.unscaledTime < _duckUntil ? .065f / MusicVol : 1f;
+            float duckTo = Time.unscaledTime < _duckUntil ? TalkingMusicVol / MusicVol : 1f;
             if (!Mathf.Approximately(_duck, duckTo))
             {
                 _duck = Mathf.MoveTowards(_duck, duckTo, Time.unscaledDeltaTime * 3f);

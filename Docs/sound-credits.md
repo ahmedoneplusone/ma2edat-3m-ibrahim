@@ -49,14 +49,24 @@ Run `python scripts/cast.py` for the cast script. With GEMINI_API_KEY set, pass 
 
 ## Soundtrack
 
-Four hummed a cappella takes that Ahmed made with Suno (Maqam Bayati Morning) and sent on 25 Dec 2026.
-**Rights:** Suno gives commercial use only for songs made, and since September 2026 downloaded, on a paid plan; paying later does not cover earlier songs. Confirm the plan for all four before the game earns money.
+Four tunes written for this game on 1 January 2027 and made by `Tools/audio/music/songs.py`: every note is in that file.
+**Rights:** nothing to license and nobody to credit for the tunes. The darbuka, oud, qanun, street keyboard, bass, claps
+and the rest are synthesized by `band.py`. The accordion, clarinet, whistle, nay, flute, xylophone, tuba, pizzicato and
+guitar are played on MuseScore General (S. Christian Collins, from FluidR3 by Frank Wen), MIT licence: free in a paid game
+with ads; keep its copyright line in the credits.
 
-| File | Take | Where | Length |
-|---|---|---|---|
-| menu.ogg | 3 | menus, first turn | 68 s |
-| menu2.ogg | 2 | menus, second turn | 82 s |
-| day1.ogg | 4 | kitchen, odd shifts | 41 s |
-| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 121 s |
+| File | Tune | Where | Tempo | Length |
+|---|---|---|---|---|
+| menu.ogg | street fair in G, maqsum: whistle and accordion | menus, first turn | 112 | 69 s |
+| menu2.ogg | Bayati on D, saidi: oud, accordion, clarinet | menus, second turn | 104 | 74 s |
+| day1.ogg | funk in D with a darbuka: street keyboard, oud | kitchen, odd shifts | 98 | 78 s |
+| day2.ogg | Hijaz on E, slower and heavier: nay, oud | kitchen, even shifts | 92 | 84 s |
 
-Cleaning: `Tools/audio/music/remove_drums.py` takes away only what the drums and bass models of htdemucs_ft (Demucs 4, MIT) hear. Vocal extractors were tried first and threw away good humming, because they take it for an instrument. Takes 1 and 4 had low drum hits, under 90 Hz, 5 to 7 dB below the voices; takes 2 and 3 had none. A second pass found nothing more. `cut_loops.py` then finds the join, lifts the voices to where a phone speaker can play them and evens the loudness. Whether a soft held pad hides under takes 2 and 3 can't be settled by measuring.
+Each loop is made on a circle, so it has no join. Mastered at -14 LUFS. On a phone speaker's band the music now plays
+about 9 dB under the voices and a little over the street; the one before sat 25 dB under the voices.
+
+The four hummed Suno takes used from 25 December 2026 to 1 January 2027 are in the git history (commit 2c34401), with the
+two scripts that cleaned them.
+
+MuseScore General: Copyright (c) 2000-2002, 2008 Frank Wen; mono version (c) 2014-2017 Michael Cowgill; adaptation (c)
+2018-2021 S. Christian Collins. MIT licence.

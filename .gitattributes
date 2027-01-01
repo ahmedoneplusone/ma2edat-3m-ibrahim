@@ -378,3 +378,6 @@ Tools/guests/atlas/*.png binary -filter -lfs
 Assets/_Game/Resources/Audio/Sfx/whistle.ogg binary -filter -lfs
 Assets/_Game/Resources/Audio/Sfx/eggs.ogg binary -filter -lfs
 Assets/_Game/Resources/Audio/Sfx/combo_2.ogg binary -filter -lfs
+
+# Takes the cloud writes for listening; kept as plain files so that the job needs no LFS
+Tools/audio/google/takes/** -filter -diff -merge -text

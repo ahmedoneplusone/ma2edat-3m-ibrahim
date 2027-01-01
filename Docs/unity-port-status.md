@@ -76,7 +76,7 @@ It no longer follows the web's play screen. All positions are constants in `Game
 - **Taps:** every finger counts, and a near miss goes to the nearest target. A refused tap says why (`Say`).
 - **Refills:** ful, tomatoes and lettuce refill by themselves when they run out. The kettle does not (Ahmed's rule): the player boils every round.
 - After a pause a running shift counts 3, 2, 1. The market can be opened from the result when an upgrade is affordable. The screen stays awake during a shift.
-- **Music:** two calm hummed takes take turns on the menus (`menu`, `menu2`) and two livelier ones in the kitchen (`day1`, `day2`). Where they come from, how they were cleaned and the rights still to confirm: `sound-credits.md`. It plays 8% faster in the last 15 seconds.
+- **Music:** two cheerful tunes take turns on the menus (`menu`, `menu2`) and two grooves in the kitchen (`day1`, `day2`), written for the game: `sound-credits.md`. It plays 8% faster in the last 15 seconds.
 
 ## Size of the app
 

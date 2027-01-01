@@ -1,0 +1,35 @@
+name: Google voices
+
+# Says عم إبراهيم's lines in a Google voice and puts the takes on this branch, to be listened to and picked by hand.
+# It runs only when Tools/audio/google/request.json changes, and that file says what to do. The game never calls Google.
+#
+# Needs one secret, set by the owner (Settings -> Secrets and variables -> Actions): GEMINI_API_KEY, from Google AI Studio.
+
+on:
+  push:
+    branches: [claude/ui-pass]
+    paths: [Tools/audio/google/request.json]
+
+permissions:
+  contents: write
+
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: google-voices
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/audio/google
+      - name: Ask Google
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 Tools/audio/google/make_voices.py
+      - name: Keep the takes
+        if: always()
+        run: |
+          git add Tools/audio/google
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Google takes for Am Ibrahim's lines"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"
