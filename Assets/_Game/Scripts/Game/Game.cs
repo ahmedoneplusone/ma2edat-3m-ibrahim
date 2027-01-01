@@ -3118,6 +3118,7 @@ namespace Maeda
             CookingSounds();
             WatchMode();
             CloudSave.Tick();
+            DayAds.Tick(Save.Unlocked, _mode == Mode.Playing);
             TickCountdown();
             if (_mode != Mode.Playing) return;
             Step(Mathf.Min(Time.deltaTime, 0.1f));
@@ -3546,7 +3547,7 @@ namespace Maeda
             }
             Later(won ? 1.1f : .9f, () =>
             {
-                if (_panel != p || _mode != (won ? Mode.Won : Mode.Lost)) return;
+                if (_fading || _panel != p || _mode != (won ? Mode.Won : Mode.Lost)) return;      // not once the player is leaving
                 if (won) Sound.Uncle("madad_win", "madad_long"); else Sound.Uncle("maalesh");
             });
 
@@ -3618,7 +3619,7 @@ namespace Maeda
             {
                 // straight to the market while the coins are fresh, instead of home first
                 float shopX = won ? 291f : 243f;
-                KitRound(p, "shop", shopX, 93f, () => Go(() => { ShowHome(); _marketFromHome = true; ShowShop(); }));
+                KitRound(p, "shop", shopX, 93f, () => LeaveDay(() => { ShowHome(); _marketFromHome = true; ShowShop(); }));
                 Center(Spr(p, "Kit/dot", OPanelItem + 6), shopX + 14f, 79f, 15f);
             }
             SheetIn(p);
@@ -3626,7 +3627,7 @@ namespace Maeda
             float receiptX = won ? 597f : 552f;
             AddHit(Layer.Panel, receiptX, 76f, 74f, 34f, ShowReceipt, null, 3);
             AddHit(Layer.Panel, won ? 320f : 314f, 247f, 62f, 58f,
-                () => { Sound.Play("button", ClickVolume); Go(ShowHome); }, null, 3);
+                () => { Sound.Play("button", ClickVolume); LeaveDay(ShowHome); }, null, 3);
             if (won)
             {
                 AddHit(Layer.Panel, 386f, 247f, 62f, 58f,
@@ -3634,8 +3635,8 @@ namespace Maeda
                 AddHit(Layer.Panel, 454f, 247f, 158f, 58f, () =>
                 {
                     Sound.Play("button", ClickVolume);
-                    if (_level < LevelDef.Total) Go(() => { ClosePanel(); StartLevel(_level + 1); });
-                    else Go(ShowJourneyFromGame);
+                    if (_level < LevelDef.Total) LeaveDay(() => { ClosePanel(); StartLevel(_level + 1); });
+                    else LeaveDay(ShowJourneyFromGame);
                 }, null, 3);
             }
             else AddHit(Layer.Panel, 382f, 247f, 150f, 58f,
@@ -4062,11 +4063,22 @@ namespace Maeda
         bool _fading;
         SpriteRenderer _fader;
 
-        /// <summary>Fades to dark, swaps the screen, fades back.</summary>
-        void Go(Action change)
+        /// <summary>
+        /// Leaves the result card of a finished day. This is the only way out that may pass an ad (DayAds has the rule); the
+        /// retry button does not come through here.
+        /// </summary>
+        void LeaveDay(Action change) => Go(change, DayAds.Due(_level, Save.Unlocked));
+
+        /// <summary>Did a finger or the mouse go down on the game itself this frame?</summary>
+        static bool JustPressed => (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+            || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+
+        /// <summary>Fades to dark, swaps the screen, fades back. With an ad allowed and waiting, it shows while the screen is dark.</summary>
+        void Go(Action change, bool adAllowed = false)
         {
             if (_fading) return;
             if (!Application.isPlaying) { change(); return; }
+            var ad = adAllowed && DayAds.Ready ? new AdBreak() : null;
             _fading = true;
             if (_fader == null)
             {
@@ -4082,7 +4094,14 @@ namespace Maeda
                 if (!swapped)
                 {
                     _fader.color = new Color(_fader.color.r, _fader.color.g, _fader.color.b, Mathf.Clamp01(t / 0.16f));
-                    if (t >= 0.16f) { swapped = true; t = 0f; change(); }
+                    if (t < 0.16f) return true;
+                    if (ad != null)
+                    {
+                        // the card goes first, and with it whatever عم إبراهيم was about to say
+                        if (!ad.Begun) { StopSpeech(); ClosePanel(); }
+                        if (!ad.Step(dt, JustPressed)) return true;
+                    }
+                    swapped = true; t = 0f; change();
                     return true;
                 }
                 _fader.color = new Color(_fader.color.r, _fader.color.g, _fader.color.b, 1f - Mathf.Clamp01(t / 0.22f));

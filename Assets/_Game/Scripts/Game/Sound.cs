@@ -68,6 +68,30 @@ namespace Maeda
 
         internal static void RefreshSettings() { if (_i != null) _i.ApplyVolumes(); }
 
+        /// <summary>Silence under a full-screen ad (true), and everything back where it was after it (false).</summary>
+        public static void Hush(bool on)
+        {
+            AudioListener.pause = on;
+            if (!on && Application.isPlaying) I.StartCoroutine(TakeAudioBack());
+        }
+
+        // Google's ads switch the iPhone's audio session to one that the ring switch silences, and may let go of it a moment
+        // after the ad has gone. The game's sound plays through the switch (MaedaAudioSession.mm), so it is taken back.
+        static IEnumerator TakeAudioBack()
+        {
+            MaedaAudioSessionRestore();
+            yield return new WaitForSecondsRealtime(.5f);
+            MaedaAudioSessionRestore();
+            yield return new WaitForSecondsRealtime(1.5f);
+            MaedaAudioSessionRestore();
+        }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void MaedaAudioSessionRestore();
+#else
+        static void MaedaAudioSessionRestore() { }
+#endif
+
         public enum Channel { Music, Voice, Effects, Street }
         static string VolumeKey(Channel channel) => "maeda.volume." + channel.ToString().ToLowerInvariant();
         public static int Volume(Channel channel) => Mathf.Clamp(PlayerPrefs.GetInt(VolumeKey(channel), 100), 0, 100);
