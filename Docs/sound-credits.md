@@ -43,7 +43,7 @@ Freesound CC0 recordings, excerpted and filtered. The two Cairo loops alternate 
 - breadSnap — https://freesound.org/people/Erbsland-Music/sounds/623368/
 - oil — https://freesound.org/people/PhilllChabbb/sounds/264451/
 
-The 14 customer voices use Gemini Flash TTS and Gemini Flash-Lite TTS with original Egyptian Arabic dialogue. The driver’s two phrases were performed as one greeting. The guest requesting a gift has no anger cue. Ibrahim retains his supplied recordings.
+The 14 customer voices use Gemini Flash TTS and Gemini Flash-Lite TTS with original Egyptian Arabic dialogue. The driver’s two phrases were performed as one greeting. The guest requesting a gift has no anger cue. Ibrahim retains his supplied recordings. His «يا ساتر يا رب» is his own recording with the extra alif before رب cut out (`Tools/audio/fix_ya_rab.py`).
 
 Run `python scripts/cast.py` for the cast script. With GEMINI_API_KEY set, pass individual IDs as arguments to audition using Gemini TTS. Review files in output/auditions for natural dialect, timing and role before copying approved takes to public/audio and listing their basenames in src/cast.json. No generation calls from the game.
 

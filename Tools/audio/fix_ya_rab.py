@@ -19,7 +19,7 @@ kept the أ: shortening يا, and a gap before the أ.
 On 1 January he asked for more versions "with clear رب". These change the رب itself, and take its missing parts from his
 own other lines, which sit in the same folder: hader.ogg ends in a rolled ر, and bilhana.ogg starts with a ب.
 
-    "strong"  the spelled رب with the roll louder, and the ب opened at the end
+    "strong"  the spelled رب with the roll louder, and the ب opened at the end (the one he picked; it is in the game)
     "tap"     one tap of the ر, as Cairo often says it, then a and the opened ب
     "hader"   the rolled ر from the end of his «حاضر», then a and the opened ب
     "said"    everything as he said it after the ر (only the أ is gone), with the opened ب
@@ -118,4 +118,4 @@ def make(x, sr, how, folder="."):
 
 if __name__ == "__main__":
     x, sr = sf.read(sys.argv[1]); x = x if x.ndim == 1 else x.mean(1)
-    y = make(x, sr, sys.argv[3] if len(sys.argv) > 3 else "spelled", os.path.dirname(os.path.abspath(sys.argv[1]))); sf.write(sys.argv[2], y, sr, subtype="PCM_16"); print("%.2f s" % (len(y) / sr))
+    y = make(x, sr, sys.argv[3] if len(sys.argv) > 3 else "strong", os.path.dirname(os.path.abspath(sys.argv[1]))); sf.write(sys.argv[2], y, sr, subtype="PCM_16"); print("%.2f s" % (len(y) / sr))
