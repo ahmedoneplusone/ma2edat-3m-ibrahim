@@ -399,9 +399,17 @@ namespace Maeda
                 float cx = cardX[slot];
                 int rank = Upgrades.Level(def.key);
                 Stretch(Spr(panel, "Web/store-base-" + key, OPanel + 2), cx, 241.5f, 229f, 222f);      // ends above the sheet's own rim
-                if (key == "tea") Word(panel, "tea_" + rank, cx, 246f, OPanel + 3, 190f);
-                else Fit(Spr(panel, "Web/store-line-" + key + "-" + rank, OPanel + 3), cx, 246f, 150f, 18.1f);
-                Fit(Spr(panel, "Web/store-stars-" + rank, OPanel + 3), cx, 268.5f, 80.3f, 26f);
+                Word(panel, "st_up_" + key + "_" + rank, cx, 246f, OPanel + 3, 190f);      // what the next step gives, Tools/art/gen_upgrade_steps.py
+                Center(Spr(panel, "Kit/steps_" + rank, OPanel + 3), cx, 269f, 21f);
+                if (!Upgrades.Open(def))
+                {
+                    // nothing to sell before its food comes to the cart: a beginner's first coins go to a pan that is already there
+                    KitButton(panel, "grey", null, cx, 303f, 198f, 32f, null);
+                    WordRight(panel, "st_from_day", cx + 34f, 301.8f, OPanelItem + 2);
+                    Number(panel, def.openAt.ToString(), cx - 22f, 303f, OPanelItem + 2, 19f);
+                    Center(Spr(panel, "Kit/lock", OPanelItem + 2), cx + 58f, 302f, 20f);
+                    continue;
+                }
                 if (rank >= def.prices.Length) { KitButton(panel, "grey", "b_max", cx, 303f, 198f, 32f, null); continue; }
                 if (Upgrades.Pending(def))
                 {

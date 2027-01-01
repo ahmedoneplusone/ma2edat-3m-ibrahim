@@ -35,7 +35,7 @@ namespace Maeda
         bool KettleSteams => _whistle > 0f || _reserve.Full || (_heat > 0f && _heat < Upgrades.TeaTime * .55f)
             || (_reserve.Remaining > 0f && _reserve.Remaining < Upgrades.TeaTime * .55f);
 
-        // the second upgrade brings the bigger kettle that pours two
+        // the third step brings the bigger kettle that pours two
         bool BigKettle => Upgrades.TeaBatch > 1;
         float TeaHeight => (BigKettle ? 71f : 63f) * HobFrontK;
         float TeaY => HobFront + 11f * HobFrontK - TeaHeight * .47f;
@@ -207,7 +207,7 @@ namespace Maeda
         {
             var bad = new List<string>();
             void Must(bool good, string what) { if (!good) bad.Add(what); }
-            PlayerPrefs.SetInt("maeda.up_plates", 2);
+            Upgrades.Set("up_plates", 3);
             Init(); StartLevel(28); ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _shiftStarted = true;
             void Run(float seconds) { for (float t = 0f; t < seconds; t += 1f / 30f) { Fx.Step(1f / 30f); TickKitchen(1f / 30f); } }
             bool Tap(float x, float y)

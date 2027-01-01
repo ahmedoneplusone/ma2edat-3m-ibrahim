@@ -542,13 +542,13 @@ namespace Maeda
         /// </summary>
         static readonly string[] Days =
         {
-            "c50", "c75", "d5", "c80", "c85", "l6", "c95", "d9",
-            "c110", "c115 !burn", "l6", "c135", "d13 !loss", "c160 !burn", "c100 @60", "l6",
-            "c175 !bin", "d11 @60", "c185", "c195 !burn", "l5 !bin", "d17 !burn", "c120 @65", "c230 !loss",
-            "c225", "d15 @70", "l9 !burn", "c270 !bin", "c150 @70", "d20 !loss", "c265", "l9",
-            "c180 @60 !burn", "c265 !burn", "d12 @65", "c210 @75", "l10 !burn", "c270 !loss", "d11 @60 !bin", "c275 !burn",
-            "l5 @75", "c175 @70 !burn", "d21 !loss", "c155 @70", "l10 !bin", "c280 !burn", "d12 @65 !burn", "c195 !loss",
-            "l11", "c190 @75 !bin", "d21 !burn", "c185 @70 !burn", "l11 !loss", "c200 @80 !loss", "d14 @70 !burn", "c200 @90 !burn",
+            "c60", "c80", "d6", "c90", "c100", "l7", "c115", "d9",
+            "c140", "c145 !burn", "l5", "c165", "d14 !loss", "c195 !burn", "c125 @60", "l6",
+            "c220 !bin", "d11 @60", "c230", "c250 !burn", "l5 !bin", "d19 !burn", "c140 @65", "c270 !loss",
+            "c275", "d15 @70", "l9 !burn", "c325 !bin", "c210 @70", "d22 !loss", "c320", "l10",
+            "c200 @60 !burn", "c325 !burn", "d15 @65", "c265 @75", "l9 !burn", "c325 !loss", "d12 @60 !bin", "c310 !burn",
+            "l6 @75", "c200 @70 !burn", "d22 !loss", "c190 @70", "l8 !bin", "c325 !burn", "d14 @65 !burn", "c225 !loss",
+            "l9", "c215 @75 !bin", "d23 !burn", "c225 @70 !burn", "l10 !loss", "c255 @80 !loss", "d17 @70 !burn", "c235 @90 !burn",
         };
 
         static void SetGoal(LevelDef d, string text)

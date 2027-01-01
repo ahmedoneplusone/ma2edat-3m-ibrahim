@@ -42,6 +42,10 @@ namespace Maeda
             for (int n = 1; n <= LevelDef.Total; n++) Track("maeda.stars." + n, Rule.Max);
             foreach (var d in Upgrades.All)
             {
+                Track(d.save, Rule.Max);
+                Track(d.save + ".until", Rule.Latest);
+                Track(d.save + ".target", Rule.Latest);
+                // the three ranks of 0.8 and before: only read, and an old phone may still send them
                 Track("maeda." + d.key, Rule.Max);
                 Track("maeda." + d.key + ".until", Rule.Latest);
                 Track("maeda." + d.key + ".target", Rule.Latest);

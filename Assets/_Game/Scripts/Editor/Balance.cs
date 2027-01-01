@@ -40,7 +40,7 @@ namespace Maeda.EditorTools
                 string key = (string)dt.GetField("key").GetValue(d);
                 int max = ((int[])dt.GetField("prices").GetValue(d)).Length;
                 upKeys.Add((key, max));
-                keys.Add("maeda." + key);
+                keys.Add("maeda." + key); keys.Add("maeda.step." + key.Substring(3));
             }
             var saved = new Dictionary<string, (bool has, int v, string s)>();
             foreach (var k in keys) saved[k] = (PlayerPrefs.HasKey(k), PlayerPrefs.GetInt(k, 0), PlayerPrefs.GetString(k, ""));
@@ -54,7 +54,7 @@ namespace Maeda.EditorTools
                 for (int level = 1; level <= total; level++)
                     foreach (bool up in new[] { false, true })
                     {
-                        foreach (var (key, max) in upKeys) PlayerPrefs.SetInt("maeda." + key, up ? max : 0);
+                        upgrades.GetMethod("SetAll").Invoke(null, new object[] { up ? upKeys[0].max : 0 });
                         foreach (var (pname, reaction) in Players)
                         {
                             int wins = 0; float stars = 0, left = 0, fed = 0, angry = 0; int goal = 0;

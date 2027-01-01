@@ -201,7 +201,7 @@ namespace Maeda
             foreach (var def in Upgrades.All)
             {
                 int rank = Upgrades.Level(def.key);
-                if (System.Array.IndexOf(ShopKeys, def.key) >= 0 && rank < def.prices.Length && !Upgrades.Pending(def) && Save.Coins >= def.prices[rank]) return true;
+                if (System.Array.IndexOf(ShopKeys, def.key) >= 0 && Upgrades.Open(def) && rank < def.prices.Length && !Upgrades.Pending(def) && Save.Coins >= def.prices[rank]) return true;
             }
             return false;
         }

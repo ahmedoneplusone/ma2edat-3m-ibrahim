@@ -2272,7 +2272,9 @@ namespace Maeda
             string suffix = c.state == CookState.Idle ? "idle" : c.state == CookState.Cooking ? "cooking"
                 : c == _boil ? "ready" : c == _fries && c.inPot >= 2 ? "two" : "one";
             Center(c.tag, c.potX, c.y + 9f * c.k, 26);
-            c.pot.sprite = Art("Web/" + key + suffix);
+            // the falafel waiting in the pan are the ones it will cook: a new player's two used to be drawn as five
+            c.pot.sprite = c == _taameya && c.state == CookState.Idle ? Art("Web/falafelidle" + Mathf.Clamp(c.batch, 2, 4))
+                : Art("Web/" + key + suffix);
             // Original SVG batch artwork, rasterized at 320px against the pan's 240-unit viewBox.
             if (stocked && c.inPot > 0 && (c != _fries || (c.inPot >= 3 && c.state == CookState.Ready)))
             {
@@ -3518,7 +3520,7 @@ namespace Maeda
             if (broken != Rule.None) return broken == Rule.NoBurn ? "rule_burn" : broken == Rule.NoBin ? "rule_bin" : "rule_loss";
             if (lastBurnFill == Fill.Fries) return "burn_fries";
             if (lastBurnFill == Fill.Taameya) return "burn_falafel";
-            if (missedTea > 0 && teaRank < 3) return "tea";
+            if (missedTea > 0 && teaRank < Upgrades.Steps) return "tea";
             if (lost > 1) return "lost";
             return aim == Aim.Likes ? "likes" : part >= .75f ? "short" : clock ? "timeout" : aim == Aim.Coins ? "combo" : "timeout";
         }
@@ -3535,7 +3537,12 @@ namespace Maeda
             Stretch(Spr(p, "Web/result-" + frame, OPanel), 425f, 195f, 650f, 390f);
             Sound.Play(won ? "win" : "lose", .9f, 0f);
             Sound.Street(false);
-            if (won) { Haptics.Play(Haptics.Kind.Success); CookPose("cheer"); }
+            if (won)
+            {
+                Haptics.Play(Haptics.Kind.Success); CookPose("cheer");
+                // he is on the card with his thumb up, so the one behind the counter steps out until the next day starts
+                _cook.enabled = _robe.enabled = _ladleFront.enabled = false;
+            }
             Later(won ? 1.1f : .9f, () =>
             {
                 if (_panel != p || _mode != (won ? Mode.Won : Mode.Lost)) return;
@@ -4006,6 +4013,7 @@ namespace Maeda
         Transform _shopHint;
         static readonly string[] ShopKeys = { "up_fpan", "up_plates", "up_foul", "up_egg", "up_falafel", "up_greens" };
         static readonly string[] ShopArtKeys = { "fries", "tea", "foul", "egg", "falafel", "greens" };
+        internal static string ShopCard(string key) => ShopArtKeys[Array.IndexOf(ShopKeys, key)];
 
         void ShopNotice(SpriteRenderer button)
         {
@@ -4722,6 +4730,7 @@ namespace Maeda
                     {
                         keys.Add("maeda." + upgrade.key); keys.Add("maeda." + upgrade.key + ".target");
                         keys.Add("maeda." + upgrade.key + ".until");
+                        keys.Add(upgrade.save); keys.Add(upgrade.save + ".target"); keys.Add(upgrade.save + ".until");
                     }
                     var saved = new Dictionary<string, (bool exists, int value)>();
                     foreach (string key in keys) saved[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key, 0));
@@ -4731,13 +4740,10 @@ namespace Maeda
                     bool passed = false;
                     try
                     {
-                        PlayerPrefs.SetInt("maeda.unlocked", 1); PlayerPrefs.SetInt("maeda.coins", 1000);
+                        PlayerPrefs.SetInt("maeda.unlocked", 4); PlayerPrefs.SetInt("maeda.coins", 1000);
                         PlayerPrefs.SetInt("maeda.expanded", 0);
                         for (int day = 1; day <= LevelDef.Total; day++) PlayerPrefs.SetInt("maeda.stars." + day, 0);
-                        PlayerPrefs.SetInt("maeda.up_egg", 0); PlayerPrefs.SetInt("maeda.up_egg.target", 0); PlayerPrefs.SetInt("maeda.up_egg.until", 0);
-                        PlayerPrefs.SetInt("maeda.up_fpan", 0); PlayerPrefs.SetInt("maeda.up_fpan.target", 0); PlayerPrefs.SetInt("maeda.up_fpan.until", 0);
-                        PlayerPrefs.SetInt("maeda.up_boil", 0); PlayerPrefs.SetInt("maeda.up_boil.target", 0);
-                        PlayerPrefs.SetInt("maeda.up_eggplate", 0); PlayerPrefs.SetInt("maeda.up_eggplate.target", 0);
+                        Upgrades.SetAll(0);
                         _marketFromHome = true; _shopPage = 0; _lastShopPurchase = -10f; ShowShop();
                         Hit At(float x, float y)
                         {
@@ -4754,11 +4760,11 @@ namespace Maeda
                         var buy = At(587f, 299f);
                         if (buy == null || egg == null) return false;
                         buy.tap();
-                        if (Upgrades.Level("up_egg") != 1 || Save.Coins != 935) return false;
+                        if (Upgrades.Level("up_egg") != 1 || Save.Coins != 940) return false;
                         _lastShopPurchase = -10f; buy = At(587f, 299f);
                         if (buy == null) return false;
                         buy.tap();
-                        if (!Upgrades.Pending(egg) || Save.Coins != 775) return false;
+                        if (!Upgrades.Pending(egg) || Save.Coins != 790) return false;
                         var shopPanel = _panel; var rush = At(587f, 299f);
                         if (rush == null) return false;
                         rush.tap();
@@ -4773,7 +4779,7 @@ namespace Maeda
                         var confirmSkip = At(475f, 248f);
                         if (confirmSkip == null) return false;
                         confirmSkip.tap();
-                        if (Upgrades.Pending(egg) || Upgrades.Level("up_egg") != 2 || Save.Coins != 767) return false;
+                        if (Upgrades.Pending(egg) || Upgrades.Level("up_egg") != 2 || Save.Coins != 740) return false;
                         var firstTab = At(560f, 132f);
                         if (firstTab == null) return false;
                         firstTab.tap();
@@ -5290,9 +5296,9 @@ namespace Maeda
             if (screen == 5)
             {
                 int u = PlayerPrefs.GetInt("maeda.unlocked", 1), coins = Save.Coins, pl = Upgrades.Level("up_plates");
-                PlayerPrefs.SetInt("maeda.unlocked", 13); Save.Coins = 230; PlayerPrefs.SetInt("maeda.up_plates", 1);
+                PlayerPrefs.SetInt("maeda.unlocked", 13); Save.Coins = 230; Upgrades.Set("up_plates", 1);
                 ShowShop();
-                PlayerPrefs.SetInt("maeda.unlocked", u); Save.Coins = coins; PlayerPrefs.SetInt("maeda.up_plates", pl);
+                PlayerPrefs.SetInt("maeda.unlocked", u); Save.Coins = coins; Upgrades.Set("up_plates", pl);
                 return;
             }
             StartLevel(level);

@@ -22,7 +22,7 @@ namespace Maeda
             "win_1", "win_3", "win_6", "win_8", "lose", "lose_rule", "lose_likes", "goal_3", "goal_6", "goal_14", "goal_47", "play_2", "play_6", "play_15", "play_18", "end_day", "busy", "receipt", "recipe", "play_1", "play_12", "play_25", "play_49", "play_expanded", "rush", "endless", "rush_end", "endless_end", "finish_worn", "goal", "recipe_2", "tickets",
             "play_4", "play_7", "play_9", "play_20", "play_28", "play_31", "play_33", "play_34", "play_37", "play_40", "play_41", "play_43", "play_46", "play_53", "play_56",
             "kitchen_cooking", "kitchen_ready", "kitchen_burnt", "kitchen_empty", "kitchen_plates", "kitchen_plates_expanded", "mood_low", "mood_dots", "time_low",
-            "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_max", "shop_expanded", "finish_need",
+            "coach_1", "coach_9", "toast_ach", "toast_task", "toast_coins", "shop_pending", "shop_begin", "shop_mid", "shop_max", "shop_expanded", "finish_need",
             "win_2", "win_hood", "win_final", "win_ad", "lose_ad", "friend_new", "book_0", "book_3", "book_10", "book_12",
             "days_0", "days_1", "days_3", "days_4", "days_5", "days_6",
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
@@ -120,8 +120,9 @@ namespace Maeda
                 case "toast_ach": Shift(12); AchToast(Extras.Achievements[0]); break;
                 case "toast_task": Shift(12); TaskToast(0); break;
                 case "toast_coins": Shift(12); _coins = _coinsAir = 17; DropCoins(14, GuestX(1)); DropCoins(3, GuestX(2)); RefreshHud(); break;
-                case "shop_pending": _marketFromHome = true; PlayerPrefs.SetInt("maeda.up_fpan", 1); Upgrades.Buy(Array.Find(Upgrades.All, u => u.key == "up_fpan")); _shopPage = 0; ShowShop(); break;
-                case "shop_max": _marketFromHome = true; foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); _shopPage = 0; ShowShop(); break;
+                case "shop_pending": _marketFromHome = true; Upgrades.Set("up_fpan", 1); Upgrades.Buy(Upgrades.Find("up_fpan")); _shopPage = 0; ShowShop(); break;
+                case "shop_begin": case "shop_mid": _marketFromHome = true; if (name == "shop_begin") ReviewProgress(3, 74, 0, 0); else for (int i = 0; i < ShopKeys.Length; i++) Upgrades.Set(ShopKeys[i], 1 + i % 4); _shopPage = name == "shop_begin" ? 1 : 0; ShowShop(); break;
+                case "shop_max": _marketFromHome = true; Upgrades.SetAll(Upgrades.Steps); _shopPage = 0; ShowShop(); break;
                 case "shop_expanded": _marketFromHome = true; PlayerPrefs.SetInt("maeda.expanded", 1); _shopPage = 1; ShowShop(); break;
                 case "coach_cook": case "coach_wait": case "coach_take": case "coach_dish_egg": case "coach_pick": case "coach_serve":
                     Shift(5); BeginCoach(); _plates[1].content = LevelDef.Code("foul"); _selected = name == "coach_pick" ? 0 : 1; _plates[0].content = Item.Half(0);
@@ -132,8 +133,8 @@ namespace Maeda
                     RefreshCooker(_boil); RefreshKitchen(); _hintIdle = 5f; TickHint(.02f); break;
                 // two glasses on the table on an early day; the lesson's glass; the kettle about to be poured in a lesson; the
                 // same step once for a player who learned tea before there were glasses
-                case "kitchen_tea": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(6); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
-                case "move_tea": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(13); _shiftStarted = true; TapKettle(); for (int i = 0; i < 100 && _heat > .12f; i++) { Fx.Step(.02f); TickKitchen(.02f); } break;
+                case "kitchen_tea": Upgrades.Set("up_plates", 3); Shift(6); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "move_tea": Upgrades.Set("up_plates", 3); Shift(13); _shiftStarted = true; TapKettle(); for (int i = 0; i < 100 && _heat > .12f; i++) { Fx.Step(.02f); TickKitchen(.02f); } break;
                 case "coach_tea_once":
                     Shift(21); _slots[1].items = new List<Item> { Item.Teas(1) }; _slots[1].served = new bool[1]; _slots[1].gift = _slots[1].driver = false; BuildTicket(_slots[1]);
                     _reviewTeaCoach = true; Pour(1); for (int i = 0; i < 30; i++) TickKitchen(.05f); _hintIdle = 5f; TickHint(.02f); break;
@@ -147,8 +148,8 @@ namespace Maeda
                 case "coins": ShowCoins(BackHome); break;
                 case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;
                 case "kitchen_dishes": Shift(21); _friesDish.count = 5; _falafelDish.count = 3; _eggDish.count = 4; RefreshDish(_friesDish); RefreshDish(_falafelDish); RefreshDish(_eggDish); Fill(CookState.Ready); break;
-                case "kitchen_kettle": PlayerPrefs.SetInt("maeda.up_plates", 2); Shift(21); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
-                case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); PlayerPrefs.SetInt("maeda.up_plates", 3); Shift(13); SetCups(2); RefreshSupplies(); TapKettle(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_kettle": Upgrades.Set("up_plates", 3); Shift(21); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
+                case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); Upgrades.Set("up_plates", 5); Shift(13); SetCups(2); RefreshSupplies(); TapKettle(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 // everything on the fire, a boiled egg on the first plate
                 case "kitchen_stove":
                     Shift(21); Fill(CookState.Cooking); _shiftStarted = true; _heat = Upgrades.TeaTime * .5f; _refill = Upgrades.FoulRefillTime * .5f; _beans = 0;
@@ -161,7 +162,7 @@ namespace Maeda
                     for (int i = 1; i < 3; i++) { _slots[i].served = new bool[_slots[i].items.Count]; _slots[i].gift = _slots[i].driver = false; BuildTicket(_slots[i]); }
                     RefreshKitchen(); break;
                 case "kitchen_full":
-                    PlayerPrefs.SetInt("maeda.expanded", 1); foreach (var k in ShopKeys) PlayerPrefs.SetInt("maeda." + k, 3); Shift(28); Plates(); _friesDish.count = _falafelDish.count = _eggDish.count = 8; RefreshDish(_friesDish); RefreshDish(_falafelDish); RefreshDish(_eggDish);
+                    PlayerPrefs.SetInt("maeda.expanded", 1); Upgrades.SetAll(Upgrades.Steps); Shift(28); Plates(); _friesDish.count = _falafelDish.count = _eggDish.count = 8; RefreshDish(_friesDish); RefreshDish(_falafelDish); RefreshDish(_eggDish);
                     Fill(CookState.Cooking); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "move_collect": Shift(21); _shiftStarted = true; Fill(CookState.Ready); TapCooker(_fries); TapCooker(_taameya); TapCooker(_boil); break;
                 case "finish_need": ShowFinish(4, true); break;
@@ -222,8 +223,8 @@ namespace Maeda
                 case "expansion_locked": case "expansion_open": ShowExpansion(); break;
                 case "skip":
                     _marketFromHome = true; ShowShop();
-                    var egg = Array.Find(Upgrades.All, u => u.key == "up_egg");
-                    PlayerPrefs.SetInt("maeda.up_egg", 1); Upgrades.Buy(egg); ShowUpgradeSkip(egg); break;
+                    var egg = Upgrades.Find("up_egg");
+                    Upgrades.Set("up_egg", 1); Upgrades.Buy(egg); ShowUpgradeSkip(egg); break;
                 case "settings": ShowSettings(); break;
                 case "pause": Shift(20); Pause(); break;
                 case "help": ShowHelp(false, true); break;

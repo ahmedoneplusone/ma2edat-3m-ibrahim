@@ -27,9 +27,37 @@ Stars: 3 when nobody left angry and nothing burnt, 2 with one slip, 1 when the g
 - Day 33 onwards: a clock and a rule on the same day.
 - Patience starts at 48 seconds and settles at 30. It never becomes short on its own; four people waiting is the pressure.
 
+## The start, and the market
+
+A new player starts small: one glass of tea a boil, and two eggs, two falafel and two portions of chips a pan. Six things
+grow, five steps each, and a step gives one portion more or a quicker pan, never both (`Upgrades.cs` holds the tables):
+
+| step | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| eggs, falafel, chips in one pan | 2 | 2, quicker | 3 | 3, quicker | 4 | 4, quickest |
+| glasses in one boil | 1 | 1, quicker | 1, quicker still | 2 | 2, quicker | 2, quickest |
+| portions in the ful pot | 4 | 5 | 6 | 6, quicker | 7 | 7, quickest |
+| salad in a tray | 2 | 3 | 4 | 4, quicker | 5 | 5, quickest |
+| price | | 60 | 150 | 290 | 500 | 800 |
+
+Chips and ful open on day 1, tea on day 2, salad on day 3, eggs on day 4, falafel on day 7. Upgrades bought before the
+five steps are kept: the old three ranks become steps 2, 4 and 5 (the kettle 2, 3 and 5), so nobody loses a portion.
+
+Measured on 1 January 2027 with the review bot playing whole careers, four of each, buying as it goes:
+
+| a tap every | days lost in 56 | won at the first try | market bought out |
+|---|---|---|---|
+| 0.9 s | 0 | all | day 42 to 43 |
+| 1.1 s | 2 to 3 | 96% | day 44 to 45 |
+| 1.3 s | 38 | 67% | no day needs more than about 4 tries |
+
+Before the change the first hand had bought everything by day 19 and never lost a day.
+
 ## Where the numbers come from
 
 Money days without a clock: the value of the day's menu at its poorest (5th percentile over 600 random menus) plus three
-coins of tips a head, and what an average hand really earned there with combos, times 0.6 on day 1 rising to 0.8 at the end. Dishes and pleased customers: the poorest menu's
+coins of tips a head, and what an average hand really earned there with combos, times 0.6 on day 1 rising to 0.8 at the end.
+On 1 January 2027 they were raised again against the slower market above, day by day, until the middle hand won by a
+tenth or so and the slow hand needed a second try on the hard days. Dishes and pleased customers: the poorest menu's
 count, less a margin. Clock days: what the review bot earns at an average hand's speed (a tap every 0.9 s), less a
 margin. The bot plays a spread of days in every cloud check and writes `Logs/Review/bot.txt`; change a number there first.
