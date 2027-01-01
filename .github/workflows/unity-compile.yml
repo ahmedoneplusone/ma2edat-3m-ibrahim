@@ -15,7 +15,7 @@ name: Unity compile check
 on:
   workflow_dispatch:
   push:
-    branches: [unity/parity, claude/ui-pass, claude/ads]
+    branches: [unity/parity, claude/ui-pass]
 
 permissions:
   contents: read
@@ -83,7 +83,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.AdWalk.Verify
+          buildMethod: Maeda.EditorTools.Batch.Verify
           manualExit: true
           allowDirtyBuild: true
           cacheUnityInstallationOnMac: true
@@ -102,10 +102,10 @@ jobs:
             exit 1
           fi
 
-      - name: TEMP the ways out of a day
+      - name: Fail here if a screen asked for a picture that is not in the project
         run: |
-          cat Logs/adwalk.txt
-          head -n 1 Logs/adwalk.txt | grep -q '^0 problems'
+          cat Logs/Review/missing_art.txt
+          head -n 1 Logs/Review/missing_art.txt | grep -q '^0 missing'
 
       - name: Fail here if the menu behind a popup changes while its buttons are pressed
         run: |
