@@ -32,23 +32,27 @@ namespace Maeda
         sealed class WalkRunner : MonoBehaviour
         {
             float _since;
-            IEnumerator Start()
-            {
-                _since = Time.realtimeSinceStartup;
-                yield return WalkWait(1f);
-                var game = FindAnyObjectByType<Game>();
-                Debug.Log("[Maeda] walk: game " + (game != null));
-                game.StartCoroutine(game.AdWalk());
-            }
+            readonly Stack<IEnumerator> _steps = new Stack<IEnumerator>();
+            void Awake() { _since = Time.realtimeSinceStartup; Debug.Log("[Maeda] walk: waiting for the game"); }
             void Update()
             {
-                bool late = Time.realtimeSinceStartup - _since > 240f;
-                if (!WalkDone && !late) return;
-                string report = WalkDone ? WalkReport : "1 problems: the walk did not finish";
-                System.IO.File.WriteAllText("Logs/adwalk.txt", report);
-                Debug.Log("[Maeda] ad walk: " + report);
-                UnityEditor.EditorApplication.Exit(report.StartsWith("0 problems") ? 0 : 1);
+                // stepped by hand: in the cloud's batch mode coroutines do not move either
+                float age = Time.realtimeSinceStartup - _since;
+                string stop = WalkDone ? WalkReport : age > 240f ? "1 problems: the walk did not finish" : null;
+                if (stop == null)
+                    try
+                    {
+                        if (_steps.Count == 0) { if (age > 1f) { Debug.Log("[Maeda] walk: begin"); _steps.Push(FindAnyObjectByType<Game>().AdWalk()); } return; }
+                        var top = _steps.Peek();
+                        if (!top.MoveNext()) _steps.Pop();
+                        else if (top.Current is IEnumerator deeper) _steps.Push(deeper);
+                        return;
+                    }
+                    catch (Exception e) { stop = "1 problems: " + e; }
+                System.IO.File.WriteAllText("Logs/adwalk.txt", stop);
+                Debug.Log("[Maeda] ad walk: " + stop);
                 enabled = false;
+                UnityEditor.EditorApplication.Exit(stop.StartsWith("0 problems") ? 0 : 1);
             }
         }
 #endif
