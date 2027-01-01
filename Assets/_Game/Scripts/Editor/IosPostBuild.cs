@@ -24,8 +24,8 @@ namespace Maeda.EditorTools
                 doc.Load(reader);
             var dict = doc.SelectSingleNode("/plist/dict");
             if (dict == null) return;
-            // no custom encryption (only Apple's HTTPS), so App Store Connect does not ask the export-compliance
-            // question on every upload. Review this line when an ad SDK is added.
+            // no custom encryption (only HTTPS, Google's ads included), so App Store Connect does not ask the
+            // export-compliance question on every upload
             Set(doc, dict, "ITSAppUsesNonExemptEncryption", doc.CreateElement("false"));
             // the name under the icon; PRODUCT_NAME and CFBundleName stay ASCII so the .app/.ipa file names are clean
             Set(doc, dict, "CFBundleDisplayName", Str(doc, AppName.Display));
