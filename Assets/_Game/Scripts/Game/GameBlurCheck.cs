@@ -30,26 +30,26 @@ namespace Maeda
         IEnumerator Both(string folder)
         {
             Directory.CreateDirectory(folder);
-            foreach (bool old in new[] { true, false })
+            foreach (bool old in new[] { false })
             {
                 TrialOld = old; string who = old ? "old" : "new";
-                foreach (string popup in new[] { "decorate", "shop", "notebook", "settings" })
+                foreach (string popup in new[] { "shop", "settings", "notebook", "decorate" })
                 {
                     ShowHome(); _giftShown = true; yield return BlurWait(1.5f);
                     yield return Grab(folder + "/" + who + "_" + popup + "_home.jpg"); string line = "home " + _strip;
                     BlurOpen(popup); yield return BlurWait(1.2f);
                     yield return Grab(folder + "/" + who + "_" + popup + "_00.jpg"); line += " | open " + _strip;
-                    for (int press = 1; press <= 10; press++)
+                    for (int press = 1; press <= 5; press++)
                     {
                         var buttons = _hits.FindAll(h => h.layer == Layer.Panel && h.priority >= 2 && h.priority < 9 && h.tap != null && (h.active == null || h.active()));
                         // in the settings the ones that open another popup are the last ones
                         var hit = popup == "settings" ? (_panel.name == "web settings" ? buttons[buttons.Count - 1 - press / 2 % 2] : _hits.Find(h => h.layer == Layer.Panel && h.priority == 9)) : buttons[(press * 5 + 1) % buttons.Count];
                         hit.tap();
                         string frames = "";
-                        if (press <= 3) for (int f = 0; f < 8; f++) { yield return Grab(press == 1 && f < 3 && old ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + "f" + f + ".jpg" : null); frames += " " + _strip; }
+                        if (press <= 3) for (int f = 0; f < 8; f++) { yield return Grab(press <= 2 && f < 3 ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + "f" + f + ".jpg" : null); frames += " " + _strip; }
                         yield return BlurWait(1f);
                         if (_mode != Mode.Map || _panel == null) { line += " | " + press + " left"; ShowHome(); yield return BlurWait(1f); BlurOpen(popup); yield return BlurWait(1f); continue; }
-                        yield return Grab(press <= 2 || press == 10 ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + ".jpg" : null);
+                        yield return Grab(press <= 2 || press == 5 ? folder + "/" + who + "_" + popup + "_" + press.ToString("00") + ".jpg" : null);
                         line += " | " + press + " " + _panel.name + (frames == "" ? "" : " (" + frames.Trim() + ")") + " " + _strip;
                     }
                     Debug.Log("[Maeda] blur " + who + " " + popup + ": " + line);

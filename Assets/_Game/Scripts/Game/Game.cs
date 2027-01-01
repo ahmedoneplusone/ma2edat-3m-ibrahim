@@ -363,8 +363,8 @@ namespace Maeda
         /// <summary>
         /// The page blurs whatever is behind a sheet (backdrop-filter: blur(0.65em), which is 2.535px at the
         /// overlay's 3.9px em) and lays rgba(41,12,40,.42) over it. Unity has no cheap blur for a live 2D scene,
-        /// so the frame is rendered once at a quarter of its size and drawn back full screen: the bilinear upscale
-        /// is the blur, and the wash is the same second layer the page composites. Without it the sharp street,
+        /// so the frame is photographed once, blurred by that same amount and drawn back full screen, and the wash is
+        /// the same second layer the page composites. Without it the sharp street,
         /// the coin chip and the home's own زينة pill stay legible behind the sheet and read as part of it, which
         /// is exactly what Ahmed saw: two titles and a coin counter sitting on the panel.
         /// </summary>
@@ -380,7 +380,9 @@ namespace Maeda
                 sr.sprite = snap;
                 sr.name = "blurred backdrop";
                 sr.transform.localPosition = D(W / 2f, H / 2f);
-                sr.transform.localScale = new Vector3(W * U / snap.bounds.size.x, H * U / snap.bounds.size.y, 1f);
+                // all that the camera sees, which on most phones is a little more than the design
+                float tall = _cam.orthographicSize * 2f;
+                sr.transform.localScale = new Vector3(tall * _cam.aspect / snap.bounds.size.x, tall / snap.bounds.size.y, 1f);
             }
             if (snap != null) { var mine = p.gameObject.AddComponent<KillWith>(); mine.first = snap; mine.second = snap.texture; }
             var dim = Block(p, -400f, -400f, W + 800f, H + 800f, new Color(41 / 255f, 12 / 255f, 40 / 255f, .42f), OOverlay + 6);
@@ -390,21 +392,26 @@ namespace Maeda
         /// <summary>Takes the picture behind the popup that is up off it, for the popup that is about to replace it. Call it first.</summary>
         Sprite LiftBackdrop()
         {
-            if (TrialOld || _panel == null || !_panel.TryGetComponent<KillWith>(out var mine)) return null;
+            if (_panel == null || !_panel.TryGetComponent<KillWith>(out var mine)) return null;
             var picture = mine.first as Sprite;
             mine.first = mine.second = null;        // the old popup goes without it
             return picture;
         }
 
         /// <summary>
-        /// The current frame at a quarter size, for Backdrop. Null when the render produced nothing. Only the screen itself
+        /// The current frame, blurred, for Backdrop. Null when the render produced nothing. Only the screen itself
         /// is in it: a popup still fading away would put its own blur and wash in, and the dark between two screens a flat brown.
         /// </summary>
         Sprite FrameSnapshot()
         {
+            var clock = System.Diagnostics.Stopwatch.StartNew(); var made = TakeSnapshot();
+            Debug.Log("[Maeda] blur photo took " + clock.Elapsed.TotalMilliseconds.ToString("0.0") + " ms"); return made;
+        }
+        Sprite TakeSnapshot()
+        {
             if (_cam == null) return null;
             bool dark = _fader != null && _fader.gameObject.activeSelf;
-            int w = Mathf.Max(8, Mathf.RoundToInt(W / 4f)), h = Mathf.Max(8, Mathf.RoundToInt(H / 4f));
+            int w = Mathf.RoundToInt(W), h = Mathf.RoundToInt(H);
             var prevActive = RenderTexture.active;
             RenderTexture rt = null;
             Texture2D tex = null;
@@ -419,15 +426,15 @@ namespace Maeda
                 cam.CopyFrom(_cam);
                 cam.transform.SetPositionAndRotation(_cam.transform.position, _cam.transform.rotation);
                 cam.targetTexture = rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+                cam.aspect = _cam.aspect;
                 cam.depth = _cam.depth - 10;
                 cam.enabled = false;
-                if (!TrialOld) _overlayRoot.gameObject.SetActive(false);
-                if (dark && !TrialOld) _fader.gameObject.SetActive(false);
+                _overlayRoot.gameObject.SetActive(false);
+                if (dark) _fader.gameObject.SetActive(false);
                 cam.Render();
                 RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-                tex.Apply();
             }
             catch (Exception e)
             {
@@ -445,12 +452,51 @@ namespace Maeda
             if (tex == null) return null;
             // A snapshot that comes back black means the render did not happen: the wash alone beats a hole.
             var px = tex.GetPixels32();
+            Kill(tex);
             int lit = 0, seen = 0;
             for (int i = 0; i < px.Length; i += 7) { seen++; if (px[i].r + px[i].g + px[i].b > 24) lit++; }
-            if (seen > 0 && lit * 50 < seen) { Kill(tex); return null; }
+            if (seen > 0 && lit * 50 < seen) return null;
+            tex = Soften(px, w, h, 2.535f);
             var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f);
             sprite.name = "backdrop";
             return sprite;
+        }
+
+        /// <summary>
+        /// A true blur (Gaussian, sigma in the picture's own pixels), at half the picture's size, which a blur of this width does
+        /// not show. The photo used to be taken at a quarter of the design and only stretched, and a phone drew its pixels as
+        /// squares a dozen pixels wide.
+        /// </summary>
+        static Texture2D Soften(Color32[] px, int w, int h, float sigma)
+        {
+            int hw = w / 2, hh = h / 2; const int R = 4; sigma /= 2f;
+            var k = new float[R + 1]; float sum = 0f;
+            for (int i = 0; i <= R; i++) { k[i] = Mathf.Exp(-(i * i) / (2f * sigma * sigma)); sum += i == 0 ? k[i] : 2f * k[i]; }
+            for (int i = 0; i <= R; i++) k[i] /= sum;
+            var half = new Vector3[hw * hh]; var across = new Vector3[hw * hh]; var soft = new Color32[hw * hh];
+            for (int y = 0; y < hh; y++)
+                for (int x = 0; x < hw; x++)
+                {
+                    int o = (y * w + x) * 2; Color32 a = px[o], b = px[o + 1], c = px[o + w], d = px[o + w + 1];
+                    half[y * hw + x] = new Vector3((a.r + b.r + c.r + d.r) * .25f, (a.g + b.g + c.g + d.g) * .25f, (a.b + b.b + c.b + d.b) * .25f);
+                }
+            for (int y = 0; y < hh; y++)
+                for (int x = 0; x < hw; x++)
+                {
+                    int row = y * hw; var v = half[row + x] * k[0];
+                    for (int i = 1; i <= R; i++) v += (half[row + Mathf.Max(0, x - i)] + half[row + Mathf.Min(hw - 1, x + i)]) * k[i];
+                    across[row + x] = v;
+                }
+            for (int y = 0; y < hh; y++)
+                for (int x = 0; x < hw; x++)
+                {
+                    var v = across[y * hw + x] * k[0];
+                    for (int i = 1; i <= R; i++) v += (across[Mathf.Max(0, y - i) * hw + x] + across[Mathf.Min(hh - 1, y + i) * hw + x]) * k[i];
+                    soft[y * hw + x] = new Color32((byte)(v.x + .5f), (byte)(v.y + .5f), (byte)(v.z + .5f), 255);
+                }
+            var tex = new Texture2D(hw, hh, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            tex.SetPixels32(soft); tex.Apply();
+            return tex;
         }
 
         static void Kill(Object o)

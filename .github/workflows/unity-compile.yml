@@ -116,7 +116,7 @@ jobs:
             if [ -n "$L" ] && grep -q 'blur walk done' "$L"; then break; fi
             sleep 5
           done
-          grep -v "probe\|aspect" "$L" | head -200 | cut -c1-900
+          grep "blur\|xception" "$L" | cut -c1-1500
           D="$(find "$C" -type d -name blur -print -quit)"
           for f in "$D"/*.jpg; do echo "PIC $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
 
