@@ -15,16 +15,17 @@ API = "https://generativelanguage.googleapis.com/v1beta/"
 MODEL = "gemini-3.8-flash-tts"
 KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
+# he speaks high now, around 290 Hz (measured over his recorded lines); the first three designs came out at 120-200, too deep
 VOICES = {
-    "a_cracked": "A cheerful Egyptian street cook from old Cairo in his late sixties, with a high, cracked, squeaky voice, a toothless grin and a broad Cairene accent.",
-    "b_singsong": "A playful old man from a Cairo street cart, thin and high nasal voice, sing-song and a little hoarse, warm like a beloved uncle, strong Egyptian accent.",
-    "c_cartoon": "A goofy cartoon grandfather from Egypt, bright high-pitched raspy voice, bouncy and full of laughter, speaking Cairo street Arabic.",
+    "d_high_cracked": "An elderly Egyptian street cook from old Cairo with a strikingly high voice, almost falsetto, about 290 Hz, as high as a woman's and never low. Thin, reedy and a little cracked, cheerful, with a toothless grin and a broad Cairene accent. He calls his words out and stretches the last vowel.",
+    "e_high_singsong": "A tiny old Cairo grandfather with a squeaky, very high-pitched, nasal voice that never drops low, about 290 Hz. Sing-song like a street seller's call, warm and funny, strong Egyptian accent.",
+    "f_high_cartoon": "A cartoon old man from Egypt in a bright, very high head voice, about 300 Hz, raspy at the edges, bouncy, always excited and close to laughing, speaking Cairo street Arabic.",
 }
 
 # the words are the ones he says now; the marks keep the reading Egyptian, and رَبّ has no alif before it
 LINES = {
     "sample": ("حاضِر!\n\nيَلّا بينا!\n\nبِالهَنا والشِّفا!\n\nمَعلِش.\n\nيا ساتِر يا رَبّ!",
-               "five short separate calls by one old Cairo street cook, each quick and full of life, with a clear silent pause of a second between them; the fourth is soft and kind, the last one startled"),
+               "very high, squeaky old man's voice from start to finish, never low: five short separate street calls, each a little stretched on its last vowel, with a clear silent pause of a second between them; the fourth is soft and kind, the last one startled"),
     "hader": ("حاضِر!", "quick, cheerful and eager, calling back to a customer, about one second"),
     "yalla": ("يَلّا بينا!", "bright and lively, rousing everyone to start work, about one second"),
     "bilhana": ("بِالهَنا والشِّفا!", "warm and proud, handing over the food, almost sung, under two seconds"),
