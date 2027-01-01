@@ -368,9 +368,12 @@ namespace Maeda
         /// the coin chip and the home's own زينة pill stay legible behind the sheet and read as part of it, which
         /// is exactly what Ahmed saw: two titles and a coin counter sitting on the panel.
         /// </summary>
-        void Backdrop(Transform p)
+        /// <param name="p">The popup that stands over it.</param>
+        /// <param name="had">The picture of the popup this one takes the place of (LiftBackdrop), so that the blur stays one level
+        /// and the same picture from the first popup to the last, whatever is pressed in between. Null for the first.</param>
+        void Backdrop(Transform p, Sprite had = null)
         {
-            var snap = FrameSnapshot();
+            var snap = had != null ? had : FrameSnapshot();
             if (snap != null)
             {
                 var sr = Spr(p, null, OOverlay + 5);
@@ -384,10 +387,23 @@ namespace Maeda
             dim.name = "dim";
         }
 
-        /// <summary>The current frame at a quarter size, for Backdrop. Null when the render produced nothing.</summary>
+        /// <summary>Takes the picture behind the popup that is up off it, for the popup that is about to replace it. Call it first.</summary>
+        Sprite LiftBackdrop()
+        {
+            if (_panel == null || !_panel.TryGetComponent<KillWith>(out var mine)) return null;
+            var picture = mine.first as Sprite;
+            mine.first = mine.second = null;        // the old popup goes without it
+            return picture;
+        }
+
+        /// <summary>
+        /// The current frame at a quarter size, for Backdrop. Null when the render produced nothing. Only the screen itself
+        /// is in it: a popup still fading away would put its own blur and wash in, and the dark between two screens a flat brown.
+        /// </summary>
         Sprite FrameSnapshot()
         {
             if (_cam == null) return null;
+            bool dark = _fader != null && _fader.gameObject.activeSelf;
             int w = Mathf.Max(8, Mathf.RoundToInt(W / 4f)), h = Mathf.Max(8, Mathf.RoundToInt(H / 4f));
             var prevActive = RenderTexture.active;
             RenderTexture rt = null;
@@ -405,6 +421,8 @@ namespace Maeda
                 cam.targetTexture = rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
                 cam.depth = _cam.depth - 10;
                 cam.enabled = false;
+                _overlayRoot.gameObject.SetActive(false);
+                if (dark) _fader.gameObject.SetActive(false);
                 cam.Render();
                 RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -418,6 +436,8 @@ namespace Maeda
             }
             finally
             {
+                _overlayRoot.gameObject.SetActive(true);
+                if (dark) _fader.gameObject.SetActive(true);
                 RenderTexture.active = prevActive;
                 if (camGo != null) Kill(camGo);
                 if (rt != null) RenderTexture.ReleaseTemporary(rt);
@@ -3910,13 +3930,13 @@ namespace Maeda
             bool arriving = _panel == null || _panel.name != "journey";
             _journeyZoom = zoom;
             _journeyHood = Mathf.Clamp(_journeyHood, 0, 6);
+            var behind = LiftBackdrop();
             ClosePanel();
-            TakeDownPanel();
             _panel = new GameObject("journey").transform;
             _panel.SetParent(_overlayRoot, false);
             _panelBody = _panel;
             _layer = Layer.Panel;
-            Backdrop(_panel);
+            Backdrop(_panel, behind);
             // The capture is a 714 x 330 region at 1.5 px per unit; the page puts the sheet's paper at y 75 and ours
             // landed at 67, so the whole panel sits 8 units lower than it used to.
             Stretch(Spr(_panel, "Web/journey-frame", OPanel), 422f, 195f, 714f, 330f);
