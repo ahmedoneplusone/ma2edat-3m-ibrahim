@@ -1,6 +1,7 @@
 // TEMP: writes down what covers the game and closes the test ad by its own close button. Not for the game's branch.
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
+#import <WebKit/WebKit.h>
 #include <string>
 
 static CFAbsoluteTime began; static std::string last; static int up;
@@ -19,6 +20,14 @@ static void Buttons(UIView *v, NSMutableArray *into)
     BOOL closes = [label rangeOfString:@"close" options:NSCaseInsensitiveSearch].location != NSNotFound || [NSStringFromClass(v.class) rangeOfString:@"Close"].location != NSNotFound;
     if ([v isKindOfClass:UIControl.class] || closes) [into addObject:@[v, label, @(closes)]];
     for (UIView *s in v.subviews) Buttons(s, into);
+}
+
+static void Pages(UIView *v, int depth)
+{
+    if (!v.hidden && depth < 9) Note([NSString stringWithFormat:@"view %*s%@ %@ alpha %.1f", depth * 2, "", NSStringFromClass(v.class), NSStringFromCGRect(v.frame), v.alpha]);
+    if ([v isKindOfClass:WKWebView.class])
+        [(WKWebView *)v evaluateJavaScript:@"document.readyState+' | images '+document.images.length+' | '+[...document.images].map(i=>i.complete+':'+i.naturalWidth+'x'+i.naturalHeight).join(',')+' | frames '+document.querySelectorAll('iframe').length+' | text '+document.body.innerText.slice(0,200)" completionHandler:^(id r, NSError *e) { Note([NSString stringWithFormat:@"page: %@ %@", r, e ? e.localizedDescription : @""]); }];
+    for (UIView *s in v.subviews) Pages(s, depth + 1);
 }
 
 extern "C" void MaedaTempNote(const char *what) { Note([NSString stringWithUTF8String:what]); }
@@ -40,7 +49,8 @@ extern "C" void MaedaTempWatch(void)
         if (!top) { up = 0; return; }
         up++;
         if (up == 3) Note([NSString stringWithFormat:@"AD UP, size %@", NSStringFromCGRect(top.view.bounds)]);
-        if (up >= 45 && up % 6 == 3)
+        if (up == 10 || up == 40) Pages(top.view, 0);
+        if (up >= 80 && up % 6 == 3)
         {
             NSMutableArray *all = [NSMutableArray array]; Buttons(top.view, all);
             BOOL pressed = NO;
@@ -54,7 +64,7 @@ extern "C" void MaedaTempWatch(void)
                     Note([NSString stringWithFormat:@"close pressed: %d", pressed]);
                 }
             }
-            if (up >= 63) { Note(@"closing it from outside"); [top dismissViewControllerAnimated:YES completion:nil]; }
+            if (up >= 98) { Note(@"closing it from outside"); [top dismissViewControllerAnimated:YES completion:nil]; }
         }
     }];
 }

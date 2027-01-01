@@ -104,7 +104,7 @@ jobs:
           up=0; after=0
           for i in $(seq 1 200); do
             sleep 3
-            if [ $up = 0 ] && grep -q 'AD UP' "$T" 2>/dev/null; then up=1; echo "ad up at $i"; show adup; fi
+            if [ $up = 0 ] && grep -q 'AD UP' "$T" 2>/dev/null; then up=1; echo "ad up at $i"; show adup; sleep 8; show adupb; sleep 12; show adupc; fi
             if [ $up = 1 ] && [ $after = 0 ] && grep -q 'AD UP' "$T" && tail -n 12 "$T" | grep -q 'day 5'; then after=1; show after; fi
             grep -q '^ *[0-9.]* finished' "$T" 2>/dev/null && break
           done
