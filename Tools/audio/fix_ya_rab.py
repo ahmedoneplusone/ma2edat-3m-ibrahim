@@ -16,8 +16,17 @@ order of its letters, out of the same sounds: the rolled ر, its a, and then the
 the same with a small separation after يا. Two earlier tries took the throat's closing for the ر itself, and
 kept the أ: shortening يا, and a gap before the أ.
 
-    python3 fix_ya_rab.py <ya_sater.ogg> <out.wav> [spelled|apart|cut]      (ya_sater.ogg is his own recording)
+On 1 January he asked for more versions "with clear رب". These change the رب itself, and take its missing parts from his
+own other lines, which sit in the same folder: hader.ogg ends in a rolled ر, and bilhana.ogg starts with a ب.
+
+    "strong"  the spelled رب with the roll louder, and the ب opened at the end
+    "tap"     one tap of the ر, as Cairo often says it, then a and the opened ب
+    "hader"   the rolled ر from the end of his «حاضر», then a and the opened ب
+    "said"    everything as he said it after the ر (only the أ is gone), with the opened ب
+
+    python3 fix_ya_rab.py <ya_sater.ogg> <out.wav> [spelled|apart|cut|strong|tap|hader|said]      (ya_sater.ogg is his own recording)
 """
+import os
 import sys
 import numpy as np
 import soundfile as sf
@@ -30,6 +39,15 @@ ROOM = (.757, .792)             # a stop inside «ساتر»: nothing but the ro
 BAR = (1.645, 1.732)            # the closed mouth
 A = (1.772, 1.884)              # the open part of the a
 END, LAST = 1.972, .03          # after he stops; then only a note rings on behind him
+HADER_R = (1.148, 1.272)        # حاضر: the ر after its last vowel, three taps
+BILHANA_B = (.060, .128)        # بالهنا: the voiced closing of the ب and its release, stopped before the vowel
+
+
+def opened_b(folder, sr, lift=1.0):
+    """The end of رب: lips shut with the voice still on, then they open. From his «بالهنا»."""
+    x, r = sf.read(os.path.join(folder, "bilhana.ogg")); x = x if x.ndim == 1 else x.mean(1); assert r == sr
+    b = x[int(BILHANA_B[0] * sr):int(BILHANA_B[1] * sr)] * lift; e = int(.012 * sr); b[-e:] *= np.cos(np.linspace(0, np.pi / 2, e)) ** 2
+    return b
 
 
 def marks(x, sr, a, b, f0=275):
@@ -67,7 +85,7 @@ def join(a, b, sr, over=.006, slide=.0025):
     return np.concatenate([a[:-n], a[-n:] * (1 - w) + b[:n] * w, b[n:]])
 
 
-def make(x, sr, how):
+def make(x, sr, how, folder="."):
     at = lambda t: int(t * sr)
     ya = shorten(shorten(x[:at(A_END)].copy(), sr, *AA), sr, *Y)
     f = at(.024); ya[-f:] *= np.linspace(1, .42, f)                               # he was letting go already; the tap is softer still
@@ -77,6 +95,17 @@ def make(x, sr, how):
         return join(join(ya, roll, sr), rab, sr)
     a = x[at(A[0]):at(A[1])].copy(); g = at(.018); a[:g] *= np.linspace(.35, 1, g); g = at(.022); a[-g:] *= np.linspace(1, .22, g)
     b = x[at(BAR[0]):at(BAR[1])] * 1.25; e = at(.045); b[-e:] *= np.cos(np.linspace(0, np.pi / 2, e))
+    if how in ("strong", "tap", "hader", "said"):
+        if how == "strong": roll = x[at(R):at(R_END)] * 1.9
+        if how == "tap": roll = x[at(R):at(R2)] * 1.7; e = at(.006); roll[-e:] *= np.linspace(1, .5, e)
+        if how == "hader":
+            h, r = sf.read(os.path.join(folder, "hader.ogg")); h = h if h.ndim == 1 else h.mean(1)
+            roll = h[at(HADER_R[0]):at(HADER_R[1])] * (np.sqrt((x[at(R):at(R_END)] ** 2).mean() / (h[at(HADER_R[0]):at(HADER_R[1])] ** 2).mean()) * 1.5)
+        if how == "said":
+            rab = x[at(R_END):at(A[1])].copy(); g = at(.022); rab[-g:] *= np.linspace(1, .22, g)
+            return join(join(join(ya, roll * 1.3, sr), rab, sr), opened_b(folder, sr), sr)
+        shut = x[at(BAR[0]):at(BAR[1] - .035)] * 1.25                             # the lips close after the a, then open
+        return join(join(join(join(ya, roll, sr), a, sr), shut, sr), opened_b(folder, sr), sr)
     if how == "apart":
         ya[-f:] /= np.linspace(1, .42, f); f = at(.045); ya[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 1.5
         n = at(.09); roll = x[at(R2):at(R_END)] * 1.6; i = at(.004); roll[:i] *= np.linspace(0, 1, i)
@@ -89,4 +118,4 @@ def make(x, sr, how):
 
 if __name__ == "__main__":
     x, sr = sf.read(sys.argv[1]); x = x if x.ndim == 1 else x.mean(1)
-    y = make(x, sr, sys.argv[3] if len(sys.argv) > 3 else "spelled"); sf.write(sys.argv[2], y, sr, subtype="PCM_16"); print("%.2f s" % (len(y) / sr))
+    y = make(x, sr, sys.argv[3] if len(sys.argv) > 3 else "spelled", os.path.dirname(os.path.abspath(sys.argv[1]))); sf.write(sys.argv[2], y, sr, subtype="PCM_16"); print("%.2f s" % (len(y) / sr))
