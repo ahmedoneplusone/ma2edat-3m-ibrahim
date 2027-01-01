@@ -219,8 +219,8 @@ namespace Maeda
         {
             if (!Application.isPlaying) return;
             // The menu music plays on the map and the home screen (Ahmed, 2026-12-24: "there was a main menu music and
-            // no longer is there"). Since 2027-01-01 the tunes are the game's own (Tools/audio/music/songs.py): two fun ones
-            // take turns on the menus and two cooler ones in the kitchen.
+            // no longer is there"). Four hummed takes of his since 2026-12-25: two take turns on the menus and two livelier
+            // ones in the kitchen. Docs/sound-credits.md says how they were cleaned and altered.
             if (name == "play") { _theme = NextTheme(_theme); name = "day" + _theme; }
             if (_musicName == name) return;
             var clip = Clip("Music/" + (name == "menu" ? MenuTrack(_menuTurn++) : name));
