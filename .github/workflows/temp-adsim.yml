@@ -101,14 +101,15 @@ jobs:
           }
           SIMCTL_CHILD_MAEDA_ADSIM=1 xcrun simctl launch --terminate-running-process "$DEVICE" $ID
           DATA="$(xcrun simctl get_app_container "$DEVICE" $ID data)"; T="$DATA/Documents/adsim.txt"
-          up=0; after=0
-          for i in $(seq 1 200); do
+          seen=0; control=0
+          for i in $(seq 1 240); do
             sleep 3
-            if [ $up = 0 ] && grep -q 'AD UP' "$T" 2>/dev/null; then up=1; echo "ad up at $i"; show adup; sleep 8; show adupb; sleep 12; show adupc; fi
-            if [ $up = 1 ] && [ $after = 0 ] && grep -q 'AD UP' "$T" && tail -n 12 "$T" | grep -q 'day 5'; then after=1; show after; fi
+            if [ $control = 0 ] && grep -q 'CONTROL UP' "$T" 2>/dev/null; then control=1; show control; fi
+            N=$(grep -c 'AD UP' "$T" 2>/dev/null || true)
+            if [ "${N:-0}" -gt $seen ]; then seen=$N; sleep 12; show "ad$N"; fi
             grep -q '^ *[0-9.]* finished' "$T" 2>/dev/null && break
           done
-          [ $up = 0 ] && show noad
+          for f in "$DATA"/Documents/snap*.jpg; do [ -f "$f" ] || continue; sips -Z 760 "$f" > /dev/null; base64 -i "$f" | tr -d '\n' | fold -w 3000 | sed "s/^/IMG $(basename "$f" .jpg) /"; echo; done
           echo "--- adsim"; cat "$T"
           echo "--- maeda.log"; find "$DATA" -name maeda.log -exec grep -iE "\[Maeda\] (ad|no ad|the ad)|exception" {} \; | sort | uniq -c | head -20
           grep -q '^ *[0-9.]* finished' "$T"

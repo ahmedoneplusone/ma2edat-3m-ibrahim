@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Runtime.InteropServices;
+using GoogleMobileAds.Api;
 using UnityEngine;
 
 namespace Maeda
@@ -10,6 +11,7 @@ namespace Maeda
     public sealed partial class Game
     {
         [DllImport("__Internal")] static extern void MaedaTempWatch();
+        [DllImport("__Internal")] static extern void MaedaTempControl();
         [DllImport("__Internal")] static extern void MaedaTempNote(string what);
 
         static bool AdSimOn => Environment.GetEnvironmentVariable("MAEDA_ADSIM") == "1";
@@ -42,6 +44,7 @@ namespace Maeda
         {
             string State() => $"mode {_mode}, day {_level}, panel {(_panel == null ? "none" : _panel.name)}, home {_homeActive}, fading {_fading}, silent {AudioListener.pause}, music {Sound.CurrentMusic}";
             _giftShown = true;
+            MaedaTempControl(); yield return new WaitForSecondsRealtime(34f);
             float from = Time.realtimeSinceStartup;
             while (!DayAds.Ready && Time.realtimeSinceStartup - from < 200f) yield return new WaitForSecondsRealtime(.5f);
             MaedaTempNote("game: provider " + (DayAds.Provider == null ? "none" : DayAds.Provider.GetType().Name) + ", ad waiting " + DayAds.Ready + " after " + (Time.realtimeSinceStartup - from).ToString("0") + " s");
@@ -51,8 +54,15 @@ namespace Maeda
             Win(); yield return new WaitForSecondsRealtime(3f);
             MaedaTempNote("game: result card, " + State());
             MaedaTempNote("game: next day pressed " + AdSimTap(533f, 276f));
-            for (int i = 0; i < 24; i++) { yield return new WaitForSecondsRealtime(1f); MaedaTempNote("game: " + State()); }
+            for (int i = 0; i < 6; i++) { yield return new WaitForSecondsRealtime(1f); MaedaTempNote("game: " + State()); }
             MaedaTempNote("game: next ad waiting " + DayAds.Ready);
+            // the same test ad with none of the game's limits on it, to compare
+            MobileAds.SetRequestConfiguration(new RequestConfiguration());
+            InterstitialAd plain = null; string error = null;
+            InterstitialAd.Load(AdIds.Interstitial(false), new AdRequest(), (ad, e) => { plain = ad; if (e != null) error = e.GetMessage(); });
+            for (int i = 0; i < 60 && plain == null && error == null; i++) yield return new WaitForSecondsRealtime(.5f);
+            MaedaTempNote("game: plain ad " + (plain != null) + " " + error);
+            if (plain != null) { plain.Show(); yield return new WaitForSecondsRealtime(4f); }
             MaedaTempNote("finished");
         }
 
