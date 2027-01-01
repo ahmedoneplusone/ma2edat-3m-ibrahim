@@ -3005,6 +3005,7 @@ namespace Maeda
             _cheese.gameObject.SetActive(_def.cheese);
             _mapRoot.gameObject.SetActive(false);
             _playRoot.gameObject.SetActive(true);
+            LayoutBleed();
             _hudRoot.gameObject.SetActive(true);
             ResetHud();
             _pose = "";                 // the outfit may have changed in the market
@@ -4398,7 +4399,7 @@ namespace Maeda
 
         // The design frame is 844x390. On a phone whose screen is a different shape, or whose safe area pushes the
         // frame in, there is room left over around it. These two copies of the street and the ground, blown up to
-        // cover the whole screen and dimmed, fill that room, so the picture runs to every edge.
+        // cover the whole screen, fill that room, so the picture runs to every edge.
         SpriteRenderer _bleedWall, _bleedGround;
         string _bleedWallArt = "", _bleedGroundArt = "";
 
@@ -4412,9 +4413,6 @@ namespace Maeda
             }
             if (_bleedWallArt != wall) { _bleedWall.sprite = Art(wall); _bleedWallArt = wall; }
             if (_bleedGroundArt != ground) { _bleedGround.sprite = Art(ground); _bleedGroundArt = ground; }
-            var dim = new Color(0.62f, 0.62f, 0.66f, 1f);
-            _bleedWall.color = dim;
-            _bleedGround.color = dim;
             LayoutBleed();
         }
 
@@ -4422,6 +4420,9 @@ namespace Maeda
         {
             PlaceStreet();
             if (_bleedWall == null || _cam == null) return;
+            // On the home screen the sky and the table simply go on, in their own light. In the kitchen the wood under the
+            // cart steps back, so that the eye stays on the food.
+            _bleedWall.color = _bleedGround.color = _playRoot != null && _playRoot.gameObject.activeSelf ? new Color(.62f, .62f, .66f) : Color.white;
             float visH = _cam.orthographicSize * 2f;
             float visW = visH * _cam.aspect;
             // The street covers the whole screen and the worktop everything below the design. Both are sized by their own
