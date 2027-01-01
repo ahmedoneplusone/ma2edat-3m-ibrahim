@@ -51,7 +51,7 @@ Legacy LFS artwork has explicit checkout rules and a PNG signature check in both
 - Verify customer friendship stories, weekly challenges and cart finishes on devices, including their artwork, saved progress and cloud merges. Verify weather effects and the cart-finish fringe and lamps.
 - Verify the shift receipt, order payouts, fast-service daily rewards, failed-shift banking and the complete level economy against the web game. Complete a screen-by-screen, animation, sound and gameplay comparison, including every specialty and occasion.
 - Run physical iPhone usability, performance, audio and save-migration tests. Android support remains a later task; no Android build is requested.
-- Store purchases and ads are to remain inactive during testing. Build an IPA only when requested.
+- The coin store stays closed until the stores are connected. Ads (Ahmed, 1 Jan 2027: as in Save the Dates) run on Google's test ads in every build but the store one: README, «Ads». Build an IPA only when requested.
 
 ## The kitchen (Ahmed's pick, 26 Dec 2026)
 

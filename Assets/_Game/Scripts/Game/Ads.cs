@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Maeda
 {
     /// <summary>
-    /// Rewarded ads only: the player chooses to watch a short video for a reward (an extra minute after running out of
+    /// Rewarded ads only (the full-screen ad between days is DayAds): the player chooses to watch a short video for a reward (an extra minute after running out of
     /// time, or double the coins after a win). Offers remain unavailable until a provider is configured.
     ///
     /// To plug in a network later (LevelPlay or AdMob): write a class implementing <see cref="IRewardedProvider"/> that
