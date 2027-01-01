@@ -63,6 +63,9 @@ build that is played by anyone who works on the game stays that way. The Editor 
 The game is silent under an ad and takes its sound back after it (`Sound.Hush`): Google's ads leave the iPhone's audio
 session in a category that the ring switch silences.
 
+The Xcode project brings Google's ads in as Swift packages, which `xcodebuild -project` fetches by itself. CocoaPods is
+switched off in `ProjectSettings/GvhProjectSettings.xml`: the cloud Mac has it, and would otherwise run it on an empty Podfile.
+
 **Before the public release**
 
 1. AdMob: this game for iPhone and for Android, one Interstitial ad unit each, and the four ids in `Game/AdIds.cs`, in the
