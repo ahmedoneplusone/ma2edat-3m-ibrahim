@@ -83,7 +83,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.Batch.Verify
+          buildMethod: Maeda.EditorTools.AdWalk.Verify
           manualExit: true
           allowDirtyBuild: true
           cacheUnityInstallationOnMac: true
@@ -102,10 +102,10 @@ jobs:
             exit 1
           fi
 
-      - name: Fail here if a screen asked for a picture that is not in the project
+      - name: TEMP the ways out of a day
         run: |
-          cat Logs/Review/missing_art.txt
-          head -n 1 Logs/Review/missing_art.txt | grep -q '^0 missing'
+          cat Logs/adwalk.txt
+          head -n 1 Logs/adwalk.txt | grep -q '^0 problems'
 
       - name: Keep the frames and the self-test report
         if: always()
