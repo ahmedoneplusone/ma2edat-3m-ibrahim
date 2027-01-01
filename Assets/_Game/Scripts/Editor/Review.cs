@@ -219,7 +219,7 @@ namespace Maeda.EditorTools
         /// Opening a scene unloads the pictures the game drew for itself (the HUD pills, the rings), but its static
         /// caches still point at them. The game never changes scene; this tool does, so it empties the caches.
         /// </summary>
-        static void ForgetPictures(System.Reflection.Assembly game)
+        internal static void ForgetPictures(System.Reflection.Assembly game)
         {
             const System.Reflection.BindingFlags Statics = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
             foreach (var type in game.GetTypes())

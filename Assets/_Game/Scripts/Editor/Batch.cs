@@ -39,7 +39,8 @@ namespace Maeda.EditorTools
                 Debug.LogException(e);
                 code = 1;
             }
-            EditorApplication.Exit(code);
+            // last, because it plays the game: it closes the editor itself, with this code when all is well
+            BlurCheck.RunThenExit(code);
         }
     }
 }
