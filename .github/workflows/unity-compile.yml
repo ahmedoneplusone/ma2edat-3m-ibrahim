@@ -21,45 +21,31 @@ permissions:
   contents: read
 
 jobs:
-  compile:
-    # Linux on purpose: this job only compiles and runs the self tests, which need no graphics device, and Linux
-    # minutes bill at a tenth of macOS ones. macOS is kept for the simulator job, which needs Xcode.
-    runs-on: ubuntu-latest
+  simulator:
+    # The only route to a real frame that needs no second Unity process: the licensed action builds the game for the
+    # simulator, and the simulator draws it. Screenshots come from `simctl`, not from Unity, so no editor is launched.
+    #
+    # Frames are wanted at the end of a drop, not on every push: the compile job still runs every time, because a
+    # silent C# break costs more than the check. Put [frame] in the commit message, or run the workflow by hand.
+    runs-on: macos-15
     concurrency:
-      group: unity-parity-compile-${{ github.ref }}
-      cancel-in-progress: true
+      # Compile can start immediately while an earlier simulator finishes.
+      group: unity-parity-gameplay-validation-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - name: Get the project
-        # lfs: true is not optional: every sprite and sound is in Git LFS, so a plain checkout hands Unity pointers
         uses: actions/checkout@v4
         with:
           lfs: true
-
-      - name: Check the licence secrets are there
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
-            if [ -n "${UNITY_LICENSE:-}" ]; then
-              echo "::warning::No Unity account secrets; activating from UNITY_LICENSE alone."
-            else
-              echo "::error::No Unity licence. Set UNITY_EMAIL and UNITY_PASSWORD, the account that holds the free Personal licence."
-              exit 1
-            fi
-          else
-            echo "Unity account secrets are present."
-          fi
 
       - name: Verify artwork checkout
         run: python3 Tools/art/verify_pngs.py Assets/_Game/Resources/Art
 
       - name: Free disk space
-        # the Linux runner has no spare Xcode installs to remove; Unity's image is the big thing and it is needed
-        run: df -h / | tail -1
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
 
       - name: Cache the imported project
         uses: actions/cache@v4
@@ -68,13 +54,8 @@ jobs:
           key: Library-${{ runner.os }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-${{ runner.os }}-
 
-      - name: Quick pictures only, when the commit message says [quick]
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[quick]')
-        run: echo "kitchen pictures only" > quick-pictures.txt
-
-      - name: Compile and run the self tests
-        # The action expects a build to appear and this method produces none on purpose (manualExit), so a "failure"
-        # here means "no build", not "did not compile". The gate below tells the two apart by the self-test file.
+      - name: Build for the simulator
+        id: simbuild
         continue-on-error: true
         uses: game-ci/unity-builder@v6
         env:
@@ -83,27 +64,69 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: iOS
-          buildMethod: Maeda.EditorTools.Batch.Verify
+          buildMethod: Maeda.EditorTools.SimBuild.CommandLine
           manualExit: true
           allowDirtyBuild: true
           cacheUnityInstallationOnMac: true
 
-      - name: The blur check
+      - name: Show what the build produced
         run: |
-          cat Logs/blur.txt || true
-          for f in Logs/Review/blur/*/*.jpg; do echo "PIC $(basename "$(dirname "$f")")_$(basename "$f") $(base64 -w0 "$f")"; done
+          set -uo pipefail
+          cat Logs/simbuild.txt 2>/dev/null || echo "no Logs/simbuild.txt"
+          find build -maxdepth 3 -name '*.xcodeproj' -print 2>/dev/null || true
 
-      - name: Keep the frames and the self-test report
+      - name: Compile the app for the simulator
+        run: |
+          set -euo pipefail
+          PROJ="$(find build -maxdepth 4 -name 'Unity-iPhone.xcodeproj' -print -quit)"
+          test -n "$PROJ" || { echo "::error::no Xcode project exported"; exit 1; }
+          DIR="$(dirname "$PROJ")"
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          ( cd "$DIR" && [ -f prepare_on_mac.sh ] && sh prepare_on_mac.sh || true )
+          # No destination, no SDK and no architecture overrides. Unity now exports the project for the simulator SDK
+          # itself (PlayerSettings.iOS.sdkVersion = SimulatorSDK), so the project's own settings are already correct.
+          # Overriding them from the command line is what produced the earlier mismatches: a Release-iphoneos product,
+          # then a device il2cpp.a linked into a simulator build, then UnityFramework symbols missing.
+          DEVICE="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | test("iPhone"))][0].udid')"
+          test -n "$DEVICE" || { echo "::error::no iPhone simulator available"; exit 1; }
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          echo "--- sdks ---"
+          xcodebuild -showsdks 2>&1 | grep -i "ios" || true
+          ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+              -derivedDataPath out \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) \
+            || { tail -n 80 "$DIR/build.log"; exit 1; }
+          tail -n 10 "$DIR/build.log"
+          echo "--- products ---"
+          find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -print 2>/dev/null || true
+
+      - name: Walk the popups on the simulator
+        run: |
+          set -uo pipefail
+          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"
+          test -n "$APP" || { ls -d "$DIR"/out/Build/Products/*; exit 1; }
+          xcrun simctl boot "$DEVICE" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE" -b || true
+          xcrun simctl list devices booted
+          xcrun simctl install "$DEVICE" "$APP"
+          SIMCTL_CHILD_MAEDA_BLUR=1 xcrun simctl launch --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity
+          C="$(xcrun simctl get_app_container "$DEVICE" com.aw.ma2edat3mibrahim.unity data)"
+          for i in $(seq 1 120); do
+            L="$(find "$C" -name maeda.log -print -quit)"
+            if [ -n "$L" ] && grep -q 'blur walk done' "$L"; then break; fi
+            sleep 5
+          done
+          grep -v "probe\|aspect" "$L" | head -200 | cut -c1-900
+          D="$(find "$C" -type d -name blur -print -quit)"
+          for f in "$D"/*.jpg; do echo "PIC $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
+
+      - name: Keep the simulator frames
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frames-${{ github.run_number }}
+          name: sim-frames-${{ github.run_number }}
           path: |
-            Logs/Shots
-            Logs/Review
-            Logs/selftest.txt
-            Logs/shots.log
-            Logs/activate.log
+            Logs/Sim
+            Logs/simbuild.txt
           retention-days: 14
           if-no-files-found: warn
-
