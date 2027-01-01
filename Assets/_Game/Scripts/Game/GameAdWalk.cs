@@ -72,6 +72,13 @@ namespace Maeda
             return best != null;
         }
 
+        IEnumerator WalkPlay()
+        {
+            yield return WalkWait(.5f);
+            if (_panel != null && _panel.name == "goal card") WalkTap(W / 2f, H / 2f);
+            yield return WalkWait(.5f);
+        }
+
         IEnumerator AdWalk()
         {
             var log = new StringBuilder(); int problems = 0, checks = 0;
@@ -96,15 +103,17 @@ namespace Maeda
                 ("wins day 7, plays it again at once", 7, 7, true, 417f, 276f, false, true, "day 7"),
                 ("wins day 8, next day, no ad waiting", 8, 8, true, 533f, 276f, false, false, "day 9"),
                 ("plays old day 2 on day 20, next day", 2, 20, true, 533f, 276f, true, true, "day 3"),
+                ("wins day 10 with coins to spend, the market", 10, 10, true, 291f, 93f, true, true, "market"),
+                ("loses day 10 with coins to spend, the market", 10, 10, false, 243f, 93f, true, true, "market"),
                 ("wins day 56, the journey", 56, 56, true, 533f, 276f, true, true, "journey"),
             };
             foreach (var w in ways)
             {
                 PlayerPrefs.SetInt("maeda.unlocked", w.open);
                 ad.ready = w.ready; ad.shown = 0;
-                StartLevel(w.day); yield return WalkWait(.5f);
-                ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true);
-                bool heard = !AudioListener.pause;
+                PlayerPrefs.SetInt("maeda.coins", w.end == "market" ? 5000 : 0);
+                StartLevel(w.day); yield return WalkPlay();
+                bool heard = !AudioListener.pause && _mode == Mode.Playing;
                 if (w.won) Win(); else Lose();
                 yield return WalkWait(.5f);
                 Say(w.name + ": no ad over the result card", heard && ad.shown == 0 && _panel != null && !AudioListener.pause, State());
@@ -120,31 +129,32 @@ namespace Maeda
                     yield return WalkWait(.9f);
                 }
                 bool there = w.end == "home" ? _homeActive && _mode == Mode.Map && Sound.CurrentMusic == "menu"
+                    : w.end == "market" ? _homeActive && _mode == Mode.Map && _panel != null && _panel.name.Contains("upgrade")
                     : w.end == "journey" ? _homeActive && _panel != null && _panel.name == "journey"
                     : !_homeActive && _level == int.Parse(w.end.Substring(4)) && (_mode == Mode.Intro || _mode == Mode.Playing) && Sound.CurrentMusic.StartsWith("day");
                 Say(w.name + ": then " + w.end + ", with sound", there && !_fading && !AudioListener.pause && ad.shown == (w.due ? 1 : 0), State());
-                yield return WalkWait(.3f);
+                yield return WalkPlay();
             }
 
             // the minute of rush: no ads in the challenges
             PlayerPrefs.SetInt("maeda.unlocked", 20); ad.ready = true; ad.shown = 0;
-            StartLevel(20, PlayVariant.Rush); yield return WalkWait(.5f);
-            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; _fed = 5; FinishVariant();
+            StartLevel(20, PlayVariant.Rush); yield return WalkPlay();
+            _fed = 5; FinishVariant();
             yield return WalkWait(.8f);
             Say("rush minute: its home button", WalkTap(W / 2f - 92f, 294f), State());
             yield return WalkWait(1.6f);
             Say("rush minute, home: no ad", ad.shown == 0 && _homeActive, State());
 
             // leaving in the middle of a day: none either
-            StartLevel(20); yield return WalkWait(.5f);
-            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Go(ShowHome);
+            StartLevel(20); yield return WalkPlay();
+            Go(ShowHome);
             yield return WalkWait(1.6f);
             Say("leaves in the middle of a day: no ad", ad.shown == 0 && _homeActive, State());
 
             // an ad that never comes up
             PlayerPrefs.SetInt("maeda.unlocked", 12); ad.shown = 0;
-            StartLevel(12); yield return WalkWait(.5f);
-            ClosePanel(); _layer = Layer.Play; _mode = Mode.Playing; Win();
+            StartLevel(12); yield return WalkPlay();
+            Win();
             yield return WalkWait(.5f); WalkTap(533f, 276f);
             yield return WalkWait(9f);
             Say("an ad that never opens: the next day comes anyway", ad.shown == 1 && _level == 13 && !_fading && !AudioListener.pause, State());
