@@ -54,9 +54,14 @@ Four hummed a cappella takes that Ahmed made with Suno (Maqam Bayati Morning) an
 
 | File | Take | Where | Length |
 |---|---|---|---|
-| menu.ogg | 3 | menus, first turn | 68 s |
-| menu2.ogg | 2 | menus, second turn | 82 s |
-| day1.ogg | 4 | kitchen, odd shifts | 41 s |
-| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 121 s |
+| menu.ogg | 3 | menus, first turn | 33 s |
+| menu2.ogg | 2 | menus, second turn | 47 s |
+| day1.ogg | 4 | kitchen, odd shifts | 21 s |
+| day2.ogg | 1 (suno 01d3b47c-0bf9-4230-bfe5-6ae190d956cf) | kitchen, even shifts | 108 s |
 
 Cleaning: `Tools/audio/music/remove_drums.py` takes away only what the drums and bass models of htdemucs_ft (Demucs 4, MIT) hear. Vocal extractors were tried first and threw away good humming, because they take it for an instrument. Takes 1 and 4 had low drum hits, under 90 Hz, 5 to 7 dB below the voices; takes 2 and 3 had none. A second pass found nothing more. `cut_loops.py` then finds the join, lifts the voices to where a phone speaker can play them and evens the loudness. Whether a soft held pad hides under takes 2 and 3 can't be settled by measuring.
+
+On 1 January 2027 the long held ahhh and yaaa were cut out, and Ahmed approved the result (`Tools/audio/music/trim_holds.py`, run on
+the tracks at commit 2c34401). Each cut leaves and comes back on a change of note; between the cuts every sample is as it was, turned
+up by one fixed gain. Out, in seconds of the track before: menu 0-9.9, 31.0-38.1, 50.5 to the end; menu2 0-12.4, 20.8-29.4, 46.6-53.6,
+60.6-67.5; day1 9.8-29.8; day2 58.8-65.0, 113.2-119.4.

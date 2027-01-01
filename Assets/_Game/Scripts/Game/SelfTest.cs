@@ -408,7 +408,7 @@ namespace Maeda
             foreach (string name in new[] { "day1", "day2", "menu", "menu2" })
             {
                 var track = Resources.Load<AudioClip>("Audio/Music/" + name);
-                Check("music track " + name, track != null && track.length > 40f);
+                Check("music track " + name, track != null && track.length > 20f);
             }
             Check("one frying loop ducks under speech and stops on pause",
                 Mathf.Approximately(Game.FryLoopLevel(true, true, true, false), .22f)
