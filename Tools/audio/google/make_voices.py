@@ -5,10 +5,11 @@ request.json says what to do next:
     {"do": "check"}                                   only says whether the key is there
     {"do": "voices"}                                  designs the three voices below and has each say the sample lines
     {"do": "lines", "voice": "voice_…", "round": 1}   says every line once in that voice, into takes/<round>/
+    {"do": "audition", "lines": [...], "round": "x"}  lists Google's Egyptian men's voices, and has up to four say the lines
 A line that is already in the folder is not asked for again, so a run that stops at the day's limit can be run again.
 Nobody's voice is copied here: Google does that only with the speaker's own recorded consent.
 """
-import base64, json, os, sys, time, urllib.error, urllib.request
+import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://generativelanguage.googleapis.com/v1beta/"
@@ -27,11 +28,11 @@ LINES = {
     "sample": ("حاضِر!\n\nيَلّا بينا!\n\nبِالهَنا والشِّفا!\n\nمَعلِش.\n\nيا ساتِر يا رَبّ!",
                "very high, squeaky old man's voice from start to finish, never low: five short separate street calls, each a little stretched on its last vowel, with a clear silent pause of a second between them; the fourth is soft and kind, the last one startled"),
     "hader": ("حاضِر!", "quick, cheerful and eager, calling back to a customer, about one second"),
-    "yalla": ("يَلّا بينا!", "bright and lively, rousing everyone to start work, about one second"),
+    "yalla": ("يَلّا بينا!", "a loud, high-pitched, cheerful call across the street, rousing everyone to start work, quick, about one second"),
     "bilhana": ("بِالهَنا والشِّفا!", "warm and proud, handing over the food, almost sung, under two seconds"),
     "maalesh": ("مَعلِش.", "soft and kind, comforting a friend, about one second"),
     "ya_sater_ya_rab": ("يا ساتِر يا رَبّ!", "startled, something is about to burn, voice jumping up, under two seconds"),
-    "ya_waly": ("يا وَلي النِّعَم!", "a happy street call, drawn out at the end, under two seconds"),
+    "ya_waly": ("يا وَلي النِّعَم!", "a loud, high-pitched, happy street call, the last word drawn out a little, under two seconds"),
     "kol_elneam": ("يا وَلي النِّعَم، يا كُلّ النِّعَم!", "a happy street call in two halves, the second higher and longer, three seconds"),
     "madad": ("مَدَد، مَدَد، مَدَد يا الله!", "chanted like a singer at a mawlid, rising, long open vowels, seven seconds"),
     "madad_win": ("مَدَد، مَدَد، يا الله!", "a joyful chant of victory, rising, long open vowels, four seconds"),
@@ -48,6 +49,45 @@ def call(path, body):
             if e.code in (429, 500, 503) and turn < 3:
                 print(e.code, "waiting"); time.sleep(25 * (turn + 1)); continue
             raise SystemExit("::error::Google answered %d: %s" % (e.code, text.replace("\n", " ")))
+
+
+def get(path):
+    r = urllib.request.Request(API + path, headers={"x-goog-api-key": KEY})
+    try:
+        with urllib.request.urlopen(r, timeout=60) as f: return json.load(f)
+    except urllib.error.HTTPError as e:
+        print("::warning::Google answered %d on the voice list: %s" % (e.code, e.read().decode("utf8", "replace")[:300].replace(KEY, "***")))
+        return {}
+
+
+def say(voice, text, style):
+    body = lambda v: {"model": MODEL, "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
+                      "annotations": [{"type": "speech_metadata", "style": style}]}]}], "response_format": {"type": "audio"},
+                      "generation_config": {"speech_config": [{"voice": v}]}}
+    return sound(call("interactions", body(voice)))
+
+
+def audition(ask):
+    """Google's own men's voices for Egyptian Arabic, high and medium pitch first; each says the lines asked for."""
+    out = os.path.join(HERE, "takes", str(ask["round"])); os.makedirs(out, exist_ok=True)
+    q = urllib.parse.urlencode([("language_code", "ar-EG"), ("gender", "male"), ("page_size", "200")])
+    found = [v for v in get("voices?" + q).get("voices", []) if str(v.get("type", "prebuilt")).lower() in ("prebuilt", "type_prebuilt", "")]
+    with open(os.path.join(out, "library.json"), "w", encoding="utf8") as f:
+        json.dump([{k: v.get(k) for k in ("id", "display_name", "accent", "pitch", "description", "language_code")} for v in found], f, ensure_ascii=False, indent=1)
+    rank = {"high": 0, "medium": 1, "low": 2}
+    found.sort(key=lambda v: (rank.get(str(v.get("pitch", "")).lower(), 3), "egypt" not in json.dumps(v, ensure_ascii=False).lower()))
+    picks = [(v.get("display_name") or v.get("id"), v.get("id") or v.get("display_name")) for v in found][:ask.get("voices", 4)]
+    for name in ask.get("also", []): picks.append((name, name))
+    print("voices:", ", ".join(n for n, _ in picks))
+    for name, vid in picks:
+        for line in ask["lines"]:
+            path = os.path.join(out, "%s__%s.wav" % (str(name).replace("/", "_"), line))
+            if os.path.exists(path): continue
+            text, style = LINES[line]
+            got = say(vid, text, style)
+            if got: save(path, got)
+            else: print("::warning::no sound for %s %s" % (name, line))
+            time.sleep(21)
 
 
 def sound(x):
@@ -82,6 +122,7 @@ def main():
             ids[name] = v.get("id") or v.get("voice", {}).get("id")
             with open(known, "w") as f: json.dump(ids, f, indent=1)
             if sound(v): save(os.path.join(HERE, "takes", "voices", name + ".wav"), sound(v))
+    if ask["do"] == "audition": return audition(ask)
     if ask["do"] == "voices": ask.update(do="voices_say", line="sample", round="sample")
     if ask["do"] in ("lines", "voices_say"):
         rows = [(ask["voice"], n, n) for n in ask.get("only") or LINES if n != "sample" or ask.get("only")] if ask["do"] == "lines" else [(v, ask["line"], k) for k, v in json.load(open(os.path.join(HERE, "voices.json"))).items()]
