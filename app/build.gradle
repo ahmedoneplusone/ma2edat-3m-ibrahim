@@ -3,7 +3,11 @@ android {
   namespace 'trial.maeda'; compileSdk 35
   defaultConfig { applicationId 'trial.maeda'; minSdk 26; targetSdk 35; versionCode 1; versionName '1' }
   flavorDimensions = ['id']
-  productFlavors { withid { dimension 'id' } noid { dimension 'id'; applicationIdSuffix '.noid' } }
+  productFlavors {
+    withid { dimension 'id' }
+    noid { dimension 'id'
+      applicationIdSuffix '.noid' }
+  }
   compileOptions { sourceCompatibility 17; targetCompatibility 17 }
 }
 dependencies {
