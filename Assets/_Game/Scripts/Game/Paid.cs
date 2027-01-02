@@ -81,6 +81,15 @@ namespace Maeda
             return text.ToString();
         }
 
+        /// <summary>Android: adds what another save knows as paid. The wallet is put together in Wallet.Merge. True if anything was new.</summary>
+        internal static bool Join(string cloudList)
+        {
+            var here = Read(PlayerPrefs.GetString(List, "")); int known = here.Count;
+            foreach (var line in Read(cloudList)) if (!here.ContainsKey(line.Key)) here[line.Key] = line.Value;
+            if (here.Count != known) PlayerPrefs.SetString(List, Write(here));
+            return here.Count != known;
+        }
+
         /// <summary>
         /// Two phones meet. The wallet is the newer phone's, as for all coins (CloudSave), so what was bought on the other one
         /// and is not in it yet is added, as far as it was not spent there. Call it after the wallet was chosen, with both

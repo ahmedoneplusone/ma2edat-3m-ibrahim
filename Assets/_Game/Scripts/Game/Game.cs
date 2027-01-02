@@ -4477,7 +4477,7 @@ namespace Maeda
         {
             if (paused) { EndVolumeDrag(); CloudSave.Push(); }
             if (paused && _mode == Mode.Playing) Pause();
-            if (!paused) Purchases.Refresh();       // the internet may be back, and a purchase with it
+            if (!paused) { CloudSave.Back(); Purchases.Refresh(); }       // the internet may be back, and a purchase with it
         }
 
         // ---------------------------------------------------------------- camera and setup
@@ -4558,7 +4558,8 @@ namespace Maeda
             if (_ready) return;
             _ready = true;
             Diagnostics.Start();
-            CloudSave.Changed += () => { if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) { if (_homeActive) ShowHome(); else ShowMap(); } };
+            CloudSave.Changed += () => { if (CloudSave.Google && _mode == Mode.Map) _hood = LevelDef.HoodOf(Save.Unlocked); if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) { if (_homeActive) ShowHome(); else ShowMap(); } };
+            GoogleSave.Turned += GoogleTurned;
             CloudSave.Start();
             Purchases.Changed += StoreChanged;
             if (Application.isPlaying && (!Application.isBatchMode || StoreCheck) && !AutoPlay) Purchases.Start();      // not while the cloud check walks the menus

@@ -434,12 +434,12 @@ namespace Maeda
             }
             Small(616f, "set_battery", () => FrameRate.Battery, v => FrameRate.Battery = v);
             Small(W / 2f, "set_haptics", () => Haptics.On, v => { Haptics.On = v; Haptics.Play(Haptics.Kind.Light); });
-            Small(228f, "set_cloud", () => CloudSave.Enabled, v => CloudSave.Enabled = v);
-            void Small(float cx, string word, Func<bool> get, Action<bool> set)
+            _cloudSwitch = Small(228f, CloudSave.Google ? "set_google" : "set_cloud", () => CloudSave.Switch, v => CloudSave.Switch = v);
+            SpriteRenderer Small(float cx, string word, Func<bool> get, Action<bool> set)
             {
                 Slice(p, "card", cx, 262f, 188f, 36f, OPanelItem);
                 WordRight(p, word, cx + 84f, 262f, OPanelItem + 1, 112f);
-                KitSwitch(p, cx - 62f, 262f, get, set);
+                return KitSwitch(p, cx - 62f, 262f, get, set);
             }
             if (fromPause)
             {
@@ -460,7 +460,16 @@ namespace Maeda
             }
         }
 
-        void KitSwitch(Transform p, float cx, float cy, Func<bool> get, Action<bool> set)
+        SpriteRenderer _cloudSwitch;
+
+        /// <summary>Android: Google has answered whether the player is signed in, which can take as long as he looks at Google's page.</summary>
+        void GoogleTurned()
+        {
+            if (_cloudSwitch != null) _cloudSwitch.sprite = Art(CloudSave.Switch ? "Kit/switch_on" : "Kit/switch_off");
+            if (_panel != null && _panel.name == CoinSheet) DrawCoins(false);
+        }
+
+        SpriteRenderer KitSwitch(Transform p, float cx, float cy, Func<bool> get, Action<bool> set)
         {
             var art = Center(Spr(p, get() ? "Kit/switch_on" : "Kit/switch_off", OPanelItem + 1), cx, cy, 32f);
             AddHit(Layer.Panel, cx - 34f, cy - 19f, 68f, 38f, () =>
@@ -468,6 +477,7 @@ namespace Maeda
                 set(!get()); art.sprite = Art(get() ? "Kit/switch_on" : "Kit/switch_off");
                 Fx.Pop(art.transform, .08f, .24f); Sound.Play("button", ClickVolume);
             }, null, 4);
+            return art;
         }
 
         void ResumeFromPause()

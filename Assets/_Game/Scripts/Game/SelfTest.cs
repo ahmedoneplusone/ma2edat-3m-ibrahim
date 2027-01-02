@@ -25,8 +25,12 @@ namespace Maeda
         {
             CloudSave.RegisterAll();
             var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled", "maeda.volume.music", "maeda.volume.voice", "maeda.volume.effects", "maeda.volume.street", Paid.List };
+            k.AddRange(Words); k.Add(Wallet.MetKey);
             return k;
         }
+
+        /// <summary>Saved as text, not as numbers.</summary>
+        static readonly string[] Words = { Wallet.MineKey, Wallet.BookKey, "maeda.cloud.owner" };
 
         static void Wipe(List<string> keys) { foreach (var k in keys) PlayerPrefs.DeleteKey(k); }
 
@@ -78,6 +82,8 @@ namespace Maeda
                 Wipe(keys); CheckCoinStore();
                 Wipe(keys); CheckPurchases();
                 Wipe(keys); CheckPaidOnTwoPhones();
+                Wipe(keys); CheckWallet();
+                Wipe(keys); CheckGoogleSave(keys);
                 Wipe(keys);
                 CheckOrders();
                 CheckCustomerCanvas();
@@ -110,11 +116,12 @@ namespace Maeda
                 Extras.TodayOverride = null;
                 Weekly.TodayOverride = null;
                 Upgrades.NowOverride = null;
+                CloudSave.GoogleForTests = null; GoogleSave.GamesForTests = false; GoogleSave.Forget();
                 Wipe(keys);
                 foreach (var kv in saved)
                 {
                     if (!kv.Value.has) continue;
-                    if (kv.Key == "maeda.cloud.stamp" || kv.Key == Paid.List) PlayerPrefs.SetString(kv.Key, kv.Value.s);
+                    if (kv.Key == "maeda.cloud.stamp" || kv.Key == Paid.List || Array.IndexOf(Words, kv.Key) >= 0) PlayerPrefs.SetString(kv.Key, kv.Value.s);
                     else PlayerPrefs.SetInt(kv.Key, kv.Value.i);
                 }
                 PlayerPrefs.Save();
@@ -214,7 +221,7 @@ namespace Maeda
                 Check("a pack the store does not have is left out", CoinStore.OnSale.Count == CoinStore.Packs.Length - 1 && !CoinStore.OnSale.Exists(p => p.id == "maeda_coins_2"));
             }
             finally { Purchases.PriceForTests = null; }
-            foreach (string word in new[] { "na_title", "na_what", "na_have", "b_noads", "b_restore", "b_off", "c_ask", "c_wait", "c_fail", "c_off", "c_none", "c_back", "c_thanks", "c_free", "c_soon", "c_best", "t_coins" })
+            foreach (string word in new[] { "na_title", "na_what", "na_have", "b_noads", "b_restore", "b_off", "c_ask", "c_wait", "c_fail", "c_off", "c_none", "c_back", "c_thanks", "c_free", "c_soon", "c_best", "t_coins", "set_cloud", "set_google", "c_google", "b_google" })
                 Check("coin store word " + word, Game.Load("Kit/w_" + word) != null);
             for (char c = 'A'; c <= 'Z'; c++) Check("currency letter " + c, Game.Load("Kit/cur_" + c) != null);
             Check("coin store pictures", Game.Load("Kit/cur_EGP") != null && Game.Load("Kit/no_ads") != null);
@@ -328,6 +335,175 @@ namespace Maeda
             there = Phone(200, 70); PlayerPrefs.SetInt(Paid.NoAdsKey, 1); PlayerPrefs.SetString("maeda.cloud.stamp", "100");
             CloudSave.Merge(there.cloud);
             Check("no ads survives an older phone", Paid.NoAds);
+        }
+
+        // ---------------------------------------------------------------- Android: coins by install, and Google's two places
+
+        /// <summary>One phone's whole save, put away and brought back: a phone in a drawer, or Android's own daily backup.</summary>
+        sealed class Drawer
+        {
+            readonly Dictionary<string, (bool has, int i, string s)> _in = new Dictionary<string, (bool, int, string)>();
+            public string mark = "";
+            static bool Text(string k) => k == "maeda.cloud.stamp" || k == Paid.List || Array.IndexOf(Words, k) >= 0;
+            public Drawer Put(List<string> keys) { _in.Clear(); foreach (string k in keys) _in[k] = (PlayerPrefs.HasKey(k), Text(k) ? 0 : PlayerPrefs.GetInt(k, 0), Text(k) ? PlayerPrefs.GetString(k, "") : ""); return this; }
+            public void Take() { foreach (var kv in _in) if (!kv.Value.has) PlayerPrefs.DeleteKey(kv.Key); else if (Text(kv.Key)) PlayerPrefs.SetString(kv.Key, kv.Value.s); else PlayerPrefs.SetInt(kv.Key, kv.Value.i); }
+            public void Open() => Wallet.Open(() => mark, m => { mark = m; return true; });
+        }
+
+        static void CheckWallet()
+        {
+            var keys = Keys(); var one = CoinStore.Packs[0]; var two = CoinStore.Packs[1];
+            CloudSave.GoogleForTests = true;
+            string Book() => PlayerPrefs.GetString(Wallet.BookKey, "");
+
+            // an install that lived: 1000 earned, 300 spent, one pack bought
+            var old = new Drawer(); old.Open();
+            Check("a new install is blank until it meets earlier progress", Wallet.Blank && Book() == "");
+            Save.Coins += 1000; Save.Coins -= 300; Paid.Take(one.id, "a"); Save.Unlock(20);
+            int wallet = 700 + one.coins; string copy = CloudSave.Pack();
+            Check("earning, spending and buying are all in the wallet", Save.Coins == wallet && Book().EndsWith(":2:700"), Book());
+            string id = PlayerPrefs.GetString(Wallet.MineKey); old.Open();
+            Check("the same install keeps its name at the next start", PlayerPrefs.GetString(Wallet.MineKey) == id);
+            old.Put(keys);
+
+            // deleted and installed again; he plays a day before Google answers
+            Wipe(keys); var fresh = new Drawer(); fresh.Open();
+            Extras.TodayOverride = 400; Save.Coins += 25; PlayerPrefs.SetInt("maeda.look.outfit", 0);
+            PlayerPrefs.SetString("maeda.cloud.stamp", "99999999999");
+            bool news = CloudSave.Merge(copy);
+            Check("after a reinstall the old coins come back, and the new day's stay", news && Save.Coins == wallet + 25 && Save.Unlocked == 20, Save.Coins.ToString());
+            Check("the same copy again changes nothing", !CloudSave.Merge(copy) && Save.Coins == wallet + 25);
+            Paid.Take(one.id, "a");
+            Check("the store hands the old purchase over again: nothing more is paid", Save.Coins == wallet + 25);
+            string joined = CloudSave.Pack(); fresh.Put(keys);
+
+            // the old phone is found again and played on without internet, then meets the other one's copy
+            old.Take(); Save.Coins += 40; Paid.Take(two.id, "b");
+            CloudSave.Merge(joined);
+            Check("two phones that were apart: everything earned and bought on both", Save.Coins == wallet + 25 + 40 + two.coins, Save.Coins.ToString());
+            string both = CloudSave.Pack(); int total = Save.Coins;
+            fresh.Take(); CloudSave.Merge(both);
+            Check("and the other phone comes to the same", Save.Coins == total, Save.Coins.ToString());
+            CloudSave.Merge(joined); CloudSave.Merge(copy);
+            Check("older copies that come late change nothing", Save.Coins == total);
+
+            // Android's daily backup puts this phone's save on a new one, and both play on
+            var mine = new Drawer().Put(keys); mine.mark = fresh.mark;
+            var moved = new Drawer().Put(keys); moved.Open();
+            Check("a save that Android moved to another phone goes on under a name of its own", PlayerPrefs.GetString(Wallet.MineKey) != fresh.mark && Save.Coins == total && !Wallet.Blank);
+            Save.Coins += 7; string there = CloudSave.Pack();
+            mine.Take(); mine.Open(); Save.Coins += 5; CloudSave.Merge(there);
+            Check("so neither phone's coins are lost", Save.Coins == total + 12, Save.Coins.ToString());
+
+            // the same coins spent on both phones: the hole is filled once, whoever finds it first
+            Wipe(keys); var a = new Drawer(); a.Open(); Save.Coins += 300; string start = CloudSave.Pack(); a.Put(keys);
+            Wipe(keys); var b = new Drawer(); b.Open(); CloudSave.Merge(start); Save.Coins -= 300; string spentB = CloudSave.Pack(); b.Put(keys);
+            a.Take(); Save.Coins -= 250; string spentA = CloudSave.Pack(); CloudSave.Merge(spentB); string filledA = CloudSave.Pack();
+            Check("coins spent twice never make a debt", Save.Coins == 0);
+            b.Take(); CloudSave.Merge(spentA); CloudSave.Merge(filledA); Save.Coins += 60;
+            Check("and the next coins earned count", Save.Coins == 60); string after = CloudSave.Pack();
+            a.Take(); CloudSave.Merge(spentB); CloudSave.Merge(after);
+            Check("on both phones", Save.Coins == 60, Save.Coins.ToString());
+
+            // an upgrade under way on one phone, paid with coins that stay spent
+            Wipe(keys); Upgrades.NowOverride = () => 2000000000L; var c = new Drawer(); c.Open(); Save.Unlock(9); Save.Coins = 1000;
+            var pot = Upgrades.Find("up_foul"); Upgrades.Buy(pot); Upgrades.Buy(pot); string building = CloudSave.Pack(); int left = Save.Coins;
+            Wipe(keys); var d = new Drawer(); d.Open(); Save.Unlock(12); PlayerPrefs.SetString("maeda.cloud.stamp", "99999999999"); CloudSave.Merge(building);
+            Check("an upgrade under way comes along, though the other phone is newer", Upgrades.Pending(pot) && Upgrades.Level("up_foul") == 1 && Save.Coins == left);
+            Upgrades.NowOverride = () => 2000000900L; Upgrades.CompleteAll(); CloudSave.Merge(building);
+            Check("once it has arrived, an old copy does not start it again", !Upgrades.Pending(pot) && Upgrades.Level("up_foul") == 2);
+            Upgrades.NowOverride = null;
+            PlayerPrefs.SetInt("maeda.expanded", 1); string big = CloudSave.Pack(); PlayerPrefs.SetInt("maeda.expanded", 0); PlayerPrefs.SetString("maeda.cloud.stamp", "999999999999"); CloudSave.Merge(big);
+            Check("the bigger cart is paid for and stays", PlayerPrefs.GetInt("maeda.expanded") == 1);
+            CloudSave.GoogleForTests = null;
+            Check("the iPhone's copy knows nothing of all this", !CloudSave.Pack().Contains("book"));
+            Extras.TodayOverride = null;
+        }
+
+        /// <summary>Google's two places, played by hand: nothing is answered until the test says so.</summary>
+        sealed class FakeGoogle : GoogleSave.IBridge
+        {
+            public readonly Queue<string> news = new Queue<string>();
+            public readonly List<(bool games, int number, string seen, string copy)> syncs = new List<(bool, int, string, string)>();
+            public readonly List<(bool games, int number, string copy)> writes = new List<(bool, int, string)>();
+            public int asked, tapped; public readonly List<int> left = new List<int>();
+            public void Games() => asked++;
+            public void SignIn() => tapped++;
+            public void Sync(bool games, int number, string seen, string copy, string label, int day) => syncs.Add((games, number, seen, copy));
+            public void Write(bool games, int number, string copy, string label, int day) => writes.Add((games, number, copy));
+            public void Leave(int number) => left.Add(number);
+            public string Next() => news.Count > 0 ? news.Dequeue() : "";
+        }
+
+        static void CheckGoogleSave(List<string> keys)
+        {
+            var one = CoinStore.Packs[0]; float now = 0f; FakeGoogle google = null; int found = 0;
+            void Fresh(bool games)
+            {
+                GoogleSave.Forget(); CloudSave.GoogleForTests = true; GoogleSave.GamesForTests = games; now = 1000f; GoogleSave.Clock = () => now; found = 0;
+                google = new FakeGoogle(); new Drawer().Open(); CloudSave.InitialisePreference();
+                GoogleSave.Start(google, json => { found++; if (CloudSave.Merge(json)) GoogleSave.Touched(); });
+            }
+            void Wait(float seconds) { for (float t = 0f; t < seconds; t += .5f) { now += .5f; GoogleSave.Tick(); } }
+            (bool games, int number, string seen, string copy) Last() => google.syncs[google.syncs.Count - 1];
+
+            Wipe(keys); Fresh(false); Wait(1f);
+            Check("the backup is on by itself on Android", CloudSave.Enabled && CloudSave.Switch && !CloudSave.CanSignIn);
+            Check("without the game's number only the phone keeps a copy, and nobody is asked to sign in", google.asked == 0 && google.syncs.Count == 1 && !google.syncs[0].games && google.syncs[0].seen == "");
+            google.news.Enqueue("1|kept|"); Wait(2f); int quiet = google.syncs.Count; Wait(200f);
+            Check("nothing new, nothing sent", google.syncs.Count == quiet);
+
+            // a purchase waits for the copy
+            int closed = 0; Purchases.Arrived(new[] { one.id }, "g1", () => closed++);
+            Check("a purchase is in the wallet at once, and still open at the store", Save.Coins == one.coins && closed == 0);
+            Check("and a copy with it goes out at once", Last().copy.Contains(Paid.Number(one.id, "g1")) && google.syncs.Count == quiet + 1 && Last().seen == google.syncs[quiet - 1].copy);
+            Wait(1f); google.news.Enqueue(Last().number + "|kept|"); Wait(1f);
+            Check("closed when the copy is kept", closed == 1);
+            Purchases.Arrived(new[] { one.id }, "g1", () => closed++); Wait(1f); google.news.Enqueue(Last().number + "|kept|"); Wait(1f);
+            Check("handed over again it pays nothing more, and is closed", closed == 2 && Save.Coins == one.coins);
+            closed = 0; Purchases.Arrived(new[] { one.id }, "g2", () => closed++); int before = google.syncs.Count;
+            google.news.Enqueue(Last().number + "|failed|no luck"); Wait(5f);
+            Check("a copy that fails is tried again soon while a purchase waits", closed == 0 && google.syncs.Count == before + 1);
+            Wait(40f);
+            Check("but no purchase waits for ever", closed == 1 && Save.Coins == 2 * one.coins);
+            closed = 0; Purchases.Arrived(new[] { one.id }, "g3", () => closed++); GoogleSave.CloseNow(); GoogleSave.CloseNow(); Wait(60f);
+            Check("closed by hand, it is closed once", closed == 1);
+
+            // an old copy is found: joined first, and only then written
+            string old; { Wipe(keys); CloudSave.GoogleForTests = true; new Drawer().Open(); Save.Coins += 500; Save.Unlock(15); old = CloudSave.Pack(); }
+            Wipe(keys); Fresh(true); Wait(1f);
+            Check("with the number, Google is asked who plays", google.asked == 1 && !GoogleSave.SignedIn && !CloudSave.Switch && CloudSave.CanSignIn && google.syncs.Count == 1);
+            google.news.Enqueue("1|found|" + old); google.news.Enqueue("1|open|"); Wait(1f);
+            Check("after a reinstall the phone's own copy brings it all back", found == 1 && Save.Coins == 500 && Save.Unlocked == 15 && google.writes.Count == 1 && google.writes[0].copy.Contains("500"));
+            google.news.Enqueue("1|kept|"); google.news.Enqueue("0|in|player-1"); Wait(1f);
+            Check("signed in, the games copy is read and written too", GoogleSave.SignedIn && CloudSave.Switch && !CloudSave.CanSignIn && Last().games && Last().seen == "");
+            google.news.Enqueue(Last().number + "|kept|"); Wait(1f);
+            closed = 0; Purchases.Arrived(new[] { one.id }, "g4", () => closed++); var two = google.syncs.GetRange(google.syncs.Count - 2, 2);
+            Check("a purchase goes to both places", two[0].games != two[1].games);
+            google.news.Enqueue(two[0].number + "|kept|"); Wait(1f); int half = closed; google.news.Enqueue(two[1].number + "|kept|"); Wait(1f);
+            Check("and waits for both", half == 0 && closed == 1);
+
+            // the game goes to the background, then comes back
+            Save.Coins += 5; before = google.syncs.Count; CloudSave.Push();
+            Check("what is new goes out when the game leaves the screen", google.syncs.Count == before + 2 && Last().copy.Contains(Save.Coins.ToString()));
+            google.news.Enqueue(google.syncs[before].number + "|kept|"); google.news.Enqueue(google.syncs[before + 1].number + "|kept|"); Wait(1f);
+            now += 300f; before = google.syncs.Count; CloudSave.Back(); google.news.Enqueue("0|in|player-1"); Wait(1f);
+            Check("back after a while it looks whether another phone has played", google.syncs.Count == before + 2);
+            foreach (var s in google.syncs.GetRange(before, 2)) google.news.Enqueue(s.number + "|kept|"); Wait(1f);
+
+            // somebody else's account on the same phone
+            CloudSave.Back(); google.news.Enqueue("0|in|player-2"); Wait(1f); before = google.syncs.Count; Save.Coins += 5; Wait(30f);
+            Check("another account does not quietly get this progress", !GoogleSave.SignedIn && !CloudSave.Switch && google.syncs.GetRange(before, google.syncs.Count - before).TrueForAll(s => !s.games));
+            foreach (var s in google.syncs.GetRange(before, google.syncs.Count - before)) google.news.Enqueue(s.number + "|kept|");
+            CloudSave.Switch = true; google.news.Enqueue("0|in|player-2"); Wait(1f);
+            Check("until the player turns the switch on", google.tapped == 1 && GoogleSave.SignedIn && Last().games && Last().seen == "");
+
+            // an answer that never comes, and the switch
+            int stuck = Last().number; Wait(100f);
+            Check("a copy without an answer is given up and tried again", google.left.Contains(stuck) && google.syncs.Exists(s => s.games && s.number > stuck));
+            CloudSave.Switch = false; before = google.syncs.Count; Save.Coins += 5; now += 100f; CloudSave.Tick(); closed = 0; Purchases.Arrived(new[] { one.id }, "g5", () => closed++);
+            Check("switched off, nothing leaves the phone and purchases close at once", !CloudSave.Switch && google.syncs.Count == before && closed == 1);
+            CloudSave.GoogleForTests = null; GoogleSave.GamesForTests = false; GoogleSave.Forget();
         }
 
         /// <summary>A stand-in for AdMob that does only what it is told.</summary>
