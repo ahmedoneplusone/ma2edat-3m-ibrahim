@@ -21,7 +21,7 @@ daily)  # Android's own backup alone: the switch is off, so nothing goes to Goog
   adb shell bmgr wipe com.android.localtransport/.LocalTransport $P
   again; go "nothing anywhere: a new player" "home"; shot home_$K;;
 phone)  # Block Store alone
-  adb shell bmgr enable false
+  adb shell bmgr enabled; adb shell bmgr list transports | grep "\*"      # on, but nothing is sent: what comes back is from Block Store
   go "lived, switch on" "on+seed+noads+buy1+wait+buy2+wait"; stop
   again; go "after the phone's own copy" "wait"; stop
   adb shell svc wifi disable; adb shell svc data disable; sleep 3
