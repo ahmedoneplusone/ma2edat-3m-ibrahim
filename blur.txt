@@ -1,0 +1,114 @@
+0 problems in 93 presses
+settings 0 web settings: 1 blur, 1 wash, moved 0.00
+settings 1 web settings: 1 blur, 1 wash, moved 0.00
+settings 2 web settings: 1 blur, 1 wash, moved 0.00
+settings 3 web book: 1 blur, 1 wash, moved 0.00
+settings 4 web book: 1 blur, 1 wash, moved 0.00
+settings 5 web settings: 1 blur, 1 wash, moved 0.00
+settings 6 web settings: 1 blur, 1 wash, moved 0.00
+settings 7 web settings: 1 blur, 1 wash, moved 0.00
+settings 8 web settings: 1 blur, 1 wash, moved 0.00
+settings 9 web book: 1 blur, 1 wash, moved 0.00
+settings 10 web book: 1 blur, 1 wash, moved 0.00
+settings 11 web book: 1 blur, 1 wash, moved 0.00
+settings 12 web book: 1 blur, 1 wash, moved 0.00
+settings 13 web book: 1 blur, 1 wash, moved 0.00
+settings 14 web book: 1 blur, 1 wash, moved 0.00
+today 0 today: 1 blur, 1 wash, moved 0.00
+today 1 today: 1 blur, 1 wash, moved 0.00
+today 3 today: 1 blur, 1 wash, moved 0.00
+today 5 today: 1 blur, 1 wash, moved 0.00
+today 7 today: 1 blur, 1 wash, moved 0.00
+today 9 today: 1 blur, 1 wash, moved 0.00
+today 11 today: 1 blur, 1 wash, moved 0.00
+today 13 today: 1 blur, 1 wash, moved 0.00
+notebook 0 notebook: 1 blur, 1 wash, moved 0.00
+notebook 1 notebook: 1 blur, 1 wash, moved 0.00
+notebook 2 notebook: 1 blur, 1 wash, moved 0.00
+notebook 3 left the popup
+notebook 4 notebook: 1 blur, 1 wash, moved 0.00
+notebook 5 web book: 1 blur, 1 wash, moved 0.00
+notebook 6 notebook: 1 blur, 1 wash, moved 0.00
+notebook 7 web book: 1 blur, 1 wash, moved 0.00
+notebook 8 web book: 1 blur, 1 wash, moved 0.00
+notebook 9 web book: 1 blur, 1 wash, moved 0.00
+notebook 10 web book: 1 blur, 1 wash, moved 0.00
+notebook 11 web book: 1 blur, 1 wash, moved 0.00
+notebook 12 web book: 1 blur, 1 wash, moved 0.00
+notebook 13 web book: 1 blur, 1 wash, moved 0.00
+notebook 14 web book: 1 blur, 1 wash, moved 0.00
+coins 0 coin store: 1 blur, 1 wash, moved 0.00
+coins 1 coin store: 1 blur, 1 wash, moved 0.00
+coins 2 coin store: 1 blur, 1 wash, moved 0.00
+coins 3 coin store: 1 blur, 1 wash, moved 0.00
+coins 4 coin store: 1 blur, 1 wash, moved 0.00
+coins 5 coin store: 1 blur, 1 wash, moved 0.00
+coins 6 coin store: 1 blur, 1 wash, moved 0.00
+coins 7 coin store: 1 blur, 1 wash, moved 0.00
+coins 8 coin store: 1 blur, 1 wash, moved 0.00
+coins 9 coin store: 1 blur, 1 wash, moved 0.00
+coins 10 coin store: 1 blur, 1 wash, moved 0.00
+coins 11 coin store: 1 blur, 1 wash, moved 0.00
+coins 12 coin store: 1 blur, 1 wash, moved 0.00
+coins 13 coin store: 1 blur, 1 wash, moved 0.00
+coins 14 coin store: 1 blur, 1 wash, moved 0.00
+decorate 0 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 1 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 2 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 3 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 4 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 5 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 6 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 7 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 8 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 9 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 10 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 11 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 12 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 13 cart finishes: 1 blur, 1 wash, moved 0.00
+decorate 14 cart finishes: 1 blur, 1 wash, moved 0.00
+shop 0 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 1 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 2 coin store: 1 blur, 1 wash, moved 0.00
+shop 3 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 4 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 5 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 6 coin store: 1 blur, 1 wash, moved 0.00
+shop 7 coin store: 1 blur, 1 wash, moved 0.00
+shop 8 coin store: 1 blur, 1 wash, moved 0.00
+shop 9 coin store: 1 blur, 1 wash, moved 0.00
+shop 10 coin store: 1 blur, 1 wash, moved 0.00
+shop 11 coin store: 1 blur, 1 wash, moved 0.00
+shop 12 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 13 web upgrade shop: 1 blur, 1 wash, moved 0.00
+shop 14 coin store: 1 blur, 1 wash, moved 0.00
+journey 0 journey: 1 blur, 1 wash, moved 0.00
+journey 1 journey: 1 blur, 1 wash, moved 0.00
+journey 2 left the popup
+journey 3 journey: 1 blur, 1 wash, moved 0.00
+journey 4 left the popup
+journey 5 journey: 1 blur, 1 wash, moved 0.00
+journey 6 left the popup
+journey 7 journey: 1 blur, 1 wash, moved 0.00
+journey 8 journey: 1 blur, 1 wash, moved 0.00
+journey 9 left the popup
+journey 10 journey: 1 blur, 1 wash, moved 0.00
+journey 11 journey: 1 blur, 1 wash, moved 0.00
+journey 12 left the popup
+journey 13 journey: 1 blur, 1 wash, moved 0.00
+journey 14 left the popup
+pause 0 web settings: 1 blur, 1 wash, moved 0.00
+pause 1 web settings: 1 blur, 1 wash, moved 0.00
+pause 2 web settings: 1 blur, 1 wash, moved 0.00
+pause 3 web settings: 1 blur, 1 wash, moved 0.00
+pause 4 web settings: 1 blur, 1 wash, moved 0.00
+pause 5 web settings: 1 blur, 1 wash, moved 0.00
+pause 6 web settings: 1 blur, 1 wash, moved 0.00
+pause 7 web settings: 1 blur, 1 wash, moved 0.00
+pause 8 web settings: 1 blur, 1 wash, moved 0.00
+pause 9 web settings: 1 blur, 1 wash, moved 0.00
+pause 10 web settings: 1 blur, 1 wash, moved 0.00
+pause 11 web settings: 1 blur, 1 wash, moved 0.00
+pause 12 web help: 1 blur, 1 wash, moved 0.00
+pause 13 web settings: 1 blur, 1 wash, moved 0.00
+pause 14 web settings: 1 blur, 1 wash, moved 0.00

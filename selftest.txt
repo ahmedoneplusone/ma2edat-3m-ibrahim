@@ -1,0 +1,1038 @@
+1037 passed, 0 failed
+PASS  one tap transfers one serving
+PASS  duplicate filling keeps serving
+PASS  fries need bread
+PASS  last serving
+PASS  empty pan
+PASS  standalone egg
+PASS  ful with egg
+PASS  egg goes into empty bread, and ful after it
+PASS  egg sandwich comes plain or with tahini
+PASS  a pan empties into its big dish until the dish is full
+PASS  no coins without a shop
+PASS  coin pack price 150
+PASS  coin pack price 400
+PASS  coin pack price 900
+PASS  do not stack eggs or serve falafel without bread
+PASS  mixes and ful with egg need a matching order
+PASS  cannot mix falafel with fries
+PASS  cannot mix ful with fries
+PASS  ful and falafel mix after toppings too
+PASS  a dressed mix needs an order with that dressing
+PASS  ful and falafel work in either order
+PASS  rewarded ads hidden without a provider
+PASS  missing ad cannot grant a reward
+PASS  no ad in the first three days
+PASS  an ad may follow every day from the fourth, won or lost
+PASS  an old day played again is no longer a first day
+PASS  no ads set up: none is ready
+PASS  the ad waits for the fingers to leave the result
+PASS  one ad, in silence
+PASS  the game waits while the ad is open
+PASS  the sound is back and the game goes on after the ad
+PASS  a second close changes nothing
+PASS  an ad that fails does not stop the game
+PASS  an ad that never opens is given up
+PASS  a tap gets past an ad that closed without a word
+PASS  an ad that is gone by then is skipped
+PASS  an ad is thrown away before its hour is up
+PASS  failures wait longer each time, ten minutes at most
+PASS  ad ids belong together, Android
+PASS  test ads until the store build, Android
+PASS  ad ids belong together, iPhone
+PASS  test ads until the store build, iPhone
+PASS  web home artwork rays
+PASS  web home artwork table
+PASS  web home artwork hero
+PASS  web home artwork brand
+PASS  web home artwork pot
+PASS  web home artwork basket
+PASS  web home artwork tea
+PASS  web home artwork play
+PASS  web home artwork levels
+PASS  web home artwork shop
+PASS  web home artwork journal
+PASS  web home artwork decorate
+PASS  web home artwork spark
+PASS  web home artwork steam
+PASS  web home artwork icon
+PASS  web home day label
+PASS  lesson recipe has complete artwork 1
+PASS  lesson recipe has complete artwork 2
+PASS  lesson recipe has complete artwork 3
+PASS  lesson recipe has complete artwork 4
+PASS  lesson recipe has complete artwork 5
+PASS  lesson recipe has complete artwork 6
+PASS  lesson recipe has complete artwork 7
+PASS  lesson recipe has complete artwork 8
+PASS  lesson recipe has complete artwork 9
+PASS  lesson recipe has complete artwork 10
+PASS  lesson recipe has complete artwork 11
+PASS  lesson recipe has complete artwork 13
+PASS  lesson recipe has complete artwork 14
+PASS  lesson recipe has complete artwork 16
+PASS  lesson recipe has complete artwork 17
+PASS  lesson recipe has complete artwork 19
+PASS  lesson recipe has complete artwork 20
+PASS  lesson recipe has complete artwork 21
+PASS  lesson recipe has complete artwork 22
+PASS  lesson recipe has complete artwork 25
+PASS  lesson recipe has complete artwork 28
+PASS  lesson recipe has complete artwork 31
+PASS  lesson recipe has complete artwork 34
+PASS  lesson recipe has complete artwork 37
+PASS  lesson recipe has complete artwork 40
+PASS  lesson recipe has complete artwork 43
+PASS  lesson recipe has complete artwork 46
+PASS  lesson recipe has complete artwork 49
+PASS  lesson recipe has complete artwork 53
+PASS  lesson preview does not consume first order
+PASS  charity lesson shows the free ful sandwich
+PASS  web result artwork perfect
+PASS  web result artwork good
+PASS  web result artwork final
+PASS  web result artwork lose
+PASS  web result artwork star-empty
+PASS  web result artwork star-full
+PASS  web result artwork smile
+PASS  web result artwork coin
+PASS  legacy LFS artwork Web/host_blink
+PASS  legacy LFS artwork Web/host_blink_half
+PASS  legacy LFS artwork Kit/mood_dots
+PASS  legacy LFS artwork Kit/mood_heart
+PASS  legacy LFS artwork Kit/mood_sweat
+PASS  legacy LFS artwork Kit/mood_angry
+PASS  legacy LFS artwork Text/btn_privacy
+PASS  legacy LFS artwork UI/icon_heart
+PASS  legacy LFS artwork Characters/AmIbrahim/Outfits/red/am_ibrahim_stand
+PASS  recorded cast imported
+PASS  complete burn warning recording imported
+PASS  level win recording imported
+PASS  hold to clear plate artwork imported
+PASS  guided lesson artwork btn_coach
+PASS  guided lesson artwork btn_skip_coach
+PASS  recorded order 0
+PASS  recorded order 1
+PASS  recorded order 2
+PASS  recorded order 3
+PASS  recorded order 4
+PASS  recorded order 5
+PASS  recorded order 6
+PASS  recorded order 7
+PASS  recorded order 8
+PASS  recorded order 9
+PASS  recorded order 10
+PASS  recorded order 11
+PASS  recorded order 12
+PASS  recorded order 13
+PASS  two sauces in either order
+PASS  vegetables are distinct
+PASS  suggesting a topping does not modify the original sandwich
+PASS  no garnish on empty bread
+PASS  sandwich sauces do not alter a ful bowl
+PASS  falafel goes onto ful with tomato
+PASS  all 56 menus respect station unlocks
+PASS  the days climb in order: goals, rules, clocks, then both
+PASS  plate and ticket foul
+PASS  phone-sized sandwich texture foul
+PASS  plate and ticket foulL
+PASS  phone-sized sandwich texture foulL
+PASS  plate and ticket foulT
+PASS  phone-sized sandwich texture foulT
+PASS  plate and ticket foulLT
+PASS  phone-sized sandwich texture foulLT
+PASS  plate and ticket foulA
+PASS  phone-sized sandwich texture foulA
+PASS  plate and ticket foulAL
+PASS  phone-sized sandwich texture foulAL
+PASS  plate and ticket foulAT
+PASS  phone-sized sandwich texture foulAT
+PASS  plate and ticket foulALT
+PASS  phone-sized sandwich texture foulALT
+PASS  plate and ticket foulH
+PASS  phone-sized sandwich texture foulH
+PASS  plate and ticket foulHL
+PASS  phone-sized sandwich texture foulHL
+PASS  plate and ticket foulHT
+PASS  phone-sized sandwich texture foulHT
+PASS  plate and ticket foulHLT
+PASS  phone-sized sandwich texture foulHLT
+PASS  plate and ticket foulAH
+PASS  phone-sized sandwich texture foulAH
+PASS  plate and ticket foulAHL
+PASS  phone-sized sandwich texture foulAHL
+PASS  plate and ticket foulAHT
+PASS  phone-sized sandwich texture foulAHT
+PASS  plate and ticket foulAHLT
+PASS  phone-sized sandwich texture foulAHLT
+PASS  plate and ticket fries
+PASS  phone-sized sandwich texture fries
+PASS  plate and ticket friesL
+PASS  phone-sized sandwich texture friesL
+PASS  plate and ticket friesT
+PASS  phone-sized sandwich texture friesT
+PASS  plate and ticket friesLT
+PASS  phone-sized sandwich texture friesLT
+PASS  plate and ticket friesA
+PASS  phone-sized sandwich texture friesA
+PASS  plate and ticket friesAL
+PASS  phone-sized sandwich texture friesAL
+PASS  plate and ticket friesAT
+PASS  phone-sized sandwich texture friesAT
+PASS  plate and ticket friesALT
+PASS  phone-sized sandwich texture friesALT
+PASS  plate and ticket friesH
+PASS  phone-sized sandwich texture friesH
+PASS  plate and ticket friesHL
+PASS  phone-sized sandwich texture friesHL
+PASS  plate and ticket friesHT
+PASS  phone-sized sandwich texture friesHT
+PASS  plate and ticket friesHLT
+PASS  phone-sized sandwich texture friesHLT
+PASS  plate and ticket friesAH
+PASS  phone-sized sandwich texture friesAH
+PASS  plate and ticket friesAHL
+PASS  phone-sized sandwich texture friesAHL
+PASS  plate and ticket friesAHT
+PASS  phone-sized sandwich texture friesAHT
+PASS  plate and ticket friesAHLT
+PASS  phone-sized sandwich texture friesAHLT
+PASS  plate and ticket falafel
+PASS  phone-sized sandwich texture falafel
+PASS  plate and ticket falafelL
+PASS  phone-sized sandwich texture falafelL
+PASS  plate and ticket falafelT
+PASS  phone-sized sandwich texture falafelT
+PASS  plate and ticket falafelLT
+PASS  phone-sized sandwich texture falafelLT
+PASS  plate and ticket falafelA
+PASS  phone-sized sandwich texture falafelA
+PASS  plate and ticket falafelAL
+PASS  phone-sized sandwich texture falafelAL
+PASS  plate and ticket falafelAT
+PASS  phone-sized sandwich texture falafelAT
+PASS  plate and ticket falafelALT
+PASS  phone-sized sandwich texture falafelALT
+PASS  plate and ticket falafelH
+PASS  phone-sized sandwich texture falafelH
+PASS  plate and ticket falafelHL
+PASS  phone-sized sandwich texture falafelHL
+PASS  plate and ticket falafelHT
+PASS  phone-sized sandwich texture falafelHT
+PASS  plate and ticket falafelHLT
+PASS  phone-sized sandwich texture falafelHLT
+PASS  plate and ticket falafelAH
+PASS  phone-sized sandwich texture falafelAH
+PASS  plate and ticket falafelAHL
+PASS  phone-sized sandwich texture falafelAHL
+PASS  plate and ticket falafelAHT
+PASS  phone-sized sandwich texture falafelAHT
+PASS  plate and ticket falafelAHLT
+PASS  phone-sized sandwich texture falafelAHLT
+PASS  plate and ticket mix
+PASS  phone-sized sandwich texture mix
+PASS  plate and ticket mixL
+PASS  phone-sized sandwich texture mixL
+PASS  plate and ticket mixT
+PASS  phone-sized sandwich texture mixT
+PASS  plate and ticket mixLT
+PASS  phone-sized sandwich texture mixLT
+PASS  plate and ticket mixA
+PASS  phone-sized sandwich texture mixA
+PASS  plate and ticket mixAL
+PASS  phone-sized sandwich texture mixAL
+PASS  plate and ticket mixAT
+PASS  phone-sized sandwich texture mixAT
+PASS  plate and ticket mixALT
+PASS  phone-sized sandwich texture mixALT
+PASS  plate and ticket mixH
+PASS  phone-sized sandwich texture mixH
+PASS  plate and ticket mixHL
+PASS  phone-sized sandwich texture mixHL
+PASS  plate and ticket mixHT
+PASS  phone-sized sandwich texture mixHT
+PASS  plate and ticket mixHLT
+PASS  phone-sized sandwich texture mixHLT
+PASS  plate and ticket mixAH
+PASS  phone-sized sandwich texture mixAH
+PASS  plate and ticket mixAHL
+PASS  phone-sized sandwich texture mixAHL
+PASS  plate and ticket mixAHT
+PASS  phone-sized sandwich texture mixAHT
+PASS  plate and ticket mixAHLT
+PASS  phone-sized sandwich texture mixAHLT
+PASS  plate and ticket foulEgg
+PASS  phone-sized sandwich texture foulEgg
+PASS  plate and ticket foulEggA
+PASS  phone-sized sandwich texture foulEggA
+PASS  plate and ticket foulEggH
+PASS  phone-sized sandwich texture foulEggH
+PASS  plate and ticket foulEggAH
+PASS  phone-sized sandwich texture foulEggAH
+PASS  plate and ticket eggs
+PASS  phone-sized sandwich texture eggs
+PASS  plate and ticket eggsA
+PASS  phone-sized sandwich texture eggsA
+PASS  tahini has room for a thumb around its bottle
+PASS  shatta has room for a thumb around its bottle
+PASS  the sauces are far apart
+PASS  no tap area in the back row covers another
+PASS  sauce line A
+PASS  sauce line H
+PASS  sauce line AEgg
+PASS  sauce line HEgg
+PASS  the chosen bottle's light and ring
+PASS  every customer has a sheet of parts
+PASS  every part lies inside its sheet
+PASS  a fed customer smiles and stays put, arms down
+PASS  a customer who gives up looks angry
+PASS  walking is seen from the side with the arms swinging
+PASS  the middle of the counter fills first
+PASS  guided charity and driver lessons target the second arrival
+PASS  no featured dish before day 25
+PASS  featured schedule aubergine
+PASS  featured food art aubergine
+PASS  featured copies match aubergine
+PASS  featured first order aubergine
+PASS  featured schedule cheese
+PASS  featured food art cheese
+PASS  featured copies match cheese
+PASS  featured first order cheese
+PASS  featured schedule pickles
+PASS  featured food art pickles
+PASS  featured copies match pickles
+PASS  featured first order pickles
+PASS  featured schedule mint
+PASS  featured food art mint
+PASS  featured copies match mint
+PASS  featured first order mint
+PASS  featured schedule oilbeans
+PASS  featured food art oilbeans
+PASS  featured copies match oilbeans
+PASS  featured first order oilbeans
+PASS  featured schedule shakshuka
+PASS  featured food art shakshuka
+PASS  featured copies match shakshuka
+PASS  featured first order shakshuka
+PASS  featured schedule stuffed
+PASS  featured food art stuffed
+PASS  featured copies match stuffed
+PASS  featured first order stuffed
+PASS  featured schedule moussaka
+PASS  featured food art moussaka
+PASS  featured copies match moussaka
+PASS  featured first order moussaka
+PASS  featured schedule alex
+PASS  featured food art alex
+PASS  featured copies match alex
+PASS  featured first order alex
+PASS  featured schedule sahlab
+PASS  featured food art sahlab
+PASS  featured copies match sahlab
+PASS  featured first order sahlab
+PASS  aubergine needs open bread
+PASS  pickles need an empty plate
+PASS  shakshuka needs one egg
+PASS  oil beans need plain ful
+PASS  stuffed falafel needs a plain falafel sandwich
+PASS  featured drinks use the kettle
+PASS  first charity visitor
+PASS  first driver visitor
+PASS  endless keeps ordinary charity visitor
+PASS  endless keeps ordinary driver
+PASS  timed rush has no visitor
+PASS  late opening days match web visitor availability
+PASS  endless removes festival repeats
+PASS  charity day visitors 32
+PASS  charity day visitors 48
+PASS  morning rush shortens return gap
+PASS  bus crowd eases after eight meals
+PASS  ramadan and workshop days
+PASS  later neighbourhood label day_prefix_4
+PASS  later neighbourhood label day_prefix_5
+PASS  later neighbourhood label day_prefix_6
+PASS  later neighbourhood label day_prefix_7
+PASS  later neighbourhood label map_note_shubra
+PASS  later neighbourhood label map_note_downtown
+PASS  later neighbourhood label map_note_imbaba
+PASS  later neighbourhood label map_note_alexandria
+PASS  endless ends after three missed customers
+PASS  rush ends at the minute
+PASS  rush has three waves
+PASS  rush arrivals speed up
+PASS  endless star thresholds
+PASS  rush star thresholds
+PASS  best score never decreases
+PASS  best score is saved and synced
+PASS  challenge mode art btn_modes
+PASS  challenge mode art btn_endless
+PASS  challenge mode art btn_rush
+PASS  challenge mode art hud_endless
+PASS  challenge mode art hud_rush
+PASS  journey day boundaries
+PASS  journey district progress
+PASS  journey locked days
+PASS  journey art frame
+PASS  journey art close
+PASS  journey art back
+PASS  journey art path-overview
+PASS  journey art path-days
+PASS  journey art day-green
+PASS  journey art day-blue
+PASS  journey art day-locked
+PASS  journey district art 0
+PASS  journey stop 0 future
+PASS  journey stop 0 current
+PASS  journey stop 0 past
+PASS  journey district art 1
+PASS  journey stop 1 future
+PASS  journey stop 1 current
+PASS  journey stop 1 past
+PASS  journey district art 2
+PASS  journey stop 2 future
+PASS  journey stop 2 current
+PASS  journey stop 2 past
+PASS  journey district art 3
+PASS  journey stop 3 future
+PASS  journey stop 3 current
+PASS  journey stop 3 past
+PASS  journey district art 4
+PASS  journey stop 4 future
+PASS  journey stop 4 current
+PASS  journey stop 4 past
+PASS  journey district art 5
+PASS  journey stop 5 future
+PASS  journey stop 5 current
+PASS  journey stop 5 past
+PASS  journey district art 6
+PASS  journey stop 6 future
+PASS  journey stop 6 current
+PASS  journey stop 6 past
+PASS  journey overview title
+PASS  journey locked-day hint
+PASS  friendship milestones match web visits
+PASS  customer visits persist and sync
+PASS  customer journal art 0
+PASS  customer story art 0:0
+PASS  customer story art 0:1
+PASS  customer story art 0:2
+PASS  customer journal art 1
+PASS  customer story art 1:0
+PASS  customer story art 1:1
+PASS  customer story art 1:2
+PASS  customer journal art 2
+PASS  customer story art 2:0
+PASS  customer story art 2:1
+PASS  customer story art 2:2
+PASS  customer journal art 3
+PASS  customer story art 3:0
+PASS  customer story art 3:1
+PASS  customer story art 3:2
+PASS  customer journal art 4
+PASS  customer story art 4:0
+PASS  customer story art 4:1
+PASS  customer story art 4:2
+PASS  customer journal art 5
+PASS  customer story art 5:0
+PASS  customer story art 5:1
+PASS  customer story art 5:2
+PASS  customer journal art 6
+PASS  customer story art 6:0
+PASS  customer story art 6:1
+PASS  customer story art 6:2
+PASS  customer journal art 7
+PASS  customer story art 7:0
+PASS  customer story art 7:1
+PASS  customer story art 7:2
+PASS  customer journal art 8
+PASS  customer story art 8:0
+PASS  customer story art 8:1
+PASS  customer story art 8:2
+PASS  customer journal art 9
+PASS  customer story art 9:0
+PASS  customer story art 9:1
+PASS  customer story art 9:2
+PASS  customer journal art 10
+PASS  customer story art 10:0
+PASS  customer story art 10:1
+PASS  customer story art 10:2
+PASS  customer journal art 11
+PASS  customer story art 11:0
+PASS  customer story art 11:1
+PASS  customer story art 11:2
+PASS  customer journal art 12
+PASS  customer story art 12:0
+PASS  customer story art 12:1
+PASS  customer story art 12:2
+PASS  customer journal art 13
+PASS  customer story art 13:0
+PASS  customer story art 13:1
+PASS  customer story art 13:2
+PASS  recipe book opens with ful and fries
+PASS  recipe book unlocks tea and tomato
+PASS  recipe book adds each specialty once
+PASS  mastery thresholds
+PASS  mastery shows the real count after the final rank
+PASS  dressed recipe shares base mastery
+PASS  dressed and plain dishes build the same mastery
+PASS  mastery progress is included in cloud saves
+PASS  book art foul
+PASS  book art fries
+PASS  book art tea
+PASS  book art foulT
+PASS  book art egg
+PASS  book art foulEgg
+PASS  book art bowl
+PASS  book art falafel
+PASS  book art mix
+PASS  book art foulA
+PASS  book art eggs
+PASS  book art eggsA
+PASS  book art friesH
+PASS  book art falafelAH
+PASS  book art foulL
+PASS  book art falafelAL
+PASS  book art foulLT
+PASS  book art special:aubergine
+PASS  book art special:cheese
+PASS  book art special:pickles
+PASS  book art special:mint
+PASS  book art special:oilbeans
+PASS  book art special:shakshuka
+PASS  book art special:stuffed
+PASS  book art special:moussaka
+PASS  book art special:alex
+PASS  book art special:sahlab
+PASS  book interface btn_book
+PASS  book interface btn_book_prev
+PASS  book interface btn_book_next
+PASS  book interface btn_book_close
+PASS  ready food waits about three times its cooking
+PASS  fast daily goal matches the weekday
+PASS  fast daily reward is once per day
+PASS  fast daily resets the next day
+PASS  fast daily reward survives cloud sync
+PASS  receipt tips match web patience rules
+PASS  shift receipt artwork btn_receipt
+PASS  shift receipt artwork latin_dot
+PASS  web food prices
+PASS  a lost day names the most useful reason
+PASS  failure advice artwork gift
+PASS  failure advice artwork burn_fries
+PASS  failure advice artwork burn_falafel
+PASS  failure advice artwork tea
+PASS  failure advice artwork timeout
+PASS  failure advice artwork lost
+PASS  success advice explains the next star
+PASS  stars count the slips
+PASS  success advice artwork perfect
+PASS  success advice artwork all_burn
+PASS  success advice artwork no_burn
+PASS  success advice artwork serve_all
+PASS  next neighborhood unlock artwork 1
+PASS  next neighborhood unlock artwork 2
+PASS  next neighborhood unlock artwork 3
+PASS  next neighborhood unlock artwork 4
+PASS  next neighborhood unlock artwork 5
+PASS  next neighborhood unlock artwork 6
+PASS  web fast service bonus and tip
+PASS  regular tip and combo cap
+PASS  banking resumed shifts only credits new earnings
+PASS  leave confirmation artwork btn_leave_retry
+PASS  leave confirmation artwork btn_leave_map
+PASS  leave confirmation artwork btn_leave_continue
+PASS  current orders can be added to the recipe book
+PASS  how-to-play artwork btn_help
+PASS  how-to-play artwork btn_pause_book
+PASS  how-to-play artwork help_0
+PASS  how-to-play artwork help_1
+PASS  how-to-play artwork help_2
+PASS  how-to-play artwork help_3
+PASS  how-to-play artwork help_4
+PASS  how-to-play artwork help_5
+PASS  the plate itself serves when it is ready, and selects otherwise
+PASS  web customer order guide artwork order-help-2
+PASS  web customer order guide artwork order-help-gift-1
+PASS  coaching follows supply state
+PASS  coaching favors the most complete compatible sandwich
+PASS  bread targets follow selected plate and wrap
+PASS  serving selects waiting bread before the first open plate
+PASS  an item tap lands on the selected plate when it can take the item
+PASS  an item tap moves to the next plate that does not already hold the item
+PASS  an item tap skips plates that cannot take it, and wraps once
+PASS  an item tap that no plate can take is refused
+PASS  a bowl comes before bread only while it is owed
+PASS  order card is its own picture bowl
+PASS  plated food is its own picture bowl
+PASS  order card is its own picture egg
+PASS  plated food is its own picture egg
+PASS  order card is its own picture eggs
+PASS  plated food is its own picture eggs
+PASS  order card is its own picture eggsA
+PASS  plated food is its own picture eggsA
+PASS  order card is its own picture foulEgg
+PASS  plated food is its own picture foulEgg
+PASS  order card is its own picture foulEggA
+PASS  plated food is its own picture foulEggA
+PASS  order card is its own picture foulEggH
+PASS  plated food is its own picture foulEggH
+PASS  order card is its own picture tea
+PASS  order card is its own picture foul
+PASS  plated food is its own picture foul
+PASS  order card is its own picture foulA
+PASS  plated food is its own picture foulA
+PASS  order card is its own picture foulH
+PASS  plated food is its own picture foulH
+PASS  order card is its own picture foulAH
+PASS  plated food is its own picture foulAH
+PASS  order card is its own picture foulL
+PASS  plated food is its own picture foulL
+PASS  order card is its own picture foulT
+PASS  plated food is its own picture foulT
+PASS  order card is its own picture foulLT
+PASS  plated food is its own picture foulLT
+PASS  order card is its own picture foulAL
+PASS  plated food is its own picture foulAL
+PASS  order card is its own picture foulAT
+PASS  plated food is its own picture foulAT
+PASS  order card is its own picture foulHL
+PASS  plated food is its own picture foulHL
+PASS  order card is its own picture foulHT
+PASS  plated food is its own picture foulHT
+PASS  order card is its own picture fries
+PASS  plated food is its own picture fries
+PASS  order card is its own picture friesA
+PASS  plated food is its own picture friesA
+PASS  order card is its own picture friesH
+PASS  plated food is its own picture friesH
+PASS  order card is its own picture friesAH
+PASS  plated food is its own picture friesAH
+PASS  order card is its own picture friesL
+PASS  plated food is its own picture friesL
+PASS  order card is its own picture friesT
+PASS  plated food is its own picture friesT
+PASS  order card is its own picture friesLT
+PASS  plated food is its own picture friesLT
+PASS  order card is its own picture friesAL
+PASS  plated food is its own picture friesAL
+PASS  order card is its own picture friesAT
+PASS  plated food is its own picture friesAT
+PASS  order card is its own picture friesHL
+PASS  plated food is its own picture friesHL
+PASS  order card is its own picture friesHT
+PASS  plated food is its own picture friesHT
+PASS  order card is its own picture falafel
+PASS  plated food is its own picture falafel
+PASS  order card is its own picture falafelA
+PASS  plated food is its own picture falafelA
+PASS  order card is its own picture falafelH
+PASS  plated food is its own picture falafelH
+PASS  order card is its own picture falafelAH
+PASS  plated food is its own picture falafelAH
+PASS  order card is its own picture falafelL
+PASS  plated food is its own picture falafelL
+PASS  order card is its own picture falafelT
+PASS  plated food is its own picture falafelT
+PASS  order card is its own picture falafelLT
+PASS  plated food is its own picture falafelLT
+PASS  order card is its own picture falafelAL
+PASS  plated food is its own picture falafelAL
+PASS  order card is its own picture falafelAT
+PASS  plated food is its own picture falafelAT
+PASS  order card is its own picture falafelHL
+PASS  plated food is its own picture falafelHL
+PASS  order card is its own picture falafelHT
+PASS  plated food is its own picture falafelHT
+PASS  order card is its own picture mix
+PASS  plated food is its own picture mix
+PASS  order card is its own picture mixA
+PASS  plated food is its own picture mixA
+PASS  order card is its own picture mixH
+PASS  plated food is its own picture mixH
+PASS  order card is its own picture mixAH
+PASS  plated food is its own picture mixAH
+PASS  order card is its own picture mixL
+PASS  plated food is its own picture mixL
+PASS  order card is its own picture mixT
+PASS  plated food is its own picture mixT
+PASS  order card is its own picture mixLT
+PASS  plated food is its own picture mixLT
+PASS  order card is its own picture mixAL
+PASS  plated food is its own picture mixAL
+PASS  order card is its own picture mixAT
+PASS  plated food is its own picture mixAT
+PASS  order card is its own picture mixHL
+PASS  plated food is its own picture mixHL
+PASS  order card is its own picture mixHT
+PASS  plated food is its own picture mixHT
+PASS  ful egg recipe
+PASS  tea recipe shows boiling and pouring
+PASS  recipe book selects the web preparation tips
+PASS  web recipe book artwork arrow
+PASS  dressed falafel recipe
+PASS  receipts use layered sauce art with separate bottles
+PASS  featured tea recipe
+PASS  featured empty plate recipe
+PASS  featured ful recipe
+PASS  recipe ingredient bread
+PASS  recipe ingredient foul
+PASS  recipe ingredient fries
+PASS  recipe ingredient egg
+PASS  recipe ingredient falafel
+PASS  recipe ingredient tomato
+PASS  recipe ingredient lettuce
+PASS  recipe ingredient tahini
+PASS  recipe ingredient shatta
+PASS  recipe ingredient tea
+PASS  recipe ingredient plate
+PASS  recipe help panel art
+PASS  street weather follows web day and season rules
+PASS  street weather artwork rain-0
+PASS  street weather artwork rain-1
+PASS  street weather artwork rain-2
+PASS  street weather artwork haze-mist
+PASS  street weather artwork haze-summer
+PASS  street weather artwork leaf-spring
+PASS  street weather artwork leaf-gold
+PASS  street weather artwork leaf-green
+PASS  street weather artwork ripple
+PASS  weekly rotation begins on Saturday
+PASS  weekly progress accumulates
+PASS  weekly goal awards its own finish
+PASS  finish cannot be selected before its prize
+PASS  next Saturday advances and resets progress
+PASS  weekly fast-service goal
+PASS  weekly clean-shift metric
+PASS  weekly star metric excludes endless
+PASS  weekly cloud tracks each prize independently
+PASS  weekly cloud restores both prizes
+PASS  web cart finish art 1
+PASS  web cart finish art 2
+PASS  web cart finish art 3
+PASS  web cart finish art 4
+PASS  web cart finish art 5
+PASS  web cart finish art 6
+PASS  web cart finish art 7
+PASS  web cart finish art 8
+PASS  web cart finish lamps
+PASS  weekly UI art btn_weekly
+PASS  weekly UI art btn_finish_preview
+PASS  weekly UI art btn_finish_apply
+PASS  weekly UI art weekly_prize_earned
+PASS  footsteps share the web cadence
+PASS  only the speaking customer can interrupt their own line
+PASS  customer interruptions fade smoothly
+PASS  day music alternates between shifts
+PASS  Cairo ambience alternates between shifts
+PASS  Cairo street ambience khan
+PASS  Cairo street ambience garden
+PASS  stove picture burner
+PASS  stove picture pipe
+PASS  stove picture back_0
+PASS  stove picture back_5
+PASS  stove picture front_0
+PASS  stove picture front_5
+PASS  table picture counter
+PASS  table picture stool
+PASS  table picture host_robe
+PASS  table picture w_ls_tea
+PASS  table picture w_ls_wait_tea
+PASS  table picture w_no_boil
+PASS  big dish fries 1
+PASS  big dish fries 2
+PASS  big dish fries 3
+PASS  big dish fries 4
+PASS  big dish fries 5
+PASS  big dish fries 6
+PASS  big dish fries 7
+PASS  big dish fries 8
+PASS  big dish falafel 1
+PASS  big dish falafel 2
+PASS  big dish falafel 3
+PASS  big dish falafel 4
+PASS  big dish falafel 5
+PASS  big dish falafel 6
+PASS  big dish falafel 7
+PASS  big dish falafel 8
+PASS  big dish egg 1
+PASS  big dish egg 2
+PASS  big dish egg 3
+PASS  big dish egg 4
+PASS  big dish egg 5
+PASS  big dish egg 6
+PASS  big dish egg 7
+PASS  big dish egg 8
+PASS  the boiled egg lies in the middle of its plate
+PASS  the menus take turns between two tracks
+PASS  music track day1
+PASS  music track day2
+PASS  music track menu
+PASS  music track menu2
+PASS  one frying loop ducks under speech and stops on pause
+PASS  burn warning ticks once at four seconds remaining
+PASS  imported web sound step0
+PASS  imported web sound step1
+PASS  imported web sound step2
+PASS  imported web sound eggs
+PASS  imported web sound splat_ahmed
+PASS  imported web sound leaf
+PASS  imported web sound serve
+PASS  imported web sound place
+PASS  imported web sound burnt
+PASS  imported web sound button
+PASS  imported web sound coin
+PASS  imported web sound ready
+PASS  imported web sound lose
+PASS  imported web sound win
+PASS  imported web sound unlock
+PASS  imported web sound trash
+PASS  imported web sound wrong
+PASS  imported web sound tick
+PASS  imported web sound cut
+PASS  imported web sound combo_3
+PASS  imported web sound fry_loop
+PASS  imported web sound boil
+PASS  imported web sound kettle
+PASS  imported web sound oil
+PASS  imported web sound breadSnap
+PASS  imported web sound leaf
+PASS  imported web sound slice
+PASS  imported web sound squeeze
+PASS  imported web sound crisp
+PASS  imported web sound pour
+PASS  imported web sound glass
+PASS  imported web sound whistle
+PASS  battery mode caps animation rate
+PASS  battery preference is stored
+PASS  volume slider maps and clamps touch positions
+PASS  web sliders run right-to-left
+PASS  slider fill stays inside its track
+PASS  audio channels start at full volume
+PASS  audio volumes are independent and bounded
+PASS  volume control artwork btn_volume
+PASS  legacy mute applies to all audio channels
+PASS  changing effects preserves migrated voice and street mute
+PASS  voice remains independent of effects
+PASS  street ambience remains independent
+PASS  audio settings artwork btn_more_audio
+PASS  street ambience seek stays inside short clips
+PASS  delayed voices stay with their shift
+PASS  new installs start with cloud sync off
+PASS  existing cloud users retain sync
+PASS  explicit cloud preference is preserved
+PASS  cloud settings artwork btn_cloud_settings
+PASS  a new kitchen is small
+PASS  five steps of up_plates
+PASS  dearer step 1 of up_plates
+PASS  dearer step 2 of up_plates
+PASS  dearer step 3 of up_plates
+PASS  dearer step 4 of up_plates
+PASS  one thing better at step 1 of up_plates
+PASS  one thing better at step 2 of up_plates
+PASS  one thing better at step 3 of up_plates
+PASS  one thing better at step 4 of up_plates
+PASS  one thing better at step 5 of up_plates
+PASS  market line tea 0
+PASS  market line tea 1
+PASS  market line tea 2
+PASS  market line tea 3
+PASS  market line tea 4
+PASS  market line tea 5
+PASS  old rank 1 of up_plates is kept
+PASS  old rank 2 of up_plates is kept
+PASS  old rank 3 of up_plates is kept
+PASS  five steps of up_egg
+PASS  dearer step 1 of up_egg
+PASS  dearer step 2 of up_egg
+PASS  dearer step 3 of up_egg
+PASS  dearer step 4 of up_egg
+PASS  one thing better at step 1 of up_egg
+PASS  one thing better at step 2 of up_egg
+PASS  one thing better at step 3 of up_egg
+PASS  one thing better at step 4 of up_egg
+PASS  one thing better at step 5 of up_egg
+PASS  market line egg 0
+PASS  market line egg 1
+PASS  market line egg 2
+PASS  market line egg 3
+PASS  market line egg 4
+PASS  market line egg 5
+PASS  old rank 1 of up_egg is kept
+PASS  old rank 2 of up_egg is kept
+PASS  old rank 3 of up_egg is kept
+PASS  five steps of up_falafel
+PASS  dearer step 1 of up_falafel
+PASS  dearer step 2 of up_falafel
+PASS  dearer step 3 of up_falafel
+PASS  dearer step 4 of up_falafel
+PASS  one thing better at step 1 of up_falafel
+PASS  one thing better at step 2 of up_falafel
+PASS  one thing better at step 3 of up_falafel
+PASS  one thing better at step 4 of up_falafel
+PASS  one thing better at step 5 of up_falafel
+PASS  market line falafel 0
+PASS  market line falafel 1
+PASS  market line falafel 2
+PASS  market line falafel 3
+PASS  market line falafel 4
+PASS  market line falafel 5
+PASS  old rank 1 of up_falafel is kept
+PASS  old rank 2 of up_falafel is kept
+PASS  old rank 3 of up_falafel is kept
+PASS  five steps of up_fpan
+PASS  dearer step 1 of up_fpan
+PASS  dearer step 2 of up_fpan
+PASS  dearer step 3 of up_fpan
+PASS  dearer step 4 of up_fpan
+PASS  one thing better at step 1 of up_fpan
+PASS  one thing better at step 2 of up_fpan
+PASS  one thing better at step 3 of up_fpan
+PASS  one thing better at step 4 of up_fpan
+PASS  one thing better at step 5 of up_fpan
+PASS  market line fries 0
+PASS  market line fries 1
+PASS  market line fries 2
+PASS  market line fries 3
+PASS  market line fries 4
+PASS  market line fries 5
+PASS  old rank 1 of up_fpan is kept
+PASS  old rank 2 of up_fpan is kept
+PASS  old rank 3 of up_fpan is kept
+PASS  five steps of up_foul
+PASS  dearer step 1 of up_foul
+PASS  dearer step 2 of up_foul
+PASS  dearer step 3 of up_foul
+PASS  dearer step 4 of up_foul
+PASS  one thing better at step 1 of up_foul
+PASS  one thing better at step 2 of up_foul
+PASS  one thing better at step 3 of up_foul
+PASS  one thing better at step 4 of up_foul
+PASS  one thing better at step 5 of up_foul
+PASS  market line foul 0
+PASS  market line foul 1
+PASS  market line foul 2
+PASS  market line foul 3
+PASS  market line foul 4
+PASS  market line foul 5
+PASS  old rank 1 of up_foul is kept
+PASS  old rank 2 of up_foul is kept
+PASS  old rank 3 of up_foul is kept
+PASS  five steps of up_greens
+PASS  dearer step 1 of up_greens
+PASS  dearer step 2 of up_greens
+PASS  dearer step 3 of up_greens
+PASS  dearer step 4 of up_greens
+PASS  one thing better at step 1 of up_greens
+PASS  one thing better at step 2 of up_greens
+PASS  one thing better at step 3 of up_greens
+PASS  one thing better at step 4 of up_greens
+PASS  one thing better at step 5 of up_greens
+PASS  market line greens 0
+PASS  market line greens 1
+PASS  market line greens 2
+PASS  market line greens 3
+PASS  market line greens 4
+PASS  market line greens 5
+PASS  old rank 1 of up_greens is kept
+PASS  old rank 2 of up_greens is kept
+PASS  old rank 3 of up_greens is kept
+PASS  stars for step 0
+PASS  stars for step 1
+PASS  stars for step 2
+PASS  stars for step 3
+PASS  stars for step 4
+PASS  stars for step 5
+PASS  market closed-card line
+PASS  nothing is sold for food that has not come yet
+PASS  the fries pan can be upgraded after the first day
+PASS  sold from the day it arrives up_plates
+PASS  sold from the day it arrives up_egg
+PASS  sold from the day it arrives up_falafel
+PASS  sold from the day it arrives up_fpan
+PASS  sold from the day it arrives up_foul
+PASS  sold from the day it arrives up_greens
+PASS  a card that was paid for stays open
+PASS  kettle begins with one cup
+PASS  first kettle step is instant and boils faster
+PASS  second kettle step begins a one-minute wait
+PASS  unfinished upgrade cannot complete early
+PASS  finished upgrade completes after offline time
+PASS  third kettle step begins a two-minute wait
+PASS  skip cost follows remaining time
+PASS  clock rewind stays in the ladder
+PASS  skip cannot spend unavailable coins
+PASS  coin skip completes the upgrade once
+PASS  last two kettle steps boil faster still
+PASS  a finished kettle cannot charge again
+PASS  completed upgrade writes synced timer tombstones
+PASS  the step is bounded
+PASS  an old rank is bounded
+PASS  second fries step starts waiting
+PASS  tapping an expired timer does not buy the next step
+PASS  four portions have cooking and ready artwork
+PASS  an old egg pot goes on from its step
+PASS  and the next step finishes
+PASS  legacy egg capacity is preserved
+PASS  paid legacy egg timer keeps its speed
+PASS  legacy falafel portions are preserved
+PASS  paid legacy fast pan remains as fast
+PASS  a timer that ran in the old market is delivered
+PASS  unaffordable upgrade does not start a timer
+PASS  the last fifteen seconds can be skipped for free
+PASS  free skip finishes the step
+PASS  upgrade timer labels exist
+PASS  web shop insufficient-coins hint
+PASS  skip controls never overlap at free, single-digit or double-digit prices
+PASS  skip never charges more than the displayed quote
+PASS  cloud timer setup
+PASS  cloud restores a pending upgrade
+PASS  cloud-restored timer finishes
+PASS  cloud completion clears stale pending state
+PASS  cloud preserves paid legacy egg and falafel benefits
+PASS  cart expansion starts locked
+PASS  24 stars unlock cart expansion
+PASS  cart expansion can be enabled
+PASS  cart expansion can be switched off
+PASS  cart expansion selection syncs
+PASS  cloud restores cart expansion
+PASS  empty reserve does not create tea
+PASS  reserve starts boiling once
+PASS  reserve cannot finish early
+PASS  reserve finishes boiling
+PASS  reserve waits while main kettle has tea
+PASS  reserve waits while main kettle boils
+PASS  reserve refills main kettle once
+PASS  cart expansion art btn_expand_menu
+PASS  cart expansion art expansion_locked
+PASS  cart expansion art btn_expand_cart
+PASS  cart expansion art btn_shrink_cart
+PASS  cart expansion art reserve_empty
+PASS  cart expansion art reserve_boiling
+PASS  cart expansion art reserve_full
+PASS  merge keeps the further level
+PASS  merge keeps the better stars
+PASS  older cloud does not overwrite coins
+PASS  newer cloud brings its coins
+PASS  newer cloud never takes levels away
+PASS  broken cloud data is ignored
+PASS  unknown keys are ignored
+PASS  pack then merge restores coins
+PASS  a new player has a gift waiting
+PASS  day 1 pays 20
+PASS  no second gift the same day
+PASS  next day continues the streak
+PASS  day 2 pays 30
+PASS  a missed day starts over at day 1
+PASS  7 days in a row reach the big gift
+PASS  after day 7 the week starts again
+PASS  clock set back gives no gift
+PASS  3 different tasks every day (60 days)
+PASS  a new day's tasks start at 0
+PASS  progress counts
+PASS  progress stops at the goal
+PASS  collecting pays once
+PASS  the next day resets progress
+PASS  served customers add up
+PASS  best combo is kept, not added
+PASS  combo 4 achievement reached
+PASS  achievement pays once

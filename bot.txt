@@ -1,0 +1,6 @@
+day player wins stars seconds progress/target angry
+lessons
+2 ok
+4 ok
+12 ok
+tea ok
