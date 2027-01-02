@@ -1,0 +1,10 @@
+#!/bin/bash
+# boots an Android phone without a window: emu.sh <api> <image kind>
+set -u
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-$1;$2;x86_64"
+yes | $S/sdkmanager --licenses > /dev/null 2>&1; $S/sdkmanager "platform-tools" "emulator" "$I" > sdk.log 2>&1 || tail sdk.log
+echo no | $S/avdmanager create avd -n phone -k "$I" -d pixel_6 --force > /dev/null 2>&1
+nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emu.log 2>&1 &
+adb wait-for-device; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+adb shell settings put global window_animation_scale 0; adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.android.gms | grep -m1 versionName

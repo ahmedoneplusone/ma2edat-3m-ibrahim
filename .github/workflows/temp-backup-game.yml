@@ -1,0 +1,49 @@
+name: TEMP backup in the game
+on:
+  push:
+    branches: [claude/backup-game]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, '[phone]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { kind: [number, none, aab] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL; df -h / | tail -1
+      - if: matrix.kind == 'number'
+        run: |
+          sed -i 's/const string Project = "";/const string Project = "123456789012";/' Assets/_Game/Scripts/Game/GoogleIds.cs; grep 'const string Project' Assets/_Game/Scripts/Game/GoogleIds.cs
+      - continue-on-error: true
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: Maeda.EditorTools.BackupTrial.${{ matrix.kind == 'aab' && 'Aab' || 'Apk' }}
+          manualExit: true
+          allowDirtyBuild: true
+      - run: |
+          ls -la Builds/Android; G=$(sudo find Library/Bee/Android/Prj -path '*launcher/src/main' -type d | head -1); echo "$G"
+          sudo cat "$G/AndroidManifest.xml" "$G"/res/xml/maeda_*.xml "$G"/res/values/maeda_*.xml; sudo grep -rn "play-services\|implementation" "$G/../../../unityLibrary/build.gradle" | head -20
+          M=$(sudo find Library/Bee/Android/Prj -name AndroidManifest.xml -path '*merged_manifests*' | head -1); sudo grep -n -iE "allowBackup|dataExtraction|fullBackup|games|AD_ID|playgamesinit" "$M"
+      - uses: actions/upload-artifact@v4
+        with: { name: "game-${{ matrix.kind }}", path: Builds/Android/, retention-days: 3 }
+  phone:
+    needs: build
+    if: always() && contains(github.event.head_commit.message, '[phone]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { kind: [number, none] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - uses: actions/download-artifact@v4
+        with: { name: "game-${{ matrix.kind }}" }
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc; bash .github/emu.sh 35 google_apis
+      - run: bash .github/phone.sh ${{ matrix.kind }}
