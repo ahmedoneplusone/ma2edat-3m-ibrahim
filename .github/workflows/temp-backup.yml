@@ -30,7 +30,7 @@ jobs:
           go trial.maeda phone1; adb uninstall trial.maeda; adb install $W; go trial.maeda phone2
           adb shell bmgr list transports; adb shell dumpsys backup | head -40
           go trial.maeda tap; adb exec-out screencap -p > tap.png; ls -la tap.png; python3 -c "
-          import subprocess;subprocess.run(['convert','tap.png','-resize','300x','tap.jpg'])" ; echo PICTURE tap.jpg; base64 -w0 tap.jpg; echo; echo END
+          pass" ; command -v convert > /dev/null || (sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null 2>&1); convert tap.png -resize 500x tap.jpg; echo PICTURE tap.jpg; base64 -w0 tap.jpg; echo; echo END
   phone:
     if: contains(github.event.head_commit.message, '[phone]')
     runs-on: ubuntu-latest
@@ -40,6 +40,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: "game-${{ matrix.kind }}", run-id: 53331182312, github-token: "${{ github.token }}" }
-      - run: sudo rm -rf /usr/share/dotnet /opt/ghc; bash emu.sh 35 google_apis
+        with: { name: "game-${{ matrix.kind }}", run-id: 53333131772, github-token: "${{ github.token }}" }
+      - run: export PATH=$ANDROID_HOME/platform-tools:$PATH; sudo rm -rf /usr/share/dotnet /opt/ghc; bash emu.sh 35 google_apis_playstore; command -v convert || (sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null); adb devices | grep -q emulator
       - run: bash phone.sh ${{ matrix.kind }}
