@@ -68,7 +68,8 @@ only in a build on Google's test ads.
 - `Game/Paid.cs` writes every paid purchase down under its own number, in the same save as its coins: it pays once however
   often the store hands it over, also when two phones share a cloud save.
 - "No ads" belongs to the store account. It is read at every start, and «رجّع مشترياتي» on the coin page restores it, as Apple
-  requires. Coins are spent, so stores don't restore them: they live in the save.
+  requires. Coins are spent, so stores don't restore them: they live in the save, and «Progress backup on Android» below is
+  what brings them back there.
 - The page (`ShowCoins` in `Game/GameScreens.cs`) opens from every coin counter in the menus, and from the settings until
   "no ads" is bought. In the Editor Unity's pretend store answers.
 
@@ -82,6 +83,50 @@ only in a build on Google's test ads.
 3. Sell in Egypt only, or set the other countries' prices by hand. Converted, the smallest pack would be about 0.19 US
    dollars.
 4. Buy, cancel, restore and reinstall once on a real iPhone and a real Android phone with the stores' test accounts.
+
+## Progress backup on Android
+
+Days, stars, upgrades, looks, coins (earned and bought) and "no ads" come back after a reinstall or on a new phone. Three backups
+carry the same save, because none of them reaches every player:
+
+| Backup | Brings it back | Needs |
+| --- | --- | --- |
+| Google Play Games saved games | on any phone with the same Play Games account, and keeps two phones together | the player signed in; our number from Play Console |
+| Block Store, part of Google's services on the phone | on the same phone, seconds after the change; on a new phone that is set up from the old one | the phone's own backup switched on. No sign-in, no account of ours |
+| Android's own daily backup | on the same phone, or a new one set up from it, as the save was at the last backup (about once a day, on Wi-Fi) | the phone's own backup switched on |
+
+- `Game/GoogleSave.cs` decides when a copy goes out and comes in, `Plugins/Android/MaedaBackup.java` carries it to Google and back,
+  and `Editor/AndroidBackup.cs` writes what both need into the built app. The libraries are in `Editor/MaedaDependencies.xml`.
+- A copy is always read and joined before it is written over (`CloudSave.Merge`). What only grows takes the larger. Coins are
+  added up by install (`Game/Wallet.cs`): every install keeps its own count of what it earned and spent, and every paid pack counts
+  once. So the order in which copies arrive doesn't matter, nothing is lost and nothing is paid twice.
+- A purchase is closed at the store only when a copy with its coins is kept, or after half a minute without one. If the game is
+  deleted in between, the store hands the purchase to the next install.
+- The switch «حفظ Google» in the settings is on while the player is signed in, and a tap on it signs him in or turns it off. Until
+  he is signed in, the coin page offers it too.
+- The iPhone's save is not part of this and works as before. Its iCloud copy is still switched off: `Editor/IosCloudCapability.cs`.
+
+**Before the Android test**, once the game is in Play Console under its final app id (`ProjectSetup.AppId`; the keys below belong to
+that id, so nothing of this can be done earlier):
+
+1. Play Console > Grow users > Play Games Services > Setup and management > Configuration: create the project ("No, my game doesn't use
+   Google APIs"). Under Edit properties, turn **Saved Games** on. Google may take a day to start it.
+2. Credentials > Configure: the OAuth consent screen in Google Cloud, with the scopes `games` and `games_lite`. Publish it.
+3. Credentials > Add credential > Android, twice, both with the app id: once with the SHA-1 of the **app signing key** (Test and
+   release > Setup > App signing), which every phone that installs from Google Play needs, and once with the upload key's.
+4. Put the **Project ID** (digits, under the game's name on the Configuration page) into `Game/GoogleIds.cs`.
+5. Testers: add the test's track under Release tracks, and Ahmed's own address. Before the release, publish the Play Games Services
+   project **before** the game.
+6. Data safety form: saved game progress goes to Google Play Games (and Google's gamer name, analytics and diagnostics with it).
+   The new privacy policy names the backups.
+7. On a real phone: buy a pack with a test card, delete the game at once, install it again. Then the same save on a second phone.
+
+Without the number, the two backups of the phone itself work, and nobody is asked to sign in.
+
+Tried on a virtual Android 15 phone with the whole game (2 January 2027): with the phone's backup on and nobody signed in, the day,
+coins, packs, "no ads" and the outfit were back seconds after the game was deleted and installed again, and a purchase that the
+store handed over twice counted once. With the phone's backup off, the game came back empty: only signing in helps that player,
+which is why the coin page offers it. Google's own sign-in, the real store and a second phone are still to be tried (step 7).
 
 ## Ads
 
