@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'trial.maeda'; compileSdk 35
+  defaultConfig { applicationId 'trial.maeda'; minSdk 26; targetSdk 35; versionCode 1; versionName '1' }
+  flavorDimensions = ['id']
+  productFlavors { withid { dimension 'id' } noid { dimension 'id'; applicationIdSuffix '.noid' } }
+  compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+}
+dependencies {
+  implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+  implementation 'com.google.android.gms:play-services-auth-blockstore:16.4.0'
+}
