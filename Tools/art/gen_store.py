@@ -72,6 +72,10 @@ word("c_off", "n", "المتجر مش واصل، اتأكد من النت وجر
 word("c_none", "n", "مالقيناش مشتريات قديمة على حسابك")
 word("c_back", "n", "مشترياتك رجعت")
 word("c_thanks", "n", "وصلت! شكراً ليك")
+# Android: the backup in the player's Google account (the switch in the settings, and the line under the packs until he is signed in)
+word("set_google", "n", "حفظ Google")
+word("c_google", "n", "ادخل بحساب Google عشان عملاتك ترجع لك لو غيّرت الموبايل")
+word("b_google", "ws", "سجّل دخول")
 
 # ---- the currency, in the digits' own size: the height of «1» says how big they were drawn
 digit = Image.open(os.path.join(ART, "Text", "latin_1.png")).convert("RGBA")
@@ -128,4 +132,4 @@ play(3.5, INK); play(0, (255, 255, 255, 255))
 ring(22 * K, INK, outer); bar(20 * K, INK, outer - 8 * K)
 ring(14 * K, RED, outer - 4 * K); bar(13 * K, RED, outer - 8 * K)
 big.resize((side, side), Image.LANCZOS).save(os.path.join(ART, "Kit", "no_ads.png"))
-print("13 words, 27 currency pictures, 1 badge; digits were drawn at", round(SIZE, 1), "px, bottom at", bottom)
+print("16 words, 27 currency pictures, 1 badge; digits were drawn at", round(SIZE, 1), "px, bottom at", bottom)

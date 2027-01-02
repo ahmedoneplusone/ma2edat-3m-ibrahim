@@ -29,6 +29,8 @@ namespace Maeda
     /// A purchase is handed over and saved first (Paid.Take) and closed at the store after. One that was paid and not closed,
     /// because the app was killed or the connection dropped, is handed over again by the store at the next start, and the
     /// save knows it by its number. The same path brings a purchase that a parent approved, or that was paid in a shop, later.
+    /// On Android it is closed only when Google has a copy of the save too (CloudSave.WhenKept): a game that is deleted in
+    /// that moment gets the purchase from the store again.
     /// "No ads" belongs to the store account: it is read at every start, so it is back after a reinstall without a tap.
     /// </summary>
     public static class Purchases
@@ -42,6 +44,8 @@ namespace Maeda
         // handed over and saved, and the store is being told; the ones it did not hear are told again when it is back
         static readonly Dictionary<string, PendingOrder> _closing = new Dictionary<string, PendingOrder>();
         static readonly List<string> _unheard = new List<string>();
+        // in the save, and not yet closed
+        static readonly Dictionary<string, PendingOrder> _saved = new Dictionary<string, PendingOrder>();
 
         /// <summary>
         /// The coin store and the coin counter draw themselves again: prices came, or (true) something paid for arrived with
@@ -55,7 +59,7 @@ namespace Maeda
         {
             _store = null; _wanted = null; _buying = _restoring = null; Changed = null; PriceForTests = null;
             _askedAt = _boughtAt = float.NegativeInfinity;
-            _closing.Clear(); _unheard.Clear();
+            _closing.Clear(); _unheard.Clear(); _saved.Clear();
         }
 
         // ---------------------------------------------------------------- what the store has
@@ -105,7 +109,12 @@ namespace Maeda
                 _store.OnProductsFetchFailed += why => Debug.Log("[Maeda] the store did not give every product: " + why.FailureReason);
                 _store.OnPurchasesFetched += orders => Owned(orders.ConfirmedOrders.SelectMany(Ids));
                 _store.OnPurchasesFetchFailed += why => { Debug.Log("[Maeda] purchases not read: " + why.Message); Restored(StoreAnswer.Failed); };
-                _store.OnPurchasePending += order => Arrived(Ids(order).ToArray(), Transaction(order), () => Close(order));
+                _store.OnPurchasePending += order =>
+                {
+                    string number = Transaction(order);
+                    _saved[number] = order;         // the store may hand it over again while it waits; it is closed once
+                    Arrived(Ids(order).ToArray(), number, () => { if (_saved.Remove(number, out var open)) Close(open); });
+                };
                 _store.OnPurchaseConfirmed += Closed;
                 _store.OnPurchaseFailed += order => Failed(Ids(order).ToArray(), order.FailureReason, order.Details);
                 _store.OnPurchaseDeferred += order => Bought(Ids(order).ToArray(), StoreAnswer.Waiting);
@@ -151,7 +160,23 @@ namespace Maeda
             _boughtAt = Time.realtimeSinceStartup;
             Diagnostics.Breadcrumb("buying " + id);
             _wanted = id; _buying = done;
-            _store.PurchaseProduct(product);
+            if (CloudSave.Google && Open(id)) BuyAgain(product); else _store.PurchaseProduct(product);
+        }
+
+        static bool Open(string id) => _saved.Values.Concat(_closing.Values).Any(order => Ids(order).Contains(id));
+
+        /// <summary>The same pack twice in a few seconds: Google sells it again only after the first one is closed.</summary>
+        static async void BuyAgain(Product product)
+        {
+            string id = product.definition.id;
+            await Free(6f);           // most often the copy is on its way, and a second is enough
+            GoogleSave.CloseNow();
+            await Free(5f);
+            if (_store != null && _buying != null && _wanted == id) _store.PurchaseProduct(product);
+            async System.Threading.Tasks.Task Free(float patience)
+            {
+                for (float until = Time.realtimeSinceStartup + patience; Open(id) && Time.realtimeSinceStartup < until; ) await System.Threading.Tasks.Task.Delay(100);
+            }
         }
 
         /// <summary>Brings back "no ads" on a new phone (Apple requires the button). Coins that were paid and never arrived come with it.</summary>
@@ -180,12 +205,12 @@ namespace Maeda
             return !string.IsNullOrEmpty(name) ? name : order.Info?.Receipt ?? "";
         }
 
-        /// <summary>Paid: into the save, and only then closed at the store.</summary>
+        /// <summary>Paid: into the save, and only then closed at the store; on Android when Google has a copy of that save.</summary>
         internal static void Arrived(string[] ids, string transaction, Action close)
         {
             bool saved = true, news = ids.Any(id => !Paid.Has(id, transaction));
             foreach (string id in ids) saved &= Paid.Take(id, transaction);
-            if (saved) close();
+            if (saved) CloudSave.WhenKept(close);
             if (Bought(ids, saved ? StoreAnswer.Done : StoreAnswer.Failed)) return;     // the tap's own answer redraws the page
             if (saved && news) Changed?.Invoke(true);
         }

@@ -503,7 +503,9 @@ namespace Maeda
                 CoinNote("c_ask");
                 Purchases.Restore(answer => StoreSaid(answer, answer == StoreAnswer.Done ? "c_back" : null, W / 2f, 286f, false));
             });
-            CoinNote(note ?? "c_free", note != null);
+            // Android, not signed in: what he buys should follow him to a new phone
+            if (CloudSave.CanSignIn) KitButton(p, "blue", "b_google", 265f, 343f, 116f, 30f, () => { CloudSave.Switch = true; if (!CloudSave.CanSignIn) DrawCoins(false); });
+            CoinNote(note ?? (CloudSave.CanSignIn ? "c_google" : "c_free"), note != null);
         }
 
         /// <summary>A price and what a tap on it does.</summary>
@@ -554,7 +556,7 @@ namespace Maeda
         {
             if (_panel == null || _panel.name != CoinSheet) return;
             if (_coinNote != null) Kill(_coinNote.gameObject);
-            _coinNote = Word(_panel, word, 504f, 342f, OPanelItem + 1, 540f);
+            _coinNote = CloudSave.CanSignIn ? Word(_panel, word, 555f, 342f, OPanelItem + 1, 440f) : Word(_panel, word, 504f, 342f, OPanelItem + 1, 540f);
             if (pop) Fx.Pop(_coinNote.transform, .12f, .25f);
         }
 

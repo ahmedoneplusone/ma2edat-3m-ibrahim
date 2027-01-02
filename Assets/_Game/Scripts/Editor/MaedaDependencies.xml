@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google's own libraries behind Plugins/Android/MaedaBackup.java. The dependency manager that comes with the ads plugin
+     reads every *Dependencies.xml in an Editor folder and hands them to Gradle, which fetches them from Google's Maven. -->
+<dependencies>
+  <androidPackages>
+    <androidPackage spec="com.google.android.gms:play-services-games-v2:22.1.0" />
+    <androidPackage spec="com.google.android.gms:play-services-auth-blockstore:16.4.0" />
+  </androidPackages>
+</dependencies>
