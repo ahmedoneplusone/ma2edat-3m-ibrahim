@@ -4,7 +4,7 @@ set -u; export PATH=$ANDROID_HOME/platform-tools:$PATH
 P=com.aw.ma2edat3mibrahim.unity; K=$1; APK=trial.apk
 A=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P 2>/dev/null | tail -1)
 go(){ # name, steps, seconds
-  adb logcat -c; adb shell am start -W -n "$A" --es maeda "$2" > /dev/null; ok
+  adb logcat -c; adb shell am start -W -n "$A" --es maeda "$2" --es unity -force-gles > /dev/null; ok
   for i in $(seq 1 90); do adb logcat -d -s Unity:V | grep -q "TRIAL end" && break; sleep 2; done; sleep ${3:-1}
   echo "=== $1"; adb logcat -d -s Unity:V AndroidRuntime:E DEBUG:F | grep -E "TRIAL|backup|FATAL|Exception|signal" | cut -c34-420 | head -25
   adb shell pidof $P > /dev/null && echo "running" || echo "NOT RUNNING"; }
@@ -19,7 +19,7 @@ adb shell settings put secure backup_enabled 1; adb shell settings put secure ba
 go "1 first start" "home" 2; shot home_$K; stop
 adb shell run-as $P ls shared_prefs 2>&1 | head -3
 # Android's own backup alone: the switch is off, so nothing goes to Google's places
-go "2 lived, switch off" "off+seed+buy1+home"; stop
+go "2 lived, switch off" "off+seed+buy1+home"; adb shell input keyevent HOME; sleep 3      # a stopped app is not backed up
 adb shell bmgr backupnow $P | tail -4
 again; go "3 after Android's own backup" "home"; stop
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $P; adb shell bmgr transport com.google.android.gms/.backup.BackupTransportService > /dev/null 2>&1
