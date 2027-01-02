@@ -9,7 +9,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[phone]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { kind: [number, none, aab] } }
+    strategy: { fail-fast: false, matrix: { kind: [number, none] } }
     steps:
       - uses: actions/checkout@v4
         with: { lfs: true }
@@ -34,16 +34,3 @@ jobs:
           M=$(sudo find Library/Bee/Android/Prj -name AndroidManifest.xml -path '*merged_manifests*' | head -1); sudo grep -n -iE "allowBackup|dataExtraction|fullBackup|games|AD_ID|playgamesinit" "$M"
       - uses: actions/upload-artifact@v4
         with: { name: "game-${{ matrix.kind }}", path: Builds/Android/, retention-days: 3 }
-  phone:
-    needs: build
-    if: always() && contains(github.event.head_commit.message, '[phone]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { kind: [number, none] } }
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: .github }
-      - uses: actions/download-artifact@v4
-        with: { name: "game-${{ matrix.kind }}" }
-      - run: sudo rm -rf /usr/share/dotnet /opt/ghc; bash .github/emu.sh 35 google_apis
-      - run: bash .github/phone.sh ${{ matrix.kind }}

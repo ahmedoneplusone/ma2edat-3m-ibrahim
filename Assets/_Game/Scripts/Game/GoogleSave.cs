@@ -107,12 +107,12 @@ namespace Maeda
         internal static void Back()
         {
             if (!_started) return;
-            foreach (var p in Places) if (Clock() - p.since > LookAgain) p.look = true;
+            foreach (var p in Places) { if (Clock() - p.since > LookAgain) p.look = true; if (p.failed > 0) p.next = 0f; }
             if (HasGames && !_asking) Ask(false);
         }
 
         /// <summary>The game goes to the background: what is new goes out now. Java finishes it while this code is asleep.</summary>
-        internal static void Flush() { foreach (var p in Places) if (p.usable && !p.busy && p.kept < _change) Sync(p); }
+        internal static void Flush() { foreach (var p in Places) if (Free(p) && p.kept < _change) Sync(p); }
 
         /// <summary>
         /// Runs close once the progress as it is now, with the coins just paid for, is in every place that can be reached. A place
@@ -148,7 +148,7 @@ namespace Maeda
             foreach (var p in Places)
             {
                 if (p.busy && now - p.since > Patience) { _bridge.Leave(p.number); Missed(p); }
-                if (p.usable && !p.busy && now >= p.next && (p.look || p.kept < _change)) Sync(p);
+                if (Free(p) && now >= p.next && (p.look || p.kept < _change)) Sync(p);
             }
             for (int i = Closing.Count - 1; i >= 0; i--)
             {
@@ -157,6 +157,9 @@ namespace Maeda
                 Closing.RemoveAt(i); w.close();
             }
         }
+
+        /// <summary>Not while Google is being asked who plays: it may be somebody else now.</summary>
+        static bool Free(Place p) => p.usable && !p.busy && !(p.games && _asking);
 
         static bool Done(int change)
         {
@@ -216,6 +219,7 @@ namespace Maeda
                 Games.seen = ""; Games.kept = -1; Games.look = true;        // another drawer: nothing seen in it yet
             }
             Games.usable = his;
+            if (!his && Games.busy) { _bridge.Leave(Games.number); Games.busy = false; }
             if (his && !was) { Games.look = true; Games.next = 0f; }
             if (his != was || tapped) Turned?.Invoke();
         }

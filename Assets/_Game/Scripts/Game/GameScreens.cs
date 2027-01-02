@@ -504,7 +504,7 @@ namespace Maeda
                 Purchases.Restore(answer => StoreSaid(answer, answer == StoreAnswer.Done ? "c_back" : null, W / 2f, 286f, false));
             });
             // Android, not signed in: what he buys should follow him to a new phone
-            if (CloudSave.CanSignIn) KitButton(p, "blue", "b_google", 265f, 343f, 116f, 30f, () => CloudSave.Switch = true);
+            if (CloudSave.CanSignIn) KitButton(p, "blue", "b_google", 265f, 343f, 116f, 30f, () => { CloudSave.Switch = true; if (!CloudSave.CanSignIn) DrawCoins(false); });
             CoinNote(note ?? (CloudSave.CanSignIn ? "c_google" : "c_free"), note != null);
         }
 

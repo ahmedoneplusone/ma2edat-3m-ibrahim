@@ -17,7 +17,6 @@ namespace Maeda.EditorTools
             {
                 GameSetup.CreateMainScene();
                 ProjectSetup.ApplyProjectSettings();
-                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.X86_64;
                 PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Debug);
                 EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.development = false;
                 PlayerSettings.Android.useCustomKeystore = false;
