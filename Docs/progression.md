@@ -53,6 +53,28 @@ Measured on 1 January 2027 with the review bot playing whole careers, four of ea
 
 Before the change the first hand had bought everything by day 19 and never lost a day.
 
+## Coins for money, and for a video
+
+The market costs 10,800 coins in all, and a won day pays about 110 in the first week, 200 up to day 20 and 300 after it.
+Every day can be won without paying and without a video; bought coins only bring the market closer. The packs
+(`CoinStore.Packs`), set on 2 January 2027:
+
+| EGP | 10 | 20 | 30 | 50 | 100 |
+|---|---|---|---|---|---|
+| coins | 300 | 650 | 1,050 | 1,900 | 4,200 |
+| coins for one pound | 30 | 32.5 | 35 | 38 | 42 |
+| part of the whole market | 3% | 6% | 10% | 18% | 39% |
+
+The daily video pays one won day's coins a second time, so it is worth one day's work, once a real day. Measured with the
+review bot, a tap every 1.1 s, one career each, the video watched on every third day of the game and the pack bought on day 5:
+
+| | market bought out | days lost in 56 |
+|---|---|---|
+| nothing | day 45 | 3 |
+| the daily video | day 36 | 2 |
+| the video and the 50 EGP pack | day 31 | 1 |
+| the video and the 100 EGP pack | day 26 | 1 |
+
 ## Where the numbers come from
 
 Money days without a clock: the value of the day's menu at its poorest (5th percentile over 600 random menus) plus three
