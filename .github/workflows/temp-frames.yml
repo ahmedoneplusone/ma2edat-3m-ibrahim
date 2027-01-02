@@ -1,0 +1,16 @@
+name: TEMP frames in the log
+on:
+  push:
+    branches: [claude/backup-trial]
+permissions: { contents: read, actions: read }
+jobs:
+  frames:
+    if: contains(github.event.head_commit.message, '[frames]')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
+          N=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/53333708269/artifacts -q '.artifacts[]|select(.name|startswith("frames"))|.id' | head -1)
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/$N/zip > f.zip; unzip -q f.zip -d f; find f -name '*google*' -o -name 'coins.*' -o -name 'settings*'
+          for n in coins_google settings_google coins ipad_settings; do F=$(find f -name "$n.*" | head -1); [ -n "$F" ] || continue; convert "$F" -resize 1100x -quality 80 $n.jpg; echo "PICTURE $n.jpg"; base64 -w0 $n.jpg; echo; echo END; done
+        env: { GH_TOKEN: "${{ github.token }}" }
