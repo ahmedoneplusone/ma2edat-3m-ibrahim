@@ -108,6 +108,13 @@ Google says it is earned. They stay for a player who bought `maeda_no_ads`, sinc
 | Android's advertising id permission taken out of the app | in the code, `Editor/AdSetup.cs` |
 | The topics that are blocked, the same as for Save the Dates | on AdMob's website: the app > Blocking controls > Sensitive categories |
 
+**A report about an ad.** Apple asks every app with ads to let players report a bad one (review rule 2.5.18). «بلّغ عن إعلان» in the
+settings (`Game.ShowReport`) opens the player's mail app with a ready mail to `AdReport.Address`, or copies it for a phone
+without one. The mail carries the game's version, the phone's model and system, and the time, kind and Google code (ad response
+ID) of the last three ads and videos, which the phone keeps for this (`Game/AdReport.cs`). To block the ad, within 30 days:
+admob.google.com > Blocking controls > Ad review center > search by the ad response ID > open the ad > More > Block and report
+ad. Press **Enable** in the Ad review center once, before the release.
+
 The game is silent under an ad and takes its sound back after it (`Sound.Hush`): Google's ads leave the iPhone's audio
 session in a category that the ring switch silences.
 

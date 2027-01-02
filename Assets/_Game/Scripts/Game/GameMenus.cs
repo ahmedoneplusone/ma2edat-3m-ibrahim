@@ -452,12 +452,29 @@ namespace Maeda
             else
             {
                 // "no ads" stands here too, with the way to bring a purchase back beside it, until it is bought
-                bool offer = !Paid.NoAds; float wide = offer ? 138f : 160f, step = offer ? 146f : 184f, x = W / 2f + step * (offer ? 1.5f : 1f);
+                bool offer = !Paid.NoAds; float wide = offer ? 112f : 138f, step = offer ? 119f : 146f, x = W / 2f + step * (offer ? 2f : 1.5f);
                 if (offer) { KitButton(p, "green", "b_noads", x, 321f, wide, 38f, () => ShowCoins(() => ShowSettings())); x -= step; }
                 KitButton(p, "blue", "b_help", x, 321f, wide, 38f, () => ShowHelp(false, true));
                 KitButton(p, "blue", "b_recipes", x - step, 321f, wide, 38f, () => ShowBook(0, false, true));
-                KitButton(p, "orange", "b_privacy", x - step * 2f, 321f, wide, 38f, () => Application.OpenURL(PrivacyUrl));
+                KitButton(p, "orange", "b_report", x - step * 2f, 321f, wide, 38f, () => ShowReport());       // also with "no ads": the videos stay
+                KitButton(p, "orange", "b_privacy", x - step * 3f, 321f, wide, 38f, () => Application.OpenURL(PrivacyUrl));
             }
+        }
+
+        /// <summary>
+        /// «بلّغ عن إعلان»: the player's mail app opens with the report already written (AdReport), or he copies it. copied: the
+        /// line under the buttons says so.
+        /// </summary>
+        void ShowReport(bool copied = false)
+        {
+            var p = OpenSheet("report ad", "t_report", 540f, 246f, 212f, () => ShowSettings(), true, !copied);
+            Word(p, "rp_1", W / 2f, 134f, OPanelItem + 1, 500f);
+            Word(p, "rp_2", W / 2f, 161f, OPanelItem + 1, 500f);
+            Word(p, "rp_3", W / 2f, 182f, OPanelItem + 1, 500f);
+            Word(p, "rp_4", W / 2f, 208f, OPanelItem + 1, 500f);
+            KitButton(p, "green", "b_write", W / 2f + 98f, 252f, 180f, 42f, AdReport.Write);
+            KitButton(p, "blue", "b_copy", W / 2f - 98f, 252f, 180f, 42f, () => { AdReport.Copy(); ShowReport(true); });
+            Word(p, copied ? "rp_copied" : "rp_mail", W / 2f, 301f, OPanelItem + 1, 500f);
         }
 
         void KitSwitch(Transform p, float cx, float cy, Func<bool> get, Action<bool> set)

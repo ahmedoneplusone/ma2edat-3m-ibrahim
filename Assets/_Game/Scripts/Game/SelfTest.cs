@@ -75,6 +75,7 @@ namespace Maeda
                     && Game.TakePortion(Fill.Taameya, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Taameya) && left == 1);
                 Wipe(keys); CheckAds();
                 Wipe(keys); CheckDayAds();
+                CheckAdReport();
                 Wipe(keys); CheckCoinStore();
                 Wipe(keys); CheckPurchases();
                 Wipe(keys); CheckPaidOnTwoPhones();
@@ -404,6 +405,27 @@ namespace Maeda
                 Check("the videos' ids belong to the same app, " + (android ? "Android" : "iPhone"), AdIds.Video(android) != unit && AdIds.Video(android).Split('/')[0] == unit.Split('/')[0]);
                 Check("test ads until the store build, " + (android ? "Android" : "iPhone"), AdIds.Real(android) != app.StartsWith("ca-app-pub-3940256099942544", StringComparison.Ordinal));
             }
+        }
+
+        static void CheckAdReport()
+        {
+            var at = new DateTime(2027, 3, 10, 18, 5, 0, DateTimeKind.Utc);
+            string list = null;
+            for (int i = 1; i <= 5; i++) list = AdReport.Add(list, at.AddMinutes(i), i % 2 == 0 ? "video" : "full-screen ad", "code" + i);
+            Check("the last three ads are kept, newest first", list == "2027-03-10 18:10|full-screen ad|code5\n2027-03-10 18:09|video|code4\n2027-03-10 18:08|full-screen ad|code3", list);
+            Check("an ad that never opened is taken off again", AdReport.Drop(list) == "2027-03-10 18:09|video|code4\n2027-03-10 18:08|full-screen ad|code3" && AdReport.Drop("") == "" && AdReport.Drop(null) == "");
+            Check("a code cannot break the list", AdReport.Add(AdReport.Add("", at, "video", null), at, "video", "a\n|b\r") == "2027-03-10 18:05|video|ab\n2027-03-10 18:05|video|");
+
+            string body = AdReport.Body("السؤال؟", "سيبها", "اللعبة 1.0", "iPhone17,1, iOS 26.2", AdReport.Add(AdReport.Add("", at, "video", null), at.AddHours(1), "full-screen ad", "CLXyz-12_ab"));
+            Check("a report has the question, the game, the phone and every code", body.StartsWith("السؤال؟\n\n", StringComparison.Ordinal)
+                && body.Contains("\nGame: اللعبة 1.0\nPhone: iPhone17,1, iOS 26.2\n") && body.Contains("\n2027-03-10 19:05 UTC, full-screen ad, ad response ID:\nCLXyz-12_ab\n")
+                && body.Contains("\n2027-03-10 18:05 UTC, video, ad response ID:\n(Google gave none)\n") && AdReport.Body("", "", "", "", "").Contains("No ad has been shown"), body);
+
+            string link = AdReport.Link("reports@example.com", "Ad report: عم & ؟", body); int cut = link.IndexOf("&body=", StringComparison.Ordinal);
+            bool plain = true; foreach (char c in link) plain &= c < 128;       // iPhones refuse an address with letters that are not escaped
+            Check("the mail opens with the same words", plain && link.Length < 2000 && link.StartsWith("mailto:reports@example.com?subject=", StringComparison.Ordinal)
+                && Uri.UnescapeDataString(link.Substring(link.IndexOf('=') + 1, cut - link.IndexOf('=') - 1)) == "Ad report: عم & ؟"
+                && Uri.UnescapeDataString(link.Substring(cut + 6)).Replace("\r\n", "\n") == body, link);
         }
 
         static long _upgradeNow;

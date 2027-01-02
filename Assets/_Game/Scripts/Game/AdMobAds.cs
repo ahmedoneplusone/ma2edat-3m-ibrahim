@@ -78,24 +78,33 @@ namespace Maeda
             var ad = _ad;
             _ad = null;
             _showing = true;
-            void Over() => MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            void Over(bool seen) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 if (!_showing) return;                          // closed and failed can both come
+                if (!seen) AdReport.NotSeen();
                 _showing = false;
                 ad.Destroy();
                 closed?.Invoke();
             });
             ad.OnAdFullScreenContentOpened += opened;
-            ad.OnAdFullScreenContentClosed += Over;
+            ad.OnAdFullScreenContentClosed += () => Over(true);
             ad.OnAdFullScreenContentFailed += error =>
             {
                 Debug.Log("[Maeda] the ad did not open: " + error.GetMessage());
-                Over();
+                Over(false);
             };
             // somebody who turned the game's music and effects off does not want an ad to shout either
             MobileAds.SetApplicationMuted(!Sound.MusicOn && !Sound.SoundOn);
+            AdReport.Seen("full-screen ad", Code(ad.GetResponseInfo));
             try { ad.Show(); }
-            catch { _showing = false; throw; }                  // AdBreak goes on without it, and the next ad still loads
+            catch { _showing = false; AdReport.NotSeen(); throw; }      // AdBreak goes on without it, and the next ad still loads
+        }
+
+        /// <summary>Google's code for an ad, for a player's report about it (AdReport). An ad without one still shows.</summary>
+        internal static string Code(Func<ResponseInfo> info)
+        {
+            try { return info()?.GetResponseId() ?? ""; }
+            catch (Exception e) { Debug.LogWarning("[Maeda] no code for this ad: " + e.Message); return ""; }
         }
     }
 
@@ -151,23 +160,25 @@ namespace Maeda
             var ad = _ad;
             _ad = null;
             _showing = true;
-            void Over() => MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            void Over(bool seen) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 if (!_showing) return;                          // closed and failed can both come
+                if (!seen) AdReport.NotSeen();
                 _showing = false;
                 ad.Destroy();
                 closed?.Invoke();
             });
             ad.OnAdFullScreenContentOpened += opened;
-            ad.OnAdFullScreenContentClosed += Over;
+            ad.OnAdFullScreenContentClosed += () => Over(true);
             ad.OnAdFullScreenContentFailed += error =>
             {
                 Debug.Log("[Maeda] the video did not open: " + error.GetMessage());
-                Over();
+                Over(false);
             };
             MobileAds.SetApplicationMuted(!Sound.MusicOn && !Sound.SoundOn);
+            AdReport.Seen("video", AdMobAds.Code(ad.GetResponseInfo));
             try { ad.Show(_ => MobileAdsEventExecutor.ExecuteInUpdate(() => earned?.Invoke())); }
-            catch { _showing = false; throw; }
+            catch { _showing = false; AdReport.NotSeen(); throw; }
         }
     }
 }
