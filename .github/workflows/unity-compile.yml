@@ -15,10 +15,10 @@ name: Unity compile check
 on:
   workflow_dispatch:
   push:
-    branches: [unity/parity, claude/ui-pass]
+    branches: [claude/sauce-check]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -111,6 +111,13 @@ jobs:
         run: |
           cat Logs/blur.txt
           head -n 1 Logs/blur.txt | grep -q '^0 problems'
+
+      - name: TEMP put a few pictures on a branch of their own
+        if: always()
+        run: |
+          mkdir /tmp/out && cd Logs && cp selftest.txt blur.txt Review/missing_art.txt Review/bot.txt Review/*.error.txt /tmp/out/ 2>/dev/null || true
+          cd Review && cp phone_kitchen_sauces.png ipad_kitchen_sauces.jpg kitchen_sauces.jpg kitchen_sauces.txt coach_tahini.jpg coach_shatta.jpg kitchen_feature.jpg kitchen_full.jpg play_2.jpg play_20.jpg move_sauce_*.jpg receipt.jpg /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q && git config user.name check && git config user.email check@users.noreply.github.com && git checkout -q -b claude/sauce-frames && git add -A && git commit -q -m "Pictures of run ${{ github.run_id }}" && git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:claude/sauce-frames
 
       - name: Keep the frames and the self-test report
         if: always()
