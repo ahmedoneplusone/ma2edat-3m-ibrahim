@@ -19,7 +19,7 @@ namespace Maeda
         /// Where the reports go. Every player sees it, so it is the games' own address, never a private one. It is also drawn
         /// on the page (Kit/w_rp_mail): after a change run Tools/art/gen_report.py with the new one.
         /// </summary>
-        public const string Address = "";
+        public const string Address = "reports@example.com";
 
         /// <summary>The game's name in a report.</summary>
         const string GameName = "مائدة عم إبراهيم";

@@ -15,7 +15,7 @@ name: Unity compile check
 on:
   workflow_dispatch:
   push:
-    branches: [unity/parity, claude/ui-pass]
+    branches: [unity/parity, claude/ui-pass, claude/report-ad]
 
 permissions:
   contents: read
@@ -111,6 +111,13 @@ jobs:
         run: |
           cat Logs/blur.txt
           head -n 1 Logs/blur.txt | grep -q '^0 problems'
+
+      - name: TEMP pictures into the log
+        if: always()
+        run: |
+          for f in settings settings_paid report_ad report_copied ipad_report_ad; do echo "PIC $f.jpg"; base64 -w 4000 "Logs/Review/$f.jpg"; echo ENDPIC; cat "Logs/Review/$f.txt"; done
+          grep -iE "report|an ad |mail" Logs/selftest.txt | head -20
+          grep "report ad" Logs/blur.txt | head
 
       - name: Keep the frames and the self-test report
         if: always()
