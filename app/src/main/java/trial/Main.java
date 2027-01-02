@@ -23,6 +23,11 @@ public class Main extends Activity {
                 MaedaBackup.write(false, 3, "{\"a\":5}", "l", 1); want("phone: and then the joined one is kept", "3|kept|*");
                 MaedaBackup.sync(false, 4, "x", "{\"a\":5}", "l", 1); want("phone: the same copy is not written again", "4|kept|*");
                 break;
+            case "daily1": getSharedPreferences("trial.maeda.v2.playerprefs", 0).edit().putInt("maeda.coins", 4321).putString("maeda.paid", "GPA-1:1050").commit(); getSharedPreferences("other", 0).edit().putInt("x", 1).commit();
+                new java.io.FileOutputStream(new java.io.File(getNoBackupFilesDir(), "maeda-install")).close(); check("daily: a save is written", true); break;
+            case "daily2": android.content.SharedPreferences p = getSharedPreferences("trial.maeda.v2.playerprefs", 0);
+                check("daily: the save is back before the first start", p.getInt("maeda.coins", 0) == 4321 && "GPA-1:1050".equals(p.getString("maeda.paid", "")));
+                check("daily: and nothing else came with it", getSharedPreferences("other", 0).getInt("x", 0) == 0); check("daily: the install's mark did not come, so it gets a name of its own", !new java.io.File(getNoBackupFilesDir(), "maeda-install").exists()); break;
             case "phone2": MaedaBackup.sync(false, 1, "", "{\"new\":1}", "l", 1); want("phone: after the reinstall the old copy is there", "1|found|{\"a\":5}", "1|open|"); break;
         }
     }

@@ -29,6 +29,7 @@ jobs:
           go trial.maeda.noid signin; adb logcat -d | grep -iE "PlayGames|games.v2|GamesSdk|APP_ID" | cut -c32-250 | head -20
           go trial.maeda phone1; adb uninstall trial.maeda; adb install $W; go trial.maeda phone2
           adb shell bmgr list transports; adb shell dumpsys backup | head -40
+          adb shell bmgr transport com.android.localtransport/.LocalTransport; adb shell settings put secure backup_local_transport_parameters is_encrypted=true; go trial.maeda daily1; adb shell input keyevent HOME; adb shell bmgr backupnow trial.maeda | tail -4; adb uninstall trial.maeda; adb install $W; go trial.maeda daily2
           go trial.maeda tap; adb exec-out screencap -p > tap.png; ls -la tap.png; python3 -c "
           pass" ; command -v convert > /dev/null || (sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null 2>&1); convert tap.png -resize 500x tap.jpg; echo PICTURE tap.jpg; base64 -w0 tap.jpg; echo; echo END
   phone:
