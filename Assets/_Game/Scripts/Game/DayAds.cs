@@ -6,7 +6,8 @@ namespace Maeda
     /// <summary>
     /// The one full-screen ad: after a finished day, won or lost, on the way from its result card to the next day, home or
     /// the market (Game.LeaveDay). Never during a day, never over the result card or عم إبراهيم's words, none on an
-    /// instant retry, none in the challenges, and none at all in a new player's first three days. It follows the same idea
+    /// instant retry, none in the challenges, none after a day in which the player chose to watch a video, none at all in a
+    /// new player's first three days, and never again for one who bought "no ads" (Paid.NoAds). It follows the same idea
     /// as «الحق التمر!». The ads are Google AdMob's (AdMobAds, with its ids in AdIds). With no ad waiting (no internet, or
     /// Google had none that is clean enough) nothing is shown and play simply continues.
     /// </summary>
@@ -35,16 +36,20 @@ namespace Maeda
         /// <summary>May an ad follow this day? unlocked is the newest open day, so a player who goes back to day 1 is not new again.</summary>
         internal static bool Due(int day, int unlocked) => Mathf.Max(day, unlocked - 1) >= FirstDay;
 
+        /// <summary>The same, for this player: he may have bought "no ads", or have watched a video in this day already.</summary>
+        internal static bool Allowed(int day, int unlocked, bool watched) => !Paid.NoAds && !watched && Due(day, unlocked);
+
         public static bool Ready => Provider != null && Provider.Ready;
 
         /// <summary>
-        /// Every frame. The ads start only once the player is at the first day that can have one, and not in the middle of a
-        /// day; until then the game never talks to Google. The Editor has none.
+        /// Every frame. The ads and the videos start only once the player is at the first day that can have one, and not in
+        /// the middle of a day; until then the game never talks to Google. The Editor has none. A player with "no ads" keeps
+        /// the videos, and no ad is loaded for him.
         /// </summary>
         public static void Tick(int unlocked, bool playing)
         {
             if (!_started && !playing && unlocked >= FirstDay) Start();
-            Provider?.Tick();
+            if (!Paid.NoAds) Provider?.Tick();
         }
 
         static void Start()
@@ -57,6 +62,7 @@ namespace Maeda
                 var admob = new AdMobAds();
                 admob.Init();
                 Provider = admob;
+                Ads.Provider = new AdMobVideos(admob);
             }
             catch (Exception e) { Debug.LogWarning("[Maeda] ads off: " + e.Message); }
         }

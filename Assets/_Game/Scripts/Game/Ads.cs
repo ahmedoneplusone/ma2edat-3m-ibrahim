@@ -4,86 +4,89 @@ using UnityEngine;
 namespace Maeda
 {
     /// <summary>
-    /// Rewarded ads only (the full-screen ad between days is DayAds): the player chooses to watch a short video for a reward (an extra minute after running out of
-    /// time, or double the coins after a win). Offers remain unavailable until a provider is configured.
-    ///
-    /// To plug in a network later (LevelPlay or AdMob): write a class implementing <see cref="IRewardedProvider"/> that
-    /// loads and shows the network's rewarded ad, and set <c>Ads.Provider</c> to it at start-up. Nothing else changes.
+    /// The videos a player may choose to watch for something (the full-screen ad between days is DayAds): one more minute for
+    /// a day that was lost, or a won day's coins doubled, once a day (Ahmed, 2 January 2027). The button says what the video
+    /// gives before it starts, it is only there while a video is waiting, and nothing is ever taken for not watching. They
+    /// stay for a player who bought "no ads", because he is the one who asks for them.
     /// </summary>
     public static class Ads
     {
         public interface IRewardedProvider
         {
-            /// <summary>An ad is loaded and can be shown now.</summary>
+            /// <summary>A video is loaded and can be shown now.</summary>
             bool Ready { get; }
-            /// <summary>Shows the ad; calls done(true) only if the player watched it to the end.</summary>
-            void Show(string placement, Action<bool> done);
+            /// <summary>opened: it covers the game now. earned: the reward is his. closed: it is gone, or it never came up.</summary>
+            void Show(string placement, Action opened, Action earned, Action closed);
+            /// <summary>Every frame: load the next one when it is time.</summary>
+            void Tick();
         }
 
         /// <summary>The ad network, or null while none is configured.</summary>
         public static IRewardedProvider Provider;
 
-        public static bool Configured => Provider != null;
-
-        /// <summary>Whether a real rewarded ad is available for the player to choose.</summary>
-        public static bool RewardedReady => Provider != null && Provider.Ready;
+        /// <summary>Whether a video is waiting for the player to choose it.</summary>
+        public static bool RewardedReady => Provider != null && _now == null && Provider.Ready;
 
         /// <summary>Placements, named so the ad network's dashboard can tell them apart.</summary>
         public const string ExtraMinute = "extra_minute", DoubleCoins = "double_coins";
 
-        static bool _showing;
+        // play mode in the Editor keeps static fields from the last run
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() { Provider = null; _now = null; }
 
-        /// <summary>Plays a rewarded ad for <paramref name="placement"/>; <paramref name="rewarded"/> runs only if the player earned the reward.</summary>
-        public static void ShowRewarded(string placement, Action rewarded, Action skipped = null)
+        sealed class Showing
         {
-            if (_showing) return;
-            if (!RewardedReady) { skipped?.Invoke(); return; }
-            Diagnostics.Breadcrumb("ad " + placement);
-            if (Provider != null)
+            public Action earned;
+            public Action<bool> over;
+            public bool opened, paid, closed, done;
+            public float t;
+        }
+        static Showing _now;
+
+        /// <summary>A video is on its way, on the screen, or just closed: the game under it waits.</summary>
+        public static bool Busy => _now != null;
+
+        /// <summary>A moment for the reward to arrive after the video has closed: the two come from Google one after the other.</summary>
+        internal const float Late = .6f;
+
+        /// <summary>
+        /// Plays a video. earned runs once, the moment the reward is the player's, for what has to be saved; over runs once
+        /// when the video is gone, and says whether it was earned.
+        /// </summary>
+        public static void ShowRewarded(string placement, Action earned, Action<bool> over)
+        {
+            if (_now != null) return;
+            if (!RewardedReady) { over?.Invoke(false); return; }
+            Diagnostics.Breadcrumb("video " + placement);
+            var it = _now = new Showing { earned = earned, over = over };
+            Sound.Hush(true);
+            try
             {
-                _showing = true;
-                Provider.Show(placement, ok =>
+                Provider.Show(placement, () => it.opened = true, () =>
                 {
-                    _showing = false;
-                    if (ok) rewarded?.Invoke(); else skipped?.Invoke();
-                });
-                return;
+                    if (it.paid) return;            // a repeated callback must not pay out twice
+                    it.paid = true;
+                    it.earned?.Invoke();
+                }, () => { it.closed = true; it.t = 0f; });
             }
-            skipped?.Invoke();
+            catch (Exception e) { Debug.LogWarning("[Maeda] video failed: " + e.Message); it.closed = true; it.t = Late; }
         }
 
-        /// <summary>A dark screen with a countdown, standing in for the video in the Editor and development builds.</summary>
-        sealed class StandIn : MonoBehaviour
+        /// <summary>
+        /// Every frame; tapped: the game itself was touched, which cannot happen under a video. The game always goes on: a
+        /// video that fails, or never comes up, only costs a moment, and the offer is still there.
+        /// </summary>
+        public static void Tick(float dt, bool tapped)
         {
-            Action _done;
-            float _t;
-            GUIStyle _style;
-
-            public static void Play(Action done)
-            {
-                var go = new GameObject("AdStandIn");
-                var s = go.AddComponent<StandIn>();
-                s._done = done;
-                s._t = 1.5f;
-            }
-
-            void Update()
-            {
-                _t -= Time.unscaledDeltaTime;
-                if (_t > 0f) return;
-                var d = _done;
-                Destroy(gameObject);
-                d?.Invoke();
-            }
-
-            void OnGUI()
-            {
-                if (_style == null) _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Screen.height / 14 };
-                GUI.color = new Color(0f, 0f, 0f, 0.85f);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(0, 0, Screen.width, Screen.height), $"AD ({Mathf.CeilToInt(_t)})", _style);
-            }
+            Provider?.Tick();
+            var it = _now;
+            if (it == null) return;
+            it.t += Mathf.Min(dt, .1f);             // the first frame after the video counts as one frame, not as the whole video
+            if (!it.closed) it.closed = it.opened ? tapped : it.t > AdBreak.GiveUp;
+            if (!it.closed || (!it.paid && it.opened && it.t < Late)) return;
+            _now = null;
+            Sound.Hush(false);
+            it.over?.Invoke(it.paid);
         }
     }
 }

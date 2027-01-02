@@ -39,6 +39,9 @@ namespace Maeda
         /// </summary>
         static bool AutoPlay => Environment.GetEnvironmentVariable("MAEDA_AUTOPLAY") == "1";
 
+        /// <summary>Set by a check that plays with Unity's pretend store; otherwise a batch run has no store.</summary>
+        internal static bool StoreCheck;
+
         /// <summary>
         /// Writes every log line and exception to a file in the app's own container, so the harness can copy it out
         /// with simctl instead of depending on the device log, which came back empty.
@@ -2995,7 +2998,7 @@ namespace Maeda
         int _weeklyCreditedWeek, _weeklyCredited;
         bool _dailyFastBonus, _weeklyPrizeEarned;
         bool _homeActive, _marketFromHome;
-        bool _extraUsed;
+        bool _extraUsed, _watched;       // the extra minute was had today; a video was watched in this day
         float _endAt = -1f;
 
         /// <summary>
@@ -3047,7 +3050,7 @@ namespace Maeda
             StopSpeech();
             ClearCustomers();
             _cook.enabled = _robe.enabled = _ladleFront.enabled = true; _streak = 0; _lastServe = -99f; _upsetUntil = -1f; _dishes = _likes = 0; _broken = _bonus = false; if (_stamp != null) Kill(_stamp.gameObject);
-            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = false; _endAt = -1f;
+            _fed = 0; _angry = 0; _coins = 0; _bankedCoins = 0; _perfect = 0; _wasted = 0; _tips = 0; _lastBurnFill = 0; _missedTea = 0; _serviceTime = 0f; _sales.Clear(); _dailyFastBonus = false; _weeklyPrizeEarned = false; _weeklyCreditedWeek = int.MinValue; _weeklyCredited = 0; _extraUsed = _watched = false; _endAt = -1f;
             _timeLeft = _variant == PlayVariant.Rush ? 60f : _def.clock;
             _audioWave = 1;
             _shiftStarted = false;
@@ -3183,6 +3186,7 @@ namespace Maeda
             WatchMode();
             CloudSave.Tick();
             DayAds.Tick(Save.Unlocked, _mode == Mode.Playing);
+            Ads.Tick(Time.unscaledDeltaTime, JustPressed);
             TickCountdown();
             if (_mode != Mode.Playing) return;
             Step(Mathf.Min(Time.deltaTime, 0.1f));
@@ -4131,7 +4135,7 @@ namespace Maeda
         /// Leaves the result card of a finished day. This is the only way out that may pass an ad (DayAds has the rule); the
         /// retry button does not come through here.
         /// </summary>
-        void LeaveDay(Action change) => Go(change, DayAds.Due(_level, Save.Unlocked));
+        void LeaveDay(Action change) => Go(change, DayAds.Allowed(_level, Save.Unlocked, _watched));
 
         /// <summary>Did a finger or the mouse go down on the game itself this frame?</summary>
         static bool JustPressed => (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
@@ -4473,6 +4477,7 @@ namespace Maeda
         {
             if (paused) { EndVolumeDrag(); CloudSave.Push(); }
             if (paused && _mode == Mode.Playing) Pause();
+            if (!paused) Purchases.Refresh();       // the internet may be back, and a purchase with it
         }
 
         // ---------------------------------------------------------------- camera and setup
@@ -4555,6 +4560,8 @@ namespace Maeda
             Diagnostics.Start();
             CloudSave.Changed += () => { if (_mode == Mode.Map && _panel == null && _mapRoot != null && _mapRoot.gameObject.activeSelf) { if (_homeActive) ShowHome(); else ShowMap(); } };
             CloudSave.Start();
+            Purchases.Changed += StoreChanged;
+            if (Application.isPlaying && (!Application.isBatchMode || StoreCheck) && !AutoPlay) Purchases.Start();      // not while the cloud check walks the menus
             _hood = LevelDef.HoodOf(Save.Unlocked);        // the map opens on the neighbourhood being played
             Extras.TaskCompleted += TaskToast;
             Extras.AchievementReached += AchToast;

@@ -53,7 +53,7 @@ namespace Maeda
                 Sound.Play("button", ClickVolume);
                 Fx.Pop(face.transform, -.06f, .12f); if (label != null) Fx.Pop(label.transform, -.06f, .12f);
                 tap();
-            }, null, 4);
+            }, () => face != null, 4);      // a button that was taken off a sheet no longer answers
             return face;
         }
 
@@ -451,9 +451,12 @@ namespace Maeda
             }
             else
             {
-                KitButton(p, "blue", "b_help", 606f, 321f, 160f, 38f, () => ShowHelp(false, true));
-                KitButton(p, "blue", "b_recipes", W / 2f, 321f, 160f, 38f, () => ShowBook(0, false, true));
-                KitButton(p, "orange", "b_privacy", 238f, 321f, 160f, 38f, () => Application.OpenURL(PrivacyUrl));
+                // "no ads" stands here too, with the way to bring a purchase back beside it, until it is bought
+                bool offer = !Paid.NoAds; float wide = offer ? 138f : 160f, step = offer ? 146f : 184f, x = W / 2f + step * (offer ? 1.5f : 1f);
+                if (offer) { KitButton(p, "green", "b_noads", x, 321f, wide, 38f, () => ShowCoins(() => ShowSettings())); x -= step; }
+                KitButton(p, "blue", "b_help", x, 321f, wide, 38f, () => ShowHelp(false, true));
+                KitButton(p, "blue", "b_recipes", x - step, 321f, wide, 38f, () => ShowBook(0, false, true));
+                KitButton(p, "orange", "b_privacy", x - step * 2f, 321f, wide, 38f, () => Application.OpenURL(PrivacyUrl));
             }
         }
 

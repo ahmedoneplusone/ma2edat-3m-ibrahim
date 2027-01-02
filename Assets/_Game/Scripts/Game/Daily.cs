@@ -31,6 +31,18 @@ namespace Maeda
             return true;
         }
 
+        /// <summary>The video that doubles a won day's coins is there once a day.</summary>
+        public static bool DoubleWaiting => PlayerPrefs.GetInt("maeda.daily.double", int.MinValue) != Today;
+        /// <summary>Pays the won day's coins a second time, and not again today. Saved together, so closing the game neither loses nor repeats it.</summary>
+        public static bool TakeDouble(int earned)
+        {
+            if (!DoubleWaiting || earned <= 0) return false;
+            PlayerPrefs.SetInt("maeda.daily.double", Today);
+            Save.Coins += earned;           // saves and marks the cloud copy
+            Diagnostics.Breadcrumb("double coins");
+            return true;
+        }
+
         static int Streak => PlayerPrefs.GetInt("maeda.daily.streak", 0);
         static int LastClaim => PlayerPrefs.GetInt("maeda.daily.last", -999);
 
@@ -167,6 +179,7 @@ namespace Maeda
         static partial void TrackDaily()
         {
             CloudSave.Track("maeda.daily.fast", CloudSave.Rule.Latest);
+            CloudSave.Track("maeda.daily.double", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.daily.streak", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.daily.last", CloudSave.Rule.Latest);
             CloudSave.Track("maeda.task.day", CloudSave.Rule.Latest);

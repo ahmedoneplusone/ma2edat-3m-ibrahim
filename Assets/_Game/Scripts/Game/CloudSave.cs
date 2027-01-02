@@ -35,7 +35,8 @@ namespace Maeda
             if (_registered) return;
             _registered = true;
             Track("maeda.unlocked", Rule.Max);
-            Track("maeda.coins", Rule.Latest);
+            Track("maeda.coins", Rule.Latest);      // with what was paid for added back in Paid.Merge
+            Track(Paid.NoAdsKey, Rule.Max);
             Track("maeda.expanded", Rule.Latest);
             Track("maeda.best.endless", Rule.Max);
             Track("maeda.best.rush", Rule.Max);
@@ -70,6 +71,7 @@ namespace Maeda
             public long t;
             public string[] k;
             public int[] v;
+            public string paid;     // every coin pack ever bought (Paid); not there in snapshots from before 0.8.6
         }
 
         static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -94,7 +96,7 @@ namespace Maeda
                 keys.Add(kv.Key);
                 vals.Add(PlayerPrefs.GetInt(kv.Key));
             }
-            return JsonUtility.ToJson(new Snap { t = LocalStamp, k = keys.ToArray(), v = vals.ToArray() });
+            return JsonUtility.ToJson(new Snap { t = LocalStamp, k = keys.ToArray(), v = vals.ToArray(), paid = PlayerPrefs.GetString(Paid.List, "") });
         }
 
         /// <summary>Folds a cloud snapshot into the local progress; true if anything local changed.</summary>
@@ -107,6 +109,7 @@ namespace Maeda
             RegisterAll();
             bool cloudNewer = s.t > LocalStamp;
             bool changed = false;
+            int walletHere = PlayerPrefs.GetInt(Paid.Coins, 0), wallet = Array.IndexOf(s.k, Paid.Coins), walletThere = wallet < 0 ? 0 : s.v[wallet];
             for (int i = 0; i < s.k.Length; i++)
             {
                 if (!_keys.TryGetValue(s.k[i], out var rule)) continue;
@@ -118,6 +121,7 @@ namespace Maeda
                     changed = true;
                 }
             }
+            changed |= Paid.Merge(s.paid, cloudNewer, walletHere, walletThere);
             if (cloudNewer) PlayerPrefs.SetString(StampKey, s.t.ToString());
             if (changed) PlayerPrefs.Save();
             Diagnostics.Breadcrumb("cloud merge " + (changed ? "changed" : "same"));

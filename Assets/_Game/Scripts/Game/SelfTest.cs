@@ -24,7 +24,7 @@ namespace Maeda
         static List<string> Keys()
         {
             CloudSave.RegisterAll();
-            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled", "maeda.volume.music", "maeda.volume.voice", "maeda.volume.effects", "maeda.volume.street" };
+            var k = new List<string>(CloudSave._keys.Keys) { "maeda.cloud.stamp", "maeda.life.serve", "maeda.life.combo", "maeda.life.tea", "maeda.life.cheese", "maeda.life.streak", "maeda.sound", "maeda.voice", "maeda.street", "maeda.battery", "maeda.cloud.enabled", "maeda.volume.music", "maeda.volume.voice", "maeda.volume.effects", "maeda.volume.street", Paid.List };
             return k;
         }
 
@@ -57,10 +57,6 @@ namespace Maeda
                 Check("egg sandwich comes plain or with tahini", LevelDef.Code("eggs").Same(Item.Half(Fill.Egg)) && LevelDef.Code("eggs").Price() == 9
                     && LevelDef.Code("eggsA").Price() == 11 && !LevelDef.Code("eggs").Dress(Topping.Shatta) && !LevelDef.Code("eggs").Dress(Topping.Tomato));
                 Check("a pan empties into its big dish until the dish is full", Game.Collected(3, 0) == 3 && Game.Collected(4, 6) == 2 && Game.Collected(2, 8) == 0);
-                int coinsBefore = Save.Coins, answers = 0; CoinStore.Provider = null;
-                CoinStore.Buy(150, ok => { if (!ok) answers++; });
-                Check("no coins without a shop", answers == 1 && Save.Coins == coinsBefore && !CoinStore.Ready);
-                foreach (int pack in CoinStore.Packs) Check("coin pack price " + pack, Game.Load("Kit/w_pr_" + pack) != null);
                 Check("do not stack eggs or serve falafel without bread", Game.TakePortion(Fill.Egg, eggs, true, true, ref left) == null
                     && Game.TakePortion(Fill.Taameya, null, true, true, ref left) == null && left == 2);
                 Check("mixes and ful with egg need a matching order",
@@ -77,8 +73,12 @@ namespace Maeda
                     && Game.MixAnswers(LevelDef.Code("mixT"), LevelDef.Code("mixLT")) && !Game.MixAnswers(LevelDef.Code("mixT"), LevelDef.Code("mix")));
                 Check("ful and falafel work in either order", Game.CanAddFilling(Item.Half(Fill.Taameya), Fill.Foul)
                     && Game.TakePortion(Fill.Taameya, Item.Half(Fill.Foul), true, true, ref left)?.fills == (Fill.Foul | Fill.Taameya) && left == 1);
-                CheckAds();
-                CheckDayAds();
+                Wipe(keys); CheckAds();
+                Wipe(keys); CheckDayAds();
+                Wipe(keys); CheckCoinStore();
+                Wipe(keys); CheckPurchases();
+                Wipe(keys); CheckPaidOnTwoPhones();
+                Wipe(keys);
                 CheckOrders();
                 CheckCustomerCanvas();
                 Check("guided charity and driver lessons target the second arrival",
@@ -114,7 +114,7 @@ namespace Maeda
                 foreach (var kv in saved)
                 {
                     if (!kv.Value.has) continue;
-                    if (kv.Key == "maeda.cloud.stamp") PlayerPrefs.SetString(kv.Key, kv.Value.s);
+                    if (kv.Key == "maeda.cloud.stamp" || kv.Key == Paid.List) PlayerPrefs.SetString(kv.Key, kv.Value.s);
                     else PlayerPrefs.SetInt(kv.Key, kv.Value.i);
                 }
                 PlayerPrefs.Save();
@@ -125,16 +125,209 @@ namespace Maeda
 
         static void CheckAds()
         {
-            var provider = Ads.Provider;
+            var provider = Ads.Provider; bool quiet = AudioListener.pause;
             try
             {
+                const float dt = 1f / 30f;
+                int earned = 0, over = 0; bool got = false;
+                FakeVideo Play(bool broken = false)
+                {
+                    var video = new FakeVideo { broken = broken }; Ads.Provider = video; earned = over = 0; got = false;
+                    Ads.ShowRewarded(Ads.DoubleCoins, () => earned++, ok => { over++; got = ok; });
+                    return video;
+                }
+                void Run(float seconds, bool tapped = false) { for (float t = 0f; t < seconds; t += dt) Ads.Tick(dt, tapped); }
+
                 Ads.Provider = null;
-                bool rewarded = false, skipped = false;
-                Check("rewarded ads hidden without a provider", !Ads.RewardedReady);
-                Ads.ShowRewarded(Ads.DoubleCoins, () => rewarded = true, () => skipped = true);
-                Check("missing ad cannot grant a reward", !rewarded && skipped);
+                Check("videos hidden without a provider", !Ads.RewardedReady);
+                Ads.ShowRewarded(Ads.DoubleCoins, () => earned++, ok => { over++; got = ok; });
+                Check("a missing video cannot grant a reward", earned == 0 && over == 1 && !got && !Ads.Busy);
+
+                var v = Play(); v.opened(); Run(40f);
+                Check("the game waits in silence under a video", over == 0 && Ads.Busy && !Ads.RewardedReady && AudioListener.pause);
+                v.earned();
+                Check("the reward is his the moment it is earned", earned == 1 && over == 0);
+                v.earned(); v.closed(); Run(dt);
+                Check("one video, one reward, and the game goes on with sound", earned == 1 && over == 1 && got && !Ads.Busy && !AudioListener.pause);
+                v.earned(); v.closed(); Run(2f);
+                Check("nothing that comes after it counts again", earned == 1 && over == 1);
+
+                v = Play(); v.opened(); v.closed(); Run(2f);
+                Check("a video closed early gives nothing, and can be offered again", earned == 0 && over == 1 && !got && Ads.RewardedReady);
+                v = Play(); v.opened(); v.closed(); Run(.2f); v.earned(); Run(1f);
+                Check("a reward a moment after the closing still counts", earned == 1 && over == 1 && got);
+                Play(true); Run(1f);
+                Check("a video that fails gives nothing and stops nothing", earned == 0 && over == 1 && !got && !AudioListener.pause);
+                Play(); Run(AdBreak.GiveUp - .5f);
+                Check("a video gets its time to come up", over == 0);
+                Run(1f);
+                Check("a video that never comes up is given up", over == 1 && !got && !AudioListener.pause);
+                v = Play(); v.opened(); v.earned(); Run(1f); Run(dt, true);
+                Check("a tap gets past a video that closed without a word, and its reward stays", over == 1 && got && earned == 1);
+
+                Extras.TodayOverride = 400; Save.Coins = 100;
+                Check("double coins once a day", Extras.DoubleWaiting && Extras.TakeDouble(63) && Save.Coins == 163 && !Extras.DoubleWaiting && !Extras.TakeDouble(63) && Save.Coins == 163);
+                Extras.TodayOverride = 401;
+                Check("and again the next day", Extras.DoubleWaiting && !Extras.TakeDouble(0) && Extras.DoubleWaiting && Extras.TakeDouble(20) && Save.Coins == 183);
             }
-            finally { Ads.Provider = provider; }
+            finally { Extras.TodayOverride = null; Ads.Provider = provider; AudioListener.pause = quiet; }
+        }
+
+        /// <summary>A stand-in for the video network that does only what it is told.</summary>
+        sealed class FakeVideo : Ads.IRewardedProvider
+        {
+            public bool broken;
+            public Action opened, earned, closed;
+            public bool Ready => true;
+            public void Show(string placement, Action open, Action earn, Action close)
+            {
+                opened = open; earned = earn; closed = close;
+                if (broken) throw new InvalidOperationException("no video");
+            }
+            public void Tick() { }
+        }
+
+        static void CheckCoinStore()
+        {
+            // Ahmed's prices, 2 January 2027
+            decimal[] pounds = { 10m, 20m, 30m, 50m, 100m };
+            int market = 0; foreach (var d in Upgrades.All) foreach (int price in d.prices) market += price;
+            Check("no ads costs 19.99 pounds", CoinStore.NoAdsPounds == 19.99m);
+            for (int i = 0; i < CoinStore.Packs.Length; i++)
+            {
+                var pack = CoinStore.Packs[i];
+                Check("pack price " + pack.id, Array.IndexOf(pounds, pack.pounds) >= 0);
+                Check("product name fits both stores " + pack.id, System.Text.RegularExpressions.Regex.IsMatch(pack.id, "^[a-z0-9][a-z0-9_.]*$") && Array.FindAll(CoinStore.Packs, p => p.id == pack.id).Length == 1 && CoinStore.Sells(pack.id));
+                if (i == 0) continue;
+                var less = CoinStore.Packs[i - 1];
+                Check("a bigger pack gives more for a pound " + pack.id, pack.pounds > less.pounds && pack.coins / pack.pounds > less.coins / less.pounds);
+            }
+            Check("no pack buys half the market", CoinStore.Packs[CoinStore.Packs.Length - 1].coins * 2 < market, market.ToString());
+            Check("prices as the store writes them", CoinStore.Amount(19.99m) == "19.99" && CoinStore.Amount(10.00m) == "10" && CoinStore.Amount(9.9m) == "9.90" && CoinStore.Amount(1.25m) == "1.25" && CoinStore.Amount(.125m) == "0.125");
+            try
+            {
+                Purchases.PriceForTests = id => null;
+                bool shown = CoinStore.Price("maeda_coins_1", out string amount, out string currency);
+                Check("without a store a test build shows the planned pounds", shown == CoinStore.Planned && amount == "10" && currency == "EGP" && CoinStore.OnSale.Count == CoinStore.Packs.Length && !Purchases.Answered);
+                Purchases.PriceForTests = id => id == "maeda_coins_2" ? ((decimal, string)?)null : (.29m, "USD");
+                Check("the store's own price wins, in its own currency", CoinStore.Price("maeda_coins_1", out amount, out currency) && amount == "0.29" && currency == "USD");
+                Check("a pack the store does not have is left out", CoinStore.OnSale.Count == CoinStore.Packs.Length - 1 && !CoinStore.OnSale.Exists(p => p.id == "maeda_coins_2"));
+            }
+            finally { Purchases.PriceForTests = null; }
+            foreach (string word in new[] { "na_title", "na_what", "na_have", "b_noads", "b_restore", "b_off", "c_ask", "c_wait", "c_fail", "c_off", "c_none", "c_back", "c_thanks", "c_free", "c_soon", "c_best", "t_coins" })
+                Check("coin store word " + word, Game.Load("Kit/w_" + word) != null);
+            for (char c = 'A'; c <= 'Z'; c++) Check("currency letter " + c, Game.Load("Kit/cur_" + c) != null);
+            Check("coin store pictures", Game.Load("Kit/cur_EGP") != null && Game.Load("Kit/no_ads") != null);
+        }
+
+        static void CheckPurchases()
+        {
+            int closed = 0; StoreAnswer? said = null; int told = 0;
+            void Close() => closed++;
+            void Hear(StoreAnswer a) { said = a; told++; }
+            var one = CoinStore.Packs[0]; var two = CoinStore.Packs[CoinStore.Packs.Length - 1];
+            Save.Coins = 50;
+
+            Purchases.WaitFor(one.id, Hear);
+            Purchases.Arrived(new[] { one.id }, "t1", Close);
+            Check("a paid pack is in the wallet, and then closed at the store", Save.Coins == 50 + one.coins && closed == 1 && said == StoreAnswer.Done && told == 1);
+            Purchases.Arrived(new[] { one.id }, "t1", Close);
+            Check("the same purchase handed over again pays nothing more, and is closed", Save.Coins == 50 + one.coins && closed == 2 && told == 1);
+            Purchases.Arrived(new[] { one.id }, "t2", Close);
+            Check("the same pack bought again pays again", Save.Coins == 50 + 2 * one.coins && closed == 3);
+
+            // the app is killed after the coins were saved and before the store heard: the store asks again at the next start
+            closed = 0; bool killed = false;
+            try { Purchases.Arrived(new[] { two.id }, "t3", () => throw new OperationCanceledException()); } catch (OperationCanceledException) { killed = true; }
+            int wallet = Save.Coins;
+            Purchases.Arrived(new[] { two.id }, "t3", Close);
+            Check("closing the app in the middle neither loses nor doubles the coins", killed && wallet == 50 + 2 * one.coins + two.coins && Save.Coins == wallet && closed == 1);
+
+            closed = 0; told = 0;
+            Purchases.Arrived(new[] { "coins_gone" }, "t4", Close);
+            Check("something the game does not sell is not closed, so the store gives the money back", closed == 0 && Save.Coins == wallet);
+
+            // a parent approves an old purchase while another one is being paid
+            Purchases.WaitFor(two.id, Hear);
+            Purchases.Arrived(new[] { one.id }, "t5", Close);
+            Check("a late purchase does not answer for another tap", told == 0 && Save.Coins == wallet + one.coins);
+            int alone = 0; void Alone(bool arrived) { if (arrived) alone++; }
+            Purchases.Changed += Alone;
+            Purchases.Arrived(new[] { one.id }, "t7", Close); int byItself = alone;
+            Purchases.Arrived(new[] { one.id }, "t7", Close);
+            Purchases.Arrived(new[] { two.id }, "t8", Close);
+            Purchases.Changed -= Alone;
+            Check("a purchase says thanks once: by the tap that waits for it, or by itself", byItself == 1 && alone == 1 && told == 1 && said == StoreAnswer.Done);
+            wallet = Save.Coins - one.coins; told = 0; Purchases.WaitFor(two.id, Hear);
+            Purchases.Failed(new[] { two.id }, UnityEngine.Purchasing.PurchaseFailureReason.UserCancelled, "");
+            Check("closing the store's sheet costs nothing and is not called a failure", said == StoreAnswer.Cancelled && told == 1 && Save.Coins == wallet + one.coins);
+            Purchases.WaitFor(two.id, Hear);
+            Purchases.Failed(new[] { two.id }, UnityEngine.Purchasing.PurchaseFailureReason.PaymentDeclined, "");
+            Check("a declined card is a failure, and gives nothing", said == StoreAnswer.Failed && Save.Coins == wallet + one.coins);
+            Purchases.Buy(one.id, Hear);
+            Check("no coins without a store", said == StoreAnswer.NoStore && Save.Coins == wallet + one.coins);
+            Purchases.Restore(Hear);
+            Check("no restore without a store", said == StoreAnswer.NoStore);
+
+            Check("ads until they are bought off", !Paid.NoAds && DayAds.Allowed(9, 9, false) && !DayAds.Allowed(9, 9, true) && !DayAds.Allowed(2, 2, false));
+            closed = 0;
+            Purchases.Arrived(new[] { CoinStore.NoAds }, "t6", Close);
+            Check("no ads: bought, closed, and no ad after any day", Paid.NoAds && closed == 1 && !DayAds.Allowed(9, 9, false) && !DayAds.Allowed(56, 56, false));
+            PlayerPrefs.DeleteKey(Paid.NoAdsKey);
+            Purchases.Owned(new[] { one.id });
+            Check("a new phone without the purchase has ads", !Paid.NoAds && DayAds.Allowed(9, 9, false));
+            Purchases.Owned(new[] { CoinStore.NoAds });
+            Check("a new phone with the same store account has none", Paid.NoAds && !DayAds.Allowed(9, 9, false));
+            Purchases.Owned(new string[0]);
+            Check("an empty answer from the store takes nothing away", Paid.NoAds);
+
+            string google = new string('k', 150);
+            Check("purchase numbers tell purchases apart", Paid.Number("maeda_coins_1", google + "a") != Paid.Number("maeda_coins_1", google + "b") && Paid.Number("maeda_coins_1", "a") != Paid.Number("maeda_coins_2", "a") && Paid.Number("maeda_coins_1", google).Length == 16);
+            var list = Paid.Read(Paid.Write(new Dictionary<string, int> { { "aa", 300 }, { "bb", 4200 } }));
+            Check("the list of purchases reads back", list.Count == 2 && list["aa"] == 300 && list["bb"] == 4200 && Paid.Read("").Count == 0 && Paid.Read("broken;:5;x:").Count == 0);
+        }
+
+        /// <summary>Coins bought on two phones that share one cloud save.</summary>
+        static void CheckPaidOnTwoPhones()
+        {
+            var one = CoinStore.Packs[0]; var two = CoinStore.Packs[1];
+            (string cloud, string list, int coins) Phone(long at, int earned, params (string id, string t)[] bought)
+            {
+                PlayerPrefs.DeleteKey(Paid.List); PlayerPrefs.DeleteKey(Paid.NoAdsKey);
+                Save.Coins = earned;
+                foreach (var (id, t) in bought) Paid.Take(id, t);
+                PlayerPrefs.SetString("maeda.cloud.stamp", at.ToString());
+                return (CloudSave.Pack(), PlayerPrefs.GetString(Paid.List, ""), Save.Coins);
+            }
+            void Here((string cloud, string list, int coins) phone, long at)
+            {
+                PlayerPrefs.SetString(Paid.List, phone.list); PlayerPrefs.SetInt("maeda.coins", phone.coins); PlayerPrefs.SetString("maeda.cloud.stamp", at.ToString());
+            }
+
+            var there = Phone(200, 70, (two.id, "b"));
+            var here = Phone(100, 20, (one.id, "a"));
+            CloudSave.Merge(there.cloud);
+            Check("coins bought here are added to the newer phone's wallet", Save.Coins == 70 + two.coins + one.coins, Save.Coins.ToString());
+            CloudSave.Merge(there.cloud);
+            Check("meeting again adds nothing", Save.Coins == 70 + two.coins + one.coins);
+            string both = CloudSave.Pack(); int total = Save.Coins;
+            Here(there, 200); CloudSave.Merge(both);
+            Check("and the other phone comes to the same", Save.Coins == total && Paid.Read(PlayerPrefs.GetString(Paid.List)).Count == 2, Save.Coins.ToString());
+
+            Here(here, 300); CloudSave.Merge(there.cloud);
+            Check("the newer phone is here: what was bought there is added", Save.Coins == 20 + one.coins + two.coins, Save.Coins.ToString());
+
+            there = Phone(200, 70, (one.id, "same")); here = Phone(100, 20, (one.id, "same"));
+            CloudSave.Merge(there.cloud);
+            Check("one purchase handed to both phones pays once", Save.Coins == 70 + one.coins, Save.Coins.ToString());
+
+            there = Phone(200, 70); here = Phone(100, 20, (two.id, "spent")); Save.Coins = 5; PlayerPrefs.SetString("maeda.cloud.stamp", "100");
+            CloudSave.Merge(there.cloud);
+            Check("bought coins that were spent do not come back", Save.Coins == 75, Save.Coins.ToString());
+
+            there = Phone(200, 70); PlayerPrefs.SetInt(Paid.NoAdsKey, 1); PlayerPrefs.SetString("maeda.cloud.stamp", "100");
+            CloudSave.Merge(there.cloud);
+            Check("no ads survives an older phone", Paid.NoAds);
         }
 
         /// <summary>A stand-in for AdMob that does only what it is told.</summary>
@@ -208,6 +401,7 @@ namespace Maeda
             {
                 string app = AdIds.App(android), unit = AdIds.Interstitial(android);
                 Check("ad ids belong together, " + (android ? "Android" : "iPhone"), app.Contains("~") && unit.Contains("/") && app.Split('~')[0] == unit.Split('/')[0]);
+                Check("the videos' ids belong to the same app, " + (android ? "Android" : "iPhone"), AdIds.Video(android) != unit && AdIds.Video(android).Split('/')[0] == unit.Split('/')[0]);
                 Check("test ads until the store build, " + (android ? "Android" : "iPhone"), AdIds.Real(android) != app.StartsWith("ca-app-pub-3940256099942544", StringComparison.Ordinal));
             }
         }

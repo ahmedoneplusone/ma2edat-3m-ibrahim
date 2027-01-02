@@ -28,7 +28,7 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_tea", "coach_glass", "coach_whistle", "coach_tea_once", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_dish_egg", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop", "kitchen_sauces", "ipad_kitchen_sauces", "coach_tahini", "coach_shatta",
+            "finish_default", "coins", "coins_soon", "coins_store", "coins_abroad", "settings_paid", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_tea", "coach_glass", "coach_whistle", "coach_tea_once", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_dish_egg", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop", "kitchen_sauces", "ipad_kitchen_sauces", "coach_tahini", "coach_shatta",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
@@ -146,7 +146,15 @@ namespace Maeda
                 case "win_shop": Shift(16); Save.Coins = 900; _fed = _def.total - 1; _coins = 63; _mode = Mode.Won; ShowWin(2); break;
                 case "finish_default": Weekly.Wear(0); ShowFinish(0, true); break;
                 case "coins": ShowCoins(BackHome); break;
-                case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.rect().Contains(new Vector2(W / 2f * U, (H - 276f) * U))) buy = h; buy?.tap(); } break;
+                case "coins_soon": ShowCoins(BackHome); { Hit buy = null; foreach (var h in _hits) if (h.layer == Layer.Panel && h.priority == 4 && h.rect().Contains(new Vector2(W / 2f * U, (H - 224f) * U))) buy = h; buy?.tap(); } break;
+                // the store has answered: in Egypt, after "no ads" was bought; and abroad, with one pack not in the store
+                case "coins_store":
+                    PlayerPrefs.SetInt(Paid.NoAdsKey, 1); Purchases.PriceForTests = id => (id == CoinStore.NoAds ? 19.99m : CoinStore.Find(id).pounds, "EGP");
+                    ShowCoins(BackHome); StoreSaid(StoreAnswer.Done, "c_thanks", W / 2f, 180f, false); Purchases.PriceForTests = null; break;
+                case "coins_abroad":
+                    Purchases.PriceForTests = id => id == "maeda_coins_5" ? ((decimal, string)?)null : id == CoinStore.NoAds ? (1234.99m, "SAR") : (id == "maeda_coins_1" ? .125m : Math.Round(CoinStore.Find(id).pounds * .0385m, 2), id == "maeda_coins_1" ? "KWD" : "USD");
+                    ShowCoins(BackHome); StoreSaid(StoreAnswer.Waiting, null, 0f, 0f, false); Purchases.PriceForTests = null; break;
+                case "settings_paid": PlayerPrefs.SetInt(Paid.NoAdsKey, 1); ShowSettings(); break;
                 case "kitchen_dishes": Shift(21); _friesDish.count = 5; _falafelDish.count = 3; _eggDish.count = 4; RefreshDish(_friesDish); RefreshDish(_falafelDish); RefreshDish(_eggDish); Fill(CookState.Ready); break;
                 case "kitchen_kettle": Upgrades.Set("up_plates", 3); Shift(21); SetCups(2); RefreshSupplies(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
                 case "kitchen_reserve": PlayerPrefs.SetInt("maeda.expanded", 1); Upgrades.Set("up_plates", 5); Shift(13); SetCups(2); RefreshSupplies(); TapKettle(); for (int i = 0; i < 10; i++) TickKitchen(.05f); break;
@@ -301,7 +309,8 @@ namespace Maeda
         sealed class ReviewAds : Ads.IRewardedProvider
         {
             public bool Ready => true;
-            public void Show(string placement, Action<bool> done) { }
+            public void Show(string placement, Action opened, Action earned, Action closed) { }
+            public void Tick() { }
         }
 
         /// <summary>Runs the opening motions out, so the picture shows the screen at rest.</summary>

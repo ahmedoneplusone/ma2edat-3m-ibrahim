@@ -114,7 +114,7 @@ words("h", rt_gift="قدّم طلب الصدقة عشان تكمّل اليوم"
 words("n", lk_0="الحكاية بتتفتح بعد أول زيارة", lk_1="الحكاية بتتفتح بعد 3 زيارات", lk_2="الحكاية بتتفتح بعد 7 زيارات", fl_1="فاضل زيارة واحدة على الحكاية الجاية", fl_2="فاضل زيارتين على الحكاية الجاية", fl_3="فاضل 3 زيارات على الحكاية الجاية", fl_4="فاضل 4 زيارات على الحكاية الجاية")
 
 words("tl", tea_0="كوباية واحدة، ويغلي أسرع", tea_1="برّاد أكبر يصبّ كوبايتين", tea_2="كوبايتين، ويغلي أسرع كمان", tea_3="كوبايتين وغليان سريع",); words("n", c_free="تقدر تكسب نفس العملات من اللعب", c_soon="الشراء لسه مقفول في نسخة التجربة")
-words("wt", t_coins="عملات العربية"); words("wb", pr_150="$0.99", pr_400="$1.99", pr_900="$3.99"); words("ws", c_best="أوفر")
+words("wt", t_coins="عملات العربية"); words("ws", c_best="أوفر")      # the rest of the coin store: gen_store.py
 # the goal card, the stamps a day ends on and why a day was lost
 words("tl", gl_today="النهارده مطلوب منك"); W["gl_today"] = ("n", "النهارده مطلوب منك")
 words("st", gl_coins_a="اجمع", gl_coins_b="جنيه", gl_dishes_a="قدّم", gl_dishes_few="طلبات", gl_dishes_many="طلب", gl_likes_a="فرّح", gl_likes_few="زباين", gl_likes_many="زبون")

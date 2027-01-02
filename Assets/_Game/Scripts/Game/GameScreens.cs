@@ -451,85 +451,188 @@ namespace Maeda
 
         // ---------------------------------------------------------------- the coin store
 
+        const string CoinSheet = "coin store";
+        Action _coinBack;
+        SpriteRenderer _coinNote;
+
         /// <summary>
-        /// The three coin packs and their prices, opened from every coin counter in the menus. While no shop is
-        /// connected (all test builds) the buttons say so and charge nothing.
+        /// Coins and "no ads" for real money, opened from every coin counter in the menus and from the settings. Every button
+        /// carries the store's own price; what the player can earn by playing is written under them.
         /// </summary>
         void ShowCoins(Action back)
         {
-            var p = OpenSheet("coin store", "t_coins", 660f, 304f, 210f, back);
-            // the balance in the sheet's own corner, clear of the title
-            const float BalanceX = 178f, BalanceY = 86f;
-            Slice(p, "chip", BalanceX, BalanceY, 116f, 28f, OPanelItem);
-            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), BalanceX + 38f, BalanceY, 21f);
-            var balance = Number(p, Save.Coins.ToString(), BalanceX - 10f, BalanceY, OPanelItem + 1, 21f);
-            SpriteRenderer note = Word(p, "c_free", W / 2f, 330f, OPanelItem + 1);
-            for (int i = 0; i < CoinStore.Packs.Length; i++)
+            _coinBack = back;
+            Purchases.Refresh();
+            DrawCoins(true);
+        }
+
+        void DrawCoins(bool arriving, string note = null)
+        {
+            var p = OpenSheet(CoinSheet, "t_coins", 780f, 334f, 204f, _coinBack, true, arriving);
+            Slice(p, "chip", 121f, 71f, 104f, 28f, OPanelItem);
+            Center(Spr(p, "UI/icon_coin", OPanelItem + 1), 156f, 71f, 19f);
+            Number(p, Save.Coins.ToString(), 111f, 71f, OPanelItem + 1, 21f);
+
+            var packs = CoinStore.OnSale; int n = packs.Count;
+            const float Across = 748f, Gap = 8f;
+            float wide = Mathf.Min(192f, (Across - Gap * (n - 1)) / Mathf.Max(1, n));
+            for (int i = 0; i < n; i++)
             {
-                int amount = CoinStore.Packs[i]; float cx = W / 2f + (1 - i) * 204f;
-                Slice(p, "card", cx, 210f, 192f, 196f, OPanelItem);
-                var pile = new GameObject("pile").transform; pile.SetParent(p, false);
+                var pack = packs[i]; float cx = W / 2f + ((n - 1) / 2f - i) * (wide + Gap);
+                Slice(p, "card", cx, 171f, wide, 154f, OPanelItem);
                 // each pack is a taller pile of the game's own coin; the tallest still ends below the "best" tag, all inside the card
-                int[] rows = i == 0 ? new[] { 3 } : i == 1 ? new[] { 4, 3 } : new[] { 5, 4, 3 };
+                int size = Array.IndexOf(CoinStore.Packs, pack); int[] rows = size == 0 ? new[] { 2 } : size == 1 ? new[] { 3 } : size == 2 ? new[] { 3, 2 } : size == 3 ? new[] { 4, 3 } : new[] { 5, 4, 3 };
                 for (int row = 0; row < rows.Length; row++)
                     for (int k = 0; k < rows[row]; k++)
-                        Center(Spr(pile, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 26f, 187f - row * 14f, 34f);
-                float n = SheetNumber(p, amount.ToString(), cx - 12f, 228f, OPanelItem + 2, 28f);
-                Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 12f + n / 2f + 19f, 228f, 25f);
-                if (i == 2) { Slice(p, "btn_red", cx, 129f, 62f, 24f, OPanelItem + 6); Word(p, "c_best", cx, 128f, OPanelItem + 7, 44f); }
-                SpriteRenderer face = null;
-                face = KitButton(p, "green", "pr_" + amount, cx, 276f, 158f, 40f, () =>
-                {
-                    if (!CoinStore.Ready) { Kick(face); CoinNote("c_soon"); return; }
-                    CoinStore.Buy(amount, paid =>
-                    {
-                        if (!paid || p == null) return;
-                        Clear(balance); Number(balance, Save.Coins.ToString(), BalanceX - 10f, BalanceY, OPanelItem + 1, 21f);
-                        RefreshHomeCoins(); Sound.Play("coin", .8f); Haptics.Play(Haptics.Kind.Success);
-                        Fx.Confetti(p, p.TransformPoint(D(cx, 170f)), 24, OPanelItem + 8);
-                    });
-                });
+                        Center(Spr(p, "UI/icon_coin", OPanelItem + 1 + row), cx + (k - (rows[row] - 1) / 2f) * 23f, 158f - row * 13f, 32f);
+                float w = SheetNumber(p, pack.coins.ToString(), cx - 11f, 192f, OPanelItem + 2, 24f);
+                Center(Spr(p, "UI/icon_coin", OPanelItem + 2), cx - 11f + w / 2f + 16f, 192f, 21f);
+                if (n > 1 && i == n - 1) { Slice(p, "btn_red", cx, 107f, 58f, 21f, OPanelItem + 6); Word(p, "c_best", cx, 106f, OPanelItem + 7, 42f); }
+                BuyButton(p, "green", pack.id, cx, 224f, wide - 22f, 34f);
             }
-            void CoinNote(string word)
+
+            Slice(p, "card", W / 2f, 286f, Across, 64f, OPanelItem);
+            Fit(Spr(p, "Kit/no_ads", OPanelItem + 1), 764f, 286f, 46f, 46f);
+            WordRight(p, "na_title", 736f, 273f, OPanelItem + 1);
+            WordRight(p, Paid.NoAds ? "na_have" : "na_what", 736f, 298f, OPanelItem + 1, 470f);
+            if (Paid.NoAds) Center(Spr(p, "UI/timer_done", OPanelItem + 1), 146f, 286f, 40f);
+            else BuyButton(p, "orange", CoinStore.NoAds, 146f, 286f, 168f, 42f);
+
+            KitButton(p, "blue", "b_restore", 129f, 343f, 142f, 30f, () =>
             {
-                if (note != null) Kill(note.gameObject);
-                note = Word(p, word, W / 2f, 330f, OPanelItem + 1); Fx.Pop(note.transform, .12f, .25f);
+                CoinNote("c_ask");
+                Purchases.Restore(answer => StoreSaid(answer, answer == StoreAnswer.Done ? "c_back" : null, W / 2f, 286f, false));
+            });
+            CoinNote(note ?? "c_free", note != null);
+        }
+
+        /// <summary>A price and what a tap on it does.</summary>
+        void BuyButton(Transform p, string colour, string id, float cx, float cy, float w, float h)
+        {
+            SpriteRenderer face = null;
+            bool priced = CoinStore.Price(id, out string amount, out string currency);
+            if (!priced) { face = KitButton(p, "grey", "b_off", cx, cy, w, h, Ask); return; }
+            face = KitButton(p, colour, null, cx, cy, w, h, Ask);
+            Money(p, amount, currency, cx, cy, Mathf.Min(19f, h * .54f), w - 18f);
+            void Ask()
+            {
+                if (!Purchases.Has(id))
+                {
+                    Kick(face); Purchases.Refresh();
+                    CoinNote(CoinStore.Planned ? "c_soon" : "c_off");
+                    return;
+                }
+                CoinNote("c_ask");
+                Purchases.Buy(id, answer => StoreSaid(answer, answer == StoreAnswer.Done ? "c_thanks" : null, cx, cy - 50f, true));
             }
+        }
+
+        /// <summary>«19.99 ج.م», centred: the digits, and to their left the currency, in words for Egypt and by its letters for the rest.</summary>
+        void Money(Transform p, string amount, string currency, float cx, float cy, float height, float maxW)
+        {
+            var number = Number(p, amount, 0f, cy, OPanelItem + 2, height);
+            var unit = new GameObject("currency").transform; unit.SetParent(p, false);
+            float x = 0f; const float Tall = 1.8f;      // the currency's pictures are that much taller than the digits' (Tools/art/gen_store.py)
+            foreach (string part in currency == "EGP" ? new[] { "EGP" } : Array.ConvertAll(currency.ToCharArray(), c => c.ToString()))
+            {
+                if (part.Length == 1 && (part[0] < 'A' || part[0] > 'Z')) continue;
+                var sr = Center(Spr(unit, "Kit/cur_" + part, OPanelItem + 2), 0f, cy, height * Tall);
+                float w = WidthOf(sr); sr.transform.localPosition += new Vector3((x + w / 2f) * U, 0f, 0f); x += w;
+            }
+            float digits = GroupWidth(number), gap = height * .34f, total = digits + gap + x, fit = Mathf.Min(1f, maxW / total);
+            // both groups were laid out around x = 0 (the unit from 0 on); a price that is too long shrinks around the button's middle
+            Place(number, total / 2f - digits / 2f); Place(unit, -total / 2f);
+            void Place(Transform g, float at)
+            {
+                g.localScale = new Vector3(fit, fit, 1f);
+                g.localPosition = new Vector3((cx + at * fit) * U, D(0f, cy).y * (1f - fit), 0f);
+            }
+        }
+
+        /// <summary>The line under the packs: what the store is doing, or that the same coins are there for playing.</summary>
+        void CoinNote(string word, bool pop = true)
+        {
+            if (_panel == null || _panel.name != CoinSheet) return;
+            if (_coinNote != null) Kill(_coinNote.gameObject);
+            _coinNote = Word(_panel, word, 504f, 342f, OPanelItem + 1, 540f);
+            if (pop) Fx.Pop(_coinNote.transform, .12f, .25f);
+        }
+
+        /// <summary>The store has answered: the page shows it, if it is still open, and what was paid for is there.</summary>
+        void StoreSaid(StoreAnswer answer, string good, float cx, float cy, bool party)
+        {
+            string word = answer == StoreAnswer.Done ? good : answer == StoreAnswer.Waiting ? "c_wait" : answer == StoreAnswer.NothingToRestore ? "c_none"
+                : answer == StoreAnswer.NoStore ? CoinStore.Planned ? "c_soon" : "c_off" : answer == StoreAnswer.Failed ? "c_fail" : null;
+            bool open = _panel != null && _panel.name == CoinSheet;
+            if (open) DrawCoins(false, word);
+            RefreshHomeCoins();
+            if (answer != StoreAnswer.Done || !party) return;
+            Sound.Play("coin", .8f); Haptics.Play(Haptics.Kind.Success);
+            if (open) Fx.Confetti(_panel, _panel.TransformPoint(D(cx, cy)), 24, OPanelItem + 8);
+        }
+
+        /// <summary>Prices arrived, or (true) something paid for came by itself, as a purchase that a parent approved does.</summary>
+        void StoreChanged(bool arrived)
+        {
+            if (_panel != null && _panel.name == CoinSheet) DrawCoins(false, arrived ? "c_thanks" : null);
+            RefreshHomeCoins();
+            if (arrived) Sound.Play("coin", .8f);
         }
 
         // ---------------------------------------------------------------- rewards for a video, on the result
 
-        /// <summary>One optional video under the result: double the coins after a win, a minute more after the clock ran out.</summary>
+        /// <summary>
+        /// One optional video under the result: the day's coins once more after a win, once a day, or a minute more after a loss,
+        /// once in a day's shift. The button says what it gives, and is only there while a video is waiting.
+        /// </summary>
         void ResultReward(Transform p, bool won, float centre, Action<int> showCoins)
         {
-            bool extend = !won && !_broken && !_extraUsed && _variant == PlayVariant.Story;
-            if (!Ads.RewardedReady || (won ? _coins <= 0 : !extend)) return;
+            bool minute = !won && !_broken && !_extraUsed && _variant == PlayVariant.Story;
+            if (!Ads.RewardedReady || (won ? _coins <= 0 || !Extras.DoubleWaiting : !minute)) return;
             var g = new GameObject("reward").transform; g.SetParent(p, false);
-            bool used = false;
+            bool used = false; int earned = _coins;
             // the result is one picture; a drawer of the same sheet comes out under it, so the button has a box of its own
-            Slice(g, "sheet", centre, 340f, 264f, 76f, OPanel - 1);
-            KitButton(g, "orange", won ? "b_double" : "b_minute", centre, 351f, 220f, 36f, () =>
+            Slice(g, "sheet", centre, 340f, won ? 300f : 264f, 76f, OPanel - 1);
+            KitButton(g, "orange", null, centre, 351f, won ? 262f : 220f, 36f, () =>
             {
-                if (used) return;
+                if (used || Ads.Busy) return;
                 used = true;
-                int earned = _coins;
                 Ads.ShowRewarded(won ? Ads.DoubleCoins : Ads.ExtraMinute, () =>
                 {
+                    _watched = true;
+                    if (won) Extras.TakeDouble(earned);         // the first share was banked in Win()
+                }, got =>
+                {
+                    if (!got) { used = false; return; }         // he closed it, or it never came: the offer is still there
+                    if (p == null) return;
                     if (won)
                     {
-                        Save.Coins += earned;           // the first share was banked in Win()
-                        if (p == null) return;
                         Kill(g.gameObject); showCoins(earned * 2);
                         Sound.Play("combo_4", .8f, 0f); Sound.Play("coin", .7f);
                         Fx.Confetti(p, p.TransformPoint(D(centre, 191f)), 24, OPanelItem + 3);
                         return;
                     }
                     _extraUsed = _bonus = true; _timeLeft = 60f; _endAt = -1f; _nextText = null;
-                    SheetOut(); _layer = Layer.Play; _mode = Mode.Playing; Sound.Street(true);
+                    SheetOut(); _layer = Layer.Play;
+                    // after a video the day counts back in, as it does after a pause
+                    if (Application.isPlaying) { _mode = Mode.Paused; StartCountdown(); }
+                    else { _mode = Mode.Playing; Sound.Street(true); }
                     Sound.Uncle("yalla", "ya_waly");
-                }, () => used = false);
+                });
             });
-            Fit(Spr(g, "UI/icon_ad", OPanelItem + 3), centre - 86f, 350f, 28f, 24f);
+            // from the right: the little television, what it gives, and for the coins how many
+            float right = centre + (won ? 112f : 78f);
+            Fit(Spr(g, "UI/icon_ad", OPanelItem + 3), right - 14f, 350f, 28f, 24f);
+            var label = WordRight(g, won ? "b_double" : "b_minute", right - 34f, 349.8f, OPanelItem + 3);
+            if (won)
+            {
+                float left = right - 34f - WidthOf(label) - 8f;
+                var more = Number(g, "+" + earned, 0f, 351f, OPanelItem + 3, 19f); float w = GroupWidth(more);
+                more.localPosition += new Vector3((left - 19f - w / 2f) * U, 0f, 0f);
+                Center(Spr(g, "UI/icon_coin", OPanelItem + 3), left - 8f, 351f, 18f);
+            }
+            // nothing else on the card answers while the video is on its way
+            AddHit(Layer.Panel, -400f, -400f, W + 800f, H + 800f, () => { }, () => Ads.Busy, 99);
         }
     }
 }
