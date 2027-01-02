@@ -1,0 +1,25 @@
+name: TEMP backup probe
+on:
+  push:
+    branches: [claude/backup-trial]
+permissions:
+  contents: read
+jobs:
+  api:
+    if: contains(github.event.head_commit.message, '[api]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          set -u
+          M=https://dl.google.com/dl/android/maven2/com/google/android/gms
+          for a in play-services-games-v2 play-services-auth-blockstore; do
+            curl -s $M/$a/maven-metadata.xml | grep -E 'release|lastUpdated|<version>' | tail -6
+            V=$(curl -s $M/$a/maven-metadata.xml | sed -n 's/.*<release>\(.*\)<.*/\1/p'); echo "== $a $V"
+            curl -s -o $a.aar $M/$a/$V/$a-$V.aar; curl -s $M/$a/$V/$a-$V.pom | grep -E 'artifactId|<version>' | paste - - | head -30
+            mkdir -p $a; (cd $a; unzip -qo ../$a.aar; ls -la; cat AndroidManifest.xml; cat proguard.txt 2>/dev/null | head -20)
+          done
+          J=play-services-games-v2/classes.jar
+          for c in PlayGames PlayGamesSdk GamesSignInClient AuthenticationResult SnapshotsClient 'SnapshotsClient$DataOrConflict' 'SnapshotsClient$SnapshotConflict' snapshot.Snapshot snapshot.SnapshotContents snapshot.SnapshotMetadata snapshot.SnapshotMetadataChange 'snapshot.SnapshotMetadataChange$Builder' snapshot.SnapshotEntity GamesClientStatusCodes; do javap -cp $J -constants "com.google.android.gms.games.$c"; done
+          J=play-services-auth-blockstore/classes.jar; unzip -l $J | grep blockstore/ | head -40
+          for c in Blockstore BlockstoreClient StoreBytesData 'StoreBytesData$Builder' RetrieveBytesRequest 'RetrieveBytesRequest$Builder' RetrieveBytesResponse 'RetrieveBytesResponse$BlockstoreData' DeleteBytesRequest BlockstoreStatusCodes; do javap -cp $J -constants "com.google.android.gms.auth.blockstore.$c"; done
