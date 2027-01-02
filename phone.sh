@@ -4,14 +4,14 @@ set -u; export PATH=$ANDROID_HOME/platform-tools:$PATH
 P=com.aw.ma2edat3mibrahim.unity; K=$1; APK=trial.apk
 A=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P 2>/dev/null | tail -1)
 go(){ # name, steps, seconds
-  adb logcat -c; adb shell am start -W -n "$A" --es maeda "$2" > /dev/null
+  adb logcat -c; adb shell am start -W -n "$A" --es maeda "$2" > /dev/null; ok
   for i in $(seq 1 90); do adb logcat -d -s Unity:V | grep -q "TRIAL end" && break; sleep 2; done; sleep ${3:-1}
   echo "=== $1"; adb logcat -d -s Unity:V AndroidRuntime:E DEBUG:F | grep -E "TRIAL|backup|FATAL|Exception|signal" | cut -c34-420 | head -25
   adb shell pidof $P > /dev/null && echo "running" || echo "NOT RUNNING"; }
 shot(){ adb exec-out screencap -p > s.png; convert s.png -resize 1100x -quality 70 $1.jpg; }
 stop(){ adb shell input keyevent HOME; sleep 3; adb shell am force-stop $P; }
 again(){ adb uninstall $P > /dev/null; adb install $APK > /dev/null && echo "deleted and installed again"; }
-adb install $APK | tail -1; A=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1); echo "activity $A"
+. ./ok.sh; quiet; adb install $APK | tail -1; A=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1); echo "activity $A"
 adb shell dumpsys package $P | grep -iE "ALLOW_BACKUP|flags=\[" | head -3
 adb shell bmgr enable true; adb shell bmgr transport com.android.localtransport/.LocalTransport
 adb shell settings put secure backup_enabled 1; adb shell settings put secure backup_local_transport_parameters is_encrypted=false 

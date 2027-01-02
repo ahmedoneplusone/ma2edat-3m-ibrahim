@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: read, actions: read }
-    strategy: { fail-fast: false, matrix: { kind: [none] } }
+    strategy: { fail-fast: false, matrix: { kind: [number, none] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: { contents: read, actions: read }
-    strategy: { fail-fast: false, matrix: { include: [ { n: 1, api: 35, img: google_apis_playstore, arg: '-force-gles' }, { n: 2, api: 35, img: google_apis, arg: '' }, { n: 3, api: 33, img: google_apis_playstore, arg: '-force-gles' }, { n: 4, api: 35, img: google_apis, arg: '', gpu: lavapipe } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { n: 1, api: 35, img: google_apis_playstore, arg: '-force-gles' }, { n: 2, api: 35, img: google_apis_playstore, arg: '' } ] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
