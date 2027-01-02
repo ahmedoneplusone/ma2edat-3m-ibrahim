@@ -48,10 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: { contents: read, actions: read }
-    strategy: { fail-fast: false, matrix: { kind: [number] } }
+    strategy: { fail-fast: false, matrix: { include: [ { n: 1, api: 35, img: google_apis_playstore, arg: '-force-gles' }, { n: 2, api: 35, img: google_apis, arg: '' }, { n: 3, api: 33, img: google_apis_playstore, arg: '-force-gles' }, { n: 4, api: 35, img: google_apis, arg: '', gpu: lavapipe } ] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: "game-${{ matrix.kind }}", run-id: 53333131772, github-token: "${{ github.token }}" }
-      - run: export PATH=$ANDROID_HOME/platform-tools:$PATH; sudo rm -rf /usr/share/dotnet /opt/ghc; bash emu.sh 35 google_apis_playstore; command -v convert || (sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null); adb devices | grep -q emulator
-      - run: bash probe.sh
+        with: { name: "game-number", run-id: 53333131772, github-token: "${{ github.token }}" }
+      - run: export PATH=$ANDROID_HOME/platform-tools:$PATH; sudo rm -rf /usr/share/dotnet /opt/ghc; bash emu.sh ${{ matrix.api }} ${{ matrix.img }} ${{ matrix.gpu }}; command -v convert || (sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null); adb devices | grep -q emulator
+      - run: bash probe.sh "${{ matrix.arg }}"
