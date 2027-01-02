@@ -93,7 +93,7 @@ jobs:
           strings base/manifest/AndroidManifest.xml | grep -iE "permission|billing|gms.ads|play-services|^[0-9.]+$|versionName" | sort -u | head -60
           cat BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb | strings | grep -iE "billing|play-services-ads" | sort -u | head
   iphone:
-    if: contains(github.event.head_commit.message, '[builds]')
+    if: contains(github.event.head_commit.message, '[iphone]')
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -124,17 +124,29 @@ jobs:
           ( cd "$DIR" && xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -derivedDataPath out \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 ) || { grep -n "error:" "$DIR/build.log" | head -40; tail -n 60 "$DIR/build.log"; exit 1; }
           tail -n 5 "$DIR/build.log"
-      - name: Open it
+      - name: Pack the app
         run: |
-          set -uo pipefail
-          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"; echo "app $APP"
-          otool -L "$APP/Frameworks/UnityFramework.framework/UnityFramework" | grep -i storekit || true
-          xcrun simctl boot "$DEVICE" || true; xcrun simctl bootstatus "$DEVICE" -b || true
-          xcrun simctl install "$DEVICE" "$APP"
-          mkdir -p Logs/Sim
-          ( xcrun simctl launch --console-pty --terminate-running-process "$DEVICE" com.aw.ma2edat3mibrahim.unity > Logs/Sim/launch.log 2>&1 & )
-          sleep 75
-          xcrun simctl io "$DEVICE" screenshot Logs/Sim/home.png; sips -r 270 -Z 1300 -s format jpeg Logs/Sim/home.png --out Logs/Sim/home.jpg > /dev/null
-          xcrun simctl spawn "$DEVICE" launchctl list | grep -i ma2edat || echo "NOT RUNNING"
-          grep -iE "maeda|purchas|store|iap|exception" Logs/Sim/launch.log | cut -c1-300 | head -60 || true
-          echo "PICTURE sim_home.jpg"; base64 -i Logs/Sim/home.jpg | tr -d '\n'; echo; echo END
+          APP="$(find "$DIR/out/Build/Products" -maxdepth 2 -type d -name '*.app' -path '*iphonesimulator*' -print -quit)"; mkdir -p pack; ditto -c -k --keepParent "$APP" pack/app.zip; ls -la pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simapp
+          path: pack/app.zip
+          retention-days: 2
+      - name: Open it
+        run: bash .github/simopen.sh pack/app.zip
+  reopen:
+    if: contains(github.event.head_commit.message, '[reopen]')
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simapp
+          path: pack
+          github-token: ${{ github.token }}
+          run-id: RUNID
+      - run: bash .github/simopen.sh pack/app.zip
