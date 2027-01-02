@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: read, actions: read }
-    strategy: { fail-fast: false, matrix: { kind: [number, none] } }
+    strategy: { fail-fast: false, matrix: { kind: [number] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -49,12 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: { contents: read, actions: read }
-    strategy: { fail-fast: false, matrix: { include: [
-        { n: 1, gpu: swiftshader_indirect, more: '-feature GLESDynamicVersion', arg: '' },
-        { n: 2, gpu: lavapipe, more: '-feature Vulkan,GLESDynamicVersion', arg: '' },
-        { n: 3, gpu: swiftshader, more: '-feature Vulkan,GLESDynamicVersion', arg: '-force-vulkan' },
-        { n: 4, gpu: swiftshader_indirect, more: '', arg: '-batchmode -nographics' },
-        { n: 5, gpu: lavapipe, more: '-feature Vulkan,GLESDynamicVersion', arg: '-force-gles' } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { n: 1, gpu: swiftshader_indirect, more: '', arg: '-force-gles' }, { n: 2, gpu: lavapipe, more: '-feature GLESDynamicVersion', arg: '-force-gles' } ] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

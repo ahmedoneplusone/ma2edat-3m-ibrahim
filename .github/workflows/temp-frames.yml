@@ -10,7 +10,7 @@ jobs:
     steps:
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
-          N=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/53333708269/artifacts -q '.artifacts[]|select(.name|startswith("frames"))|.id' | head -1)
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/$N/zip > f.zip; unzip -q f.zip -d f; find f -name '*google*' -o -name 'coins.*' -o -name 'settings*'
-          for n in coins_google settings_google coins ipad_settings; do F=$(find f -name "$n.jpg" | head -1); [ -n "$F" ] || continue; convert "$F" -resize 1100x -quality 80 $n.jpg; echo "PICTURE $n.jpg"; base64 -w0 $n.jpg; echo; echo END; done
+          N=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/53333708269/artifacts -q '.artifacts[]|select(.name|startswith("sim-frames"))|.id' | head -1)
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/$N/zip > f.zip; unzip -q f.zip -d f; find f -type f | head -80; find f -name '*.log' | xargs tail -n 5
+          for n in boot-10 shot-6 start-14 shot-bike; do F=$(find f -name "$n.png" | head -1); [ -n "$F" ] || continue; convert "$F" -resize 900x -quality 75 $n.jpg; echo "PICTURE $n.jpg"; base64 -w0 $n.jpg; echo; echo END; done
         env: { GH_TOKEN: "${{ github.token }}" }
