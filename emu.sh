@@ -1,6 +1,6 @@
 #!/bin/bash
 # boots an Android phone without a window: emu.sh <api> <image kind>
-set -u
+set -u; export PATH=$ANDROID_HOME/platform-tools:$PATH
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-$1;$2;x86_64"
 yes | $S/sdkmanager --licenses > /dev/null 2>&1; $S/sdkmanager "platform-tools" "emulator" "$I" > sdk.log 2>&1 || tail sdk.log

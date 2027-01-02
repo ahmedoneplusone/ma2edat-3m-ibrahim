@@ -33,7 +33,8 @@ import java.util.zip.GZIPOutputStream;
  *
  *   games   Google Play Games saved games: in the player's Google account, for every phone he signs in on.
  *   phone   Google Block Store: kept by the phone itself when the game is deleted, with no sign-in, and sent along
- *           with the phone's own backup. One piece of 4 KB, so the copy is zipped.
+ *           with the phone's own backup. One piece of 4 KB, so the copy is zipped: a finished game with 200 bought
+ *           packs is 3.5 KB, and the whole market costs three packs.
  *
  * Both go the same way. sync() opens the copy that is there. If it is the one the game has seen already, the new one
  * takes its place at once, also while the game is in the background and its own code is asleep. If it is another one,
