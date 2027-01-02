@@ -20,6 +20,10 @@ namespace Maeda.EditorTools
                 PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Debug);
                 EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.development = false;
                 PlayerSettings.Android.useCustomKeystore = false;
+                // the virtual phone plays ARM code on a PC: frame pacing's library crashes there, and its Vulkan is not one Unity takes
+                PlayerSettings.Android.optimizedFramePacing = false;
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
                 Directory.CreateDirectory("Builds/Android");
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { GameSetup.MainScene }, locationPathName = "Builds/Android/trial.apk", target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, options = BuildOptions.None });
                 Debug.Log("[Maeda] trial " + report.summary.result);
