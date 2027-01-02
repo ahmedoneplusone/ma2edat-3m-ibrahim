@@ -12,14 +12,14 @@ namespace Maeda.EditorTools
     /// </summary>
     public static class Review
     {
-        static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "kitchen_tea", "coach_glass", "play_2", "tickets", "shop_1", "book" };
+        static readonly string[] PhoneSize = { "home", "kitchen_stove", "kitchen_reserve", "kitchen_full", "kitchen_tea", "kitchen_sauces", "coach_glass", "play_2", "tickets", "shop_1", "book" };
 
         /// <summary>
         /// A push with [quick] in its message leaves this file behind (unity-compile.yml): only the kitchen's pictures and
         /// the tea check, for a look at a change in minutes. A change is not done until the full check has passed too.
         /// </summary>
         static bool Quick => File.Exists("quick-pictures.txt");
-        static readonly string[] QuickScreens = { "play_2", "play_20", "play_28", "play_34", "coach_glass", "coach_tea", "busy", "goal_3", "ipad_play", "wide_play" };
+        static readonly string[] QuickScreens = { "play_2", "play_20", "play_28", "play_34", "coach_glass", "coach_tea", "coach_tahini", "coach_shatta", "busy", "goal_3", "ipad_play", "ipad_kitchen_sauces", "wide_play" };
 
         public static void Render()
         {
@@ -56,7 +56,7 @@ namespace Maeda.EditorTools
             foreach (string motion in (string[])type.GetField("ReviewMotions").GetValue(null))
             {
                 var part = motion.Split(' ');
-                if (Quick && part[0] != "move_tea" && part[0] != "move_collect") continue;
+                if (Quick && part[0] != "move_tea" && part[0] != "move_collect" && part[0] != "move_sauce") continue;
                 float gap = float.Parse(part[2], System.Globalization.CultureInfo.InvariantCulture);
                 try
                 {

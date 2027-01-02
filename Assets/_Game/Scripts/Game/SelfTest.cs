@@ -972,6 +972,15 @@ namespace Maeda
                 Check("phone-sized sandwich texture " + key, plateSprite != null
                     && plateSprite.texture.width <= 512 && plateSprite.texture.height <= 512);
             }
+            // the sauces (Ahmed, 2 Jan 2027): apart on the table, each with room for a thumb, and a line of their own on the sandwich
+            Rect tahini = Game.SauceTap(Topping.Tahini), shatta = Game.SauceTap(Topping.Shatta), lettuce = Game.GreensTap(Topping.Lettuce), tomato = Game.GreensTap(Topping.Tomato);
+            foreach (var (name, area, x) in new[] { ("tahini", tahini, Game.TahiniX), ("shatta", shatta, Game.ShattaX) })
+                Check(name + " has room for a thumb around its bottle", area.width >= 43f && area.height >= 43f && x - area.xMin > 20f && area.xMax - x > 20f);
+            Check("the sauces are far apart", shatta.xMin - tahini.xMax > 43f);
+            Check("no tap area in the back row covers another", lettuce.xMax <= tahini.xMin && tahini.xMax <= tomato.xMin && tomato.xMax <= shatta.xMin);
+            foreach (string line in new[] { "A", "H", "AEgg", "HEgg" })
+                Check("sauce line " + line, Game.Load("Sandwich/plate_line" + line) != null);
+            Check("the chosen bottle's light and ring", Game.Load("Kit/bottle_glow") != null && Game.Load("Kit/bottle_place") != null);
         }
 
         static string Snap(long t, params (string k, int v)[] kv)

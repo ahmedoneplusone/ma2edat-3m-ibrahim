@@ -28,11 +28,11 @@ namespace Maeda
             "lesson_2", "lesson_3", "lesson_4", "lesson_5", "lesson_6", "lesson_7", "lesson_8", "lesson_10", "lesson_11", "lesson_13", "lesson_14", "lesson_16", "lesson_17",
             "lesson_19", "lesson_20", "lesson_21", "lesson_22", "lesson_25", "lesson_28", "lesson_31", "lesson_34", "lesson_37", "lesson_40", "lesson_43", "lesson_46", "lesson_49", "lesson_53",
             "ipad_home", "ipad_play", "ipad_settings", "wide_home", "wide_play",
-            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_tea", "coach_glass", "coach_whistle", "coach_tea_once", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_dish_egg", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop",
+            "finish_default", "coins", "coins_soon", "kitchen_dishes", "kitchen_kettle", "kitchen_eggs", "kitchen_full", "kitchen_reserve", "kitchen_tea", "coach_glass", "coach_whistle", "coach_tea_once", "kitchen_stove", "kitchen_feature", "coach_5", "coach_7", "lesson_12", "coach_cook", "coach_wait", "coach_take", "coach_dish_egg", "coach_pick", "coach_serve", "coach_tea", "say_bread", "say_room", "coach_done", "win_shop", "kitchen_sauces", "ipad_kitchen_sauces", "coach_tahini", "coach_shatta",
         };
 
         /// <summary>Motions photographed as a row of frames: the name, how many frames, and the seconds between them.</summary>
-        public static readonly string[] ReviewMotions = { "move_arrive 16 .16", "move_serve 20 .1", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 8 .1", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034", "move_tea 16 .08" };
+        public static readonly string[] ReviewMotions = { "move_arrive 16 .16", "move_serve 20 .1", "move_angry 10 .16", "move_combo 10 .1", "move_fill 8 .06", "move_sheet 8 .05", "move_home 6 .25", "move_win 10 .15", "move_goal 8 .1", "move_cook 8 .12", "move_collect 8 .06", "move_blink 8 .034", "move_tea 16 .08", "move_sauce 14 .07" };
 
         public void ReviewStep(float seconds)
         {
@@ -155,6 +155,18 @@ namespace Maeda
                     Shift(21); Fill(CookState.Cooking); _shiftStarted = true; _heat = Upgrades.TeaTime * .5f; _refill = Upgrades.FoulRefillTime * .5f; _beans = 0;
                     _plates[0].content = Item.MakeDish(DishKind.Eggs, 1); _plates[1].content = LevelDef.Code("friesA"); _plates[2].content = Item.MakeDish(DishKind.Eggs, 1); _selected = 0;
                     RefreshSupplies(); RefreshKitchen(); for (int i = 0; i < 6; i++) TickKitchen(.05f); break;
+                // what the sauces look like on every kind of sandwich, and a tap on each bottle, the second before the first is back
+                case "kitchen_sauces": case "move_sauce":
+                    PlayerPrefs.SetInt("maeda.expanded", 1); Shift(25); PlayerPrefs.SetInt("maeda.expanded", 0);
+                    var dressed = name == "move_sauce" ? new[] { "foul", "friesL", "foulEgg", "mixA" } : new[] { "foulH", "friesA", "falafelAHLT", "eggsA" };
+                    for (int i = 0; i < 4; i++) if (_plates[i].open) _plates[i].content = LevelDef.Code(dressed[i]);
+                    _selected = 0; RefreshKitchen();
+                    if (name == "move_sauce") { PutTopping(Topping.Tahini); LaterInShift(.35f, () => PutTopping(Topping.Shatta)); }
+                    break;
+                case "coach_tahini": case "coach_shatta":
+                    Shift(name == "coach_tahini" ? 11 : 14); BeginCoach();
+                    foreach (var guest in _slots) if (guest != null && guest.arrivalId == 0) { guest.items = new List<Item> { LevelDef.Code(name == "coach_tahini" ? "foulA" : "foulH") }; guest.served = new bool[1]; BuildTicket(guest); }
+                    _plates[0].content = LevelDef.Code("foul"); _selected = 0; RefreshKitchen(); _hintIdle = 5f; TickHint(.02f); break;
                 case "kitchen_feature": Shift(31); Fill(CookState.Ready); SetCups(1); RefreshSupplies(); RefreshKitchen(); for (int i = 0; i < 6; i++) TickKitchen(.05f); break;
                 case "kitchen_eggs":
                     Shift(23); _plates[0].content = LevelDef.Code("eggs"); _plates[1].content = LevelDef.Code("eggsA"); _plates[2].content = LevelDef.Code("foulEggA"); _selected = 2;

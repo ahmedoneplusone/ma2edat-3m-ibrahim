@@ -918,6 +918,7 @@ namespace Maeda
             public Sprite hold;               // what it shows while a new ingredient is still in the air
             public bool empty;                // same, for a plate that had nothing on it
             public int toss;
+            public readonly List<SpriteRenderer> lines = new List<SpriteRenderer>();      // sauce being drawn on it
         }
 
         class Station
@@ -1028,8 +1029,8 @@ namespace Maeda
         // The four burners of the hob, its lines running away from the player: frying at the back, boiling in front.
         const float HobBack = 243f, HobFront = 320f, HobBackK = .88f, HobFrontK = .97f;
         const float FriesX = 667.5f, FalafelX = 753.7f, EggX = 700.4f;
-        const float FeatureK = .64f, BreadX = 244f, BreadY = 311f, TahiniX = 354f, ShattaX = 375f, SauceY = 224f, FeatureX = 345f, FeatureY = 282f;
-        const float TrayY = 226f, LettuceX = 229f, TomatoX = 304f, TrayW = 72f, TrayH = 43.2f;
+        const float FeatureK = .64f, BreadX = 244f, BreadY = 311f, FeatureX = 345f, FeatureY = 282f;
+        const float TrayY = 226f;                                 // the trays and the sauces between them: GameSauce.cs
         // the steel tray: falafel, fries, boiled eggs
         const float DishY = 328f, FalafelDishX = 425f, FriesDishX = 514f, EggDishX = 603f, DishK = .76f;
         const int Front = 13;                                     // what stands on the stove is drawn over the plates behind it
@@ -1173,10 +1174,9 @@ namespace Maeda
             AddStation("Stations/station_eggplant", 300f, 236f, 0.5f, () => _def.eggplantPickle, () => PutDish(DishKind.Eggplant), dish(DishKind.Eggplant));
             AddStation("Stations/station_pickle", 352f, 236f, 0.52f, () => _def.eggplantPickle, () => PutDish(DishKind.Pickle), dish(DishKind.Pickle));
             AddStation("Stations/station_salad", 402f, 236f, 0.48f, () => _def.salad, () => PutDish(DishKind.Salad), dish(DishKind.Salad));
-            AddStation("Web/tahini_art", 656f, 254f, 0.05f, () => _def != null && _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini));
-            AddStation("Web/chili_art", 702f, 254f, 0.05f, () => _def != null && _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta));
-            Center(_stations[3].sr, TahiniX, SauceY, 70);
-            Center(_stations[4].sr, ShattaX, SauceY, 70);
+            AddStation("Web/tahini_art", 656f, 254f, 0.05f, () => _def != null && _def.tahini, () => PutTopping(Topping.Tahini), top(Topping.Tahini)); TapArea(SauceTap(Topping.Tahini));
+            AddStation("Web/chili_art", 702f, 254f, 0.05f, () => _def != null && _def.shatta, () => PutTopping(Topping.Shatta), top(Topping.Shatta)); TapArea(SauceTap(Topping.Shatta));
+            _tahiniBottle = MakeBottle(Topping.Tahini, 3, TahiniX); _shattaBottle = MakeBottle(Topping.Shatta, 4, ShattaX);
             _friesDish = BuildDish(_fries, "fries", FriesDishX);
             _falafelDish = BuildDish(_taameya, "falafel", FalafelDishX);
             _eggDish = BuildDish(_boil, "egg", EggDishX);
@@ -1235,7 +1235,7 @@ namespace Maeda
             _feature.transform.localScale = Vector3.Scale(_feature.transform.localScale, new Vector3(FeatureK, FeatureK, 1f));
             _featureArt = Spr(_playRoot, null, OStationTop + 1);
             _featureLabel = Spr(_playRoot, null, OStationTop + 1);
-            AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, 1f);
+            AddHit(Layer.Play, _feature, TapFeature, () => _def != null && _def.featured != null, 3, -6f);     // what is seen of it, not the margin of its picture
             _coachSkip = Fit(Spr(_playRoot, "Text/btn_skip_coach", OLesson + 5), 770f, 374f, 128f, 29f);
             _coachSkip.gameObject.SetActive(false);
             Spotlight(null, 0f);
@@ -1302,7 +1302,7 @@ namespace Maeda
             // the band's motto, «يا ولي النعم», as the web writes it across the middle panel
             Center(Spr(_playRoot, "Text/band_motto", OFront + 3), W / 2f, H - CartBandH / 2f + .5f, 17f);
             foreach (var (item, x, y, w) in new[] { (_basket, BreadX, BreadY + 29f, 106f), (_stations[_foulStation].sr, FoulCx, 353f, 104f),
-                (_stations[3].sr, TahiniX, SauceY + 31.5f, 34f), (_stations[4].sr, ShattaX, SauceY + 31.5f, 34f), (_tomato.art, TomatoX, TrayY + 18f, 74f), (_lettuce.art, LettuceX, TrayY + 18f, 74f),
+                (_stations[3].sr, TahiniX, SauceY + 33f, 37f), (_stations[4].sr, ShattaX, SauceY + 33f, 37f), (_tomato.art, TomatoX, TrayY + 17f, 66f), (_lettuce.art, LettuceX - 3f, TrayY + 17f, 66f),
                 (_friesDish.plate, FriesDishX, DishY + 25f * DishK, 96f * DishK), (_falafelDish.plate, FalafelDishX, DishY + 25f * DishK, 96f * DishK),
                 (_eggDish.plate, EggDishX, DishY + 25f * DishK, 96f * DishK) }) Shade(item, x, y, w);
             // the ful pot's own little stool, in front of the cart
@@ -1993,7 +1993,7 @@ namespace Maeda
             var tray = new Tray { topping = topping, label = "Web/" + label, slots = Slots(5),
                 art = Spr(_kit, "Web/" + art, OStation), tag = Spr(_kit, "Web/" + label, OStationTop),
                 bar = MakeDial(_kit, 0f, 0f, 25f, OStationTop + 1) };
-            AddHit(Layer.Play, tray.art, () => TapTray(tray), () => tray.open, 0, 2);
+            AddHit(Layer.Play, tray.art, () => TapTray(tray), () => tray.open, 0, 2); TapArea(GreensTap(topping));
             return tray;
         }
 
@@ -2005,7 +2005,7 @@ namespace Maeda
             tray.left = Upgrades.GreensCapacity;
             tray.art.gameObject.SetActive(open);
             tray.tag.gameObject.SetActive(open);
-            Stretch(tray.art, tray.x, tray.y, TrayW, TrayH);
+            bool green = tray == _lettuce; Stretch(tray.art, tray.x, tray.y, green ? LettuceW : TomatoW, green ? LettuceH : TomatoH);
             tray.bar.Place(tray.x, tray.y - 1f);
             RefreshTray(tray);
         }
@@ -2124,6 +2124,7 @@ namespace Maeda
             // every station has its own place from the first day, so the hands learn it once
             ResetTray(_tomato, _def.n >= 3, TomatoX);
             ResetTray(_lettuce, _def.n >= 19, LettuceX);
+            foreach (var b in new[] { _tahiniBottle, _shattaBottle }) PutBottleBack(b);
             foreach (var d in new[] { _friesDish, _falafelDish, _eggDish }) { d.count = 0; d.plate.gameObject.SetActive(d.pan.unlocked); RefreshDish(d); }
             foreach (var s in _stations) s.sr.gameObject.SetActive(s.unlocked());
             _bin.gameObject.SetActive(false);
@@ -2160,7 +2161,7 @@ namespace Maeda
                 // fixed. The plate picture now stays put, and the locked and matched looks are reported as a gap.
                 p.plate.sprite = Art("Web/plate");
                 var it = p.content;
-                if (it == null) { p.hold = null; p.empty = false; }
+                if (it == null) { p.hold = null; p.empty = false; ClearLines(p); }
                 p.food.gameObject.SetActive(it != null);
                 if (it == null) continue;
                 p.food.enabled = !p.empty;
@@ -2505,7 +2506,7 @@ namespace Maeda
             });
         }
 
-        static void Land(PrepPlate p) { p.toss++; p.hold = null; p.empty = false; if (p.food != null) p.food.enabled = true; }
+        static void Land(PrepPlate p) { p.toss++; p.hold = null; p.empty = false; ClearLines(p); if (p.food != null) p.food.enabled = true; }
 
         static Sprite Shown(PrepPlate p) => p.content == null || p.empty || !p.food.gameObject.activeSelf ? null : p.food.sprite;
 
@@ -2611,11 +2612,13 @@ namespace Maeda
                     || (top == Topping.Zeit && q.content.kind == Kind.Dish && q.content.dish == DishKind.Foul
                         && q.content.top == Topping.None)),
                 q => q.content != null && (q.content.top & top) != 0);
-            if (p == null) { Refuse(_stations[top == Topping.Tahini ? 3 : top == Topping.Shatta ? 4 : _zeitStation].sr); SayNoRoom(); return; }
+            if (p == null) { Refuse(_stations[top == Topping.Tahini ? 3 : top == Topping.Shatta ? 4 : _zeitStation].sr); if (top != Topping.Zeit) NoSauce(BottleOf(top)); SayNoRoom(); return; }
+            var was = Shown(p) ?? (p.content.kind == Kind.Half ? Art(p.content.HalfSprite()) : null);     // tapped while the filling is still in the air
             if (p.content.Dress(top))
             {
-                Sound.Play(top == Topping.Tahini || top == Topping.Shatta ? "squeeze" : "leaf", .8f * (top == Topping.Tahini || top == Topping.Shatta ? .59f : 1f), 0f);
-                Changed(p);
+                if (top != Topping.Tahini && top != Topping.Shatta) { Sound.Play("leaf", .8f, 0f); Changed(p); return; }
+                Sound.Play("tap", .7f); Haptics.Play(Haptics.Kind.Light);
+                Squeeze(p, top, was); RefreshKitchen();
                 return;
             }
             p.content.top = top; Sound.Play("squeeze", .47f); Changed(p);
